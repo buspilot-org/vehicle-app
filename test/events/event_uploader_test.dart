@@ -96,12 +96,12 @@ void main() {
 
   test('a failed send keeps the events and backs off exponentially', () async {
     final u = uploader(s: sender);
-    sender.failWith = EventSendException('Engine error (HTTP 503)');
+    sender.failWith = EventSendException('The engine did not accept the events (HTTP 503)');
     await queue.add(ev(1));
 
     await u.flush();
     expect(queue.length, 1);
-    expect(u.lastError, 'Engine error (HTTP 503)');
+    expect(u.lastError, 'The engine did not accept the events (HTTP 503)');
     expect(u.nextAttempt, now.add(const Duration(seconds: 5)));
     expect(u.isDue, isFalse);
 
@@ -157,7 +157,7 @@ void main() {
     final u = uploader(s: _ThrowingSender());
     await queue.add(ev(1));
     await u.flush();
-    expect(u.lastError, startsWith('Unexpected error'));
+    expect(u.lastError, startsWith('Events could not be sent'));
     expect(u.isDue, isFalse);
     expect(queue.length, 1);
   });

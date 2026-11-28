@@ -69,8 +69,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # The font licence (SIL OFL 1.1).
+  # The Arrival symbol (2.0x/3.0x variants) and the font licence. The symbol
+  # is not covered by the AGPL (all rights reserved); see README.
   assets:
+    - assets/brand/
     - assets/fonts/OFL.txt
 
   # Brand font, bundled so that no font requests go to a third party. Subset

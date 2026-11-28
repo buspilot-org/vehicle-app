@@ -73,7 +73,7 @@ class HttpEventSender implements EventSender {
       );
     }
     if (status < 200 || status >= 300) {
-      throw EventSendException('Engine error (HTTP $status)');
+      throw EventSendException('The engine did not accept the events (HTTP $status)');
     }
   }
 }
@@ -203,7 +203,7 @@ class EventUploader {
       } on Exception catch (e) {
         // Unexpected (a bug or a platform problem): retry like a failed send
         // instead of letting the error escape from a timer.
-        lastError = 'Unexpected error: $e';
+        lastError = 'Events could not be sent: $e';
         _nextAttempt = _clock().add(backoff.next());
         return;
       }

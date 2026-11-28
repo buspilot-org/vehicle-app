@@ -20,6 +20,18 @@
         android:label="Buspilot"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Status bar icon of the tracking notification: the brand mark in
+             one colour. Named like the Traccar SDK's drawable so that it
+             replaces the SDK's icon too (the two services share one
+             notification). The name must match NotificationIcon.metaDataName
+             in lib/src/tracking/tracking_controller.dart: without it, the
+             foreground service cannot start (no small icon). After an SDK
+             upgrade, check that the SDK still names its icon
+             drawable/ic_tracker_notification (aapt2 dump resources on the
+             APK); a renamed or qualified SDK icon would win silently. -->
+        <meta-data
+            android:name="org.buspilot.vehicle.NOTIFICATION_ICON"
+            android:resource="@drawable/ic_tracker_notification" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

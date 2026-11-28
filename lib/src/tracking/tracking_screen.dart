@@ -116,7 +116,15 @@ class _TrackingScreenState extends State<TrackingScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Buspilot'),
+        // Symbol and name, as in the rider app (brand App board).
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/brand/symbol.png', width: 28, height: 28, excludeFromSemantics: true),
+            const SizedBox(width: 8),
+            const Flexible(child: Text('Buspilot', overflow: TextOverflow.ellipsis)),
+          ],
+        ),
         actions: [
           // Not in release builds: the debug screen shows MAC addresses.
           if (!kReleaseMode)
@@ -334,7 +342,7 @@ class _CompanionCard extends StatelessWidget {
           if (s.error != null)
             ListTile(
               leading: Icon(Icons.error, color: theme.colorScheme.error),
-              title: const Text('Problem'),
+              title: const Text('Needs attention'),
               subtitle: Text(s.error!),
             ),
           ListTile(
