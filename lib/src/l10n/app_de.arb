@@ -183,7 +183,7 @@
   "leaveKioskLongPressButton": "Kioskmodus verlassen (lange drücken)",
   "batteryOptimisationSettingsButton": "Einstellungen zur Akkuoptimierung",
 
-  "warnBatteryHot": "Der Akku hat {temperature} °C (Grenze {limit} °C). Halten Sie das Telefon aus der direkten Sonne und weg von Heizungsdüsen.",
+  "warnBatteryHot": "Der Akku hat {temperature} °C (Grenze {limit} °C). Halten Sie das Telefon aus der direkten Sonne und fern von Heizungsgebläsen.",
   "warnFullCharge": "Der Akku ist seit {duration} am Strom bei 100 %. Schalten Sie die Ladebegrenzung ein oder versorgen Sie das Telefon nur bei laufendem Motor mit Strom.",
   "warnBatteryHealth": "Android meldet den Akkuzustand „{health}“. Prüfen Sie das Telefon und planen Sie einen Austausch.",
   "durationHoursMinutes": "{hours} Std. {minutes} Min.",

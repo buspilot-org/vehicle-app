@@ -591,7 +591,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String warnBatteryHot(String temperature, String limit) {
-    return 'Der Akku hat $temperature °C (Grenze $limit °C). Halten Sie das Telefon aus der direkten Sonne und weg von Heizungsdüsen.';
+    return 'Der Akku hat $temperature °C (Grenze $limit °C). Halten Sie das Telefon aus der direkten Sonne und fern von Heizungsgebläsen.';
   }
 
   @override
