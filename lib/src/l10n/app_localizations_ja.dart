@@ -55,7 +55,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get licencesTooltip => 'ライセンス';
 
   @override
-  String get permissionsMissingTitle => '許可が足りません';
+  String get permissionsMissingTitle => '許可が必要です';
 
   @override
   String get permissionsMissingBody => '許可がないと位置情報を送信できません。';
@@ -97,7 +97,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get companionNotRunning => '停止中';
 
   @override
-  String get eventsTitle => 'Buspilotエンジンへのイベント';
+  String get eventsTitle => 'Buspilotエンジンへのイベント送信';
 
   @override
   String eventsCounts(int waiting, int sent) {
@@ -119,7 +119,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String eventsRetry(String time) {
-    return '$time に再送信します';
+    return '$timeに再送信します';
   }
 
   @override
@@ -143,10 +143,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deviceIdLabel => 'デバイスID';
 
   @override
-  String get lastUploadTitle => '最後の位置情報の送信';
+  String get lastUploadTitle => '位置情報の最終送信';
 
   @override
-  String get lastUploadNone => 'ログにありません';
+  String get lastUploadNone => 'ログに記録がありません';
 
   @override
   String get sdkLogTitle => 'Traccar SDKのログ';
@@ -178,13 +178,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tagScanBusy => '別の検出が動作中です';
 
   @override
-  String get tagScanError => '検出が止まりました。再試行します';
+  String get tagScanError => '検出を再試行しています';
 
   @override
   String get warningShortBatteryHot => 'バッテリー高温';
 
   @override
-  String get warningShortFullCharge => '100 %の状態が長く続いています';
+  String get warningShortFullCharge => '100%の状態が長く続いています';
 
   @override
   String get warningShortBatteryHealth => 'バッテリーの劣化';
@@ -268,10 +268,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vehicleTokenLabel => '車両トークン';
 
   @override
-  String get vehicleTokenHelper => '事業者がこのバス用に発行したもの';
+  String get vehicleTokenHelper => '事業者がこのバス用に発行したトークン';
 
   @override
-  String get hideButton => '隠す';
+  String get hideButton => '非表示';
 
   @override
   String get showButton => '表示';
@@ -280,7 +280,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get iBeaconLabel => 'iBeacon UUID';
 
   @override
-  String get iBeaconHelper => '1行に1つ。ここにあるタグだけを報告します。';
+  String get iBeaconHelper => '1行に1つ。ここに入力したタグだけを報告します。';
 
   @override
   String get eddystoneLabel => 'Eddystoneネームスペース';
@@ -532,7 +532,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get kioskLocked => 'ロック中（デバイスオーナー）';
 
   @override
-  String get kioskPinned => '画面固定中';
+  String get kioskPinned => 'アプリ固定中';
 
   @override
   String get kioskOff => 'オフ';
@@ -565,7 +565,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String warnFullCharge(String duration) {
-    return '電源につないだまま100 %の状態が$duration続いています。充電の上限を設定するか、エンジンがかかっている間だけ給電してください。';
+    return '電源につないだまま100%の状態が$duration続いています。充電の上限を設定するか、エンジンがかかっている間だけ給電してください。';
   }
 
   @override

@@ -124,6 +124,14 @@ void main() {
     expect(appL10n(dispatcher).notificationText, 'Tracking is on');
   });
 
+  test('the UI and the background texts pick the same language', () {
+    // MaterialApp gets all preferred locales (localeListResolutionCallback),
+    // as appL10n() does: a phone set to [fr, ja] shows Japanese in both.
+    expect(resolveAppLocales(const [Locale('fr'), Locale('ja')]), const Locale('ja'));
+    expect(resolveAppLocales(const [Locale('fr')]), const Locale('en'));
+    expect(resolveAppLocales(null), const Locale('en'));
+  });
+
   test('validators use the form language', () {
     final ja = lookupAppLocalizations(const Locale('ja'));
     expect(validateDeviceId('', l10n: ja), 'デバイスIDを入力してください。');

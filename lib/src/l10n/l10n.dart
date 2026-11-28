@@ -31,6 +31,18 @@ Locale resolveAppLocale(Locale? locale) {
   return const Locale('en');
 }
 
+/// The app's language for the phone's preferred [locales]: the first one
+/// with texts, else English. Used by MaterialApp and by [appL10n], so the UI
+/// and the texts made without a BuildContext always agree (for example
+/// [fr, ja] gives Japanese in both).
+Locale resolveAppLocales(List<Locale>? locales) {
+  for (final l in locales ?? const <Locale>[]) {
+    final resolved = resolveAppLocale(l);
+    if (resolved.languageCode == l.languageCode) return resolved;
+  }
+  return const Locale('en');
+}
+
 /// Texts for code without a [BuildContext]: the tracking controller, the
 /// device health monitor and warnings, the event uploader, the background
 /// service isolate and the Android notification.
@@ -48,13 +60,5 @@ Locale resolveAppLocale(Locale? locale) {
 /// until it is made again (for example the notification until tracking is
 /// restarted). Technical details from Android or the network inside these
 /// texts stay as they come, usually English.
-AppLocalizations appL10n([PlatformDispatcher? dispatcher]) {
-  final locales = (dispatcher ?? PlatformDispatcher.instance).locales;
-  for (final l in locales) {
-    final resolved = resolveAppLocale(l);
-    if (resolved.languageCode == l.languageCode) {
-      return lookupAppLocalizations(resolved);
-    }
-  }
-  return lookupAppLocalizations(const Locale('en'));
-}
+AppLocalizations appL10n([PlatformDispatcher? dispatcher]) =>
+    lookupAppLocalizations(resolveAppLocales((dispatcher ?? PlatformDispatcher.instance).locales));

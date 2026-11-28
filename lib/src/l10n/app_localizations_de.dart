@@ -122,7 +122,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String eventsRetry(String time) {
-    return 'neuer Versuch $time';
+    return 'neuer Versuch um $time';
   }
 
   @override
@@ -241,7 +241,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zeit zwischen zwei Positionen während der Fahrt';
 
   @override
-  String get distanceLabel => 'Abstand (Meter)';
+  String get distanceLabel => 'Strecke (Meter)';
 
   @override
   String get distanceHelper =>
@@ -265,7 +265,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get heartbeatLabel => 'Position beim Parken alle (Sekunden)';
 
   @override
-  String get heartbeatHelper => '0 = keine. Jede schaltet GPS kurz ein.';
+  String get heartbeatHelper =>
+      '0 = keine. Jede Position schaltet GPS kurz ein.';
 
   @override
   String get sectionEngine => 'Buspilot-Engine';
@@ -323,7 +324,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errUrlUserInfo =>
-      'Bitte keinen Benutzernamen und kein Passwort in die URL schreiben.';
+      'Entfernen Sie Benutzername und Passwort aus der URL.';
 
   @override
   String get errUrlFragment => 'Entfernen Sie den Teil mit # aus der URL.';
@@ -364,7 +365,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errTokenChars =>
-      'Nur Buchstaben, Ziffern und Zeichen, ohne Leerzeichen.';
+      'Nur Buchstaben, Ziffern und Sonderzeichen, ohne Leerzeichen.';
 
   @override
   String errNotIBeacon(String id) {
@@ -408,7 +409,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Standort wurde abgelehnt. Öffnen Sie die App-Einstellungen und erlauben Sie den genauen Standort.';
 
   @override
-  String get stepLocationAlwaysTitle => 'Standort immer';
+  String get stepLocationAlwaysTitle => 'Standort immer zulassen';
 
   @override
   String get stepLocationAlwaysText =>
@@ -560,7 +561,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get kioskLocked => 'gesperrt (Device Owner)';
 
   @override
-  String get kioskPinned => 'Bildschirm angeheftet';
+  String get kioskPinned => 'App fixiert';
 
   @override
   String get kioskOff => 'aus';

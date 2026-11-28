@@ -33,7 +33,8 @@ class BuspilotVehicleApp extends StatelessWidget {
       // Follows the phone language; English for languages without texts.
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
-      localeResolutionCallback: (locale, _) => resolveAppLocale(locale),
+      // All preferred locales, as appL10n() for the background texts.
+      localeListResolutionCallback: (locales, _) => resolveAppLocales(locales),
       home: TrackingScreen(controller: trackingController),
     );
   }

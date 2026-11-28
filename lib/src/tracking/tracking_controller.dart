@@ -82,7 +82,9 @@ class TrackingController extends ChangeNotifier {
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         // The SDK's channel: it exists already (the SDK creates it when the
-        // process starts), so these name/importance values only apply if not.
+        // process starts, named "Location tracking"), so these name and
+        // importance values only apply if not. In practice the system
+        // settings show the SDK's English channel name.
         channelId: sharedNotificationChannelId,
         channelName: appL10n().notificationChannelName,
         channelImportance: NotificationChannelImportance.LOW,
