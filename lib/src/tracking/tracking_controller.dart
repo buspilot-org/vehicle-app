@@ -10,6 +10,7 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 import '../config/config_store.dart';
 import '../config/tracking_config.dart';
 import '../device/device_channel.dart';
+import '../l10n/l10n.dart';
 import 'companion_status.dart';
 import 'companion_task_handler.dart';
 import 'traccar_config.dart';
@@ -66,6 +67,9 @@ class TrackingController extends ChangeNotifier {
   /// Whether our background service (tags, health, events) is running.
   bool companionRunning = false;
   CompanionStatus companion = const CompanionStatus();
+
+  /// Why the last start, stop or settings change failed, in the phone's
+  /// language (no BuildContext here; see appL10n).
   String? startError;
   List<sdk.LogEntry> logs = const [];
   Completer<void>? _tripEnded;
@@ -78,9 +82,11 @@ class TrackingController extends ChangeNotifier {
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         // The SDK's channel: it exists already (the SDK creates it when the
-        // process starts), so these name/importance values only apply if not.
+        // process starts, named "Location tracking"), so these name and
+        // importance values only apply if not. In practice the system
+        // settings show the SDK's English channel name.
         channelId: sharedNotificationChannelId,
-        channelName: 'Location tracking',
+        channelName: appL10n().notificationChannelName,
         channelImportance: NotificationChannelImportance.LOW,
         priority: NotificationPriority.LOW,
         onlyAlertOnce: true,
@@ -113,7 +119,7 @@ class TrackingController extends ChangeNotifier {
         // running in this process (for example started after a reboot).
         await _sdk.init(toTraccarConfig(config!));
       } on PlatformException catch (e) {
-        startError = 'Could not set up tracking: ${e.message ?? e.code}';
+        startError = appL10n().errSetupFailed(e.message ?? e.code);
       }
     }
     await _refreshRunning();
@@ -198,7 +204,7 @@ class TrackingController extends ChangeNotifier {
     startError = null;
     final config = this.config;
     if (config == null || !configValid) {
-      startError = 'Complete the settings first.';
+      startError = appL10n().errCompleteSettings;
       return;
     }
     try {
@@ -211,7 +217,7 @@ class TrackingController extends ChangeNotifier {
       // them all beforehand, so normally nothing is shown here.
       await _sdk.start();
     } on PlatformException catch (e) {
-      startError = 'Could not start tracking: ${e.message ?? e.code}';
+      startError = appL10n().errStartFailed(e.message ?? e.code);
       await _refreshRunning();
       return;
     }
@@ -242,9 +248,7 @@ class TrackingController extends ChangeNotifier {
     if (result is ServiceRequestSuccess) {
       await store.setServiceVersion(serviceVersion);
     } else if (result is ServiceRequestFailure) {
-      startError =
-          'Positions are sent, but tags and device health are not: '
-          '${result.error}';
+      startError = appL10n().errCompanionFailed('${result.error}');
     }
   }
 
@@ -267,7 +271,7 @@ class TrackingController extends ChangeNotifier {
       // reboot, and the app must still know that tracking is on.
       await store.setTrackingEnabled(false);
     } on PlatformException catch (e) {
-      startError = 'Could not stop tracking: ${e.message ?? e.code}';
+      startError = appL10n().errStopFailed(e.message ?? e.code);
     }
     companion = const CompanionStatus();
     await _refreshRunning();
@@ -293,7 +297,7 @@ class TrackingController extends ChangeNotifier {
           await _sdk.init(c); // no-op if a tracker exists
           await _sdk.setConfig(c);
         } on PlatformException catch (e) {
-          startError = 'Could not apply the settings: ${e.message ?? e.code}';
+          startError = appL10n().errApplyFailed(e.message ?? e.code);
         }
       }
       if (await FlutterForegroundTask.isRunningService) {

@@ -1,0 +1,722 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Buspilot';
+
+  @override
+  String get notificationText => 'Tracking is on';
+
+  @override
+  String get notificationChannelName => 'Location tracking';
+
+  @override
+  String get openButton => 'Open';
+
+  @override
+  String get saveButton => 'Save';
+
+  @override
+  String get cancelButton => 'Cancel';
+
+  @override
+  String get refreshButton => 'Refresh';
+
+  @override
+  String get clearButton => 'Clear';
+
+  @override
+  String get doneButton => 'Done';
+
+  @override
+  String get yes => 'yes';
+
+  @override
+  String get no => 'no';
+
+  @override
+  String get bleDebugTitle => 'BLE tags (debug)';
+
+  @override
+  String get deviceStatusTitle => 'Device status';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get licencesTooltip => 'Licences';
+
+  @override
+  String get permissionsMissingTitle => 'Permissions missing';
+
+  @override
+  String get permissionsMissingBody => 'Tracking cannot run without them.';
+
+  @override
+  String get fixButton => 'Fix';
+
+  @override
+  String get settingsIncompleteTitle => 'Settings incomplete';
+
+  @override
+  String get settingsIncompleteBody => 'Check the server URL and the IDs.';
+
+  @override
+  String get trackingOn => 'Tracking is on';
+
+  @override
+  String get trackingOff => 'Tracking is off';
+
+  @override
+  String get trackingOnBody =>
+      'Positions go to Traccar. GPS pauses while the bus is parked.';
+
+  @override
+  String get trackingOffBody => 'Positions are not sent.';
+
+  @override
+  String get startTracking => 'Start tracking';
+
+  @override
+  String get stopTracking => 'Stop tracking';
+
+  @override
+  String get companionTitle => 'Tags and device health';
+
+  @override
+  String get companionRunning => 'Running in the background';
+
+  @override
+  String get companionNotRunning => 'Not running';
+
+  @override
+  String get eventsTitle => 'Events to the Buspilot engine';
+
+  @override
+  String eventsCounts(int waiting, int sent) {
+    return '$waiting waiting · $sent sent';
+  }
+
+  @override
+  String eventsLastSent(String time) {
+    return 'last $time';
+  }
+
+  @override
+  String eventsDropped(int count) {
+    return '$count dropped (queue full)';
+  }
+
+  @override
+  String get eventsNoEngine => 'No engine URL set: events stay on the phone.';
+
+  @override
+  String eventsRetry(String time) {
+    return 'retry $time';
+  }
+
+  @override
+  String get tagsTitle => 'Tags';
+
+  @override
+  String get tagsNotConfigured => 'No tag IDs set: not scanning';
+
+  @override
+  String tagsOnBoard(int count) {
+    return '$count on board';
+  }
+
+  @override
+  String get batteryTitle => 'Battery';
+
+  @override
+  String get needsAttention => 'Needs attention';
+
+  @override
+  String get deviceIdLabel => 'Device ID';
+
+  @override
+  String get lastUploadTitle => 'Last position upload';
+
+  @override
+  String get lastUploadNone => 'None in the log';
+
+  @override
+  String get sdkLogTitle => 'Traccar SDK log';
+
+  @override
+  String sdkLogEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagScanStopped => 'stopped';
+
+  @override
+  String get tagScanScanning => 'scanning';
+
+  @override
+  String get tagScanWaitingForBluetooth => 'waiting for Bluetooth';
+
+  @override
+  String get tagScanLocationOff => 'location is off';
+
+  @override
+  String get tagScanNoPermission => 'Nearby devices permission missing';
+
+  @override
+  String get tagScanNotConfigured => 'no tag IDs set';
+
+  @override
+  String get tagScanBusy => 'another scan is running';
+
+  @override
+  String get tagScanError => 'scan stopped, retrying';
+
+  @override
+  String get warningShortBatteryHot => 'battery hot';
+
+  @override
+  String get warningShortFullCharge => 'at 100 % too long';
+
+  @override
+  String get warningShortBatteryHealth => 'battery health';
+
+  @override
+  String get serverUrlLabel => 'Server URL';
+
+  @override
+  String get serverUrlHelper => 'Traccar OsmAnd endpoint';
+
+  @override
+  String get deviceIdHelper => 'Register this ID in Traccar for this bus';
+
+  @override
+  String get newRandomId => 'New random ID';
+
+  @override
+  String get sectionPositions => 'Positions';
+
+  @override
+  String get accuracyLabel => 'Accuracy';
+
+  @override
+  String get accuracyHelper =>
+      'High: GPS with the interval below (recommended). Highest: every GPS fix, about one per second.';
+
+  @override
+  String get accuracyHighest => 'Highest';
+
+  @override
+  String get accuracyHigh => 'High (GPS)';
+
+  @override
+  String get accuracyMedium => 'Medium (about 100 m)';
+
+  @override
+  String get accuracyLow => 'Low (about 1 km)';
+
+  @override
+  String get intervalLabel => 'Interval (seconds)';
+
+  @override
+  String get intervalHelper => 'Time between positions while driving';
+
+  @override
+  String get distanceLabel => 'Distance (metres)';
+
+  @override
+  String get distanceHelper =>
+      '0 = use the interval (recommended). More than 0: send after moving this far instead; the interval is then ignored.';
+
+  @override
+  String get pauseGpsTitle => 'Pause GPS while parked';
+
+  @override
+  String get pauseGpsSubtitle =>
+      'Saves battery: GPS stops when the phone has been still for a while and starts again when the bus moves.';
+
+  @override
+  String get parkedAfterLabel => 'Parked after (seconds)';
+
+  @override
+  String get parkedAfterHelper =>
+      'Longer than a stop at a bus stop or traffic light';
+
+  @override
+  String get heartbeatLabel => 'Position while parked every (seconds)';
+
+  @override
+  String get heartbeatHelper => '0 = none. Each one switches GPS on briefly.';
+
+  @override
+  String get sectionEngine => 'Buspilot engine';
+
+  @override
+  String get engineUrlLabel => 'Engine URL';
+
+  @override
+  String get engineUrlHelper =>
+      'Receives tag and device events. Empty: events are kept on the phone and sent once a URL is set.';
+
+  @override
+  String get vehicleTokenLabel => 'Vehicle token';
+
+  @override
+  String get vehicleTokenHelper => 'Issued by the operator for this bus';
+
+  @override
+  String get hideButton => 'Hide';
+
+  @override
+  String get showButton => 'Show';
+
+  @override
+  String get iBeaconLabel => 'iBeacon UUIDs';
+
+  @override
+  String get iBeaconHelper => 'One per line. Only these tags are reported.';
+
+  @override
+  String get eddystoneLabel => 'Eddystone namespaces';
+
+  @override
+  String get eddystoneHelper =>
+      'One per line, 20 hex digits. With no UUIDs and no namespaces, the phone does not scan for tags.';
+
+  @override
+  String get settingsPrivacyNote =>
+      'Stored only on this phone. The app sends the bus position, speed, direction and battery level to Traccar, and tag IDs and battery state to the Buspilot engine. No names or other personal data.';
+
+  @override
+  String get errServerUrlEmpty => 'Enter the Traccar server URL.';
+
+  @override
+  String errUrlNotFull(String example) {
+    return 'Enter a full URL, for example $example';
+  }
+
+  @override
+  String get errUrlHttp =>
+      'Use https://. Plain http:// is only allowed in debug builds.';
+
+  @override
+  String get errUrlScheme => 'The URL must start with https://';
+
+  @override
+  String get errUrlUserInfo => 'Do not put a user name or password in the URL.';
+
+  @override
+  String get errUrlFragment => 'Remove the # part from the URL.';
+
+  @override
+  String get errUrlQuery => 'Remove the ? part from the URL.';
+
+  @override
+  String get errDeviceIdEmpty => 'Enter a device ID.';
+
+  @override
+  String errMaxChars(int max) {
+    return 'Use at most $max characters.';
+  }
+
+  @override
+  String get errDeviceIdChars =>
+      'Use only letters, digits, dot, dash and underscore.';
+
+  @override
+  String errSecondsRange(int min, int max) {
+    return 'Enter $min to $max seconds.';
+  }
+
+  @override
+  String errMetresRange(int max) {
+    return 'Enter 0 to $max metres.';
+  }
+
+  @override
+  String get errHeartbeatEmpty => 'Enter a number of seconds (0 = off).';
+
+  @override
+  String errHeartbeatRange(int min, int max) {
+    return 'Enter 0 (off) or $min to $max seconds.';
+  }
+
+  @override
+  String get errTokenChars =>
+      'Use only letters, digits and symbols, without spaces.';
+
+  @override
+  String errNotIBeacon(String id) {
+    return 'Not an iBeacon UUID: $id';
+  }
+
+  @override
+  String errNotEddystone(String id) {
+    return 'Not an Eddystone namespace (20 hex digits): $id';
+  }
+
+  @override
+  String get permissionsTitle => 'Permissions';
+
+  @override
+  String get permissionsIntro =>
+      'This phone sends the bus position to the Buspilot server, also with the screen off. Please allow the following. The app collects no personal data.';
+
+  @override
+  String get allowButton => 'Allow';
+
+  @override
+  String get openSettingsButton => 'Open settings';
+
+  @override
+  String get stepNotificationsTitle => 'Notifications';
+
+  @override
+  String get stepNotificationsText =>
+      'A permanent notification shows that tracking is running.';
+
+  @override
+  String get stepLocationTitle => 'Location';
+
+  @override
+  String get stepLocationText =>
+      'Needed to know where the bus is. Choose \"Precise\".';
+
+  @override
+  String get stepLocationDeniedText =>
+      'Location was denied. Open the app settings and allow precise location.';
+
+  @override
+  String get stepLocationAlwaysTitle => 'Location all the time';
+
+  @override
+  String get stepLocationAlwaysText =>
+      'Choose \"Allow all the time\", so tracking keeps running with the screen off and restarts after the phone reboots.';
+
+  @override
+  String get stepLocationAlwaysSettingsHint =>
+      'In the app settings, open Permissions › Location.';
+
+  @override
+  String get stepActivityTitle => 'Physical activity';
+
+  @override
+  String get stepActivityText =>
+      'Lets the phone notice when the bus is parked and switch GPS off to save battery.';
+
+  @override
+  String get stepLocationOnTitle => 'Location switched on';
+
+  @override
+  String get stepLocationOnText => 'Location must be on in the phone settings.';
+
+  @override
+  String get stepBatteryTitle => 'No battery optimisation';
+
+  @override
+  String get stepBatteryText =>
+      'Stops Android from pausing tracking to save power.';
+
+  @override
+  String get stepNearbyTitle => 'Nearby devices (recommended)';
+
+  @override
+  String get stepNearbyText =>
+      'Needed to detect the Bluetooth tags on board. Not needed if this bus uses no tags.';
+
+  @override
+  String get stepsNeeded => 'Steps 1–6 needed';
+
+  @override
+  String get leaveKioskTitle => 'Leave kiosk mode?';
+
+  @override
+  String get leaveKioskBody =>
+      'Other apps and the system settings become usable on this phone. Kiosk mode stays off after a restart until you start it again.';
+
+  @override
+  String get leaveKioskButton => 'Leave kiosk mode';
+
+  @override
+  String kioskProblem(String detail) {
+    return 'Kiosk mode: $detail';
+  }
+
+  @override
+  String get kioskAndroidOnly => 'Kiosk mode is only available on Android.';
+
+  @override
+  String get settingsNotOpened =>
+      'Could not open the settings. Leave kiosk mode first.';
+
+  @override
+  String get noWarnings => 'No warnings';
+
+  @override
+  String get noReadingYet => 'No reading yet';
+
+  @override
+  String get batteryLevel => 'Level';
+
+  @override
+  String get batteryStatus => 'Status';
+
+  @override
+  String get batteryPowerSource => 'Power source';
+
+  @override
+  String get batteryTemperature => 'Temperature';
+
+  @override
+  String get batteryHealth => 'Health';
+
+  @override
+  String get batteryVoltage => 'Voltage';
+
+  @override
+  String get batteryChargeCycles => 'Charge cycles';
+
+  @override
+  String get chargeStatusCharging => 'charging';
+
+  @override
+  String get chargeStatusDischarging => 'discharging';
+
+  @override
+  String get chargeStatusFull => 'full';
+
+  @override
+  String get chargeStatusNotCharging => 'not charging';
+
+  @override
+  String get unknownValue => 'unknown';
+
+  @override
+  String get powerSourceNone => 'none';
+
+  @override
+  String get powerSourceAc => 'charger';
+
+  @override
+  String get powerSourceUsb => 'USB';
+
+  @override
+  String get powerSourceWireless => 'wireless';
+
+  @override
+  String get powerSourceDock => 'dock';
+
+  @override
+  String get healthGood => 'good';
+
+  @override
+  String get healthOverheat => 'overheated';
+
+  @override
+  String get healthDead => 'dead';
+
+  @override
+  String get healthOverVoltage => 'over voltage';
+
+  @override
+  String get healthFailure => 'failure';
+
+  @override
+  String get healthCold => 'cold';
+
+  @override
+  String get dedicatedPhoneTitle => 'Dedicated phone';
+
+  @override
+  String get deviceOwnerLabel => 'Device owner';
+
+  @override
+  String get kioskLabel => 'Kiosk';
+
+  @override
+  String get kioskLocked => 'locked (device owner)';
+
+  @override
+  String get kioskPinned => 'screen pinned';
+
+  @override
+  String get kioskOff => 'off';
+
+  @override
+  String get batteryOptimisationLabel => 'Battery optimisation';
+
+  @override
+  String get batteryOptimisationDisabled => 'disabled for this app';
+
+  @override
+  String get batteryOptimisationActive => 'active';
+
+  @override
+  String get startKioskButton => 'Start kiosk mode';
+
+  @override
+  String get longPressToLeaveKiosk => 'Long-press to leave kiosk mode.';
+
+  @override
+  String get leaveKioskLongPressButton => 'Leave kiosk mode (long-press)';
+
+  @override
+  String get batteryOptimisationSettingsButton =>
+      'Battery optimisation settings';
+
+  @override
+  String warnBatteryHot(String temperature, String limit) {
+    return 'Battery is $temperature °C (limit $limit °C). Keep the phone out of direct sun and away from heater vents.';
+  }
+
+  @override
+  String warnFullCharge(String duration) {
+    return 'Battery has been at 100 % on power for $duration. Turn on the charging limit, or power the phone only while the engine runs.';
+  }
+
+  @override
+  String warnBatteryHealth(String health) {
+    return 'Android reports battery health \"$health\". Check the phone and plan to replace it.';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}min';
+  }
+
+  @override
+  String durationMinutes(int minutes) {
+    return '${minutes}min';
+  }
+
+  @override
+  String get errDeviceInfoAndroidOnly =>
+      'Device information is only available on Android.';
+
+  @override
+  String errDeviceStateRead(String detail) {
+    return 'Could not read device state: $detail';
+  }
+
+  @override
+  String get bleScanButton => 'Scan';
+
+  @override
+  String get bleStopButton => 'Stop';
+
+  @override
+  String bleState(String state) {
+    return 'State: $state';
+  }
+
+  @override
+  String blePresent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags present',
+      one: '1 tag present',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bleTagSeen(String address, int seconds, int sightings) {
+    return '$address · seen $seconds s ago · $sightings sightings';
+  }
+
+  @override
+  String get bleEvents => 'Events';
+
+  @override
+  String errSetupFailed(String detail) {
+    return 'Could not set up tracking: $detail';
+  }
+
+  @override
+  String get errCompleteSettings => 'Complete the settings first.';
+
+  @override
+  String errStartFailed(String detail) {
+    return 'Could not start tracking: $detail';
+  }
+
+  @override
+  String errCompanionFailed(String detail) {
+    return 'Positions are sent, but tags and device health are not: $detail';
+  }
+
+  @override
+  String errStopFailed(String detail) {
+    return 'Could not stop tracking: $detail';
+  }
+
+  @override
+  String errApplyFailed(String detail) {
+    return 'Could not apply the settings: $detail';
+  }
+
+  @override
+  String get errServiceSettingsIncomplete =>
+      'Settings are incomplete. Open the app to fix them.';
+
+  @override
+  String errQueueOpen(String detail) {
+    return 'Could not open the event queue: $detail';
+  }
+
+  @override
+  String errEventStore(String detail) {
+    return 'Could not store an event: $detail';
+  }
+
+  @override
+  String get errEngineTimeout => 'No answer from the engine (timeout)';
+
+  @override
+  String errNoConnection(String detail) {
+    return 'No connection: $detail';
+  }
+
+  @override
+  String get errTlsHandshake => 'TLS handshake failed';
+
+  @override
+  String errConnectionFailed(String detail) {
+    return 'Connection failed: $detail';
+  }
+
+  @override
+  String get errEngineUnauthorized =>
+      'Engine rejected the vehicle token (HTTP 401)';
+
+  @override
+  String errEngineRejected(int status) {
+    return 'The engine did not accept the events (HTTP $status)';
+  }
+
+  @override
+  String errEventsNotSent(String detail) {
+    return 'Events could not be sent: $detail';
+  }
+
+  @override
+  String errQueueUpdate(String detail) {
+    return 'Could not update the event queue: $detail';
+  }
+}

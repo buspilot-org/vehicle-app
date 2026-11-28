@@ -1,11 +1,14 @@
 import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 
 import '../config/tracking_config.dart';
+import '../l10n/l10n.dart';
 
 /// Text of the persistent notification. The SDK's service and our own
 /// background service share one notification (see `TrackingController`), so
-/// both use the same text.
-const trackingNotificationText = 'Tracking is on';
+/// both use the same text. In the phone's language when the configuration is
+/// made (Android shows it, no BuildContext; see appL10n); the SDK keeps it
+/// for its restarts after a reboot until the next configuration.
+String get trackingNotificationText => appL10n().notificationText;
 
 /// Radius around the parked position; leaving it resumes GPS (SDK default).
 const stationaryRadiusMeters = 100;
@@ -41,5 +44,5 @@ sdk.Config toTraccarConfig(TrackingConfig c) => sdk.Config(
   wakeLock: true,
   buffer: true,
   preferPlatformProviders: false,
-  notification: const sdk.NotificationConfig(text: trackingNotificationText),
+  notification: sdk.NotificationConfig(text: trackingNotificationText),
 );

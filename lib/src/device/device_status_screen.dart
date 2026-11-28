@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'battery_snapshot.dart';
 import 'device_channel.dart';
 import 'device_health_monitor.dart';
@@ -50,19 +51,16 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Leave kiosk mode?'),
-        content: const Text(
-          'Other apps and the system settings become usable on this phone. '
-          'Kiosk mode stays off after a restart until you start it again.',
-        ),
+        title: Text(context.l10n.leaveKioskTitle),
+        content: Text(context.l10n.leaveKioskBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancelButton),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Leave kiosk mode'),
+            child: Text(context.l10n.leaveKioskButton),
           ),
         ],
       ),
@@ -74,9 +72,9 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen>
     try {
       await action();
     } on PlatformException catch (e) {
-      _showMessage('Kiosk mode: ${e.message ?? e.code}');
+      if (mounted) _showMessage(context.l10n.kioskProblem(e.message ?? e.code));
     } on MissingPluginException {
-      _showMessage('Kiosk mode is only available on Android.');
+      if (mounted) _showMessage(context.l10n.kioskAndroidOnly);
     }
     await _monitor.refresh();
   }
@@ -88,15 +86,13 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen>
 
   Future<void> _openBatterySettings() async {
     final opened = await _monitor.channel.openBatteryOptimizationSettings();
-    if (!opened) {
-      _showMessage('Could not open the settings. Leave kiosk mode first.');
-    }
+    if (!opened && mounted) _showMessage(context.l10n.settingsNotOpened);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Device status')),
+      appBar: AppBar(title: Text(context.l10n.deviceStatusTitle)),
       body: ListenableBuilder(
         listenable: _monitor,
         builder: (context, _) => RefreshIndicator(
@@ -136,10 +132,10 @@ class _WarningsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (warnings.isEmpty) {
-      return const Card(
+      return Card(
         child: ListTile(
-          leading: Icon(Icons.check_circle_outline),
-          title: Text('No warnings'),
+          leading: const Icon(Icons.check_circle_outline),
+          title: Text(context.l10n.noWarnings),
         ),
       );
     }
@@ -172,25 +168,39 @@ class _BatteryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = snapshot;
+    final l = context.l10n;
     String orDash(Object? v, [String unit = '']) => v == null ? '–' : '$v$unit';
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ListTile(title: Text('Battery')),
+          ListTile(title: Text(l.batteryTitle)),
           if (s == null)
-            const ListTile(title: Text('No reading yet'))
+            ListTile(title: Text(l.noReadingYet))
           else ...[
-            _row('Level', orDash(s.level, ' %')),
-            _row('Status', s.status.name),
-            _row('Power source', s.source.name),
+            _row(l.batteryLevel, orDash(s.level, ' %')),
+            _row(l.batteryStatus, switch (s.status) {
+              BatteryChargeStatus.charging => l.chargeStatusCharging,
+              BatteryChargeStatus.discharging => l.chargeStatusDischarging,
+              BatteryChargeStatus.full => l.chargeStatusFull,
+              BatteryChargeStatus.notCharging => l.chargeStatusNotCharging,
+              BatteryChargeStatus.unknown => l.unknownValue,
+            }),
+            _row(l.batteryPowerSource, switch (s.source) {
+              PowerSource.none => l.powerSourceNone,
+              PowerSource.ac => l.powerSourceAc,
+              PowerSource.usb => l.powerSourceUsb,
+              PowerSource.wireless => l.powerSourceWireless,
+              PowerSource.dock => l.powerSourceDock,
+              PowerSource.unknown => l.unknownValue,
+            }),
             _row(
-              'Temperature',
+              l.batteryTemperature,
               orDash(s.temperatureC?.toStringAsFixed(1), ' °C'),
             ),
-            _row('Health', s.health.name),
-            _row('Voltage', orDash(s.voltageMv, ' mV')),
-            _row('Charge cycles', orDash(s.cycleCount)),
+            _row(l.batteryHealth, batteryHealthText(l, s.health)),
+            _row(l.batteryVoltage, orDash(s.voltageMv, ' mV')),
+            _row(l.batteryChargeCycles, orDash(s.cycleCount)),
           ],
         ],
       ),
@@ -214,22 +224,23 @@ class _DedicatedPhoneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inLockTask = state.lockTaskState != LockTaskState.none;
+    final l = context.l10n;
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ListTile(title: Text('Dedicated phone')),
-          _row('Device owner', state.deviceOwner ? 'yes' : 'no'),
-          _row('Kiosk', switch (state.lockTaskState) {
-            LockTaskState.locked => 'locked (device owner)',
-            LockTaskState.pinned => 'screen pinned',
-            LockTaskState.none => 'off',
+          ListTile(title: Text(l.dedicatedPhoneTitle)),
+          _row(l.deviceOwnerLabel, state.deviceOwner ? l.yes : l.no),
+          _row(l.kioskLabel, switch (state.lockTaskState) {
+            LockTaskState.locked => l.kioskLocked,
+            LockTaskState.pinned => l.kioskPinned,
+            LockTaskState.none => l.kioskOff,
           }),
           _row(
-            'Battery optimisation',
+            l.batteryOptimisationLabel,
             state.ignoringBatteryOptimizations
-                ? 'disabled for this app'
-                : 'active',
+                ? l.batteryOptimisationDisabled
+                : l.batteryOptimisationActive,
           ),
           Padding(
             padding: const EdgeInsets.all(8),
@@ -240,23 +251,21 @@ class _DedicatedPhoneCard extends StatelessWidget {
                 if (!inLockTask)
                   FilledButton(
                     onPressed: onEnterKiosk,
-                    child: const Text('Start kiosk mode'),
+                    child: Text(l.startKioskButton),
                   ),
                 if (inLockTask)
                   // Long press only, so a stray tap does not leave kiosk mode.
                   OutlinedButton(
                     onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Long-press to leave kiosk mode.'),
-                      ),
+                      SnackBar(content: Text(l.longPressToLeaveKiosk)),
                     ),
                     onLongPress: onExitKiosk,
-                    child: const Text('Leave kiosk mode (long-press)'),
+                    child: Text(l.leaveKioskLongPressButton),
                   ),
                 if (!state.ignoringBatteryOptimizations && !inLockTask)
                   OutlinedButton(
                     onPressed: onOpenBatterySettings,
-                    child: const Text('Battery optimisation settings'),
+                    child: Text(l.batteryOptimisationSettingsButton),
                   ),
               ],
             ),

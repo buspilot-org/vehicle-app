@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'ble_permissions.dart';
 import 'presence_tracker.dart';
 import 'tag_filter.dart';
@@ -73,8 +74,9 @@ class _BleDebugScreenState extends State<BleDebugScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('BLE tags (debug)')),
+      appBar: AppBar(title: Text(l.bleDebugTitle)),
       floatingActionButton: ValueListenableBuilder(
         valueListenable: _service.state,
         builder: (context, state, _) => FloatingActionButton.extended(
@@ -82,7 +84,7 @@ class _BleDebugScreenState extends State<BleDebugScreen> {
           icon: Icon(
             _service.isRunning ? Icons.stop : Icons.bluetooth_searching,
           ),
-          label: Text(_service.isRunning ? 'Stop' : 'Scan'),
+          label: Text(_service.isRunning ? l.bleStopButton : l.bleScanButton),
         ),
       ),
       body: ListenableBuilder(
@@ -94,8 +96,9 @@ class _BleDebugScreenState extends State<BleDebugScreen> {
             padding: const EdgeInsets.only(bottom: 88),
             children: [
               ListTile(
-                title: Text('State: ${_service.state.value}'),
-                subtitle: Text('${tags.length} tag(s) present'),
+                // Status name and detail as they are: a developer screen.
+                title: Text(l.bleState('${_service.state.value}')),
+                subtitle: Text(l.blePresent(tags.length)),
               ),
               const Divider(),
               for (final tag in tags)
@@ -103,8 +106,11 @@ class _BleDebugScreenState extends State<BleDebugScreen> {
                   dense: true,
                   title: Text(tag.tagId, style: theme.textTheme.bodySmall),
                   subtitle: Text(
-                    '${tag.address} · seen ${now.difference(tag.lastSeen).inSeconds} s ago'
-                    ' · ${tag.sightings} sightings',
+                    l.bleTagSeen(
+                      tag.address,
+                      now.difference(tag.lastSeen).inSeconds,
+                      tag.sightings,
+                    ),
                   ),
                   trailing: Text(
                     '${tag.smoothedRssi.round()} dBm\n(${tag.rssi})',
@@ -115,7 +121,7 @@ class _BleDebugScreenState extends State<BleDebugScreen> {
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Text('Events', style: theme.textTheme.titleSmall),
+                  child: Text(l.bleEvents, style: theme.textTheme.titleSmall),
                 ),
                 for (final e in _log)
                   ListTile(

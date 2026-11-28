@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/localized_app.dart';
+
 void main() {
   const channel = MethodChannel('org.buspilot.vehicle/device');
   // getBattery is served by the buspilot_battery plugin.
@@ -30,7 +32,7 @@ void main() {
       };
     });
 
-    await tester.pumpWidget(const MaterialApp(home: DeviceStatusScreen()));
+    await tester.pumpWidget(localizedApp(const DeviceStatusScreen()));
     await tester.pump();
     final exit = find.text('Leave kiosk mode (long-press)');
     await tester.ensureVisible(exit);
@@ -76,7 +78,7 @@ void main() {
       return null;
     });
 
-    await tester.pumpWidget(const MaterialApp(home: DeviceStatusScreen()));
+    await tester.pumpWidget(localizedApp(const DeviceStatusScreen()));
     await tester.pump();
 
     expect(find.text('Device status'), findsOneWidget);

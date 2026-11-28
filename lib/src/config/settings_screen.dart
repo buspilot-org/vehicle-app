@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'tracking_config.dart';
 
 /// Edits [TrackingConfig]. [onSave] stores the settings (and applies them if
@@ -111,13 +112,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final digits = [FilteringTextInputFormatter.digitsOnly];
     final theme = Theme.of(context);
+    final l = context.l10n;
     Widget section(String title) => Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 8),
       child: Text(title, style: theme.textTheme.titleMedium),
     );
     const gap = SizedBox(height: 16);
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l.settingsTitle)),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -127,58 +129,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 8),
             TextFormField(
               controller: _serverUrl,
-              decoration: const InputDecoration(
-                labelText: 'Server URL',
+              decoration: InputDecoration(
+                labelText: l.serverUrlLabel,
                 hintText: 'https://traccar.example.org:5055',
-                helperText: 'Traccar OsmAnd endpoint',
+                helperText: l.serverUrlHelper,
               ),
               keyboardType: TextInputType.url,
               autocorrect: false,
-              validator: (v) =>
-                  validateServerUrl(v ?? '', allowHttp: widget.allowHttp),
+              validator: (v) => validateServerUrl(
+                v ?? '',
+                allowHttp: widget.allowHttp,
+                l10n: l,
+              ),
             ),
             gap,
             TextFormField(
               controller: _deviceId,
               decoration: InputDecoration(
-                labelText: 'Device ID',
-                helperText: 'Register this ID in Traccar for this bus',
+                labelText: l.deviceIdLabel,
+                helperText: l.deviceIdHelper,
                 suffixIcon: IconButton(
-                  tooltip: 'New random ID',
+                  tooltip: l.newRandomId,
                   icon: const Icon(Icons.refresh),
                   onPressed: () =>
                       setState(() => _deviceId.text = generateDeviceId()),
                 ),
               ),
               autocorrect: false,
-              validator: (v) => validateDeviceId((v ?? '').trim()),
+              validator: (v) => validateDeviceId((v ?? '').trim(), l10n: l),
             ),
-            section('Positions'),
+            section(l.sectionPositions),
             DropdownButtonFormField<TrackingAccuracy>(
               initialValue: _accuracy,
-              decoration: const InputDecoration(
-                labelText: 'Accuracy',
-                helperText:
-                    'High: GPS with the interval below (recommended). '
-                    'Highest: every GPS fix, about one per second.',
+              decoration: InputDecoration(
+                labelText: l.accuracyLabel,
+                helperText: l.accuracyHelper,
                 helperMaxLines: 3,
               ),
-              items: const [
+              items: [
                 DropdownMenuItem(
                   value: TrackingAccuracy.highest,
-                  child: Text('Highest'),
+                  child: Text(l.accuracyHighest),
                 ),
                 DropdownMenuItem(
                   value: TrackingAccuracy.high,
-                  child: Text('High (GPS)'),
+                  child: Text(l.accuracyHigh),
                 ),
                 DropdownMenuItem(
                   value: TrackingAccuracy.medium,
-                  child: Text('Medium (about 100 m)'),
+                  child: Text(l.accuracyMedium),
                 ),
                 DropdownMenuItem(
                   value: TrackingAccuracy.low,
-                  child: Text('Low (about 1 km)'),
+                  child: Text(l.accuracyLow),
                 ),
               ],
               onChanged: (v) => setState(() => _accuracy = v ?? _accuracy),
@@ -186,79 +189,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
             gap,
             TextFormField(
               controller: _interval,
-              decoration: const InputDecoration(
-                labelText: 'Interval (seconds)',
-                helperText: 'Time between positions while driving',
+              decoration: InputDecoration(
+                labelText: l.intervalLabel,
+                helperText: l.intervalHelper,
               ),
               keyboardType: TextInputType.number,
               inputFormatters: digits,
-              validator: (v) => validateInterval(int.tryParse(v ?? '')),
+              validator: (v) => validateInterval(int.tryParse(v ?? ''), l10n: l),
             ),
             gap,
             TextFormField(
               controller: _distance,
-              decoration: const InputDecoration(
-                labelText: 'Distance (metres)',
-                helperText:
-                    '0 = use the interval (recommended). More than 0: send '
-                    'after moving this far instead; the interval is then '
-                    'ignored.',
+              decoration: InputDecoration(
+                labelText: l.distanceLabel,
+                helperText: l.distanceHelper,
                 helperMaxLines: 3,
               ),
               keyboardType: TextInputType.number,
               inputFormatters: digits,
-              validator: (v) => validateDistanceFilter(int.tryParse(v ?? '')),
+              validator: (v) =>
+                  validateDistanceFilter(int.tryParse(v ?? ''), l10n: l),
             ),
             gap,
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Pause GPS while parked'),
-              subtitle: const Text(
-                'Saves battery: GPS stops when the phone has been still for '
-                'a while and starts again when the bus moves.',
-              ),
+              title: Text(l.pauseGpsTitle),
+              subtitle: Text(l.pauseGpsSubtitle),
               value: _stopDetection,
               onChanged: (v) => setState(() => _stopDetection = v),
             ),
             if (_stopDetection) ...[
               TextFormField(
                 controller: _stopTimeout,
-                decoration: const InputDecoration(
-                  labelText: 'Parked after (seconds)',
-                  helperText:
-                      'Longer than a stop at a bus stop or traffic light',
+                decoration: InputDecoration(
+                  labelText: l.parkedAfterLabel,
+                  helperText: l.parkedAfterHelper,
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: digits,
-                validator: (v) => validateStopTimeout(int.tryParse(v ?? '')),
+                validator: (v) =>
+                    validateStopTimeout(int.tryParse(v ?? ''), l10n: l),
               ),
               gap,
               TextFormField(
                 controller: _heartbeat,
-                decoration: const InputDecoration(
-                  labelText: 'Position while parked every (seconds)',
-                  helperText: '0 = none. Each one switches GPS on briefly.',
+                decoration: InputDecoration(
+                  labelText: l.heartbeatLabel,
+                  helperText: l.heartbeatHelper,
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: digits,
-                validator: (v) => validateHeartbeat(int.tryParse(v ?? '')),
+                validator: (v) =>
+                    validateHeartbeat(int.tryParse(v ?? ''), l10n: l),
               ),
             ],
-            section('Buspilot engine'),
+            section(l.sectionEngine),
             TextFormField(
               controller: _engineUrl,
-              decoration: const InputDecoration(
-                labelText: 'Engine URL',
+              decoration: InputDecoration(
+                labelText: l.engineUrlLabel,
                 hintText: 'https://engine.example.org',
-                helperText:
-                    'Receives tag and device events. Empty: events are kept '
-                    'on the phone and sent once a URL is set.',
+                helperText: l.engineUrlHelper,
                 helperMaxLines: 3,
               ),
               keyboardType: TextInputType.url,
               autocorrect: false,
-              validator: (v) =>
-                  validateEngineUrl(v ?? '', allowHttp: widget.allowHttp),
+              validator: (v) => validateEngineUrl(
+                v ?? '',
+                allowHttp: widget.allowHttp,
+                l10n: l,
+              ),
             ),
             gap,
             TextFormField(
@@ -267,58 +267,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
               enableSuggestions: false,
               autocorrect: false,
               decoration: InputDecoration(
-                labelText: 'Vehicle token',
-                helperText: 'Issued by the operator for this bus',
+                labelText: l.vehicleTokenLabel,
+                helperText: l.vehicleTokenHelper,
                 suffixIcon: IconButton(
-                  tooltip: _showToken ? 'Hide' : 'Show',
+                  tooltip: _showToken ? l.hideButton : l.showButton,
                   icon: Icon(
                     _showToken ? Icons.visibility_off : Icons.visibility,
                   ),
                   onPressed: () => setState(() => _showToken = !_showToken),
                 ),
               ),
-              validator: (v) => validateVehicleToken((v ?? '').trim()),
+              validator: (v) =>
+                  validateVehicleToken((v ?? '').trim(), l10n: l),
             ),
-            section('Tags'),
+            section(l.tagsTitle),
             TextFormField(
               controller: _iBeacon,
-              decoration: const InputDecoration(
-                labelText: 'iBeacon UUIDs',
-                helperText: 'One per line. Only these tags are reported.',
+              decoration: InputDecoration(
+                labelText: l.iBeaconLabel,
+                helperText: l.iBeaconHelper,
               ),
               autocorrect: false,
               minLines: 1,
               maxLines: 4,
-              validator: (v) => validateTagIds(splitIds(v ?? ''), const []),
+              validator: (v) =>
+                  validateTagIds(splitIds(v ?? ''), const [], l10n: l),
             ),
             gap,
             TextFormField(
               controller: _eddystone,
-              decoration: const InputDecoration(
-                labelText: 'Eddystone namespaces',
-                helperText:
-                    'One per line, 20 hex digits. With no UUIDs and no '
-                    'namespaces, the phone does not scan for tags.',
+              decoration: InputDecoration(
+                labelText: l.eddystoneLabel,
+                helperText: l.eddystoneHelper,
                 helperMaxLines: 3,
               ),
               autocorrect: false,
               minLines: 1,
               maxLines: 4,
-              validator: (v) => validateTagIds(const [], splitIds(v ?? '')),
+              validator: (v) =>
+                  validateTagIds(const [], splitIds(v ?? ''), l10n: l),
             ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _saving ? null : _save,
-              child: const Text('Save'),
+              child: Text(l.saveButton),
             ),
             const SizedBox(height: 16),
-            Text(
-              'Stored only on this phone. The app sends the bus position, '
-              'speed, direction and battery level to Traccar, and tag IDs '
-              'and battery state to the Buspilot engine. No names or other '
-              'personal data.',
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(l.settingsPrivacyNote, style: theme.textTheme.bodySmall),
           ],
         ),
       ),
