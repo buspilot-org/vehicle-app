@@ -20,6 +20,13 @@
         android:label="Buspilot"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Status bar icon of the tracking notification: the brand mark in
+             one colour. Named like the Traccar SDK's drawable so that it
+             replaces the SDK's icon too (the two services share one
+             notification). -->
+        <meta-data
+            android:name="org.buspilot.vehicle.NOTIFICATION_ICON"
+            android:resource="@drawable/ic_tracker_notification" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -232,6 +232,10 @@ class TrackingController extends ChangeNotifier {
       serviceTypes: const [ForegroundServiceTypes.location],
       notificationTitle: 'Buspilot',
       notificationText: trackingNotificationText,
+      // The brand mark in one colour (brand Icons board, monochrome layer).
+      // The same drawable overrides the Traccar SDK's icon of the shared
+      // notification (res/drawable*/ic_tracker_notification.png).
+      notificationIcon: const NotificationIcon(metaDataName: 'org.buspilot.vehicle.NOTIFICATION_ICON'),
       callback: companionTaskCallback,
     );
     if (result is ServiceRequestSuccess) {
