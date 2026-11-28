@@ -1,0 +1,61 @@
+"""Rebuilds the bundled M PLUS Rounded 1c subsets in assets/fonts/.
+
+Keeps Latin, punctuation, arrows, kana and full-width forms, plus every
+character used in lib/src/l10n/app_ja.arb (the kanji the UI needs). Run it
+again after changing the Japanese texts:
+
+    uv run --with fonttools python tool/subset_fonts.py [path/to/brand/fonts]
+
+The source fonts are the full TTFs of the buspilot-org/brand repository
+(default: ../brand/fonts next to this repository's clone).
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WEIGHTS = ["Medium", "Bold", "ExtraBold"]
+
+# Latin-1, general punctuation, euro, arrows, CJK punctuation, kana,
+# full-width forms.
+BASE_RANGES = [
+    "U+0020-007E",
+    "U+00A0-00FF",
+    "U+2000-206F",
+    "U+20AC",
+    "U+2190-2193",
+    "U+3000-303F",
+    "U+3041-30FF",
+    "U+FF01-FF60",
+]
+
+
+def arb_text() -> str:
+    arb = json.loads((ROOT / "lib/src/l10n/app_ja.arb").read_text("utf-8"))
+    return "".join(v for k, v in arb.items() if not k.startswith("@") and isinstance(v, str))
+
+
+def main() -> None:
+    src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "brand" / "fonts"
+    text = "".join(sorted({c for c in arb_text() if ord(c) > 0x7E}))
+    for weight in WEIGHTS:
+        out = ROOT / "assets/fonts" / f"MPLUSRounded1c-{weight}.ttf"
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "fontTools.subset",
+                str(src / f"MPLUSRounded1c-{weight}.ttf"),
+                f"--output-file={out}",
+                f"--unicodes={','.join(BASE_RANGES)}",
+                f"--text={text}",
+            ],
+            check=True,
+        )
+        print(f"{out.relative_to(ROOT)}: {out.stat().st_size} bytes")
+
+
+if __name__ == "__main__":
+    main()
