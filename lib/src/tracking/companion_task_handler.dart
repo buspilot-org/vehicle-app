@@ -14,6 +14,7 @@ import '../ble/tag_scan_service.dart';
 import '../config/config_store.dart';
 import '../device/device_health_monitor.dart';
 import '../events/events.dart';
+import '../l10n/l10n.dart';
 import 'companion_status.dart';
 
 /// Entry point of the background service isolate. Also runs after a reboot
@@ -55,11 +56,17 @@ class CompanionTaskHandler extends TaskHandler {
   bool _tripEnded = false;
   ReceivePort? _ownerPort;
 
+  /// Texts for the UI (sent as strings in [CompanionStatus]): this isolate
+  /// has no BuildContext, so they are looked up for the phone's language,
+  /// which the UI follows too (see appL10n). Read once per service start; a
+  /// language change applies when tracking is restarted.
+  final AppLocalizations _l10n = appL10n();
+
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
     final config = await ConfigStore().load();
     if (!config.isValid(allowHttp: kDebugMode)) {
-      _error = 'Settings are incomplete. Open the app to fix them.';
+      _error = _l10n.errServiceSettingsIncomplete;
       _publish();
       return;
     }
@@ -73,7 +80,7 @@ class CompanionTaskHandler extends TaskHandler {
         maxLength: 20000,
       );
     } on Exception catch (e) {
-      _error = 'Could not open the event queue: $e';
+      _error = _l10n.errQueueOpen('$e');
       _publish();
       return;
     }
@@ -83,12 +90,14 @@ class CompanionTaskHandler extends TaskHandler {
       final client = http.Client();
       _client = client;
       sender = HttpEventSender(
+        l10n: _l10n,
         client: client,
         engineUrl: config.engineUrl,
         vehicleToken: config.vehicleToken,
       );
     }
     _uploader = EventUploader(
+      l10n: _l10n,
       queue: _queue!,
       deviceId: config.deviceId,
       sender: sender,
@@ -130,7 +139,7 @@ class CompanionTaskHandler extends TaskHandler {
             (_) => _publish(),
             onError: (Object e) {
               // For example a full disk. The event is lost; say so.
-              _error = 'Could not store an event: $e';
+              _error = _l10n.errEventStore('$e');
               _publish();
             },
           ),
@@ -205,7 +214,7 @@ class CompanionTaskHandler extends TaskHandler {
         try {
           await uploader.queue.add(event);
         } on Exception catch (e) {
-          _error = 'Could not store an event: $e';
+          _error = _l10n.errEventStore('$e');
         }
       }
       try {

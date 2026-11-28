@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../l10n/l10n.dart';
+
 import 'jsonl_queue.dart';
 import 'vehicle_event.dart';
 
@@ -11,6 +13,7 @@ import 'vehicle_event.dart';
 class EventSendException implements Exception {
   EventSendException(this.message, {this.unauthorized = false});
 
+  /// Shown in the app's status card (see [HttpEventSender.l10n]).
   final String message;
 
   /// The engine answered 401 (bad vehicle token).
@@ -32,8 +35,13 @@ class HttpEventSender implements EventSender {
     required String engineUrl,
     required this.vehicleToken,
     this.timeout = const Duration(seconds: 20),
-  }) : endpoint = vehicleEventsUri(engineUrl);
+    AppLocalizations? l10n,
+  }) : endpoint = vehicleEventsUri(engineUrl),
+       l10n = l10n ?? appL10n();
 
+  /// Language of the [EventSendException] messages. They end up in the UI,
+  /// but this runs in the background service isolate (see appL10n).
+  final AppLocalizations l10n;
   final http.Client client;
   final Uri endpoint;
   final String vehicleToken;
@@ -55,25 +63,25 @@ class HttpEventSender implements EventSender {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw EventSendException('No answer from the engine (timeout)');
+      throw EventSendException(l10n.errEngineTimeout);
     } on SocketException catch (e) {
       throw EventSendException(
-        'No connection: ${e.osError?.message ?? e.message}',
+        l10n.errNoConnection(e.osError?.message ?? e.message),
       );
     } on HandshakeException {
-      throw EventSendException('TLS handshake failed');
+      throw EventSendException(l10n.errTlsHandshake);
     } on http.ClientException catch (e) {
-      throw EventSendException('Connection failed: ${e.message}');
+      throw EventSendException(l10n.errConnectionFailed(e.message));
     }
     final status = response.statusCode;
     if (status == 401) {
       throw EventSendException(
-        'Engine rejected the vehicle token (HTTP 401)',
+        l10n.errEngineUnauthorized,
         unauthorized: true,
       );
     }
     if (status < 200 || status >= 300) {
-      throw EventSendException('The engine did not accept the events (HTTP $status)');
+      throw EventSendException(l10n.errEngineRejected(status));
     }
   }
 }
@@ -127,8 +135,10 @@ class EventUploader {
     Backoff? backoff,
     this.unauthorizedPause = const Duration(hours: 1),
     DateTime Function()? clock,
+    AppLocalizations? l10n,
   }) : backoff = backoff ?? Backoff(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _l10n = l10n ?? appL10n();
 
   final JsonlQueue<VehicleEvent> queue;
   final String deviceId;
@@ -137,6 +147,9 @@ class EventUploader {
   final Backoff backoff;
   final Duration unauthorizedPause;
   final DateTime Function() _clock;
+
+  /// Language of [lastError], which the UI shows (see appL10n).
+  final AppLocalizations _l10n;
 
   DateTime? _nextAttempt;
   Future<void>? _running;
@@ -148,7 +161,7 @@ class EventUploader {
   /// Events confirmed since start.
   int sentCount = 0;
 
-  /// Why the last send failed; null after a successful one.
+  /// Why the last send failed, for the UI; null after a successful one.
   String? lastError;
 
   bool get configured => sender != null;
@@ -203,7 +216,7 @@ class EventUploader {
       } on Exception catch (e) {
         // Unexpected (a bug or a platform problem): retry like a failed send
         // instead of letting the error escape from a timer.
-        lastError = 'Events could not be sent: $e';
+        lastError = _l10n.errEventsNotSent('$e');
         _nextAttempt = _clock().add(backoff.next());
         return;
       }
@@ -217,7 +230,7 @@ class EventUploader {
       } on Exception catch (e) {
         // For example a full disk while rewriting the queue file. The batch
         // stays queued and is sent again later (duplicates are ignored).
-        lastError = 'Could not update the event queue: $e';
+        lastError = _l10n.errQueueUpdate('$e');
         _nextAttempt = _clock().add(backoff.next());
         return;
       }

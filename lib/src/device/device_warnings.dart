@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'battery_snapshot.dart';
 import 'device_health_config.dart';
 
@@ -17,7 +18,8 @@ class DeviceWarning {
 
   final DeviceWarningType type;
 
-  /// Short English text for the status screen.
+  /// Text for the status screen, in the language passed to
+  /// [evaluateDeviceWarnings].
   final String message;
 
   /// Stable code to send to the server later.
@@ -57,21 +59,26 @@ class FullChargeTracker {
 /// Applies the warning rules to one battery reading.
 ///
 /// [fullSince] comes from a [FullChargeTracker] fed with the same readings.
+/// The messages use [l10n], by default the phone's language (the monitor
+/// that calls this has no BuildContext; see appL10n).
 List<DeviceWarning> evaluateDeviceWarnings(
   BatterySnapshot snapshot, {
   DeviceHealthConfig config = const DeviceHealthConfig(),
   DateTime? fullSince,
+  AppLocalizations? l10n,
 }) {
   final warnings = <DeviceWarning>[];
+  final l = l10n ?? appL10n();
 
   final temp = snapshot.temperatureC;
   if (temp != null && temp >= config.hotThresholdC) {
     warnings.add(
       DeviceWarning(
         DeviceWarningType.batteryHot,
-        'Battery is ${temp.toStringAsFixed(1)} °C '
-        '(limit ${config.hotThresholdC.toStringAsFixed(0)} °C). '
-        'Keep the phone out of direct sun and away from heater vents.',
+        l.warnBatteryHot(
+          temp.toStringAsFixed(1),
+          config.hotThresholdC.toStringAsFixed(0),
+        ),
       ),
     );
   }
@@ -82,8 +89,7 @@ List<DeviceWarning> evaluateDeviceWarnings(
       warnings.add(
         DeviceWarning(
           DeviceWarningType.fullChargeTooLong,
-          'Battery has been at 100 % on power for ${_formatDuration(duration)}. '
-          'Turn on the charging limit, or power the phone only while the engine runs.',
+          l.warnFullCharge(_formatDuration(duration, l)),
         ),
       );
     }
@@ -94,8 +100,7 @@ List<DeviceWarning> evaluateDeviceWarnings(
     warnings.add(
       DeviceWarning(
         DeviceWarningType.batteryHealthNotGood,
-        'Android reports battery health "${health.name}". '
-        'Check the phone and plan to replace it.',
+        l.warnBatteryHealth(batteryHealthText(l, health)),
       ),
     );
   }
@@ -103,8 +108,22 @@ List<DeviceWarning> evaluateDeviceWarnings(
   return warnings;
 }
 
-String _formatDuration(Duration d) {
+String _formatDuration(Duration d, AppLocalizations l) {
   final hours = d.inHours;
   final minutes = d.inMinutes.remainder(60);
-  return hours > 0 ? '${hours}h ${minutes}min' : '${minutes}min';
+  return hours > 0
+      ? l.durationHoursMinutes(hours, minutes)
+      : l.durationMinutes(minutes);
 }
+
+/// Android's battery health in [l]'s language.
+String batteryHealthText(AppLocalizations l, BatteryHealth health) =>
+    switch (health) {
+      BatteryHealth.good => l.healthGood,
+      BatteryHealth.overheat => l.healthOverheat,
+      BatteryHealth.dead => l.healthDead,
+      BatteryHealth.overVoltage => l.healthOverVoltage,
+      BatteryHealth.failure => l.healthFailure,
+      BatteryHealth.cold => l.healthCold,
+      BatteryHealth.unknown => l.unknownValue,
+    };

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, Licens
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
+import 'src/l10n/l10n.dart';
+
 import 'src/tracking/tracking_controller.dart';
 import 'src/tracking/tracking_screen.dart';
 import 'src/ui/theme.dart';
@@ -24,10 +26,14 @@ class BuspilotVehicleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Buspilot',
+      onGenerateTitle: (c) => c.l10n.appTitle,
       // Light only, as before: every bus phone looks the same, whatever its
       // system setting.
       theme: buildTheme(Brightness.light),
+      // Follows the phone language; English for languages without texts.
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
+      localeResolutionCallback: (locale, _) => resolveAppLocale(locale),
       home: TrackingScreen(controller: trackingController),
     );
   }

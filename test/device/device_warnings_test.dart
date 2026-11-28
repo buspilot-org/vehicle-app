@@ -1,6 +1,8 @@
 import 'package:buspilot_vehicle/src/device/battery_snapshot.dart';
 import 'package:buspilot_vehicle/src/device/device_health_config.dart';
 import 'package:buspilot_vehicle/src/device/device_warnings.dart';
+import 'package:buspilot_vehicle/src/l10n/l10n.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 final t0 = DateTime.utc(2026, 11, 23, 8);
@@ -88,7 +90,8 @@ void main() {
       test('${health.name} warns', () {
         final w = evaluateDeviceWarnings(snap(health: health));
         expect(types(w), {DeviceWarningType.batteryHealthNotGood});
-        expect(w.single.message, contains(health.name));
+        final en = lookupAppLocalizations(const Locale('en'));
+        expect(w.single.message, contains(batteryHealthText(en, health)));
       });
     }
   });

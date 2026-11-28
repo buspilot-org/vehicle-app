@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../ble/ble_debug_screen.dart';
 import '../config/settings_screen.dart';
 import '../device/device_status_screen.dart';
+import '../device/device_warnings.dart';
+import '../ble/tag_scan_service.dart';
+import '../l10n/l10n.dart';
 import 'permission_screen.dart';
 import 'tracking_controller.dart';
 import 'tracking_permissions.dart';
@@ -114,6 +117,7 @@ class _TrackingScreenState extends State<TrackingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
         // Symbol and name, as in the rider app (brand App board).
@@ -122,21 +126,21 @@ class _TrackingScreenState extends State<TrackingScreen>
           children: [
             Image.asset('assets/brand/symbol.png', width: 28, height: 28, excludeFromSemantics: true),
             const SizedBox(width: 8),
-            const Flexible(child: Text('Buspilot', overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(l.appTitle, overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [
           // Not in release builds: the debug screen shows MAC addresses.
           if (!kReleaseMode)
             IconButton(
-              tooltip: 'BLE tags (debug)',
+              tooltip: l.bleDebugTitle,
               icon: const Icon(Icons.bluetooth_searching),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const BleDebugScreen()),
               ),
             ),
           IconButton(
-            tooltip: 'Device status',
+            tooltip: l.deviceStatusTitle,
             icon: const Icon(Icons.battery_std),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -145,14 +149,14 @@ class _TrackingScreenState extends State<TrackingScreen>
             ),
           ),
           IconButton(
-            tooltip: 'Settings',
+            tooltip: l.settingsTitle,
             icon: const Icon(Icons.settings),
             onPressed: _openSettings,
           ),          // Licences of the app, its packages and the bundled font.
           IconButton(
-            tooltip: 'Licences',
+            tooltip: l.licencesTooltip,
             icon: const Icon(Icons.info_outline),
-            onPressed: () => showLicensePage(context: context, applicationName: 'Buspilot'),
+            onPressed: () => showLicensePage(context: context, applicationName: l.appTitle),
           ),
         ],
       ),
@@ -170,12 +174,12 @@ class _TrackingScreenState extends State<TrackingScreen>
                   textColor: Theme.of(context).colorScheme.onErrorContainer,
                   iconColor: Theme.of(context).colorScheme.onErrorContainer,
                   leading: const Icon(Icons.warning),
-                  title: const Text('Permissions missing'),
-                  subtitle: const Text('Tracking cannot run without them.'),
+                  title: Text(l.permissionsMissingTitle),
+                  subtitle: Text(l.permissionsMissingBody),
                   trailing: TextButton(
                     style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onErrorContainer),
                     onPressed: _openPermissions,
-                    child: const Text('Fix'),
+                    child: Text(l.fixButton),
                   ),
                 ),
               ),
@@ -183,11 +187,11 @@ class _TrackingScreenState extends State<TrackingScreen>
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.settings),
-                  title: const Text('Settings incomplete'),
-                  subtitle: const Text('Check the server URL and the IDs.'),
+                  title: Text(l.settingsIncompleteTitle),
+                  subtitle: Text(l.settingsIncompleteBody),
                   trailing: TextButton(
                     onPressed: _openSettings,
-                    child: const Text('Open'),
+                    child: Text(l.openButton),
                   ),
                 ),
               ),
@@ -218,6 +222,7 @@ class _StateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final theme = Theme.of(context);
+    final l = context.l10n;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -234,19 +239,14 @@ class _StateCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    c.running ? 'Tracking is on' : 'Tracking is off',
+                    c.running ? l.trackingOn : l.trackingOff,
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              c.running
-                  ? 'Positions go to Traccar. GPS pauses while the bus is '
-                        'parked.'
-                  : 'Positions are not sent.',
-            ),
+            Text(c.running ? l.trackingOnBody : l.trackingOffBody),
             if (c.startError != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -258,11 +258,11 @@ class _StateCard extends StatelessWidget {
             c.running
                 ? OutlinedButton(
                     onPressed: c.busy ? null : c.stop,
-                    child: const Text('Stop tracking'),
+                    child: Text(l.stopTracking),
                   )
                 : FilledButton(
                     onPressed: c.busy || !canStart ? null : c.start,
-                    child: const Text('Start tracking'),
+                    child: Text(l.startTracking),
                   ),
           ],
         ),
@@ -286,22 +286,23 @@ class _CompanionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = status;
     final theme = Theme.of(context);
+    final l = context.l10n;
     final eventText = StringBuffer(
-      '${s.eventQueueLength} waiting · ${s.eventsSent} sent',
+      l.eventsCounts(s.eventQueueLength, s.eventsSent),
     );
     if (s.lastEventsSentAt != null) {
-      eventText.write(' · last ${_time(s.lastEventsSentAt)}');
+      eventText.write(' · ${l.eventsLastSent(_time(s.lastEventsSentAt))}');
     }
     if (s.eventsDropped > 0) {
-      eventText.write(' · ${s.eventsDropped} dropped (queue full)');
+      eventText.write(' · ${l.eventsDropped(s.eventsDropped)}');
     }
     if (!s.engineConfigured) {
-      eventText.write('\nNo engine URL set: events stay on the phone.');
+      eventText.write('\n${l.eventsNoEngine}');
     }
     if (s.eventError != null) {
       eventText.write('\n${s.eventError}');
       if (s.nextEventAttempt != null) {
-        eventText.write(' · retry ${_time(s.nextEventAttempt)}');
+        eventText.write(' · ${l.eventsRetry(_time(s.nextEventAttempt))}');
       }
     }
     return Card(
@@ -312,42 +313,43 @@ class _CompanionCard extends StatelessWidget {
               running ? Icons.sync : Icons.sync_disabled,
               color: running ? context.brand.onTime : theme.disabledColor,
             ),
-            title: const Text('Tags and device health'),
+            title: Text(l.companionTitle),
             subtitle: Text(
-              running ? 'Running in the background' : 'Not running',
+              running ? l.companionRunning : l.companionNotRunning,
             ),
           ),
           ListTile(
             leading: const Icon(Icons.outbox),
-            title: const Text('Events to the Buspilot engine'),
+            title: Text(l.eventsTitle),
             subtitle: Text(eventText.toString()),
           ),
           ListTile(
             leading: const Icon(Icons.bluetooth),
-            title: const Text('Tags'),
+            title: Text(l.tagsTitle),
             subtitle: Text(
               !s.tagsConfigured
-                  ? 'No tag IDs set: not scanning'
-                  : '${s.tagsPresent} on board · ${s.tagScan ?? '–'}',
+                  ? l.tagsNotConfigured
+                  : '${l.tagsOnBoard(s.tagsPresent)} · '
+                        '${s.tagScan == null ? '–' : tagScanText(l, s.tagScan!)}',
             ),
           ),
           ListTile(
             leading: const Icon(Icons.battery_std),
-            title: const Text('Battery'),
+            title: Text(l.batteryTitle),
             subtitle: Text(
               '${s.batteryLevel != null ? '${s.batteryLevel} %' : '–'}'
-              '${s.warnings.isEmpty ? '' : ' · ${s.warnings.join(', ')}'}',
+              '${s.warnings.isEmpty ? '' : ' · ${[for (final w in s.warnings) warningCodeText(l, w)].join(', ')}'}',
             ),
           ),
           if (s.error != null)
             ListTile(
               leading: Icon(Icons.error, color: theme.colorScheme.error),
-              title: const Text('Needs attention'),
+              title: Text(l.needsAttention),
               subtitle: Text(s.error!),
             ),
           ListTile(
             leading: const Icon(Icons.badge),
-            title: const Text('Device ID'),
+            title: Text(l.deviceIdLabel),
             subtitle: Text(deviceId ?? '–'),
           ),
         ],
@@ -366,6 +368,7 @@ class _SdkLogCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final logs = controller.logs;
     final theme = Theme.of(context);
+    final l = context.l10n;
     final upload = lastUploadLine(logs.map((e) => e.message).toList());
     final uploadEntry = upload == null
         ? null
@@ -376,18 +379,18 @@ class _SdkLogCard extends StatelessWidget {
         children: [
           ListTile(
             leading: const Icon(Icons.cloud_upload),
-            title: const Text('Last position upload'),
+            title: Text(l.lastUploadTitle),
             subtitle: Text(
               uploadEntry == null
-                  ? 'None in the log'
+                  ? l.lastUploadNone
                   : '${_time(DateTime.fromMillisecondsSinceEpoch(uploadEntry.time))} · '
                         '${uploadEntry.message}',
             ),
           ),
           ExpansionTile(
             leading: const Icon(Icons.article),
-            title: const Text('Traccar SDK log'),
-            subtitle: Text('${logs.length} entries'),
+            title: Text(l.sdkLogTitle),
+            subtitle: Text(l.sdkLogEntries(logs.length)),
             expandedAlignment: Alignment.centerLeft,
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -410,11 +413,11 @@ class _SdkLogCard extends StatelessWidget {
                 children: [
                   TextButton(
                     onPressed: controller.refreshLogs,
-                    child: const Text('Refresh'),
+                    child: Text(l.refreshButton),
                   ),
                   TextButton(
                     onPressed: controller.clearLogs,
-                    child: const Text('Clear'),
+                    child: Text(l.clearButton),
                   ),
                 ],
               ),
@@ -436,6 +439,44 @@ String? lastUploadLine(List<String> messages) {
     }
   }
   return null;
+}
+
+/// The scanner state the background service sends ([TagScanState.toString]:
+/// the status name, maybe followed by ": " and an English detail) in the UI
+/// language. Only an error keeps its detail, as it is: the other details
+/// just restate the status.
+@visibleForTesting
+String tagScanText(AppLocalizations l, String state) {
+  final i = state.indexOf(': ');
+  final name = i < 0 ? state : state.substring(0, i);
+  final detail = i < 0 ? null : state.substring(i + 2);
+  final status = TagScanStatus.values.where((v) => v.name == name);
+  if (status.isEmpty) return state;
+  final text = switch (status.first) {
+    TagScanStatus.stopped => l.tagScanStopped,
+    TagScanStatus.scanning => l.tagScanScanning,
+    TagScanStatus.waitingForBluetooth => l.tagScanWaitingForBluetooth,
+    TagScanStatus.locationOff => l.tagScanLocationOff,
+    TagScanStatus.noPermission => l.tagScanNoPermission,
+    TagScanStatus.notConfigured => l.tagScanNotConfigured,
+    TagScanStatus.busy => l.tagScanBusy,
+    TagScanStatus.error => l.tagScanError,
+  };
+  return detail == null || status.first != TagScanStatus.error
+      ? text
+      : '$text ($detail)';
+}
+
+/// Short text for a device warning code (`DeviceWarning.code`), as sent by
+/// the background service.
+String warningCodeText(AppLocalizations l, String code) {
+  final type = DeviceWarningType.values.where((t) => t.name == code);
+  if (type.isEmpty) return code;
+  return switch (type.first) {
+    DeviceWarningType.batteryHot => l.warningShortBatteryHot,
+    DeviceWarningType.fullChargeTooLong => l.warningShortFullCharge,
+    DeviceWarningType.batteryHealthNotGood => l.warningShortBatteryHealth,
+  };
 }
 
 String _time(DateTime? t) {

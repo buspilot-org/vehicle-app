@@ -45,6 +45,9 @@ dependencies:
   http: ^1.6.0
   path_provider: ^2.1.6
   traccar_client_sdk: ^1.1.4
+  intl: ^0.20.3
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +66,7 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
@@ -76,8 +80,9 @@ flutter:
     - assets/fonts/OFL.txt
 
   # Brand font, bundled so that no font requests go to a third party. Subset
-  # to Latin, punctuation and kana (no kanji) to keep the APK small: the UI is
-  # English. Kanji would fall back to the system font. See README.
+  # to Latin, punctuation, kana and the kanji used in app_ja.arb to keep the
+  # APK small; rebuild with tool/subset_fonts.py after changing the Japanese
+  # texts. Other kanji would fall back to the system font. See README.
   fonts:
     - family: M PLUS Rounded 1c
       fonts:

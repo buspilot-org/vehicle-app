@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../l10n/l10n.dart';
 import 'tracking_permissions.dart';
 import '../ui/theme.dart';
 
@@ -61,55 +62,47 @@ class _PermissionScreenState extends State<PermissionScreen>
   Widget build(BuildContext context) {
     final s = _state;
     final p = widget.permissions;
+    final l = context.l10n;
     String action(PermissionStatus status) =>
-        status.isPermanentlyDenied ? 'Open settings' : 'Allow';
+        status.isPermanentlyDenied ? l.openSettingsButton : l.allowButton;
     return Scaffold(
-      appBar: AppBar(title: const Text('Permissions')),
+      appBar: AppBar(title: Text(l.permissionsTitle)),
       body: s == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'This phone sends the bus position to the Buspilot server, '
-                  'also with the screen off. Please allow the following. '
-                  'The app collects no personal data.',
-                ),
+                Text(l.permissionsIntro),
                 const SizedBox(height: 16),
                 _Step(
                   number: 1,
-                  title: 'Notifications',
-                  text:
-                      'A permanent notification shows that tracking is '
-                      'running.',
+                  title: l.stepNotificationsTitle,
+                  text: l.stepNotificationsText,
                   done: s.notificationsGranted,
                   action: action(s.notifications),
                   onPressed: () => _run(p.requestNotifications),
                 ),
                 _Step(
                   number: 2,
-                  title: 'Location',
+                  title: l.stepLocationTitle,
                   text: s.locationDeniedForever
-                      ? 'Location was denied. Open the app settings and '
-                            'allow precise location.'
-                      : 'Needed to know where the bus is. Choose "Precise".',
+                      ? l.stepLocationDeniedText
+                      : l.stepLocationText,
                   done: s.locationWhileInUse,
                   action: action(s.location),
                   onPressed: () => _run(p.requestLocation),
                 ),
                 _Step(
                   number: 3,
-                  title: 'Location all the time',
-                  text:
-                      'Choose "Allow all the time", so tracking keeps '
-                      'running with the screen off and restarts after the '
-                      'phone reboots.'
-                      '${_alwaysRequested ? ' In the app settings, open '
-                                'Permissions › Location.' : ''}',
+                  title: l.stepLocationAlwaysTitle,
+                  text: _alwaysRequested
+                      ? '${l.stepLocationAlwaysText} '
+                            '${l.stepLocationAlwaysSettingsHint}'
+                      : l.stepLocationAlwaysText,
                   done: s.locationAlwaysGranted,
                   enabled: s.locationWhileInUse,
                   action: _alwaysRequested
-                      ? 'Open settings'
+                      ? l.openSettingsButton
                       : action(s.locationAlways),
                   onPressed: _alwaysRequested
                       ? () => _run(p.openSettings)
@@ -120,36 +113,32 @@ class _PermissionScreenState extends State<PermissionScreen>
                 ),
                 _Step(
                   number: 4,
-                  title: 'Physical activity',
-                  text:
-                      'Lets the phone notice when the bus is parked and '
-                      'switch GPS off to save battery.',
+                  title: l.stepActivityTitle,
+                  text: l.stepActivityText,
                   done: s.activityGranted,
                   action: action(s.activityRecognition),
                   onPressed: () => _run(p.requestActivityRecognition),
                 ),
                 _Step(
                   number: 5,
-                  title: 'Location switched on',
-                  text: 'Location must be on in the phone settings.',
+                  title: l.stepLocationOnTitle,
+                  text: l.stepLocationOnText,
                   done: s.locationServiceOn,
-                  action: 'Open settings',
+                  action: l.openSettingsButton,
                   onPressed: () => _run(p.openLocationSettings),
                 ),
                 _Step(
                   number: 6,
-                  title: 'No battery optimisation',
-                  text: 'Stops Android from pausing tracking to save power.',
+                  title: l.stepBatteryTitle,
+                  text: l.stepBatteryText,
                   done: s.batteryOptimizationOff,
-                  action: 'Allow',
+                  action: l.allowButton,
                   onPressed: () => _run(p.requestBatteryExemption),
                 ),
                 _Step(
                   number: 7,
-                  title: 'Nearby devices (recommended)',
-                  text:
-                      'Needed to detect the Bluetooth tags on board. Not '
-                      'needed if this bus uses no tags.',
+                  title: l.stepNearbyTitle,
+                  text: l.stepNearbyText,
                   done: s.bluetoothGranted,
                   action: action(s.bluetooth),
                   onPressed: () => _run(p.requestBluetooth),
@@ -159,7 +148,7 @@ class _PermissionScreenState extends State<PermissionScreen>
                   onPressed: s.requiredGranted
                       ? () => Navigator.of(context).pop(true)
                       : null,
-                  child: Text(s.requiredGranted ? 'Done' : 'Steps 1–6 needed'),
+                  child: Text(s.requiredGranted ? l.doneButton : l.stepsNeeded),
                 ),
               ],
             ),

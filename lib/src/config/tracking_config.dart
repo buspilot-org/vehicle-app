@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../ble/tag_filter.dart';
+import '../l10n/l10n.dart';
 
 /// Location accuracy preset, passed on to the Traccar Client SDK.
 enum TrackingAccuracy {
@@ -204,12 +205,23 @@ bool _listEquals(List<String> a, List<String> b) {
   return true;
 }
 
+// The validators return a text for the settings form, or null if the value
+// is fine. The form passes `context.l10n`; without [l10n] (for example
+// [TrackingConfig.isValid], which only checks for null) the phone's language
+// is used (see appL10n).
+
 /// Returns an error message, or null if [value] is a usable server URL.
-String? validateServerUrl(String value, {required bool allowHttp}) {
+String? validateServerUrl(
+  String value, {
+  required bool allowHttp,
+  AppLocalizations? l10n,
+}) {
   final text = value.trim();
-  if (text.isEmpty) return 'Enter the Traccar server URL.';
+  final l = l10n ?? appL10n();
+  if (text.isEmpty) return l.errServerUrlEmpty;
   return _validateUrl(
     text,
+    l,
     allowHttp: allowHttp,
     example: 'https://traccar.example.org:5055',
   );
@@ -217,121 +229,141 @@ String? validateServerUrl(String value, {required bool allowHttp}) {
 
 /// Returns an error message, or null if [value] is empty or a usable engine
 /// URL.
-String? validateEngineUrl(String value, {required bool allowHttp}) {
+String? validateEngineUrl(
+  String value, {
+  required bool allowHttp,
+  AppLocalizations? l10n,
+}) {
   final text = value.trim();
   if (text.isEmpty) return null;
+  final l = l10n ?? appL10n();
   final error = _validateUrl(
     text,
+    l,
     allowHttp: allowHttp,
     example: 'https://engine.example.org',
   );
   if (error != null) return error;
-  if (Uri.parse(text).hasQuery) return 'Remove the ? part from the URL.';
+  if (Uri.parse(text).hasQuery) return l.errUrlQuery;
   return null;
 }
 
 String? _validateUrl(
-  String text, {
+  String text,
+  AppLocalizations l, {
   required bool allowHttp,
   required String example,
 }) {
   final uri = Uri.tryParse(text);
   if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-    return 'Enter a full URL, for example $example';
+    return l.errUrlNotFull(example);
   }
   final scheme = uri.scheme.toLowerCase();
   if (scheme == 'http' && !allowHttp) {
-    return 'Use https://. Plain http:// is only allowed in debug builds.';
+    return l.errUrlHttp;
   }
   if (scheme != 'https' && scheme != 'http') {
-    return 'The URL must start with https://';
+    return l.errUrlScheme;
   }
   if (uri.userInfo.isNotEmpty) {
-    return 'Do not put a user name or password in the URL.';
+    return l.errUrlUserInfo;
   }
-  if (uri.hasFragment) return 'Remove the # part from the URL.';
+  if (uri.hasFragment) return l.errUrlFragment;
   return null;
 }
 
 final _deviceIdPattern = RegExp(r'^[A-Za-z0-9._-]+$');
 
 /// Returns an error message, or null if [value] is a usable device ID.
-String? validateDeviceId(String value) {
-  if (value.isEmpty) return 'Enter a device ID.';
+String? validateDeviceId(String value, {AppLocalizations? l10n}) {
+  final l = l10n ?? appL10n();
+  if (value.isEmpty) return l.errDeviceIdEmpty;
   if (value.length > TrackingConfig.maxDeviceIdLength) {
-    return 'Use at most ${TrackingConfig.maxDeviceIdLength} characters.';
+    return l.errMaxChars(TrackingConfig.maxDeviceIdLength);
   }
-  if (!_deviceIdPattern.hasMatch(value)) {
-    return 'Use only letters, digits, dot, dash and underscore.';
-  }
+  if (!_deviceIdPattern.hasMatch(value)) return l.errDeviceIdChars;
   return null;
 }
 
-String? validateInterval(int? value) {
+String? validateInterval(int? value, {AppLocalizations? l10n}) {
   if (value == null ||
       value < TrackingConfig.minIntervalSeconds ||
       value > TrackingConfig.maxIntervalSeconds) {
-    return 'Enter ${TrackingConfig.minIntervalSeconds} to '
-        '${TrackingConfig.maxIntervalSeconds} seconds.';
+    return (l10n ?? appL10n()).errSecondsRange(
+      TrackingConfig.minIntervalSeconds,
+      TrackingConfig.maxIntervalSeconds,
+    );
   }
   return null;
 }
 
-String? validateDistanceFilter(int? value) {
+String? validateDistanceFilter(int? value, {AppLocalizations? l10n}) {
   if (value == null ||
       value < 0 ||
       value > TrackingConfig.maxDistanceFilterMeters) {
-    return 'Enter 0 to ${TrackingConfig.maxDistanceFilterMeters} metres.';
+    return (l10n ?? appL10n()).errMetresRange(
+      TrackingConfig.maxDistanceFilterMeters,
+    );
   }
   return null;
 }
 
-String? validateStopTimeout(int? value) {
+String? validateStopTimeout(int? value, {AppLocalizations? l10n}) {
   if (value == null ||
       value < TrackingConfig.minStopTimeoutSeconds ||
       value > TrackingConfig.maxStopTimeoutSeconds) {
-    return 'Enter ${TrackingConfig.minStopTimeoutSeconds} to '
-        '${TrackingConfig.maxStopTimeoutSeconds} seconds.';
+    return (l10n ?? appL10n()).errSecondsRange(
+      TrackingConfig.minStopTimeoutSeconds,
+      TrackingConfig.maxStopTimeoutSeconds,
+    );
   }
   return null;
 }
 
-String? validateHeartbeat(int? value) {
-  if (value == null) return 'Enter a number of seconds (0 = off).';
+String? validateHeartbeat(int? value, {AppLocalizations? l10n}) {
+  if (value == null) return (l10n ?? appL10n()).errHeartbeatEmpty;
   if (value == 0) return null;
   if (value < TrackingConfig.minHeartbeatSeconds ||
       value > TrackingConfig.maxHeartbeatSeconds) {
-    return 'Enter 0 (off) or ${TrackingConfig.minHeartbeatSeconds} to '
-        '${TrackingConfig.maxHeartbeatSeconds} seconds.';
+    return (l10n ?? appL10n()).errHeartbeatRange(
+      TrackingConfig.minHeartbeatSeconds,
+      TrackingConfig.maxHeartbeatSeconds,
+    );
   }
   return null;
 }
 
-String? validateVehicleToken(String value) {
+String? validateVehicleToken(String value, {AppLocalizations? l10n}) {
   if (value.length > TrackingConfig.maxVehicleTokenLength) {
-    return 'Use at most ${TrackingConfig.maxVehicleTokenLength} characters.';
+    return (l10n ?? appL10n()).errMaxChars(
+      TrackingConfig.maxVehicleTokenLength,
+    );
   }
   // Header values must be visible ASCII; spaces would break "Bearer <token>".
   if (!RegExp(r'^[\x21-\x7E]*$').hasMatch(value)) {
-    return 'Use only letters, digits and symbols, without spaces.';
+    return (l10n ?? appL10n()).errTokenChars;
   }
   return null;
 }
 
 /// Returns an error message, or null if all tag IDs are valid.
-String? validateTagIds(List<String> iBeaconUuids, List<String> namespaces) {
+String? validateTagIds(
+  List<String> iBeaconUuids,
+  List<String> namespaces, {
+  AppLocalizations? l10n,
+}) {
   for (final u in iBeaconUuids) {
     try {
       TagFilter(iBeaconUuids: [u]);
     } on FormatException {
-      return 'Not an iBeacon UUID: $u';
+      return (l10n ?? appL10n()).errNotIBeacon(u);
     }
   }
   for (final n in namespaces) {
     try {
       TagFilter(eddystoneNamespaces: [n]);
     } on FormatException {
-      return 'Not an Eddystone namespace (20 hex digits): $n';
+      return (l10n ?? appL10n()).errNotEddystone(n);
     }
   }
   return null;

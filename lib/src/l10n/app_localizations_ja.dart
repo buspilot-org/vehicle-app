@@ -1,0 +1,692 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Japanese (`ja`).
+class AppLocalizationsJa extends AppLocalizations {
+  AppLocalizationsJa([String locale = 'ja']) : super(locale);
+
+  @override
+  String get appTitle => 'Buspilot';
+
+  @override
+  String get notificationText => '位置情報を送信中です';
+
+  @override
+  String get notificationChannelName => '位置情報の送信';
+
+  @override
+  String get openButton => '開く';
+
+  @override
+  String get saveButton => '保存';
+
+  @override
+  String get cancelButton => 'キャンセル';
+
+  @override
+  String get refreshButton => '更新';
+
+  @override
+  String get clearButton => '消去';
+
+  @override
+  String get doneButton => '完了';
+
+  @override
+  String get yes => 'はい';
+
+  @override
+  String get no => 'いいえ';
+
+  @override
+  String get bleDebugTitle => 'BLEタグ（デバッグ）';
+
+  @override
+  String get deviceStatusTitle => '端末の状態';
+
+  @override
+  String get settingsTitle => '設定';
+
+  @override
+  String get licencesTooltip => 'ライセンス';
+
+  @override
+  String get permissionsMissingTitle => '許可が足りません';
+
+  @override
+  String get permissionsMissingBody => '許可がないと位置情報を送信できません。';
+
+  @override
+  String get fixButton => '設定する';
+
+  @override
+  String get settingsIncompleteTitle => '設定が完了していません';
+
+  @override
+  String get settingsIncompleteBody => 'サーバーURLとIDを確認してください。';
+
+  @override
+  String get trackingOn => '位置情報を送信中です';
+
+  @override
+  String get trackingOff => '位置情報を送信していません';
+
+  @override
+  String get trackingOnBody => '位置情報はTraccarに送信されます。バスの駐車中はGPSを止めます。';
+
+  @override
+  String get trackingOffBody => '位置情報は送信されません。';
+
+  @override
+  String get startTracking => '送信を開始';
+
+  @override
+  String get stopTracking => '送信を停止';
+
+  @override
+  String get companionTitle => 'タグと端末の状態';
+
+  @override
+  String get companionRunning => 'バックグラウンドで動作中';
+
+  @override
+  String get companionNotRunning => '停止中';
+
+  @override
+  String get eventsTitle => 'Buspilotエンジンへのイベント';
+
+  @override
+  String eventsCounts(int waiting, int sent) {
+    return '送信待ち $waiting件 · 送信済み $sent件';
+  }
+
+  @override
+  String eventsLastSent(String time) {
+    return '最終送信 $time';
+  }
+
+  @override
+  String eventsDropped(int count) {
+    return '$count件を破棄（キューが満杯）';
+  }
+
+  @override
+  String get eventsNoEngine => 'エンジンURLが未設定です。イベントは端末に保存されます。';
+
+  @override
+  String eventsRetry(String time) {
+    return '$time に再送信します';
+  }
+
+  @override
+  String get tagsTitle => 'タグ';
+
+  @override
+  String get tagsNotConfigured => 'タグIDが未設定のため、検出していません';
+
+  @override
+  String tagsOnBoard(int count) {
+    return '車内に$count個';
+  }
+
+  @override
+  String get batteryTitle => 'バッテリー';
+
+  @override
+  String get needsAttention => '確認が必要です';
+
+  @override
+  String get deviceIdLabel => 'デバイスID';
+
+  @override
+  String get lastUploadTitle => '最後の位置情報の送信';
+
+  @override
+  String get lastUploadNone => 'ログにありません';
+
+  @override
+  String get sdkLogTitle => 'Traccar SDKのログ';
+
+  @override
+  String sdkLogEntries(int count) {
+    return '$count件';
+  }
+
+  @override
+  String get tagScanStopped => '停止中';
+
+  @override
+  String get tagScanScanning => '検出中';
+
+  @override
+  String get tagScanWaitingForBluetooth => 'Bluetoothを待っています';
+
+  @override
+  String get tagScanLocationOff => '位置情報がオフです';
+
+  @override
+  String get tagScanNoPermission => '付近のデバイスの許可がありません';
+
+  @override
+  String get tagScanNotConfigured => 'タグIDが未設定です';
+
+  @override
+  String get tagScanBusy => '別の検出が動作中です';
+
+  @override
+  String get tagScanError => '検出が止まりました。再試行します';
+
+  @override
+  String get warningShortBatteryHot => 'バッテリー高温';
+
+  @override
+  String get warningShortFullCharge => '100 %の状態が長く続いています';
+
+  @override
+  String get warningShortBatteryHealth => 'バッテリーの劣化';
+
+  @override
+  String get serverUrlLabel => 'サーバーURL';
+
+  @override
+  String get serverUrlHelper => 'TraccarのOsmAnd用エンドポイント';
+
+  @override
+  String get deviceIdHelper => 'このバスのIDとしてTraccarに登録してください';
+
+  @override
+  String get newRandomId => '新しいIDを作成';
+
+  @override
+  String get sectionPositions => '位置情報';
+
+  @override
+  String get accuracyLabel => '精度';
+
+  @override
+  String get accuracyHelper =>
+      '高：下の間隔でGPSを使います（おすすめ）。最高：GPSの測位ごとに送信します（約1秒に1回）。';
+
+  @override
+  String get accuracyHighest => '最高';
+
+  @override
+  String get accuracyHigh => '高（GPS）';
+
+  @override
+  String get accuracyMedium => '中（約100 m）';
+
+  @override
+  String get accuracyLow => '低（約1 km）';
+
+  @override
+  String get intervalLabel => '間隔（秒）';
+
+  @override
+  String get intervalHelper => '走行中に位置情報を送る間隔';
+
+  @override
+  String get distanceLabel => '距離（メートル）';
+
+  @override
+  String get distanceHelper =>
+      '0 = 間隔を使います（おすすめ）。0より大きい場合：この距離を移動するたびに送信し、間隔は使いません。';
+
+  @override
+  String get pauseGpsTitle => '駐車中はGPSを止める';
+
+  @override
+  String get pauseGpsSubtitle => 'バッテリーを節約します。端末がしばらく動かないとGPSを止め、バスが動くと再開します。';
+
+  @override
+  String get parkedAfterLabel => '駐車と判断するまで（秒）';
+
+  @override
+  String get parkedAfterHelper => '停留所や信号での停車より長くしてください';
+
+  @override
+  String get heartbeatLabel => '駐車中に位置情報を送る間隔（秒）';
+
+  @override
+  String get heartbeatHelper => '0 = 送りません。送るたびにGPSを短時間オンにします。';
+
+  @override
+  String get sectionEngine => 'Buspilotエンジン';
+
+  @override
+  String get engineUrlLabel => 'エンジンURL';
+
+  @override
+  String get engineUrlHelper =>
+      'タグと端末のイベントを受け取ります。空欄の場合、イベントは端末に保存され、URLを設定すると送信されます。';
+
+  @override
+  String get vehicleTokenLabel => '車両トークン';
+
+  @override
+  String get vehicleTokenHelper => '事業者がこのバス用に発行したもの';
+
+  @override
+  String get hideButton => '隠す';
+
+  @override
+  String get showButton => '表示';
+
+  @override
+  String get iBeaconLabel => 'iBeacon UUID';
+
+  @override
+  String get iBeaconHelper => '1行に1つ。ここにあるタグだけを報告します。';
+
+  @override
+  String get eddystoneLabel => 'Eddystoneネームスペース';
+
+  @override
+  String get eddystoneHelper => '1行に1つ、16進数20桁。UUIDもネームスペースもない場合、タグは検出しません。';
+
+  @override
+  String get settingsPrivacyNote =>
+      '設定はこの端末にだけ保存されます。アプリは、バスの位置・速度・進行方向・バッテリー残量をTraccarに、タグIDとバッテリーの状態をBuspilotエンジンに送ります。名前などの個人情報は送りません。';
+
+  @override
+  String get errServerUrlEmpty => 'TraccarサーバーのURLを入力してください。';
+
+  @override
+  String errUrlNotFull(String example) {
+    return 'URLを省略せずに入力してください。例：$example';
+  }
+
+  @override
+  String get errUrlHttp => 'https:// を使ってください。http:// はデバッグ版でのみ使えます。';
+
+  @override
+  String get errUrlScheme => 'URLは https:// で始めてください';
+
+  @override
+  String get errUrlUserInfo => 'URLにユーザー名やパスワードを入れないでください。';
+
+  @override
+  String get errUrlFragment => 'URLから # 以降を削除してください。';
+
+  @override
+  String get errUrlQuery => 'URLから ? 以降を削除してください。';
+
+  @override
+  String get errDeviceIdEmpty => 'デバイスIDを入力してください。';
+
+  @override
+  String errMaxChars(int max) {
+    return '$max文字以内で入力してください。';
+  }
+
+  @override
+  String get errDeviceIdChars => '半角英数字、ピリオド、ハイフン、アンダースコアだけを使ってください。';
+
+  @override
+  String errSecondsRange(int min, int max) {
+    return '$min〜$max秒の範囲で入力してください。';
+  }
+
+  @override
+  String errMetresRange(int max) {
+    return '0〜$maxメートルの範囲で入力してください。';
+  }
+
+  @override
+  String get errHeartbeatEmpty => '秒数を入力してください（0 = 送らない）。';
+
+  @override
+  String errHeartbeatRange(int min, int max) {
+    return '0（送らない）か、$min〜$max秒の範囲で入力してください。';
+  }
+
+  @override
+  String get errTokenChars => 'スペースを入れずに、半角英数字と記号だけを使ってください。';
+
+  @override
+  String errNotIBeacon(String id) {
+    return 'iBeacon UUIDの形式ではありません：$id';
+  }
+
+  @override
+  String errNotEddystone(String id) {
+    return 'Eddystoneネームスペース（16進数20桁）の形式ではありません：$id';
+  }
+
+  @override
+  String get permissionsTitle => '許可';
+
+  @override
+  String get permissionsIntro =>
+      'この端末は、画面がオフのときもバスの位置をBuspilotサーバーに送ります。次の項目を許可してください。アプリは個人情報を集めません。';
+
+  @override
+  String get allowButton => '許可する';
+
+  @override
+  String get openSettingsButton => '設定を開く';
+
+  @override
+  String get stepNotificationsTitle => '通知';
+
+  @override
+  String get stepNotificationsText => '位置情報の送信中であることを、常に表示される通知でお知らせします。';
+
+  @override
+  String get stepLocationTitle => '位置情報';
+
+  @override
+  String get stepLocationText => 'バスの位置を知るために必要です。「正確」を選んでください。';
+
+  @override
+  String get stepLocationDeniedText =>
+      '位置情報が許可されていません。アプリの設定を開いて、正確な位置情報を許可してください。';
+
+  @override
+  String get stepLocationAlwaysTitle => '位置情報を常に許可';
+
+  @override
+  String get stepLocationAlwaysText =>
+      '「常に許可」を選んでください。画面がオフでも送信を続け、端末の再起動後も自動で再開します。';
+
+  @override
+  String get stepLocationAlwaysSettingsHint => 'アプリの設定で「権限 › 位置情報」を開いてください。';
+
+  @override
+  String get stepActivityTitle => '身体活動';
+
+  @override
+  String get stepActivityText => 'バスの駐車を端末が検知し、GPSを止めてバッテリーを節約します。';
+
+  @override
+  String get stepLocationOnTitle => '位置情報をオン';
+
+  @override
+  String get stepLocationOnText => '端末の設定で位置情報をオンにしてください。';
+
+  @override
+  String get stepBatteryTitle => 'バッテリーの最適化をオフ';
+
+  @override
+  String get stepBatteryText => '省電力のためにAndroidが送信を止めないようにします。';
+
+  @override
+  String get stepNearbyTitle => '付近のデバイス（おすすめ）';
+
+  @override
+  String get stepNearbyText => '車内のBluetoothタグを検出するために必要です。タグを使わないバスでは不要です。';
+
+  @override
+  String get stepsNeeded => '手順1〜6が必要です';
+
+  @override
+  String get leaveKioskTitle => 'キオスクモードを終了しますか';
+
+  @override
+  String get leaveKioskBody =>
+      'この端末で他のアプリやシステム設定が使えるようになります。再起動後も、もう一度開始するまでキオスクモードはオフのままです。';
+
+  @override
+  String get leaveKioskButton => 'キオスクモードを終了';
+
+  @override
+  String kioskProblem(String detail) {
+    return 'キオスクモード：$detail';
+  }
+
+  @override
+  String get kioskAndroidOnly => 'キオスクモードはAndroidでのみ使えます。';
+
+  @override
+  String get settingsNotOpened => '設定を開けませんでした。先にキオスクモードを終了してください。';
+
+  @override
+  String get noWarnings => '注意事項はありません';
+
+  @override
+  String get noReadingYet => 'まだ読み取っていません';
+
+  @override
+  String get batteryLevel => '残量';
+
+  @override
+  String get batteryStatus => '状態';
+
+  @override
+  String get batteryPowerSource => '電源';
+
+  @override
+  String get batteryTemperature => '温度';
+
+  @override
+  String get batteryHealth => '健全性';
+
+  @override
+  String get batteryVoltage => '電圧';
+
+  @override
+  String get batteryChargeCycles => '充電回数';
+
+  @override
+  String get chargeStatusCharging => '充電中';
+
+  @override
+  String get chargeStatusDischarging => '放電中';
+
+  @override
+  String get chargeStatusFull => '満充電';
+
+  @override
+  String get chargeStatusNotCharging => '充電していません';
+
+  @override
+  String get unknownValue => '不明';
+
+  @override
+  String get powerSourceNone => 'なし';
+
+  @override
+  String get powerSourceAc => '充電器';
+
+  @override
+  String get powerSourceUsb => 'USB';
+
+  @override
+  String get powerSourceWireless => 'ワイヤレス';
+
+  @override
+  String get powerSourceDock => 'ドック';
+
+  @override
+  String get healthGood => '良好';
+
+  @override
+  String get healthOverheat => '過熱';
+
+  @override
+  String get healthDead => '使用不可';
+
+  @override
+  String get healthOverVoltage => '過電圧';
+
+  @override
+  String get healthFailure => '故障';
+
+  @override
+  String get healthCold => '低温';
+
+  @override
+  String get dedicatedPhoneTitle => '専用端末';
+
+  @override
+  String get deviceOwnerLabel => 'デバイスオーナー';
+
+  @override
+  String get kioskLabel => 'キオスク';
+
+  @override
+  String get kioskLocked => 'ロック中（デバイスオーナー）';
+
+  @override
+  String get kioskPinned => '画面固定中';
+
+  @override
+  String get kioskOff => 'オフ';
+
+  @override
+  String get batteryOptimisationLabel => 'バッテリーの最適化';
+
+  @override
+  String get batteryOptimisationDisabled => 'このアプリでは無効';
+
+  @override
+  String get batteryOptimisationActive => '有効';
+
+  @override
+  String get startKioskButton => 'キオスクモードを開始';
+
+  @override
+  String get longPressToLeaveKiosk => '長押しでキオスクモードを終了します。';
+
+  @override
+  String get leaveKioskLongPressButton => 'キオスクモードを終了（長押し）';
+
+  @override
+  String get batteryOptimisationSettingsButton => 'バッテリーの最適化の設定';
+
+  @override
+  String warnBatteryHot(String temperature, String limit) {
+    return 'バッテリーが$temperature °Cです（上限 $limit °C）。直射日光や暖房の吹き出し口から離してください。';
+  }
+
+  @override
+  String warnFullCharge(String duration) {
+    return '電源につないだまま100 %の状態が$duration続いています。充電の上限を設定するか、エンジンがかかっている間だけ給電してください。';
+  }
+
+  @override
+  String warnBatteryHealth(String health) {
+    return 'Androidがバッテリーの状態を「$health」と報告しています。端末を確認し、交換を検討してください。';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours時間$minutes分';
+  }
+
+  @override
+  String durationMinutes(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String get errDeviceInfoAndroidOnly => '端末の情報はAndroidでのみ表示できます。';
+
+  @override
+  String errDeviceStateRead(String detail) {
+    return '端末の状態を読み取れませんでした：$detail';
+  }
+
+  @override
+  String get bleScanButton => '検出';
+
+  @override
+  String get bleStopButton => '停止';
+
+  @override
+  String bleState(String state) {
+    return '状態：$state';
+  }
+
+  @override
+  String blePresent(int count) {
+    return '$count個のタグを検出中';
+  }
+
+  @override
+  String bleTagSeen(String address, int seconds, int sightings) {
+    return '$address · $seconds秒前 · $sightings回検出';
+  }
+
+  @override
+  String get bleEvents => 'イベント';
+
+  @override
+  String errSetupFailed(String detail) {
+    return '位置情報の送信を準備できませんでした：$detail';
+  }
+
+  @override
+  String get errCompleteSettings => '先に設定を完了してください。';
+
+  @override
+  String errStartFailed(String detail) {
+    return '送信を開始できませんでした：$detail';
+  }
+
+  @override
+  String errCompanionFailed(String detail) {
+    return '位置情報は送信していますが、タグと端末の状態は送信していません：$detail';
+  }
+
+  @override
+  String errStopFailed(String detail) {
+    return '送信を停止できませんでした：$detail';
+  }
+
+  @override
+  String errApplyFailed(String detail) {
+    return '設定を反映できませんでした：$detail';
+  }
+
+  @override
+  String get errServiceSettingsIncomplete => '設定が完了していません。アプリを開いて設定してください。';
+
+  @override
+  String errQueueOpen(String detail) {
+    return 'イベントの保存先を開けませんでした：$detail';
+  }
+
+  @override
+  String errEventStore(String detail) {
+    return 'イベントを保存できませんでした：$detail';
+  }
+
+  @override
+  String get errEngineTimeout => 'エンジンから応答がありません（タイムアウト）';
+
+  @override
+  String errNoConnection(String detail) {
+    return '接続できません：$detail';
+  }
+
+  @override
+  String get errTlsHandshake => '安全な接続（TLS）を確立できませんでした';
+
+  @override
+  String errConnectionFailed(String detail) {
+    return '接続できませんでした：$detail';
+  }
+
+  @override
+  String get errEngineUnauthorized => 'エンジンが車両トークンを受け付けませんでした（HTTP 401）';
+
+  @override
+  String errEngineRejected(int status) {
+    return 'エンジンがイベントを受け付けませんでした（HTTP $status）';
+  }
+
+  @override
+  String errEventsNotSent(String detail) {
+    return 'イベントを送信できませんでした：$detail';
+  }
+
+  @override
+  String errQueueUpdate(String detail) {
+    return 'イベントの保存先を更新できませんでした：$detail';
+  }
+}
