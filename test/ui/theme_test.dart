@@ -1,4 +1,5 @@
 import 'package:buspilot_vehicle/src/ui/theme.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,30 @@ void main() {
       expect(t.colorScheme.primary, bp.primary);
       expect(t.scaffoldBackgroundColor, bp.background);
       expect(t.textTheme.bodyLarge?.fontFamily, brandFontFamily);
+    }
+  });
+
+  test('every text style is on the brand scale (typography.json, app sizes)', () {
+    final scale = {32.0: FontWeight.w800, 22.0: FontWeight.w800, 18.0: FontWeight.w700, 16.0: FontWeight.w500, 14.0: FontWeight.w700, 12.0: FontWeight.w500};
+    final t = buildTheme(Brightness.light).textTheme;
+    final styles = {
+      'displaySmall': t.displaySmall, 'headlineSmall': t.headlineSmall, 'titleLarge': t.titleLarge,
+      'titleMedium': t.titleMedium, 'titleSmall': t.titleSmall, 'bodyLarge': t.bodyLarge,
+      'bodyMedium': t.bodyMedium, 'bodySmall': t.bodySmall, 'labelLarge': t.labelLarge,
+      'labelMedium': t.labelMedium, 'labelSmall': t.labelSmall,
+    };
+    for (final MapEntry(:key, :value) in styles.entries) {
+      expect(scale[value!.fontSize], value.fontWeight, reason: key);
+    }
+    // Body text: 16 with line height 1.7 (Japanese body text).
+    expect(t.bodyMedium!.fontSize, 16);
+    expect(t.bodyMedium!.height, 1.7);
+  });
+
+  test('the Arrival symbol is bundled for the app bar', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    for (final path in ['assets/brand/symbol.png', 'assets/brand/2.0x/symbol.png', 'assets/brand/3.0x/symbol.png']) {
+      expect((await rootBundle.load(path)).lengthInBytes, greaterThan(0), reason: path);
     }
   });
 
