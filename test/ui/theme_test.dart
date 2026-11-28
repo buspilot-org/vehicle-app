@@ -12,6 +12,11 @@ void main() {
       expect(t.colorScheme.primary, bp.primary);
       expect(t.scaffoldBackgroundColor, bp.background);
       expect(t.textTheme.bodyLarge?.fontFamily, brandFontFamily);
+      // Errors in the brand crimson, not Material red (brand#4 D1).
+      expect(t.colorScheme.error, bp.error);
+      expect(t.colorScheme.onError, bp.onStatus);
+      expect(t.colorScheme.errorContainer, bp.errorTint);
+      expect(t.colorScheme.onErrorContainer, bp.errorText);
     }
   });
 
