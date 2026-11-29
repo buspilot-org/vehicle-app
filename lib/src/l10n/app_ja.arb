@@ -67,7 +67,7 @@
   "serverUrlLabel": "Buspilotのアドレス",
   "serverUrlHelper": "この端末がバスの位置を送る先です",
   "sectionSending": "位置情報の送信先",
-  "serverUrlOld": "古いアドレスのようです。Buspilotのアドレスは /v1/positions で終わります。",
+  "serverUrlOld": "以前のアドレスのようです。Buspilotのアドレスは /v1/positions で終わります。",
   "deviceIdTooShort": "このIDはBuspilotには短すぎます。新しいIDを作成して、Officeでこのバスに入力してください。",
   "settingsUpdateTitle": "設定の更新が必要です",
   "settingsUpdateBody": "バスの位置情報の送信先が新しくなりました。この端末の設定を事務所の方に確認してもらってください。",

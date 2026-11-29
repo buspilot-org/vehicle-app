@@ -199,7 +199,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sectionSending => '位置情報の送信先';
 
   @override
-  String get serverUrlOld => '古いアドレスのようです。Buspilotのアドレスは /v1/positions で終わります。';
+  String get serverUrlOld =>
+      '以前のアドレスのようです。Buspilotのアドレスは /v1/positions で終わります。';
 
   @override
   String get deviceIdTooShort =>

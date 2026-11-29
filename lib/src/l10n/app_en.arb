@@ -79,7 +79,7 @@
   "serverUrlLabel": "Buspilot address",
   "serverUrlHelper": "Where this phone sends the bus position",
   "sectionSending": "Sending positions",
-  "serverUrlOld": "This looks like an old address. Buspilot addresses end in /v1/positions.",
+  "serverUrlOld": "This looks like the previous address. Buspilot addresses end in /v1/positions.",
   "deviceIdTooShort": "This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.",
   "settingsUpdateTitle": "Settings need an update",
   "settingsUpdateBody": "Buspilot has a new address for bus positions. Please ask the office to check this phone's settings.",

@@ -455,7 +455,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverUrlOld.
   ///
   /// In en, this message translates to:
-  /// **'This looks like an old address. Buspilot addresses end in /v1/positions.'**
+  /// **'This looks like the previous address. Buspilot addresses end in /v1/positions.'**
   String get serverUrlOld;
 
   /// No description provided for @deviceIdTooShort.

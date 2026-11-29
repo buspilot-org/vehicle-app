@@ -208,7 +208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverUrlOld =>
-      'This looks like an old address. Buspilot addresses end in /v1/positions.';
+      'This looks like the previous address. Buspilot addresses end in /v1/positions.';
 
   @override
   String get deviceIdTooShort =>
