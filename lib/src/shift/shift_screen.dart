@@ -98,7 +98,7 @@ class ShiftScreen extends StatelessWidget {
               Notice(
                 text: trackingText,
                 tone: trackingTone,
-                icon: trackingOk ? Icons.gps_fixed : Icons.gps_off,
+                icon: trackingOk ? Icons.gps_fixed : (s.trackingDeviceId == null ? Icons.cell_tower : Icons.gps_off),
                 action: tracking && !trackingOk ? l.fixButton : null,
                 onAction: c.busy ? null : () => _fixTracking(context),
               ),

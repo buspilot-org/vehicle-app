@@ -112,12 +112,18 @@ class CheckInScreen extends StatelessWidget {
                         children: [
                           for (final v in others)
                               ListTile(
-                                leading: const TintIcon(Icons.directions_bus),
-                                title: Text(v.name),
-                                subtitle: _subtitle([
-                                  if (v.id == c.lastVehicleId) l.lastDriven,
-                                  if (!v.signInRequired) l.vehicleHasTracker,
-                                ]),
+                                leading: VehicleAvatar(ownTracker: !v.signInRequired),
+                                // One line: the name, and "Last time" as a tag
+                                // instead of a sentence below it.
+                                title: Row(
+                                  children: [
+                                    Flexible(child: Text(v.name, overflow: TextOverflow.ellipsis)),
+                                    if (v.id == c.lastVehicleId) ...[
+                                      const SizedBox(width: 12),
+                                      Tag(l.lastDriven, icon: Icons.history),
+                                    ],
+                                  ],
+                                ),
                                 trailing: const Icon(Icons.chevron_right),
                                 enabled: !busy,
                                 onTap: () => _start(context, v),
@@ -151,7 +157,6 @@ class CheckInScreen extends StatelessWidget {
   }
 }
 
-Widget? _subtitle(List<String> parts) => parts.isEmpty ? null : Text(parts.join(' · '));
 
 class _PlanCard extends StatelessWidget {
   const _PlanCard({required this.plan, required this.busy, required this.onStart});

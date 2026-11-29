@@ -1625,7 +1625,7 @@ abstract class AppLocalizations {
   /// No description provided for @lastDriven.
   ///
   /// In en, this message translates to:
-  /// **'Last driven'**
+  /// **'Last time'**
   String get lastDriven;
 
   /// No description provided for @vehicleHasTracker.
@@ -1835,7 +1835,7 @@ abstract class AppLocalizations {
   /// No description provided for @shiftNoTracking.
   ///
   /// In en, this message translates to:
-  /// **'This phone does not share the location.'**
+  /// **'This bus shares its location with its own device. This phone does not.'**
   String get shiftNoTracking;
 
   /// No description provided for @beforeTripButton.

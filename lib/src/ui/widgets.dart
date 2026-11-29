@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'theme.dart';
 
 /// The Arrival symbol (brand logo) from assets/brand/.
@@ -154,23 +155,78 @@ class TintIcon extends StatelessWidget {
   );
 }
 
-/// A small label on a tint ("Driver", "Today's plan").
+/// A small label on a tint ("Driver", "Today's plan", "Last time").
 class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key});
+  const Tag(this.text, {super.key, this.icon});
 
   final String text;
+  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: DecoratedBox(
-      decoration: BoxDecoration(color: context.brand.primaryTint, borderRadius: BorderRadius.circular(8)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: context.brand.onPrimaryTint)),
+  Widget build(BuildContext context) {
+    final fg = context.brand.onPrimaryTint;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      widthFactor: 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: context.brand.primaryTint, borderRadius: BorderRadius.circular(8)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 4)],
+              Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: fg)),
+            ],
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// The bus in a round asagi tint. A vehicle with its own tracker gets a
+/// small badge (an antenna) at the bottom right, with a spoken label; the
+/// plain-words explanation is on the shift screen, not in every row.
+class VehicleAvatar extends StatelessWidget {
+  const VehicleAvatar({super.key, this.ownTracker = false, this.size = 44});
+
+  final bool ownTracker;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final bp = context.brand;
+    final avatar = TintIcon(Icons.directions_bus, size: size);
+    if (!ownTracker) return avatar;
+    final badge = size * 0.5;
+    return Semantics(
+      label: context.l10n.vehicleHasTracker,
+      child: SizedBox(
+        width: size + 4,
+        height: size + 4,
+        child: Stack(
+          children: [
+            avatar,
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: badge,
+                height: badge,
+                decoration: BoxDecoration(
+                  color: bp.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: bp.primary, width: 1.5),
+                ),
+                child: Icon(Icons.cell_tower, size: badge * 0.65, color: bp.primary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Page padding for scrolling screens, with room below the last button.

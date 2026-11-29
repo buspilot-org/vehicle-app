@@ -901,7 +901,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lastDriven => 'Last driven';
+  String get lastDriven => 'Last time';
 
   @override
   String get vehicleHasTracker => 'Has its own tracker';
@@ -1024,7 +1024,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The driver\'s phone shares the bus location.';
 
   @override
-  String get shiftNoTracking => 'This phone does not share the location.';
+  String get shiftNoTracking =>
+      'This bus shares its location with its own device. This phone does not.';
 
   @override
   String get beforeTripButton => 'Check before a trip';

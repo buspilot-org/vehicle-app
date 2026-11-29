@@ -202,6 +202,8 @@ void main() {
             note: ja ? '朝の便 A コース' : 'Morning route A',
           ),
         ];
+        // Bus 3 (own tracker) was driven last time: both hints in one row.
+        await SetupStore().setLastVehicleId(tracker.id);
         await pumpHome(tester);
         await shot(tester, '07-check-in');
       });
@@ -264,6 +266,12 @@ void main() {
         await pumpHome(tester);
         await startOn(tester, bus2);
         await shot(tester, '17-shift-tracking-problem');
+      });
+
+      testWidgets('22 shift on a vehicle with its own tracker', skip: skip, (tester) async {
+        await pumpHome(tester);
+        await startOn(tester, tracker);
+        await shot(tester, '22-shift-own-tracker');
       });
 
       testWidgets('18 crew mode', skip: skip, (tester) async {

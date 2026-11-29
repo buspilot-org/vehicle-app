@@ -862,7 +862,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get lastDriven => '前回の車両';
+  String get lastDriven => '前回';
 
   @override
   String get vehicleHasTracker => '車載の位置送信機あり';
@@ -976,7 +976,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shiftTrackedByOtherPhone => '運転手の端末が車両の位置を共有しています。';
 
   @override
-  String get shiftNoTracking => 'この端末からは位置を共有しません。';
+  String get shiftNoTracking => 'この車両は車載の機器で位置を共有しています。この端末からは共有しません。';
 
   @override
   String get beforeTripButton => '運行前の点検';
