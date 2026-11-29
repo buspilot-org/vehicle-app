@@ -2269,6 +2269,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The settings could not be saved. Please try again.'**
   String get settingsSaveFailed;
+
+  /// No description provided for @checkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone check'**
+  String get checkTitle;
+
+  /// No description provided for @checkLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get checkLocation;
+
+  /// No description provided for @checkConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get checkConnection;
+
+  /// No description provided for @checkBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get checkBattery;
+
+  /// No description provided for @checkReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Buspilot receives your bus'**
+  String get checkReceived;
+
+  /// No description provided for @checkTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s trip'**
+  String get checkTrip;
+
+  /// No description provided for @checkTripToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {name}'**
+  String checkTripToday(String name);
+
+  /// No description provided for @checkTripTodayAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {name}, {time}'**
+  String checkTripTodayAt(String name, String time);
+
+  /// No description provided for @checkRiders.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders can see your bus'**
+  String get checkRiders;
+
+  /// No description provided for @checkFixLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Buspilot to use your location all the time.'**
+  String get checkFixLocation;
+
+  /// No description provided for @checkFixConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Move to a place with signal, or turn on mobile data.'**
+  String get checkFixConnection;
+
+  /// No description provided for @checkFixBatteryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge the phone.'**
+  String get checkFixBatteryLow;
+
+  /// No description provided for @checkFixBatteryBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Buspilot run in the background.'**
+  String get checkFixBatteryBackground;
+
+  /// No description provided for @checkFixNotReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position does not arrive. Try again, or call the office.'**
+  String get checkFixNotReceived;
+
+  /// No description provided for @checkFixBusPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus\'s position isn\'t arriving yet. Ask the driver to open Buspilot.'**
+  String get checkFixBusPhone;
+
+  /// No description provided for @checkFixNoTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'No trip planned for this bus right now. Riders won\'t get alerts.'**
+  String get checkFixNoTrip;
+
+  /// No description provided for @checkFixNoTripLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'This bus\'s trips are done for today. Riders won\'t get alerts.'**
+  String get checkFixNoTripLeft;
+
+  /// No description provided for @checkFixOtherVehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s trips are set for other buses. If that\'s not right, please tell the office.'**
+  String get checkFixOtherVehicles;
+
+  /// No description provided for @checkFixRiders.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders can\'t see this trip. Please tell the office.'**
+  String get checkFixRiders;
+
+  /// No description provided for @checkOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get checkOpenSettings;
+
+  /// No description provided for @checkAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get checkAllow;
+
+  /// No description provided for @checkAllSet.
+  ///
+  /// In en, this message translates to:
+  /// **'All set. Riders can see your bus.'**
+  String get checkAllSet;
+
+  /// No description provided for @checkAllSetShort.
+  ///
+  /// In en, this message translates to:
+  /// **'All set.'**
+  String get checkAllSetShort;
+
+  /// No description provided for @checkThingsToFix.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One thing to fix} other{{count} things to fix}}'**
+  String checkThingsToFix(int count);
+
+  /// No description provided for @checkRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get checkRunning;
+
+  /// No description provided for @checkOnTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus is on a trip. Check again when it has stopped.'**
+  String get checkOnTrip;
+
+  /// No description provided for @checkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get checkDone;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @checkStateOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get checkStateOk;
+
+  /// No description provided for @checkStateWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a look'**
+  String get checkStateWarn;
+
+  /// No description provided for @checkRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone check'**
+  String get checkRowTitle;
+
+  /// No description provided for @checkRowOk.
+  ///
+  /// In en, this message translates to:
+  /// **'All set'**
+  String get checkRowOk;
+
+  /// No description provided for @checkRowWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Something to fix'**
+  String get checkRowWarn;
+
+  /// No description provided for @checkRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Location, connection and whether riders can see your bus'**
+  String get checkRowHint;
 }
 
 class _AppLocalizationsDelegate

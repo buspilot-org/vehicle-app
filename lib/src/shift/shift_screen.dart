@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../check/system_check.dart';
+import '../check/system_check_screen.dart';
 import '../l10n/l10n.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -14,11 +16,41 @@ import 'shift_texts.dart';
 /// During the shift: vehicle, since when, whether this phone sends
 /// positions, checklists, the join code for assistants, and the end.
 class ShiftScreen extends StatelessWidget {
-  const ShiftScreen({super.key, required this.controller, required this.menu, this.permissions = const TrackingPermissions()});
+  const ShiftScreen({
+    super.key,
+    required this.controller,
+    required this.menu,
+    this.permissions = const TrackingPermissions(),
+    this.checkApi,
+    this.phoneChecks,
+  });
 
   final ShiftController controller;
   final List<Widget> menu;
   final TrackingPermissions permissions;
+
+  /// The phone check (vehicle-app#18); null: not offered (no engine address).
+  final SystemCheckApi? checkApi;
+  final PhoneChecks? phoneChecks;
+
+  /// Opens the phone check for the current shift.
+  Future<void> _openCheck(BuildContext context) async {
+    final api = checkApi;
+    final phone = phoneChecks;
+    final s = controller.shift;
+    if (api == null || phone == null || s == null || s.vehicleId == null) return;
+    final runner = SystemCheckRunner(
+      api: api,
+      phone: phone,
+      vehicleId: s.vehicleId!,
+      shiftId: s.id,
+      tracksShift: controller.tracksShift,
+      language: Localizations.localeOf(context).languageCode,
+    );
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SystemCheckScreen(runner: runner, permissions: permissions)));
+    if (runner.state == CheckRunState.done) controller.checkFinished(runner.problems.isEmpty);
+    runner.dispose();
+  }
 
   Future<void> _fixTracking(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));
@@ -60,6 +92,12 @@ class ShiftScreen extends StatelessWidget {
           final c = controller;
           final s = c.shift;
           if (s == null) return const SizedBox.shrink();
+          final checkOffered = checkApi != null && phoneChecks != null && s.vehicleId != null;
+          if (c.checkPending) {
+            c.checkPending = false;
+            // Right after check-in (the bus stands): once, without a tap.
+            if (checkOffered) WidgetsBinding.instance.addPostFrameCallback((_) { if (context.mounted) _openCheck(context); });
+          }
           final driver = c.crewRole == CrewRole.driver;
           final tracking = c.tracksShift;
           final String trackingText;
@@ -106,6 +144,16 @@ class ShiftScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
+                    if (checkOffered)
+                      ListTile(
+                        key: const Key('open-check'),
+                        leading: const TintIcon(Icons.verified_outlined),
+                        title: Text(l.checkRowTitle),
+                        subtitle: Text(c.lastCheckOk == null ? l.checkRowHint : c.lastCheckOk! ? l.checkRowOk : l.checkRowWarn),
+                        trailing: const Icon(Icons.chevron_right),
+                        enabled: !c.busy,
+                        onTap: () => _openCheck(context),
+                      ),
                     ListTile(
                       leading: const TintIcon(Icons.checklist),
                       title: Text(l.beforeTripButton),

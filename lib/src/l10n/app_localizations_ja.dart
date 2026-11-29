@@ -1221,4 +1221,117 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSaveFailed => '設定を保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get checkTitle => 'スマホの確認';
+
+  @override
+  String get checkLocation => '位置情報';
+
+  @override
+  String get checkConnection => '通信';
+
+  @override
+  String get checkBattery => '電池';
+
+  @override
+  String get checkReceived => 'Buspilot にバスの位置が届く';
+
+  @override
+  String get checkTrip => '今日の便';
+
+  @override
+  String checkTripToday(String name) {
+    return '今日: $name';
+  }
+
+  @override
+  String checkTripTodayAt(String name, String time) {
+    return '今日: $name（$time）';
+  }
+
+  @override
+  String get checkRiders => '利用者からバスが見える';
+
+  @override
+  String get checkFixLocation => 'Buspilot が位置情報を「常に」使えるように許可してください。';
+
+  @override
+  String get checkFixConnection => '通信できません。電波の届く場所に移動するか、モバイルデータをオンにしてください。';
+
+  @override
+  String get checkFixBatteryLow => 'スマホを充電してください。';
+
+  @override
+  String get checkFixBatteryBackground => 'Buspilot がバックグラウンドで動けるように許可してください。';
+
+  @override
+  String get checkFixNotReceived => 'バスの位置が届いていません。もう一度確認するか、事務所に電話してください。';
+
+  @override
+  String get checkFixBusPhone => 'バスの位置がまだ届いていません。運転手に Buspilot を開いてもらってください。';
+
+  @override
+  String get checkFixNoTrip => '今はこのバスの便が予定されていません。利用者にお知らせは届きません。';
+
+  @override
+  String get checkFixNoTripLeft => '今日のこのバスの便は終わっています。利用者にお知らせは届きません。';
+
+  @override
+  String get checkFixOtherVehicles => '今日の便はほかのバスに割り当てられています。違う場合は事務所に伝えてください。';
+
+  @override
+  String get checkFixRiders => '利用者からこの便が見えません。事務所に伝えてください。';
+
+  @override
+  String get checkOpenSettings => '設定を開く';
+
+  @override
+  String get checkAllow => '許可する';
+
+  @override
+  String get checkAllSet => '準備ができました。利用者からバスが見えています。';
+
+  @override
+  String get checkAllSetShort => '準備ができました。';
+
+  @override
+  String checkThingsToFix(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '確認することが$countつあります',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkRunning => '確認しています…';
+
+  @override
+  String get checkOnTrip => '運行中です。バスが止まっているときに、もう一度確認してください。';
+
+  @override
+  String get checkDone => '完了';
+
+  @override
+  String get checkAgain => 'もう一度確認';
+
+  @override
+  String get checkStateOk => '問題なし';
+
+  @override
+  String get checkStateWarn => '確認が必要';
+
+  @override
+  String get checkRowTitle => 'スマホの確認';
+
+  @override
+  String get checkRowOk => '問題なし';
+
+  @override
+  String get checkRowWarn => '確認することがあります';
+
+  @override
+  String get checkRowHint => '位置情報、通信、利用者からバスが見えるか';
 }

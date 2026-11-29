@@ -1292,4 +1292,128 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsSaveFailed =>
       'The settings could not be saved. Please try again.';
+
+  @override
+  String get checkTitle => 'Phone check';
+
+  @override
+  String get checkLocation => 'Location';
+
+  @override
+  String get checkConnection => 'Connection';
+
+  @override
+  String get checkBattery => 'Battery';
+
+  @override
+  String get checkReceived => 'Buspilot receives your bus';
+
+  @override
+  String get checkTrip => 'Today\'s trip';
+
+  @override
+  String checkTripToday(String name) {
+    return 'Today: $name';
+  }
+
+  @override
+  String checkTripTodayAt(String name, String time) {
+    return 'Today: $name, $time';
+  }
+
+  @override
+  String get checkRiders => 'Riders can see your bus';
+
+  @override
+  String get checkFixLocation =>
+      'Allow Buspilot to use your location all the time.';
+
+  @override
+  String get checkFixConnection =>
+      'No connection. Move to a place with signal, or turn on mobile data.';
+
+  @override
+  String get checkFixBatteryLow => 'Charge the phone.';
+
+  @override
+  String get checkFixBatteryBackground => 'Let Buspilot run in the background.';
+
+  @override
+  String get checkFixNotReceived =>
+      'Your position does not arrive. Try again, or call the office.';
+
+  @override
+  String get checkFixBusPhone =>
+      'The bus\'s position isn\'t arriving yet. Ask the driver to open Buspilot.';
+
+  @override
+  String get checkFixNoTrip =>
+      'No trip planned for this bus right now. Riders won\'t get alerts.';
+
+  @override
+  String get checkFixNoTripLeft =>
+      'This bus\'s trips are done for today. Riders won\'t get alerts.';
+
+  @override
+  String get checkFixOtherVehicles =>
+      'Today\'s trips are set for other buses. If that\'s not right, please tell the office.';
+
+  @override
+  String get checkFixRiders =>
+      'Riders can\'t see this trip. Please tell the office.';
+
+  @override
+  String get checkOpenSettings => 'Open settings';
+
+  @override
+  String get checkAllow => 'Allow';
+
+  @override
+  String get checkAllSet => 'All set. Riders can see your bus.';
+
+  @override
+  String get checkAllSetShort => 'All set.';
+
+  @override
+  String checkThingsToFix(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things to fix',
+      one: 'One thing to fix',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkRunning => 'Checking…';
+
+  @override
+  String get checkOnTrip =>
+      'The bus is on a trip. Check again when it has stopped.';
+
+  @override
+  String get checkDone => 'Done';
+
+  @override
+  String get checkAgain => 'Check again';
+
+  @override
+  String get checkStateOk => 'OK';
+
+  @override
+  String get checkStateWarn => 'Needs a look';
+
+  @override
+  String get checkRowTitle => 'Phone check';
+
+  @override
+  String get checkRowOk => 'All set';
+
+  @override
+  String get checkRowWarn => 'Something to fix';
+
+  @override
+  String get checkRowHint =>
+      'Location, connection and whether riders can see your bus';
 }

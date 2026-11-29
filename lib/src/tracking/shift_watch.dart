@@ -1,0 +1,99 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../config/config_store.dart';
+import '../setup/setup_store.dart';
+
+/// What the background service learned about this phone's shift.
+enum ShiftWatchResult {
+  /// Not a shift phone, or no shift tracking here: nothing to watch.
+  notWatching,
+
+  /// The shift is still open: keep sending.
+  open,
+
+  /// The server says the shift has ended: stop sending.
+  ended,
+
+  /// Offline or no clear answer: keep the current state.
+  unknown,
+}
+
+/// Lets the background service find out whether this phone's shift is still
+/// open (server#33), without a user session: after a driver swipes the app
+/// away, the Traccar SDK keeps sending on its own, also after the server has
+/// ended the shift (automatically, by takeover or in Office). The UI checks
+/// every minute while it runs; this covers the time it does not.
+///
+/// Calls `public.tracking_shift_open(p_device_id)` with the publishable key
+/// only (a second isolate refreshing the user's session would race the UI's
+/// refresh-token rotation). It returns a boolean and reveals nothing else.
+///
+/// Phones that stay in one bus (dedicated mode) have no shift and are never
+/// stopped here.
+class ShiftWatch {
+  ShiftWatch({SetupStore? setup, ConfigStore? config, http.Client? client, DateTime Function()? clock, this.interval = const Duration(minutes: 3)})
+    : _setup = setup ?? SetupStore(),
+      _config = config ?? ConfigStore(),
+      _client = client ?? http.Client(),
+      _clock = clock ?? DateTime.now;
+
+  final SetupStore _setup;
+  final ConfigStore _config;
+  final http.Client _client;
+  final DateTime Function() _clock;
+
+  /// How often the server is asked (the service ticks every 15 s).
+  final Duration interval;
+
+  DateTime? _lastAsked;
+  bool _asking = false;
+
+  /// Whether a check is due now.
+  bool get due => _lastAsked == null || !_clock().isBefore(_lastAsked!.add(interval));
+
+  /// Asks the server if due (and not already asking); null when not due.
+  Future<ShiftWatchResult?> tick() async {
+    if (!due || _asking) return null;
+    _asking = true;
+    _lastAsked = _clock();
+    try {
+      return await check();
+    } finally {
+      _asking = false;
+    }
+  }
+
+  /// One check, regardless of [interval].
+  Future<ShiftWatchResult> check() async {
+    if (await _setup.mode() != AppMode.shifts) return ShiftWatchResult.notWatching;
+    final setup = await _setup.load();
+    if (setup == null || await _setup.currentShiftId() == null) return ShiftWatchResult.notWatching;
+    final deviceId = await _setup.deviceId();
+    // The SDK must be sending as this phone's shift ID (not some other ID
+    // typed into the settings).
+    final config = await _config.load();
+    if (config.deviceId != deviceId) return ShiftWatchResult.notWatching;
+    final base = setup.supabaseUrl.replaceAll(RegExp(r'/+$'), '');
+    try {
+      final res = await _client
+          .post(
+            Uri.parse('$base/rest/v1/rpc/tracking_shift_open'),
+            headers: {'apikey': setup.supabaseKey, 'Content-Type': 'application/json'},
+            body: jsonEncode({'p_device_id': deviceId}),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return ShiftWatchResult.unknown;
+      final body = jsonDecode(res.body);
+      if (body == true) return ShiftWatchResult.open;
+      if (body == false) return ShiftWatchResult.ended;
+      return ShiftWatchResult.unknown;
+    } on Exception {
+      return ShiftWatchResult.unknown;
+    }
+  }
+
+  void close() => _client.close();
+}

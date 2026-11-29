@@ -13,6 +13,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:buspilot_vehicle/src/check/system_check.dart';
+import 'package:buspilot_vehicle/src/check/system_check_screen.dart';
 import 'package:buspilot_vehicle/src/config/settings_screen.dart';
 import 'package:buspilot_vehicle/src/config/tracking_config.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
@@ -35,6 +37,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../helpers/localized_app.dart';
+import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
 import '../helpers/shift_fakes.dart';
 
 final _outDir = Platform.environment['SCREENSHOTS_DIR'];
@@ -333,6 +336,46 @@ void main() {
         )))));
         await tester.tap(find.text('go'));
         await shot(tester, '33-bus-phone-done');
+      });
+
+      Future<void> phoneCheck(WidgetTester tester, String name, EngineCheck answer, {bool tracks = true, PhoneStatus? phone}) async {
+        final r = SystemCheckRunner(
+          api: FakeCheckApi([answer]),
+          phone: FakePhone(status_: phone ?? const PhoneStatus(locationOk: true, backgroundOk: true, batteryLevel: 80)),
+          vehicleId: 'v2',
+          shiftId: shiftId,
+          tracksShift: tracks,
+          language: lang,
+          pollInterval: Duration.zero,
+          receiveTimeout: Duration.zero,
+        );
+        addTearDown(r.dispose);
+        await pump(tester, SystemCheckScreen(runner: r));
+        await shot(tester, name);
+      }
+
+      // Route names in kana/latin: kanji outside the font subset render blank in tests (#23).
+      EngineCheck checkAnswer({String riders = 'visible', String position = 'received', String? from = 'this_shift'}) => EngineCheck(
+        followed: true,
+        positionStatus: position,
+        positionFrom: from,
+        receivedAt: DateTime.now(),
+        tripStatus: 'due',
+        tripName: ja ? 'あさびん A' : 'Morning A',
+        tripStartsAt: DateTime(2026, 11, 30, 7, 40),
+        ridersStatus: riders,
+      );
+
+      testWidgets('40 phone check, all set', skip: skip, (tester) async {
+        await phoneCheck(tester, '40-phone-check-all-set', checkAnswer());
+      });
+
+      testWidgets('41 phone check, one thing to fix', skip: skip, (tester) async {
+        await phoneCheck(tester, '41-phone-check-fix', checkAnswer(), phone: const PhoneStatus(locationOk: false, backgroundOk: true, batteryLevel: 80));
+      });
+
+      testWidgets('42 phone check, crew mode', skip: skip, (tester) async {
+        await phoneCheck(tester, '42-phone-check-crew', checkAnswer(riders: 'not_visible', from: 'other_shift', position: 'old'), tracks: false);
       });
 
       testWidgets('34 settings', skip: skip, (tester) async {
