@@ -743,7 +743,7 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsIntro.
   ///
   /// In en, this message translates to:
-  /// **'This phone sends the bus position to the Buspilot server, also with the screen off. Please allow the following. The app collects no personal data.'**
+  /// **'This phone sends the bus location to Buspilot, also when the screen is off. Please allow the following. The app collects no personal data.'**
   String get permissionsIntro;
 
   /// No description provided for @allowButton.
@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepNotificationsText.
   ///
   /// In en, this message translates to:
-  /// **'A permanent notification shows that tracking is running.'**
+  /// **'A notification stays on while the bus location is being shared.'**
   String get stepNotificationsText;
 
   /// No description provided for @stepLocationTitle.
@@ -797,7 +797,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepLocationAlwaysText.
   ///
   /// In en, this message translates to:
-  /// **'Choose \"Allow all the time\", so tracking keeps running with the screen off and restarts after the phone reboots.'**
+  /// **'Choose \"Allow all the time\", so the location is shared with the screen off and again after the phone restarts.'**
   String get stepLocationAlwaysText;
 
   /// No description provided for @stepLocationAlwaysSettingsHint.
@@ -815,7 +815,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepActivityText.
   ///
   /// In en, this message translates to:
-  /// **'Lets the phone notice when the bus is parked and switch GPS off to save battery.'**
+  /// **'Lets the phone notice when the bus is parked and pause the location to save battery.'**
   String get stepActivityText;
 
   /// No description provided for @stepLocationOnTitle.
@@ -839,7 +839,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepBatteryText.
   ///
   /// In en, this message translates to:
-  /// **'Stops Android from pausing tracking to save power.'**
+  /// **'Keeps the phone from pausing the location to save power.'**
   String get stepBatteryText;
 
   /// No description provided for @stepNearbyTitle.

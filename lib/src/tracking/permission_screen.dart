@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../l10n/l10n.dart';
 import 'tracking_permissions.dart';
 import '../ui/theme.dart';
+import '../ui/widgets.dart';
 
 /// Walks through the Android permissions tracking needs, one step at a time.
 /// Shown on first start and whenever a required permission is missing.
@@ -70,10 +71,12 @@ class _PermissionScreenState extends State<PermissionScreen>
       body: s == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: pagePadding,
               children: [
-                Text(l.permissionsIntro),
-                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: Text(l.permissionsIntro, style: Theme.of(context).textTheme.bodyLarge),
+                ),
                 _Step(
                   number: 1,
                   title: l.stepNotificationsTitle,
@@ -143,12 +146,14 @@ class _PermissionScreenState extends State<PermissionScreen>
                   action: action(s.bluetooth),
                   onPressed: () => _run(p.requestBluetooth),
                 ),
-                const SizedBox(height: 24),
-                FilledButton(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                  child: FilledButton(
                   onPressed: s.requiredGranted
                       ? () => Navigator.of(context).pop(true)
                       : null,
                   child: Text(s.requiredGranted ? l.doneButton : l.stepsNeeded),
+                  ),
                 ),
               ],
             ),
@@ -177,19 +182,42 @@ class _Step extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bp = context.brand;
     return Card(
-      child: ListTile(
-        leading: done
-            ? Icon(Icons.check_circle, color: context.brand.onTime)
-            : CircleAvatar(radius: 14, child: Text('$number')),
-        title: Text(title),
-        subtitle: Text(text),
-        trailing: done
-            ? null
-            : TextButton(
-                onPressed: enabled ? onPressed : null,
-                child: Text(action),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (done)
+              Icon(Icons.check_circle, color: bp.onTime, size: 32, semanticLabel: '$number')
+            else
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: bp.primaryTint, shape: BoxShape.circle),
+                child: Text('$number', style: theme.textTheme.labelLarge?.copyWith(color: bp.onPrimaryTint)),
               ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(title, style: theme.textTheme.titleMedium),
+                  Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: bp.textMuted)),
+                  // The action under the text, full width: easy to hit and
+                  // the text keeps the whole line.
+                  if (!done) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(onPressed: enabled ? onPressed : null, child: Text(action)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -375,7 +375,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'This phone sends the bus position to the Buspilot server, also with the screen off. Please allow the following. The app collects no personal data.';
+      'This phone sends the bus location to Buspilot, also when the screen is off. Please allow the following. The app collects no personal data.';
 
   @override
   String get allowButton => 'Allow';
@@ -388,7 +388,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepNotificationsText =>
-      'A permanent notification shows that tracking is running.';
+      'A notification stays on while the bus location is being shared.';
 
   @override
   String get stepLocationTitle => 'Location';
@@ -406,7 +406,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepLocationAlwaysText =>
-      'Choose \"Allow all the time\", so tracking keeps running with the screen off and restarts after the phone reboots.';
+      'Choose \"Allow all the time\", so the location is shared with the screen off and again after the phone restarts.';
 
   @override
   String get stepLocationAlwaysSettingsHint =>
@@ -417,7 +417,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepActivityText =>
-      'Lets the phone notice when the bus is parked and switch GPS off to save battery.';
+      'Lets the phone notice when the bus is parked and pause the location to save battery.';
 
   @override
   String get stepLocationOnTitle => 'Location switched on';
@@ -430,7 +430,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepBatteryText =>
-      'Stops Android from pausing tracking to save power.';
+      'Keeps the phone from pausing the location to save power.';
 
   @override
   String get stepNearbyTitle => 'Nearby devices (recommended)';

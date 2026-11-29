@@ -72,7 +72,8 @@ void main() {
   testWidgets("today's plan is shown first", (tester) async {
     api.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 7, 40), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus2, note: 'Morning route A')];
     await pumpHome(tester);
-    expect(find.text('Bus 2 · 7:40 AM–12:00 PM'), findsOneWidget);
+    expect(find.text('Bus 2'), findsOneWidget);
+    expect(find.text('7:40 AM–12:00 PM'), findsOneWidget);
     expect(find.text('Morning route A'), findsOneWidget);
     await tester.tap(find.text('Start shift on Bus 2'));
     await tester.pumpAndSettle();
@@ -247,6 +248,7 @@ void main() {
       await tester.pumpWidget(
         localizedApp(
           SetupScreen(allowHttp: false, onSetUp: (p) async => saved.add(p), onDedicated: () async {}, scan: (_) async => scan),
+          branded: true,
         ),
       );
       await tester.tap(find.text('Scan QR code'));

@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
+import '../ui/widgets.dart';
 import 'shift_controller.dart';
 import 'shift_flows.dart';
 import 'shift_models.dart';
@@ -39,7 +40,7 @@ class ShiftScreen extends StatelessWidget {
               child: QrImageView(data: JoinCode(shift.id).encode(), size: 240, padding: const EdgeInsets.all(12)),
             ),
             const SizedBox(height: 12),
-            Text(c.l10n.joinCodeBody),
+            Text(c.l10n.joinCodeBody, style: Theme.of(c).textTheme.bodyLarge),
           ],
         ),
       ),
@@ -52,7 +53,7 @@ class ShiftScreen extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.shiftTitle), actions: menu),
+      appBar: AppBar(title: BrandTitle(l.shiftTitle), actions: menu),
       body: ListenableBuilder(
         listenable: Listenable.merge([controller, controller.tracking.changes]),
         builder: (context, _) {
@@ -70,45 +71,43 @@ class ShiftScreen extends StatelessWidget {
             trackingText = l.shiftNoTracking;
           }
           final trackingOk = c.trackingRunning;
+          // Calm colours only: a problem is said once, in soft amber, with
+          // what to do; nothing blinks or asks for haste.
+          final trackingTone = !tracking
+              ? NoticeTone.info
+              : trackingOk
+              ? NoticeTone.ok
+              : NoticeTone.attention;
           return ListView(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: pagePadding,
             children: [
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(driver ? l.shiftRoleDriver : l.shiftRoleAssistant, style: theme.textTheme.labelLarge),
+                      Tag(driver ? l.shiftRoleDriver : l.shiftRoleAssistant),
+                      const SizedBox(height: 8),
                       Text(s.vehicleName, style: theme.textTheme.displaySmall),
-                      Text(l.shiftSince(clockTime(context, s.startedAt))),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Icon(
-                            trackingOk ? Icons.gps_fixed : Icons.gps_off,
-                            // Calm colours only: a problem is said once, with what to do.
-                            color: trackingOk ? context.brand.onTime : context.brand.textMuted,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(trackingText)),
-                        ],
-                      ),
-                      if (tracking && !trackingOk) ...[
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(onPressed: c.busy ? null : () => _fixTracking(context), child: Text(l.fixButton)),
-                        ),
-                      ],
+                      Text(l.shiftSince(clockTime(context, s.startedAt)), style: theme.textTheme.titleMedium?.copyWith(color: context.brand.textMuted)),
                     ],
                   ),
                 ),
               ),
+              Notice(
+                text: trackingText,
+                tone: trackingTone,
+                icon: trackingOk ? Icons.gps_fixed : Icons.gps_off,
+                action: tracking && !trackingOk ? l.fixButton : null,
+                onAction: c.busy ? null : () => _fixTracking(context),
+              ),
+              const SizedBox(height: 6),
               Card(
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.checklist),
+                      leading: const TintIcon(Icons.checklist),
                       title: Text(l.beforeTripButton),
                       trailing: const Icon(Icons.chevron_right),
                       enabled: !c.busy,
@@ -116,7 +115,7 @@ class ShiftScreen extends StatelessWidget {
                     ),
                     if (driver)
                       ListTile(
-                        leading: const Icon(Icons.qr_code),
+                        leading: const TintIcon(Icons.qr_code),
                         title: Text(l.joinCodeButton),
                         subtitle: Text(l.joinCodeHint),
                         trailing: const Icon(Icons.chevron_right),
@@ -126,7 +125,7 @@ class ShiftScreen extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
                 child: OutlinedButton(
                   onPressed: c.busy ? null : () => endShiftFlow(context, c),
                   child: Text(driver ? l.endShiftButton : l.leaveShiftButton),

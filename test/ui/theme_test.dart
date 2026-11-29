@@ -37,6 +37,25 @@ void main() {
     expect(t.bodyMedium!.height, 1.7);
   });
 
+  test('crew controls are large enough for gloves and calm (no red)', () {
+    final t = buildTheme(Brightness.light);
+    final bp = t.extension<BuspilotColors>()!;
+    for (final style in [t.filledButtonTheme.style!, t.outlinedButtonTheme.style!]) {
+      expect(style.minimumSize!.resolve({})!.height, greaterThanOrEqualTo(56));
+    }
+    expect(t.textButtonTheme.style!.minimumSize!.resolve({})!.height, greaterThanOrEqualTo(48));
+    expect(t.listTileTheme.minTileHeight, greaterThanOrEqualTo(56));
+    // Field mistakes in soft amber, not in the error crimson.
+    expect((t.inputDecorationTheme.errorBorder! as OutlineInputBorder).borderSide.color, bp.arriving);
+    expect(t.inputDecorationTheme.errorStyle!.color, bp.arrivingText);
+    // A disabled main button still says what it does (AA contrast).
+    final filled = t.filledButtonTheme.style!;
+    final bg = filled.backgroundColor!.resolve({WidgetState.disabled})!;
+    final fg = filled.foregroundColor!.resolve({WidgetState.disabled})!;
+    final la = bg.computeLuminance(), lb = fg.computeLuminance();
+    expect((la + 0.05) / (lb + 0.05), greaterThanOrEqualTo(4.5));
+  });
+
   test('the Arrival symbol is bundled for the app bar', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     for (final path in ['assets/brand/symbol.png', 'assets/brand/2.0x/symbol.png', 'assets/brand/3.0x/symbol.png']) {

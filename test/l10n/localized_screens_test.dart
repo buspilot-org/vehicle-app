@@ -92,6 +92,7 @@ void main() {
           permissions: _FakePermissions(PermissionStatus.denied),
         ),
         locale: const Locale('ja'),
+        branded: true,
       ),
     );
     await tester.pump();

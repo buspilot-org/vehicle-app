@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../setup/qr_scan_screen.dart';
 import '../tracking/tracking_permissions.dart';
+import '../ui/theme.dart';
+import '../ui/widgets.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_flows.dart';
@@ -66,7 +68,7 @@ class CheckInScreen extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.checkInTitle), actions: menu),
+      appBar: AppBar(title: BrandTitle(l.checkInTitle), actions: menu),
       body: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
@@ -79,26 +81,20 @@ class CheckInScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: c.retry,
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: pagePadding,
               children: [
                 if (c.endedElsewhere != null) EndedNotice(shift: c.endedElsewhere!, onDismiss: c.dismissEndedNotice),
                 if (c.loadError != null)
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.cloud_off),
-                      title: Text(apiErrorText(l, c.loadError!)),
-                      trailing: TextButton(
-                        onPressed: c.retry,
-                        child: Text(l.retryButton),
-                      ),
-                    ),
+                  Notice(
+                    text: apiErrorText(l, c.loadError!),
+                    tone: NoticeTone.attention,
+                    icon: Icons.cloud_off,
+                    action: l.retryButton,
+                    onAction: c.retry,
                   ),
                 for (final p in plans) _PlanCard(plan: p, busy: busy, onStart: (v) => _start(context, v, plannedShiftId: p.id)),
                 if (others.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: Text(plans.isEmpty ? l.pickVehicle : l.otherVehicle, style: theme.textTheme.titleMedium),
-                  ),
+                  SectionTitle(plans.isEmpty ? l.pickVehicle : l.otherVehicle),
                   // One vehicle and no plan: one big button ("Start today's
                   // drive").
                   if (vehicles.length == 1 && plans.isEmpty)
@@ -116,7 +112,7 @@ class CheckInScreen extends StatelessWidget {
                         children: [
                           for (final v in others)
                               ListTile(
-                                leading: const Icon(Icons.directions_bus),
+                                leading: const TintIcon(Icons.directions_bus),
                                 title: Text(v.name),
                                 subtitle: _subtitle([
                                   if (v.id == c.lastVehicleId) l.lastDriven,
@@ -130,14 +126,15 @@ class CheckInScreen extends StatelessWidget {
                       ),
                     ),
                 ] else if (c.loadError == null && plans.isEmpty && vehicles.isEmpty)
-                  Padding(padding: const EdgeInsets.all(16), child: Text(l.noVehicles)),
+                  Notice(text: l.noVehicles),
+                const SizedBox(height: 12),
+                SectionTitle(l.joinTitle),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-                  child: Text(l.joinTitle, style: theme.textTheme.titleMedium),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(l.joinBody, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
                 ),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(l.joinBody)),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.qr_code_scanner),
                     label: Text(l.joinButton),
@@ -170,19 +167,31 @@ class _PlanCard extends StatelessWidget {
     final v = plan.vehicle;
     final time = '${clockTime(context, plan.startsAt)}–${clockTime(context, plan.endsAt)}';
     return Card(
+      // Today's plan is the main thing on this screen: outlined in asagi.
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(cardRadius),
+        side: BorderSide(color: context.brand.primary, width: 2),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.todayPlan, style: theme.textTheme.labelLarge),
-            Text(v == null ? time : '${v.name} · $time', style: theme.textTheme.titleLarge),
-            if (plan.note != null && plan.note!.trim().isNotEmpty) Text(plan.note!),
-            const SizedBox(height: 12),
+            Tag(l.todayPlan),
+            const SizedBox(height: 8),
+            if (v != null) Text(v.name, style: theme.textTheme.displaySmall),
+            Text(time, style: theme.textTheme.titleMedium),
+            if (plan.note != null && plan.note!.trim().isNotEmpty)
+              Text(plan.note!, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+            const SizedBox(height: 16),
             if (v != null)
-              FilledButton(onPressed: busy ? null : () => onStart(v), child: Text(l.startShiftOn(v.name)))
+              FilledButton.icon(
+                icon: const Icon(Icons.directions_bus),
+                onPressed: busy ? null : () => onStart(v),
+                label: Text(l.startShiftOn(v.name)),
+              )
             else
-              Text(l.planNoVehicle),
+              Notice(text: l.planNoVehicle, margin: EdgeInsets.zero),
           ],
         ),
       ),

@@ -362,7 +362,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'この端末は、画面がオフのときもバスの位置をBuspilotサーバーに送ります。次の項目を許可してください。アプリは個人情報を集めません。';
+      'この端末は、画面が消えているときもバスの位置を Buspilot に送ります。次の項目を許可してください。アプリは個人情報を集めません。';
 
   @override
   String get allowButton => '許可する';
@@ -374,7 +374,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stepNotificationsTitle => '通知';
 
   @override
-  String get stepNotificationsText => '位置情報の送信中であることを、常に表示される通知でお知らせします。';
+  String get stepNotificationsText => 'バスの位置を共有している間は、通知でお知らせします。';
 
   @override
   String get stepLocationTitle => '位置情報';
@@ -391,7 +391,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get stepLocationAlwaysText =>
-      '「常に許可」を選んでください。画面がオフでも送信を続け、端末の再起動後も自動で再開します。';
+      '「常に許可」を選んでください。画面が消えていても位置を共有し、端末の再起動後も自動で再開します。';
 
   @override
   String get stepLocationAlwaysSettingsHint => 'アプリの設定で「権限 › 位置情報」を開いてください。';
@@ -400,7 +400,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stepActivityTitle => '身体活動';
 
   @override
-  String get stepActivityText => 'バスの駐車を端末が検知し、GPSを止めてバッテリーを節約します。';
+  String get stepActivityText => 'バスが止まっているときは、位置の測定を止めてバッテリーを節約します。';
 
   @override
   String get stepLocationOnTitle => '位置情報をオン';
@@ -412,7 +412,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stepBatteryTitle => 'バッテリーの最適化をオフ';
 
   @override
-  String get stepBatteryText => '省電力のためにAndroidが送信を止めないようにします。';
+  String get stepBatteryText => '省電力のために端末が位置の共有を止めないようにします。';
 
   @override
   String get stepNearbyTitle => '付近のデバイス（おすすめ）';
