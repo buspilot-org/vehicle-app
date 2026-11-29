@@ -245,9 +245,9 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('Start the drive on Bus 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Code for assistants'));
+    await tester.tap(find.text('Add an assistant'));
     await tester.pumpAndSettle();
-    expect(find.text('On the assistant\'s phone: “Join a driver”, then scan this code.'), findsOneWidget);
+    expect(find.text('Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'), findsOneWidget);
   });
 
   testWidgets('check-in in Japanese', (tester) async {

@@ -917,10 +917,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get joinScanTitle => '運転手のバスに加わる';
 
   @override
-  String get joinScanHint => '運転手の端末の「添乗員用のコード」を読み取ってください。';
+  String get joinScanHint => '運転手の端末で「添乗員を追加する」を開いてもらい、表示されたコードを読み取ってください。';
 
   @override
-  String get joinNotJoinCode => '添乗員用のコードではありません。運転手に表示してもらってください。';
+  String get joinNotJoinCode => 'このコードは使えません。運転手に「添乗員を追加する」を開いてもらってください。';
 
   @override
   String get permissionsNeededForShift => '開始するには、この端末で位置情報を使えるようにしてください。';
@@ -1019,16 +1019,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noBeforeTripChecklists => 'この車両の運行前の点検はありません。';
 
   @override
-  String get joinCodeButton => '添乗員用のコード';
+  String get joinCodeButton => '添乗員を追加する';
 
   @override
-  String get joinCodeHint => '添乗員が読み取ると、このバスに加わります。';
+  String get joinCodeHint => '添乗員にこのコードを見せてください。';
 
   @override
-  String get joinCodeTitle => '添乗員用のコード';
+  String get joinCodeTitle => '添乗員を追加する';
 
   @override
-  String get joinCodeBody => '添乗員の端末で「運転手のバスに加わる」を押し、このコードを読み取ってください。';
+  String get joinCodeBody =>
+      '添乗員はBuspilot Crewで「運転手のバスに加わる」を押し、このコードを読み取ります。添乗員の端末からはバスの位置を共有しません。';
 
   @override
   String get endShiftButton => '運行を終える';
