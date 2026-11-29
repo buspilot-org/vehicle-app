@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "org.buspilot.buspilot_vehicle"
+    namespace = "org.buspilot.vehicle"
     // 37 instead of flutter.compileSdkVersion (36): permission_handler_android 14.x needs it.
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -16,8 +16,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "org.buspilot.buspilot_vehicle"
+        // The Play package name. It can never change after the first upload to
+        // Google Play (decided in #16). The dedicated-phone docs use it too.
+        applicationId = "org.buspilot.vehicle"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

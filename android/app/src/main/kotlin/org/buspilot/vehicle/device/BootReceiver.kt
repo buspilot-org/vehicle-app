@@ -1,10 +1,10 @@
-package org.buspilot.buspilot_vehicle.device
+package org.buspilot.vehicle.device
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import org.buspilot.buspilot_vehicle.MainActivity
+import org.buspilot.vehicle.MainActivity
 
 /**
  * Starts the app after the phone boots (or after the app was updated), so a

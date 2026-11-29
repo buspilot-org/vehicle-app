@@ -27,7 +27,7 @@ allowed to start itself after a reboot. Connect the phone with USB debugging
 on and run:
 
 ```bash
-adb shell dpm set-device-owner org.buspilot.buspilot_vehicle/.device.BuspilotDeviceAdminReceiver
+adb shell dpm set-device-owner org.buspilot.vehicle/.device.BuspilotDeviceAdminReceiver
 ```
 
 If this fails with "already several accounts on the device" or "already

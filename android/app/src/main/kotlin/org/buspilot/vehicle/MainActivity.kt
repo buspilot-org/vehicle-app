@@ -1,9 +1,9 @@
-package org.buspilot.buspilot_vehicle
+package org.buspilot.vehicle
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
-import org.buspilot.buspilot_vehicle.device.DeviceChannel
-import org.buspilot.buspilot_vehicle.device.KioskController
+import org.buspilot.vehicle.device.DeviceChannel
+import org.buspilot.vehicle.device.KioskController
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
