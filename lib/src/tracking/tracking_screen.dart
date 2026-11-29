@@ -26,6 +26,9 @@ class TrackingScreen extends StatefulWidget {
     required this.controller,
     this.permissions = const TrackingPermissions(),
     this.onSetUpAgain,
+    this.onScanCode,
+    this.vehicleName,
+    this.operatorName,
   });
 
   final TrackingController controller;
@@ -33,6 +36,13 @@ class TrackingScreen extends StatefulWidget {
 
   /// Opens the setup screen (QR code from Office, for shifts).
   final VoidCallback? onSetUpAgain;
+
+  /// Scans the bus's code from Office again (missing or old settings).
+  final VoidCallback? onScanCode;
+
+  /// The bus (and operator) from the bus's code, shown at the top.
+  final String? vehicleName;
+  final String? operatorName;
 
   @override
   State<TrackingScreen> createState() => _TrackingScreenState();
@@ -116,6 +126,7 @@ class _TrackingScreenState extends State<TrackingScreen>
           initial: config,
           onSave: _c.saveConfig,
           allowHttp: TrackingController.allowHttp,
+          scanHint: widget.onScanCode != null,
         ),
       ),
     );
@@ -189,15 +200,30 @@ class _TrackingScreenState extends State<TrackingScreen>
                   ),
                 ),
               ),
+            // The bus of a phone set up with the bus's code; scanning again
+            // is how a new code (after "replace code" in Office) gets here.
+            if (widget.vehicleName != null)
+              Card(
+                key: const Key('fixed-vehicle'),
+                child: ListTile(
+                  leading: const Icon(Icons.directions_bus),
+                  title: Text(l.fixedThisPhone(widget.vehicleName!)),
+                  subtitle: widget.operatorName == null ? null : Text(widget.operatorName!),
+                  trailing: widget.onScanCode == null
+                      ? null
+                      : TextButton(onPressed: widget.onScanCode, child: Text(l.fixedScanAgainShort)),
+                ),
+              ),
             if (_c.config != null && !_c.configValid)
               Card(
+                key: const Key('settings-incomplete'),
                 child: ListTile(
-                  leading: const Icon(Icons.settings),
-                  title: Text(l.settingsIncompleteTitle),
-                  subtitle: Text(l.settingsIncompleteBody),
+                  leading: Icon(widget.onScanCode != null ? Icons.qr_code_scanner : Icons.settings),
+                  title: Text(widget.onScanCode != null ? l.fixedMissingTitle : l.settingsIncompleteTitle),
+                  subtitle: Text(widget.onScanCode != null ? l.fixedMissingBody : l.settingsIncompleteBody),
                   trailing: TextButton(
-                    onPressed: _openSettings,
-                    child: Text(l.openButton),
+                    onPressed: widget.onScanCode ?? _openSettings,
+                    child: Text(widget.onScanCode != null ? l.fixedScanShort : l.openButton),
                   ),
                 ),
               ),
@@ -211,10 +237,10 @@ class _TrackingScreenState extends State<TrackingScreen>
                 child: ListTile(
                   leading: const Icon(Icons.info_outline),
                   title: Text(l.settingsUpdateTitle),
-                  subtitle: Text(l.settingsUpdateBody),
+                  subtitle: Text(widget.onScanCode != null ? l.fixedUpdateBody : l.settingsUpdateBody),
                   trailing: TextButton(
-                    onPressed: _openSettings,
-                    child: Text(l.openButton),
+                    onPressed: widget.onScanCode ?? _openSettings,
+                    child: Text(widget.onScanCode != null ? l.fixedScanShort : l.openButton),
                   ),
                 ),
               ),

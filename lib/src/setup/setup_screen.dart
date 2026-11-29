@@ -4,37 +4,66 @@ import '../l10n/l10n.dart';
 import '../shift/shift_texts.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'fixed_phone_payload.dart';
+import 'fixed_phone_screen.dart';
 import 'qr_scan_screen.dart';
 import 'setup_payload.dart';
 
 /// First start: set the phone up with the QR code from Office, by hand, or
-/// as a dedicated phone of one vehicle (no sign-in).
+/// as a phone that stays in one bus (no sign-in: the bus's code from Office,
+/// or typed in by the Buspilot team).
 class SetupScreen extends StatelessWidget {
   const SetupScreen({
     super.key,
     required this.allowHttp,
     required this.onSetUp,
+    required this.onFixed,
     required this.onDedicated,
     this.scan,
   });
 
   final bool allowHttp;
   final Future<void> Function(SetupPayload payload) onSetUp;
+
+  /// The bus's code (a phone that stays in one bus) was scanned.
+  final Future<void> Function(FixedPhonePayload payload) onFixed;
+
+  /// "Advanced": a phone that stays in one bus, typed in the settings.
   final Future<void> Function() onDedicated;
 
   /// Opens the scanner; replaced in tests.
-  final Future<String?> Function(BuildContext context)? scan;
+  final ScanCode? scan;
 
   Future<void> _scan(BuildContext context) async {
     final l = context.l10n;
     final text = await (scan ?? _openScanner)(context);
     if (text == null || !context.mounted) return;
     try {
+      // The bus's code works here too: one step, no questions.
+      if (FixedPhonePayload.isFixedCode(text)) {
+        await onFixed(FixedPhonePayload.parse(text, allowHttp: allowHttp));
+        return;
+      }
       final payload = SetupPayload.parse(text, allowHttp: allowHttp);
       await confirmSetup(context, payload, onSetUp);
     } on SetupException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
+    }
+  }
+
+  Future<void> _fixedPhone(BuildContext context) async {
+    final choice = await Navigator.of(context).push<FixedPhoneChoice>(
+      MaterialPageRoute(builder: (_) => FixedPhoneSetupScreen(allowHttp: allowHttp, scan: scan)),
+    );
+    if (choice == null || !context.mounted) return;
+    switch (choice) {
+      case FixedPhoneScanned(:final payload):
+        await onFixed(payload);
+      case FixedPhoneUseSignIn(:final payload):
+        await confirmSetup(context, payload, onSetUp);
+      case FixedPhoneManual():
+        await onDedicated();
     }
   }
 
@@ -75,7 +104,11 @@ class SetupScreen extends StatelessWidget {
           Text(l.setupDedicatedBody, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: onDedicated, child: Text(l.setupDedicatedButton)),
+            child: TextButton(
+              key: const Key('setup-dedicated'),
+              onPressed: () => _fixedPhone(context),
+              child: Text(l.setupDedicatedButton),
+            ),
           ),
         ],
       ),

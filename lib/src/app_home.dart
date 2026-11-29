@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
 import 'device/device_status_screen.dart';
+import 'setup/fixed_phone_payload.dart';
+import 'setup/fixed_phone_screen.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
 import 'setup/setup_store.dart';
@@ -31,6 +33,10 @@ class _AppHomeState extends State<AppHome> {
   AppMode? _mode;
   ShiftController? _shift;
 
+  /// The bus and operator of a phone set up with the bus's code.
+  String? _fixedVehicleName;
+  String? _fixedOperatorName;
+
   /// The Supabase project the client was initialised for (one per process).
   static String? _supabaseFor;
 
@@ -57,6 +63,10 @@ class _AppHomeState extends State<AppHome> {
         mode = AppMode.none;
       }
       await _store.setMode(mode);
+    }
+    if (mode == AppMode.dedicated) {
+      _fixedVehicleName = await _store.fixedVehicleName();
+      _fixedOperatorName = await _store.fixedOperatorName();
     }
     if (mode == AppMode.shifts) {
       final setup = await _store.load();
@@ -89,10 +99,42 @@ class _AppHomeState extends State<AppHome> {
     if (mounted) setState(() => _mode = AppMode.shifts);
   }
 
+  /// The bus's code from Office: the engine's address and the bus's own ID
+  /// in one step, then "This phone is now the phone of 2号車". Tracking that
+  /// runs takes the new settings at once.
+  Future<void> _fixed(FixedPhonePayload payload) async {
+    final tc = widget.trackingController;
+    await _tracking.init();
+    final config = tc.config;
+    if (config == null) return;
+    await tc.saveConfig(config.copyWith(serverUrl: payload.positionsUrl, deviceId: payload.deviceId));
+    await _store.saveFixedPhone(vehicleName: payload.vehicleName, operatorName: payload.operatorName);
+    if (!mounted) return;
+    setState(() {
+      _mode = AppMode.dedicated;
+      _fixedVehicleName = payload.vehicleName;
+      _fixedOperatorName = payload.operatorName;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showFixedPhoneDone(context, payload, sending: tc.running);
+    });
+  }
+
+  /// "Scan the code from the office" on the main screen of a bus phone: after
+  /// "replace code" in Office (the old ID stops getting through), or when the
+  /// settings are missing or old.
+  Future<void> _scanFixedAgain() async {
+    final choice = await scanFixedPhoneCode(context, allowHttp: TrackingController.allowHttp);
+    if (choice is FixedPhoneScanned) await _fixed(choice.payload);
+  }
+
+  /// "Advanced": the Buspilot team types the address and ID in the settings.
   Future<void> _dedicated() async {
     // After shifts the settings hold this phone's shift ID and address; a
-    // phone fixed in one vehicle needs the vehicle's own, entered by the
-    // office in the settings.
+    // phone fixed in one vehicle needs the vehicle's own.
+    await _store.clearFixedPhone();
+    _fixedVehicleName = null;
+    _fixedOperatorName = null;
     final tc = widget.trackingController;
     await _tracking.init();
     final config = tc.config;
@@ -133,6 +175,9 @@ class _AppHomeState extends State<AppHome> {
     }
     await _tracking.stop();
     await _store.setCurrentShiftId(null);
+    await _store.clearFixedPhone();
+    _fixedVehicleName = null;
+    _fixedOperatorName = null;
     await _store.setMode(AppMode.none);
     if (mounted) setState(() => _mode = AppMode.none);
   }
@@ -162,9 +207,15 @@ class _AppHomeState extends State<AppHome> {
       case null:
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case AppMode.none:
-        return SetupScreen(allowHttp: TrackingController.allowHttp, onSetUp: _setUp, onDedicated: _dedicated);
+        return SetupScreen(allowHttp: TrackingController.allowHttp, onSetUp: _setUp, onFixed: _fixed, onDedicated: _dedicated);
       case AppMode.dedicated:
-        return TrackingScreen(controller: widget.trackingController, onSetUpAgain: _setUpAgain);
+        return TrackingScreen(
+          controller: widget.trackingController,
+          onSetUpAgain: _setUpAgain,
+          onScanCode: _scanFixedAgain,
+          vehicleName: _fixedVehicleName,
+          operatorName: _fixedOperatorName,
+        );
       case AppMode.shifts:
         return ShiftHome(
           key: ObjectKey(_shift),

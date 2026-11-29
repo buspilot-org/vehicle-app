@@ -6,17 +6,27 @@ import 'tracking_config.dart';
 
 /// Edits [TrackingConfig]. [onSave] stores the settings (and applies them if
 /// tracking is running).
+///
+/// Nothing typed gets lost: Save stays at the bottom of the screen however
+/// far the form is scrolled (the keyboard covers it while typing), leaving with unsaved changes asks first, and a refused save
+/// says what is missing. Normally a bus phone gets its address and ID from
+/// the bus's code in Office; these fields are for the Buspilot team.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.initial,
     required this.onSave,
     required this.allowHttp,
+    this.scanHint = false,
   });
 
   final TrackingConfig initial;
   final Future<void> Function(TrackingConfig config) onSave;
   final bool allowHttp;
+
+  /// A phone that stays in one bus: an empty address or ID says to scan the
+  /// bus's code from the office again (elsewhere it just asks to enter it).
+  final bool scanHint;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -48,6 +58,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _shortId = _isShortId(_i.deviceId);
   bool _saving = false;
 
+  /// Something was changed since the screen opened.
+  bool _dirty = false;
+
+  void _changed() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
+
   @override
   void dispose() {
     for (final c in [
@@ -68,7 +85,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(context.l10n.settingsFixFields)));
+      return;
+    }
     setState(() => _saving = true);
     final config = TrackingConfig(
       serverUrl: _serverUrl.text.trim(),
@@ -95,9 +117,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     try {
       await widget.onSave(config);
-      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
+      setState(() => _dirty = false);
+      Navigator.of(context).pop();
+    } catch (_) {
+      // Nothing saved: say so, keep what was typed.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(context.l10n.settingsSaveFailed)));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Leaving with unsaved changes: save them, or leave them.
+  Future<void> _confirmLeave() async {
+    final l = context.l10n;
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.settingsUnsavedTitle),
+        content: Text(l.settingsUnsavedBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.settingsDiscardButton)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.saveButton)),
+        ],
+      ),
+    );
+    if (save == null || !mounted) return;
+    if (save) {
+      await _save();
+    } else {
+      setState(() => _dirty = false);
+      Navigator.of(context).pop();
     }
   }
 
@@ -126,10 +180,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Text(title, style: theme.textTheme.titleMedium),
     );
     const gap = SizedBox(height: 16);
-    return Scaffold(
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_saving) _confirmLeave();
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(l.settingsTitle)),
+      // Visible however far the form is scrolled (not above the keyboard).
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            key: const Key('settings-save'),
+            onPressed: _saving ? null : _save,
+            child: Text(l.saveButton),
+          ),
+        ),
+      ),
       body: Form(
         key: _formKey,
+        onChanged: _changed,
         // Not a lazy ListView: a field scrolled out of view would not be
         // validated on save (the form only checks built fields).
         child: SingleChildScrollView(
@@ -148,6 +219,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   // switched off, so it is a hint, not an error.
                   helperText: _oldAddress ? l.serverUrlOld : l.serverUrlHelper,
                   helperMaxLines: 3,
+                  errorMaxLines: 3,
                 ),
                 onChanged: (v) {
                   final old = _isOldAddress(v);
@@ -155,11 +227,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 keyboardType: TextInputType.url,
                 autocorrect: false,
-                validator: (v) => validateServerUrl(
-                  v ?? '',
-                  allowHttp: widget.allowHttp,
-                  l10n: l,
-                ),
+                // Empty: the bus's code from Office sets it.
+                validator: (v) => (v ?? '').trim().isEmpty && widget.scanHint
+                    ? l.settingsScanAgain
+                    : validateServerUrl(
+                        v ?? '',
+                        allowHttp: widget.allowHttp,
+                        l10n: l,
+                      ),
               ),
               gap,
               TextFormField(
@@ -168,12 +243,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   labelText: l.deviceIdLabel,
                   helperText: _shortId ? l.deviceIdTooShort : l.deviceIdHelper,
                   helperMaxLines: 3,
+                  errorMaxLines: 3,
                   suffixIcon: IconButton(
                     tooltip: l.newRandomId,
                     icon: const Icon(Icons.refresh),
                     onPressed: () => setState(() {
                       _deviceId.text = generateDeviceId();
                       _shortId = false;
+                      _dirty = true;
                     }),
                   ),
                 ),
@@ -182,11 +259,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   final short = _isShortId(v);
                   if (short != _shortId) setState(() => _shortId = short);
                 },
-                validator: (v) => validateDeviceId(
-                  (v ?? '').trim(),
-                  serverUrl: _serverUrl.text,
-                  l10n: l,
-                ),
+                validator: (v) => (v ?? '').trim().isEmpty && widget.scanHint
+                    ? l.settingsScanAgain
+                    : validateDeviceId(
+                        (v ?? '').trim(),
+                        serverUrl: _serverUrl.text,
+                        l10n: l,
+                      ),
               ),
               section(l.sectionPositions),
               DropdownButtonFormField<TrackingAccuracy>(
@@ -247,7 +326,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: Text(l.pauseGpsTitle),
                 subtitle: Text(l.pauseGpsSubtitle),
                 value: _stopDetection,
-                onChanged: (v) => setState(() => _stopDetection = v),
+                onChanged: (v) => setState(() {
+                  _stopDetection = v;
+                  _dirty = true;
+                }),
               ),
               if (_stopDetection) ...[
                 TextFormField(
@@ -339,15 +421,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     validateTagIds(const [], splitIds(v ?? ''), l10n: l),
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(l.saveButton),
-              ),
-              const SizedBox(height: 16),
               Text(l.settingsPrivacyNote, style: theme.textTheme.bodySmall),
             ],
           ),
         ),
+      ),
       ),
     );
   }

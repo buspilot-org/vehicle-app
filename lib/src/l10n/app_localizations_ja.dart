@@ -767,11 +767,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupOperatorId => '事業者番号';
 
   @override
-  String get setupDedicatedTitle => '車両に固定した端末';
+  String get setupDedicatedTitle => 'バスに置いておくスマートフォン';
 
   @override
   String get setupDedicatedBody =>
-      'いつも同じ車両に置いて、ログインせずに位置を共有する端末向けです。設定は事務所で行います。';
+      'いつも同じバスに置いて、ログインせずに位置を共有するスマートフォン向けです。事務所のコードを読み取って設定します。';
 
   @override
   String get setupDedicatedButton => 'ログインせずに使う';
@@ -1122,4 +1122,103 @@ class AppLocalizationsJa extends AppLocalizations {
   String notStaffBodyNoName(String email) {
     return '$email は、まだこの事業者で使えるように設定されていません。事務所に招待を頼むか、ログアウトして別のアカウントを使ってください。';
   }
+
+  @override
+  String get fixedErrShiftCode =>
+      'これはスタッフがログインして使うスマートフォン用のコードです。このバスのコードを読み取ってください。';
+
+  @override
+  String get fixedScanTitle => 'バスのコード';
+
+  @override
+  String get fixedScanHint => 'Buspilot Office に出ている、このバスのコードにカメラを向けてください。';
+
+  @override
+  String get fixedShiftCodeTitle => 'これはログインして使うスマートフォン用のコードです';
+
+  @override
+  String get fixedShiftCodeBody =>
+      'バスに置いておくスマートフォンには、Buspilot Office の「車両」で、そのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
+
+  @override
+  String get fixedShiftCodeUseSignIn => 'ログインして使う設定にする';
+
+  @override
+  String get fixedTitle => 'バスに置いておくスマートフォン';
+
+  @override
+  String get fixedIntro =>
+      'いつも同じバスに置いておくスマートフォンです。ログインしなくても、このスマートフォンがバスの位置を共有します。';
+
+  @override
+  String get fixedHowTo =>
+      '事務所のパソコンで Buspilot Office を開き、「車両」でこのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
+
+  @override
+  String get fixedScanButton => '事務所のコードを読み取る';
+
+  @override
+  String get fixedAdvancedTitle => '詳しい設定（Buspilot チーム向け）';
+
+  @override
+  String get fixedAdvancedBody => '設定画面で、アドレスと ID を手で入力します。コードがないときだけ使います。';
+
+  @override
+  String get fixedManualButton => '手で入力する';
+
+  @override
+  String get fixedDoneTitle => '設定できました';
+
+  @override
+  String fixedDoneBody(String vehicle) {
+    return 'このスマートフォンは $vehicle のスマートフォンになりました。';
+  }
+
+  @override
+  String get fixedDoneBodyNoName => 'このスマートフォンはバスのスマートフォンになりました。';
+
+  @override
+  String get fixedDoneNext => 'バスに置いて、「送信を開始」を押してください。';
+
+  @override
+  String fixedThisPhone(String vehicle) {
+    return '$vehicle のスマートフォンです';
+  }
+
+  @override
+  String get fixedMissingTitle => 'バスの設定が見つかりません';
+
+  @override
+  String get fixedMissingBody => '事務所のコードをもう一度読み取ってください。';
+
+  @override
+  String get fixedScanShort => '読み取る';
+
+  @override
+  String get fixedUpdateBody =>
+      '事務所でこのバスのコードを出してもらい、もう一度読み取ってください。それまでも位置は今まで通り共有されます。';
+
+  @override
+  String get settingsFixFields => '入っていない項目か、合っていない項目があります。赤い文字の所を確認してください。';
+
+  @override
+  String get settingsUnsavedTitle => '変更を保存しますか？';
+
+  @override
+  String get settingsUnsavedBody => 'まだ保存していない変更があります。';
+
+  @override
+  String get settingsDiscardButton => '保存しない';
+
+  @override
+  String get settingsScanAgain => '入っていません。事務所のコードをもう一度読み取ってください。';
+
+  @override
+  String get fixedDoneSending => '新しい設定で、そのまま位置を共有しています。';
+
+  @override
+  String get fixedScanAgainShort => '読み取り直す';
+
+  @override
+  String get settingsSaveFailed => '設定を保存できませんでした。もう一度お試しください。';
 }
