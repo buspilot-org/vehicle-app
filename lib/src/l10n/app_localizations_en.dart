@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Buspilot';
+  String get appTitle => 'Buspilot Crew';
 
   @override
   String get notificationText => 'Tracking is on';
@@ -375,7 +375,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'This phone sends the bus position to the Buspilot server, also with the screen off. Please allow the following. The app collects no personal data.';
+      'This phone sends the bus location to Buspilot, also when the screen is off. Please allow the following. The app collects no personal data.';
 
   @override
   String get allowButton => 'Allow';
@@ -388,7 +388,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepNotificationsText =>
-      'A permanent notification shows that tracking is running.';
+      'A notification stays on while the bus location is being shared.';
 
   @override
   String get stepLocationTitle => 'Location';
@@ -406,7 +406,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepLocationAlwaysText =>
-      'Choose \"Allow all the time\", so tracking keeps running with the screen off and restarts after the phone reboots.';
+      'Choose \"Allow all the time\", so the location is shared with the screen off and again after the phone restarts.';
 
   @override
   String get stepLocationAlwaysSettingsHint =>
@@ -417,7 +417,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepActivityText =>
-      'Lets the phone notice when the bus is parked and switch GPS off to save battery.';
+      'Lets the phone notice when the bus is parked and pause the location to save battery.';
 
   @override
   String get stepLocationOnTitle => 'Location switched on';
@@ -430,7 +430,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepBatteryText =>
-      'Stops Android from pausing tracking to save power.';
+      'Keeps the phone from pausing the location to save power.';
 
   @override
   String get stepNearbyTitle => 'Nearby devices (recommended)';
@@ -812,7 +812,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneShelf => 'Shared phone';
 
   @override
-  String get phoneShelfBody => 'Signs out at the end of each shift.';
+  String get phoneShelfBody => 'Signs out at the end of each drive.';
 
   @override
   String get setupErrNotSetupCode =>
@@ -881,7 +881,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get checkInTitle => 'Start a shift';
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingDay => 'Hello';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String greetingName(String greeting, String name) {
+    return '$greeting, $name';
+  }
 
   @override
   String get todayPlan => 'Today';
@@ -897,55 +908,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String startShiftOn(String vehicle) {
-    return 'Start shift on $vehicle';
+    return 'Start the drive on $vehicle';
   }
 
   @override
-  String get lastDriven => 'Last driven';
+  String get lastDriven => 'Last time';
 
   @override
   String get vehicleHasTracker => 'Has its own tracker';
 
   @override
   String get noVehicles =>
-      'No vehicles are assigned to you yet. Your office can add them. You can still join a shift below.';
+      'No vehicles are assigned to you yet. Your office can add them. You can still join a driver below.';
 
   @override
   String get joinTitle => 'Assistant';
 
   @override
   String get joinBody =>
-      'Join the driver\'s shift by scanning the code on the driver\'s phone. This phone does not share the location.';
+      'Ride along with a driver by scanning the code on the driver\'s phone. This phone does not share the location.';
 
   @override
-  String get joinButton => 'Join a shift';
+  String get joinButton => 'Join a driver';
 
   @override
-  String get joinScanTitle => 'Join a shift';
+  String get joinScanTitle => 'Join a driver';
 
   @override
   String get joinScanHint =>
-      'Scan the code on the driver\'s phone (Shift → Code for assistants).';
+      'Scan the “Code for assistants” on the driver\'s phone.';
 
   @override
   String get joinNotJoinCode =>
-      'This is not a shift code. Ask the driver to show the code for assistants.';
+      'This is not the code for assistants. Please ask the driver to show it.';
 
   @override
   String get permissionsNeededForShift =>
       'To start, please allow this phone to use its location.';
 
   @override
-  String get takeoverTitle => 'Vehicle already in a shift';
+  String get takeoverTitle => 'This vehicle is already on the road';
 
   @override
   String takeoverBody(String vehicle, String driver, String time) {
-    return '$vehicle has been in a shift with $driver since $time. Take over?';
+    return '$driver has been driving $vehicle since $time. Take over?';
   }
 
   @override
   String takeoverPhoneBody(String vehicle, String driver, String time) {
-    return 'This phone is still in $driver\'s shift on $vehicle, since $time. End that shift and start yours?';
+    return '$driver is still using this phone for $vehicle, since $time. End that and start yours?';
   }
 
   @override
@@ -983,7 +994,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checklistItemBlocks =>
-      'Noted. With this answer, the office will talk with you before the shift starts.';
+      'Noted. With this answer, the office will talk with you before you start.';
 
   @override
   String get checklistFailedNote =>
@@ -999,7 +1010,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get answerNo => 'No';
 
   @override
-  String get shiftTitle => 'Shift';
+  String get shiftTitle => 'Today\'s drive';
 
   @override
   String get shiftRoleDriver => 'Driver';
@@ -1024,7 +1035,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The driver\'s phone shares the bus location.';
 
   @override
-  String get shiftNoTracking => 'This phone does not share the location.';
+  String get shiftNoTracking =>
+      'This bus shares its location with its own device. This phone does not.';
 
   @override
   String get beforeTripButton => 'Check before a trip';
@@ -1037,47 +1049,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get joinCodeButton => 'Code for assistants';
 
   @override
-  String get joinCodeHint => 'An assistant scans it to join this shift.';
+  String get joinCodeHint => 'An assistant scans it to join you.';
 
   @override
-  String get joinCodeTitle => 'Join this shift';
+  String get joinCodeTitle => 'Code for assistants';
 
   @override
   String get joinCodeBody =>
-      'On the assistant\'s phone: Join a shift, then scan this code.';
+      'On the assistant\'s phone: “Join a driver”, then scan this code.';
 
   @override
-  String get endShiftButton => 'End shift';
+  String get endShiftButton => 'End the drive';
 
   @override
-  String get leaveShiftButton => 'Leave shift';
+  String get leaveShiftButton => 'Stop riding along';
 
   @override
-  String get endShiftConfirmTitle => 'End the shift?';
+  String get endShiftConfirmTitle => 'End the drive?';
 
   @override
   String get endShiftConfirmBody =>
-      'The end-of-shift check comes next. Then this phone stops sharing the location.';
+      'The end-of-drive check comes next. Then this phone stops sharing the location.';
 
   @override
-  String get leaveShiftConfirmTitle => 'Leave the shift?';
+  String get leaveShiftConfirmTitle => 'Stop riding along?';
 
   @override
-  String get leaveShiftConfirmBody => 'The driver\'s shift continues.';
+  String get leaveShiftConfirmBody => 'The driver keeps going as before.';
 
   @override
   String shiftEndedAutomatically(String vehicle, String time) {
-    return 'Your shift on $vehicle ended automatically at $time. This phone no longer shares the location.';
+    return 'Your drive with $vehicle ended automatically at $time. This phone no longer shares the location.';
   }
 
   @override
   String shiftEndedTakeover(String vehicle, String time) {
-    return 'Your shift on $vehicle was taken over at $time. This phone no longer shares the location.';
+    return 'Your drive with $vehicle was taken over at $time. This phone no longer shares the location.';
   }
 
   @override
   String shiftEndedElsewhere(String vehicle, String time) {
-    return 'Your shift on $vehicle was ended at $time. This phone no longer shares the location.';
+    return 'Your drive with $vehicle was ended at $time. This phone no longer shares the location.';
   }
 
   @override
@@ -1109,7 +1121,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errShiftNotOpen =>
-      'This shift has ended. If you are still on the bus, ask the driver whether a new shift was started.';
+      'This drive has ended. If you are still on the bus, please ask the driver to show the code again.';
 
   @override
   String get errTryAgain => 'Please try again.';
@@ -1119,7 +1131,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'That did not work this time. Please try again in a moment; if it happens again, contact your office.';
 
   @override
-  String get endShiftConfirmBodyNoTracking => 'The end-of-shift checks follow.';
+  String get endShiftConfirmBodyNoTracking =>
+      'The end-of-drive check comes next.';
 
   @override
   String get checklistWhileStopped =>

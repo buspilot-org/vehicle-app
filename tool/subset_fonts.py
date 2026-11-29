@@ -1,7 +1,8 @@
 """Rebuilds the bundled M PLUS Rounded 1c subsets in assets/fonts/.
 
 Keeps Latin, punctuation, arrows, kana and full-width forms, plus every
-character used in lib/src/l10n/app_ja.arb (the kanji the UI needs). Run it
+character used in lib/src/l10n/app_ja.arb (the kanji the UI needs) and the
+characters of Japanese dates. Run it
 again after changing the Japanese texts:
 
     uv run --with fonttools python tool/subset_fonts.py [path/to/brand/fonts]
@@ -32,6 +33,11 @@ BASE_RANGES = [
 ]
 
 
+# Characters of dates and times formatted by intl (DateFormat in Japanese,
+# for example 11月30日(月)), which are not in the .arb texts.
+DATE_TEXT = "年月日時分秒曜火水木金土午前後"
+
+
 def arb_text() -> str:
     arb = json.loads((ROOT / "lib/src/l10n/app_ja.arb").read_text("utf-8"))
     return "".join(v for k, v in arb.items() if not k.startswith("@") and isinstance(v, str))
@@ -39,7 +45,7 @@ def arb_text() -> str:
 
 def main() -> None:
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "brand" / "fonts"
-    text = "".join(sorted({c for c in arb_text() if ord(c) > 0x7E}))
+    text = "".join(sorted({c for c in arb_text() + DATE_TEXT if ord(c) > 0x7E}))
     for weight in WEIGHTS:
         out = ROOT / "assets/fonts" / f"MPLUSRounded1c-{weight}.ttf"
         subprocess.run(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../ui/theme.dart';
+import '../ui/widgets.dart';
 import 'shift_api.dart';
 import 'shift_models.dart';
 import 'shift_texts.dart';
@@ -102,28 +103,24 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 24),
+        padding: pagePadding,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Text(l.checklistWhileStopped, style: TextStyle(color: context.brand.textMuted)),
-          ),
+          Notice(text: l.checklistWhileStopped, icon: Icons.local_parking),
           for (final item in widget.checklist.items) _itemCard(context, item, lang),
-          if (_error != null)
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text(_error!)),
+          if (_error != null) Notice(text: _error!, tone: NoticeTone.attention),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: FilledButton(
               onPressed: _complete && !_sending ? _send : null,
               child: Text(_sending ? l.sending : l.checklistSend),
             ),
           ),
           if (_hasRequiredPhoto)
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(l.checklistPhotoRequired))
+            Notice(text: l.checklistPhotoRequired)
           else if (!_complete)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(l.checklistAnswerAll, style: theme.textTheme.bodySmall),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(l.checklistAnswerAll, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
             ),
         ],
       ),
@@ -145,20 +142,17 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               '${i18nText(item.label, lang)}${item.required ? '' : ' ${l.checklistOptional}'}',
               style: theme.textTheme.titleMedium,
             ),
-            if (help.isNotEmpty) Text(help, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
+            if (help.isNotEmpty) Text(help, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+            const SizedBox(height: 12),
             _input(context, item, lang),
             if (failing)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  children: [
-                    // Noted calmly, not as an alarm: the office follows up.
-                    Icon(Icons.info_outline, color: context.brand.textMuted, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(item.blocksStart ? l.checklistItemBlocks : l.checklistItemFails)),
-                  ],
-                ),
+              // Noted calmly, in soft amber, not as an alarm: the office
+              // follows up.
+              Notice(
+                text: item.blocksStart ? l.checklistItemBlocks : l.checklistItemFails,
+                tone: NoticeTone.attention,
+                icon: Icons.info_outline,
+                margin: const EdgeInsets.only(top: 12),
               ),
           ],
         ),
@@ -171,7 +165,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     void set(Object? v) => setState(() => _answers[item.id] = v);
     switch (item.kind) {
       case ItemKind.yesNo:
-        return SegmentedButton<bool>(
+        return SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<bool>(
           segments: [
             ButtonSegment(value: true, label: Text(l.answerYes)),
             ButtonSegment(value: false, label: Text(l.answerNo)),
@@ -180,13 +176,15 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           emptySelectionAllowed: true,
           showSelectedIcon: false,
           onSelectionChanged: (s) => set(s.isEmpty ? null : s.first),
+          ),
         );
       case ItemKind.number:
         return TextField(
           controller: _controller(item.id),
           keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\-]'))],
-          decoration: InputDecoration(border: const OutlineInputBorder(), hintText: l.checklistNumberHint),
+          style: Theme.of(context).textTheme.titleMedium,
+          decoration: InputDecoration(hintText: l.checklistNumberHint),
           onChanged: (v) => set(num.tryParse(v.trim().replaceAll(',', '.'))),
         );
       case ItemKind.text:
@@ -194,13 +192,13 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           controller: _controller(item.id),
           maxLines: null,
           maxLength: 1000,
-          decoration: const InputDecoration(border: OutlineInputBorder()),
+          style: Theme.of(context).textTheme.bodyLarge,
           onChanged: set,
         );
       case ItemKind.choice:
         return Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 12,
+          runSpacing: 12,
           children: [
             for (final o in item.options)
               ChoiceChip(
@@ -211,7 +209,10 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           ],
         );
       case ItemKind.photo:
-        return Text(item.required ? l.checklistPhotoLater : l.checklistPhotoUnsupported, style: TextStyle(color: context.brand.textMuted));
+        return Text(
+          item.required ? l.checklistPhotoLater : l.checklistPhotoUnsupported,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.brand.textMuted),
+        );
     }
   }
 }

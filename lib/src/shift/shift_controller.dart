@@ -35,6 +35,9 @@ class ShiftController extends ChangeNotifier {
   final ShiftTracking tracking;
   final DateTime Function() _clock;
 
+  /// The current time (fixed in tests).
+  DateTime get now => _clock();
+
   ShiftPhase phase = ShiftPhase.loading;
   StaffRole? role;
   List<Vehicle> vehicles = const [];

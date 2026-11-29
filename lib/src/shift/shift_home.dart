@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../setup/setup_payload.dart';
 import '../tracking/tracking_permissions.dart';
+import '../ui/widgets.dart';
 import 'check_in_screen.dart';
+import 'shift_api.dart';
+import 'shift_flows.dart' show showError;
+import 'shift_texts.dart';
 import 'shift_controller.dart';
 import 'shift_screen.dart';
 import 'sign_in_screen.dart';
@@ -38,6 +42,21 @@ enum _Menu { settings, deviceStatus, shelf, setUpAgain, signOut, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
+  bool _signingOut = false;
+
+  /// Sign-out from the menu or the not-staff screen: once at a time, and a
+  /// failure (offline) is said calmly instead of being lost.
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    try {
+      await _c.signOut();
+    } on ShiftApiException catch (e) {
+      if (mounted) showError(context, apiErrorText(context.l10n, e));
+    } finally {
+      if (mounted) setState(() => _signingOut = false);
+    }
+  }
 
   @override
   void initState() {
@@ -75,7 +94,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             case _Menu.setUpAgain:
               widget.onSetUpAgain?.call();
             case _Menu.signOut:
-              await _c.signOut();
+              await _signOut();
             case _Menu.licences:
               if (context.mounted) showLicensePage(context: context, applicationName: l.appTitle);
           }
@@ -104,19 +123,26 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
         final menu = _menu(context);
         return switch (_c.phase) {
           ShiftPhase.loading => Scaffold(
-            appBar: AppBar(title: Text(context.l10n.appTitle), actions: menu),
+            appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu),
             body: const Center(child: CircularProgressIndicator()),
           ),
           ShiftPhase.signedOut => SignInScreen(controller: _c, menu: menu),
           ShiftPhase.notStaff => Scaffold(
-            appBar: AppBar(title: Text(context.l10n.appTitle), actions: menu),
-            body: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                _c.setup.operatorName == null
-                    ? context.l10n.notStaffBodyNoName(_c.api.userEmail ?? '')
-                    : context.l10n.notStaffBody(_c.api.userEmail ?? '', _c.setup.operatorName!),
-              ),
+            appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu),
+            body: ListView(
+              padding: pagePadding,
+              children: [
+                Notice(
+                  text: _c.setup.operatorName == null
+                      ? context.l10n.notStaffBodyNoName(_c.api.userEmail ?? '')
+                      : context.l10n.notStaffBody(_c.api.userEmail ?? '', _c.setup.operatorName!),
+                ),
+                // The way out on the screen, not only in the menu.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: OutlinedButton(onPressed: _c.busy || _signingOut ? null : _signOut, child: Text(context.l10n.signOutMenu)),
+                ),
+              ],
             ),
           ),
           ShiftPhase.checkIn => CheckInScreen(controller: _c, menu: menu, permissions: widget.permissions, scan: widget.scan),

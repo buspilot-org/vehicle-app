@@ -57,6 +57,9 @@ abstract class ShiftApi {
   /// The signed-in user's email, for the account line.
   String? get userEmail;
 
+  /// The person's name from their account (set in Office), or null.
+  String? get userDisplayName;
+
   /// Sends a one-time code to [email]. Never creates an account (accounts
   /// are made by invitation in Office), and says nothing about whether one
   /// exists.
@@ -118,6 +121,17 @@ class SupabaseShiftApi implements ShiftApi {
 
   @override
   String? get userEmail => _client.auth.currentUser?.email;
+
+  /// The same name as `private.staff_display_name()` on the server.
+  @override
+  String? get userDisplayName {
+    final meta = _client.auth.currentUser?.userMetadata;
+    for (final key in ['display_name', 'name']) {
+      final v = meta?[key];
+      if (v is String && v.trim().isNotEmpty) return v.trim();
+    }
+    return null;
+  }
 
   String get _uid => userId ?? (throw const ShiftApiException(ShiftApiError.signedOut));
 

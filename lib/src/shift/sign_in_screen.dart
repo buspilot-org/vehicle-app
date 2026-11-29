@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/widgets.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_models.dart';
@@ -71,24 +72,28 @@ class _SignInScreenState extends State<SignInScreen> {
     final c = widget.controller;
     final ended = c.endedElsewhere;
     return Scaffold(
-      appBar: AppBar(title: Text(l.signInTitle), actions: widget.menu),
+      appBar: AppBar(title: BrandTitle(l.signInTitle), actions: widget.menu),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           if (ended != null) ...[
-            EndedNotice(shift: ended, onDismiss: c.dismissEndedNotice),
+            EndedNotice(shift: ended, onDismiss: c.dismissEndedNotice, margin: EdgeInsets.zero),
             const SizedBox(height: 16),
           ],
-          if (c.setup.operatorName != null) Text(c.setup.operatorName!, style: theme.textTheme.titleLarge),
-          Text(_codeSent ? l.signInCodeIntro(_email.text.trim()) : l.signInIntro),
-          const SizedBox(height: 16),
+          if (c.setup.operatorName != null) ...[
+            Text(c.setup.operatorName!, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+          ],
+          Text(_codeSent ? l.signInCodeIntro(_email.text.trim()) : l.signInIntro, style: theme.textTheme.bodyLarge),
+          const SizedBox(height: 20),
           if (!_codeSent) ...[
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               autofillHints: const [AutofillHints.email],
-              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: l.emailLabel),
+              style: theme.textTheme.titleMedium,
+              decoration: InputDecoration(labelText: l.emailLabel),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _emailPattern.hasMatch(_email.text.trim()) ? _send() : null,
             ),
@@ -103,7 +108,8 @@ class _SignInScreenState extends State<SignInScreen> {
               keyboardType: TextInputType.number,
               autofillHints: const [AutofillHints.oneTimeCode],
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: l.codeLabel),
+              style: theme.textTheme.titleLarge?.copyWith(letterSpacing: 4),
+              decoration: InputDecoration(labelText: l.codeLabel),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
@@ -122,8 +128,8 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ],
           if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(_error!),
+            const SizedBox(height: 12),
+            Notice(text: _error!, tone: NoticeTone.attention, margin: EdgeInsets.zero),
           ],
         ],
       ),
@@ -131,12 +137,18 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 }
 
-/// "Your shift on Bus 2 ended automatically at 17:40."
+/// "Your drive with Bus 2 ended automatically at 17:40."
 class EndedNotice extends StatelessWidget {
-  const EndedNotice({super.key, required this.shift, required this.onDismiss});
+  const EndedNotice({
+    super.key,
+    required this.shift,
+    required this.onDismiss,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+  });
 
   final Shift shift;
   final VoidCallback onDismiss;
+  final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) {
@@ -148,13 +160,6 @@ class EndedNotice extends StatelessWidget {
       EndedHow.takeover => l.shiftEndedTakeover(s.vehicleName, at),
       _ => l.shiftEndedElsewhere(s.vehicleName, at),
     };
-    return Card(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      child: ListTile(
-        leading: const Icon(Icons.info_outline),
-        title: Text(text),
-        trailing: IconButton(tooltip: l.closeButton, icon: const Icon(Icons.close), onPressed: onDismiss),
-      ),
-    );
+    return Notice(text: text, margin: margin, onDismiss: onDismiss, dismissTooltip: l.closeButton);
   }
 }

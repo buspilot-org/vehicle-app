@@ -1,0 +1,314 @@
+// Renders every crew screen to PNG files for reviews (before/after tables in
+// pull requests), with the bundled brand font, in Japanese and English.
+//
+// Skipped unless SCREENSHOTS_DIR is set:
+//
+//     SCREENSHOTS_DIR=docs/screenshots/after flutter test test/screenshots
+//
+// The camera screen (QR scan) needs a real phone and is not rendered here.
+// The scenes tap by text or type at this one size (393 × 873 dp, text scale
+// 1); other sizes need scrolling first. Icons need FLUTTER_ROOT (set by
+// `flutter test`), else they render as boxes. Kanji outside the bundled
+// font subset (vehicle-app#23) render blank: tests have no system font.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
+import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/shift_api.dart';
+import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
+import 'package:buspilot_vehicle/src/shift/shift_home.dart';
+import 'package:buspilot_vehicle/src/shift/shift_models.dart';
+import 'package:buspilot_vehicle/src/tracking/permission_screen.dart';
+import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../helpers/localized_app.dart';
+import '../helpers/shift_fakes.dart';
+
+final _outDir = Platform.environment['SCREENSHOTS_DIR'];
+const _boundary = Key('screenshot');
+
+/// A phone of 393 × 873 dp (Pixel 7 class), saved at 1.5× to keep the files small.
+const _size = Size(393, 873);
+const _pixelRatio = 1.5;
+
+Future<void> _loadFonts() async {
+  final brand = FontLoader('M PLUS Rounded 1c');
+  for (final w in ['Medium', 'Bold', 'ExtraBold']) {
+    brand.addFont(Future.value(ByteData.sublistView(File('assets/fonts/MPLUSRounded1c-$w.ttf').readAsBytesSync())));
+  }
+  await brand.load();
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root != null) {
+    final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (icons.existsSync()) {
+      await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
+    }
+  }
+}
+
+class _MissingPermissions extends TrackingPermissions {
+  const _MissingPermissions();
+
+  @override
+  Future<PermissionState> check() async => const PermissionState(
+    notifications: PermissionStatus.granted,
+    location: PermissionStatus.granted,
+    locationAlways: PermissionStatus.denied,
+    activityRecognition: PermissionStatus.denied,
+    locationServiceOn: true,
+    batteryOptimizationOff: false,
+    bluetooth: PermissionStatus.granted,
+  );
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  for (final lang in ['ja', 'en']) {
+    final ja = lang == 'ja';
+    final locale = Locale(lang);
+    final bus1 = Vehicle(id: 'v1', name: ja ? '1号車' : 'Bus 1');
+    final bus2 = Vehicle(id: 'v2', name: ja ? '2号車' : 'Bus 2');
+    final tracker = Vehicle(id: 'v3', name: ja ? '3号車' : 'Bus 3', signInRequired: false);
+    final setup = SetupPayload(
+      supabaseUrl: testSetup.supabaseUrl,
+      supabaseKey: testSetup.supabaseKey,
+      traccarUrl: testSetup.traccarUrl,
+      operatorId: operatorId,
+      operatorName: ja ? 'さくら幼稚園' : 'Sakura Kindergarten',
+    );
+    final driverName = ja ? '田中' : 'Tanaka';
+    Shift shift({String? device, DateTime? endedAt, EndedHow? how}) =>
+        testShift(name: bus2.name, device: device, endedAt: endedAt, how: how);
+    Checklist alcohol({ChecklistMoment moment = ChecklistMoment.shiftStart}) => Checklist(
+      id: moment == ChecklistMoment.shiftStart ? 'c1' : 'c2',
+      name: moment == ChecklistMoment.shiftStart
+          ? const {'ja': 'アルコールチェック', 'en': 'Alcohol check'}
+          : const {'ja': '終業時のアルコールチェック', 'en': 'End-of-day alcohol check'},
+      moment: moment,
+      items: const [
+        ChecklistItem(
+          id: 'i1',
+          label: {'ja': '酒気帯びの有無', 'en': 'Alcohol detected'},
+          help: {'ja': '検知器で測ってから答えてください。', 'en': 'Answer after using the detector.'},
+          kind: ItemKind.yesNo,
+          expected: false,
+          blocksStart: true,
+        ),
+        ChecklistItem(id: 'i2', label: {'ja': '測定値 (mg/L)', 'en': 'Reading (mg/L)'}, kind: ItemKind.number),
+        ChecklistItem(
+          id: 'i3',
+          label: {'ja': '体調', 'en': 'How do you feel?'},
+          kind: ItemKind.choice,
+          options: [
+            ChoiceOption('good', {'ja': '良い', 'en': 'Good'}),
+            ChoiceOption('ok', {'ja': 'ふつう', 'en': 'OK'}),
+            ChoiceOption('bad', {'ja': '良くない', 'en': 'Not good'}),
+          ],
+        ),
+        ChecklistItem(id: 'i4', label: {'ja': 'メモ', 'en': 'Note'}, kind: ItemKind.text, required: false),
+      ],
+    );
+
+    group(lang, () {
+      late FakeShiftApi api;
+      late FakeTracking tracking;
+      late ShiftController controller;
+      String? scanned;
+
+      setUp(() {
+        SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+        // In kana: kanji names are outside the font subset in tests (#23).
+        api = FakeShiftApi()
+          ..vehicleList = [bus1, bus2, tracker]
+          ..displayName = ja ? 'さとう' : 'Sato';
+        tracking = FakeTracking();
+        scanned = null;
+      });
+
+      Future<void> pump(WidgetTester tester, Widget home) async {
+        tester.view.physicalSize = _size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(home, locale: locale, branded: true)));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> pumpHome(WidgetTester tester, {TrackingPermissions permissions = const GrantedPermissions()}) async {
+        controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7));
+        addTearDown(controller.dispose);
+        await pump(tester, ShiftHome(controller: controller, permissions: permissions, scan: (_) async => scanned));
+      }
+
+      Future<void> shot(WidgetTester tester, String name) async {
+        await tester.pumpAndSettle();
+        final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_boundary));
+        final bytes = await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: _pixelRatio);
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          return data!.buffer.asUint8List();
+        });
+        final file = File('$_outDir/$lang/$name.png');
+        file.parent.createSync(recursive: true);
+        file.writeAsBytesSync(bytes!);
+      }
+
+      Future<void> startOn(WidgetTester tester, Vehicle v) async {
+        await tester.tap(find.text(v.name).first);
+        await tester.pumpAndSettle();
+      }
+
+      final skip = _outDir == null;
+
+      testWidgets('01 setup', skip: skip, (tester) async {
+        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onDedicated: () async {}, scan: (_) async => scanned));
+        await shot(tester, '01-setup');
+        scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
+            '"traccarUrl":"https://traccar.example.org","operatorId":"$operatorId","operatorName":"${setup.operatorName}"}';
+        await tester.tap(find.byIcon(Icons.qr_code_scanner));
+        await shot(tester, '02-setup-confirm');
+      });
+
+      testWidgets('03 manual setup', skip: skip, (tester) async {
+        await pump(tester, ManualSetupScreen(allowHttp: false, onSetUp: (_) async {}));
+        await shot(tester, '03-setup-manual');
+      });
+
+      testWidgets('04 sign-in', skip: skip, (tester) async {
+        api.user = null;
+        await pumpHome(tester);
+        await shot(tester, '04-sign-in');
+        await tester.enterText(find.byType(TextField), 'driver@example.org');
+        await tester.pump();
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        await shot(tester, '05-sign-in-code');
+      });
+
+      testWidgets('06 not staff', skip: skip, (tester) async {
+        api.role = null;
+        await pumpHome(tester);
+        await shot(tester, '06-not-staff');
+      });
+
+      testWidgets('07 check-in', skip: skip, (tester) async {
+        api.plans = [
+          PlannedShift(
+            id: 'p1',
+            startsAt: DateTime(2026, 11, 30, 7, 40),
+            endsAt: DateTime(2026, 11, 30, 12),
+            vehicle: bus2,
+            note: ja ? '朝の便 A コース' : 'Morning route A',
+          ),
+        ];
+        // Bus 3 (own tracker) was driven last time: both hints in one row.
+        await SetupStore().setLastVehicleId(tracker.id);
+        await pumpHome(tester);
+        await shot(tester, '07-check-in');
+      });
+
+      testWidgets('08 check-in, one vehicle', skip: skip, (tester) async {
+        api.vehicleList = [bus2];
+        await pumpHome(tester);
+        await shot(tester, '08-check-in-one-vehicle');
+      });
+
+      testWidgets('09 check-in offline', skip: skip, (tester) async {
+        api.failNext = const ShiftApiException(ShiftApiError.network);
+        await pumpHome(tester);
+        await shot(tester, '09-check-in-offline');
+      });
+
+      testWidgets('10 permissions', skip: skip, (tester) async {
+        await pump(tester, const PermissionScreen(permissions: _MissingPermissions()));
+        await shot(tester, '10-permissions');
+      });
+
+      testWidgets('11 takeover', skip: skip, (tester) async {
+        api.startAnswers = [
+          (_) => ShiftConflict(
+            deviceInShift: false,
+            openShift: OpenShift(id: 's0', vehicleName: bus2.name, startedAt: DateTime(2026, 11, 30, 6, 55), driverName: driverName),
+          ),
+        ];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '11-takeover');
+      });
+
+      testWidgets('12 checklist', skip: skip, (tester) async {
+        api.checklists = [alcohol()];
+        api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '12-checklist');
+        await tester.tap(find.text(ja ? 'はい' : 'Yes'));
+        await shot(tester, '13-checklist-attention');
+        api.onSubmit = (_, _) => const ChecklistResult(id: 'r1', passed: false, blockingFailed: true);
+        await tester.tap(find.text(ja ? 'ふつう' : 'OK'));
+        await tester.pump();
+        await tester.scrollUntilVisible(find.byType(FilledButton), 200, scrollable: find.byType(Scrollable).first);
+        await tester.tap(find.byType(FilledButton));
+        await shot(tester, '14-start-blocked');
+      });
+
+      testWidgets('15 shift', skip: skip, (tester) async {
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '15-shift-driver');
+        await tester.tap(find.byIcon(Icons.qr_code));
+        await shot(tester, '16-join-code');
+      });
+
+      testWidgets('17 shift, tracking off', skip: skip, (tester) async {
+        tracking.startOk = false;
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '17-shift-tracking-problem');
+      });
+
+      testWidgets('22 shift on a vehicle with its own tracker', skip: skip, (tester) async {
+        await pumpHome(tester);
+        await startOn(tester, tracker);
+        await shot(tester, '22-shift-own-tracker');
+      });
+
+      testWidgets('18 crew mode', skip: skip, (tester) async {
+        scanned = const JoinCode(shiftId).encode();
+        api.shifts[shiftId] = shift(device: 'bpv-otherphone000000000000000000000000');
+        await pumpHome(tester);
+        await tester.tap(find.byIcon(Icons.qr_code_scanner));
+        await shot(tester, '18-shift-assistant');
+      });
+
+      testWidgets('19 end of shift', skip: skip, (tester) async {
+        api.checklists = [alcohol(moment: ChecklistMoment.shiftEnd)];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await tester.scrollUntilVisible(find.byType(OutlinedButton).last, 100);
+        await tester.tap(find.byType(OutlinedButton).last);
+        await shot(tester, '19-end-confirm');
+        await tester.tap(find.byType(FilledButton).last);
+        await shot(tester, '20-end-checklist');
+      });
+
+      testWidgets('21 ended automatically', skip: skip, (tester) async {
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        api.shifts[shiftId] = shift(endedAt: DateTime(2026, 11, 30, 17, 40), how: EndedHow.automatic);
+        await controller.checkShift();
+        await shot(tester, '21-ended-automatically');
+      });
+    });
+  }
+}

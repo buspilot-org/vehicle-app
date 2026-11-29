@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../shift/shift_texts.dart';
+import '../ui/theme.dart';
+import '../ui/widgets.dart';
 import 'qr_scan_screen.dart';
 import 'setup_payload.dart';
 
@@ -47,9 +49,9 @@ class SetupScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.setupTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Image.asset('assets/brand/symbol.png', width: 64, height: 64, excludeFromSemantics: true),
+          const Align(alignment: AlignmentDirectional.centerStart, child: BrandMark(size: 64)),
           const SizedBox(height: 16),
           Text(l.setupIntro, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 24),
@@ -58,7 +60,7 @@ class SetupScreen extends StatelessWidget {
             label: Text(l.setupScanButton),
             onPressed: () => _scan(context),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           OutlinedButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => ManualSetupScreen(allowHttp: allowHttp, onSetUp: onSetUp)),
@@ -66,8 +68,11 @@ class SetupScreen extends StatelessWidget {
             child: Text(l.setupManualButton),
           ),
           const SizedBox(height: 32),
+          const Divider(),
+          const SizedBox(height: 20),
           Text(l.setupDedicatedTitle, style: theme.textTheme.titleMedium),
-          Text(l.setupDedicatedBody),
+          const SizedBox(height: 4),
+          Text(l.setupDedicatedBody, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(onPressed: onDedicated, child: Text(l.setupDedicatedButton)),
@@ -187,16 +192,16 @@ class _ManualSetupScreenState extends State<ManualSetupScreen> {
         controller: c,
         autocorrect: false,
         keyboardType: TextInputType.url,
-        decoration: InputDecoration(border: const OutlineInputBorder(), labelText: label, hintText: hint, errorText: _errorFor(key)),
+        decoration: InputDecoration(labelText: label, hintText: hint, errorText: _errorFor(key), errorMaxLines: 3),
       ),
     );
     return Scaffold(
       appBar: AppBar(title: Text(l.setupManualTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Text(l.setupManualIntro),
-          const SizedBox(height: 16),
+          Text(l.setupManualIntro, style: Theme.of(context).textTheme.bodyLarge),
+          const SizedBox(height: 20),
           field(_supabaseUrl, l.setupSupabaseUrl, 'supabaseUrl', hint: 'https://xxxx.supabase.co'),
           field(_supabaseKey, l.setupSupabaseKey, 'supabaseKey', hint: 'sb_publishable_…'),
           field(_traccarUrl, l.setupTraccarUrl, 'traccarUrl', hint: 'https://'),

@@ -35,13 +35,142 @@ ThemeData buildTheme(Brightness brightness) {
     onErrorContainer: bp.errorText,
   );
   final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: brandFontFamily, fontFamilyFallback: _fontFallback);
+  final text = _brandText(base.textTheme);
   return base.copyWith(
     scaffoldBackgroundColor: bp.background,
-    textTheme: _brandText(base.textTheme),
-    cardTheme: CardThemeData(color: bp.surface, margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6)),
+    textTheme: text,
+    appBarTheme: AppBarTheme(
+      backgroundColor: bp.background,
+      foregroundColor: bp.text,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: text.titleLarge?.copyWith(color: bp.text),
+      // Gloves: the menu and back buttons get a bigger hit area.
+      actionsIconTheme: IconThemeData(color: bp.text, size: 28),
+      iconTheme: IconThemeData(color: bp.text, size: 28),
+    ),
+    // Flat cards on the page colour, with a hairline, like the rider app.
+    cardTheme: CardThemeData(
+      color: bp.surface,
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(cardRadius), side: BorderSide(color: bp.border)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: _button(text, bp, filled: true)),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: _button(text, bp).copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? bp.textMuted : bp.primaryStrong),
+        side: WidgetStateProperty.resolveWith((s) => BorderSide(color: s.contains(WidgetState.disabled) ? bp.border : bp.primary, width: 1.5)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: _button(text, bp).copyWith(
+        minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? bp.textMuted : bp.primaryStrong),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(64, tapTarget)),
+        // SegmentedButton sizes its segments from the density, not from
+        // minimumSize: the maximum density gives 56 dp.
+        visualDensity: const VisualDensity(vertical: VisualDensity.maximumDensity),
+        textStyle: WidgetStatePropertyAll(text.titleMedium),
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? bp.primary : bp.surface),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? bp.onPrimary : bp.text),
+        side: WidgetStatePropertyAll(BorderSide(color: bp.primary, width: 1.5)),
+        shape: const WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(controlRadius)))),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: bp.surface,
+      selectedColor: bp.primary,
+      checkmarkColor: bp.onPrimary,
+      labelStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+      secondaryLabelStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700, color: bp.onPrimary),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      side: BorderSide(color: bp.primary, width: 1.5),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(controlRadius))),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: bp.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      labelStyle: text.bodyLarge?.copyWith(color: bp.textMuted),
+      hintStyle: text.bodyLarge?.copyWith(color: bp.textMuted),
+      // Calm: a mistake in a field is shown in the dark amber text colour of
+      // attention (yamabuki itself is a fill only), not in red.
+      errorStyle: text.bodyMedium?.copyWith(color: bp.arrivingText),
+      // The outline of a field needs 3:1 against white (WCAG 1.4.11), so
+      // that it is found in sunlight: the mid grey (the value of the
+      // `unknown` status token, about 4.8:1; theme_test checks 3:1), not the
+      // hairline.
+      border: _field(bp.unknown),
+      enabledBorder: _field(bp.unknown),
+      focusedBorder: _field(bp.primary, 2),
+      errorBorder: _field(bp.arrivingText, 2),
+      focusedErrorBorder: _field(bp.arrivingText, 2),
+    ),
+    listTileTheme: ListTileThemeData(
+      minTileHeight: tapTarget + 8,
+      iconColor: bp.primary,
+      titleTextStyle: text.titleMedium?.copyWith(color: bp.text),
+      subtitleTextStyle: text.bodyMedium?.copyWith(color: bp.textMuted),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: bp.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      titleTextStyle: text.titleLarge?.copyWith(color: bp.text),
+      contentTextStyle: text.bodyLarge?.copyWith(color: bp.text),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: bp.text,
+      contentTextStyle: text.bodyLarge?.copyWith(color: bp.surface),
+      actionTextColor: bp.primaryTint,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(controlRadius)),
+    ),
+    popupMenuTheme: PopupMenuThemeData(color: bp.surface, surfaceTintColor: Colors.transparent, textStyle: text.bodyLarge?.copyWith(color: bp.text)),
+    radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? bp.primary : bp.textMuted)),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: bp.primary),
+    dividerTheme: DividerThemeData(color: bp.border, space: 1),
     extensions: [bp],
   );
 }
+
+/// Height of buttons and answer controls: large enough for gloves.
+const double tapTarget = 56;
+
+/// Corner radius of buttons, fields and chips.
+const double controlRadius = 12;
+
+/// Corner radius of cards and notices.
+const double cardRadius = 16;
+
+ButtonStyle _button(TextTheme text, BuspilotColors bp, {bool filled = false}) => ButtonStyle(
+  minimumSize: const WidgetStatePropertyAll(Size(64, tapTarget)),
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
+  textStyle: WidgetStatePropertyAll(text.titleMedium),
+  iconSize: const WidgetStatePropertyAll(24),
+  shape: const WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(controlRadius)))),
+  backgroundColor: filled
+      ? WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? bp.border : bp.primary)
+      : null,
+  // Disabled text stays readable (textMuted on border meets AA), so a
+  // greyed-out button still says what it will do.
+  foregroundColor: filled
+      ? WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? bp.textMuted : bp.onPrimary)
+      : null,
+);
+
+OutlineInputBorder _field(Color color, [double width = 1.5]) => OutlineInputBorder(
+  borderRadius: const BorderRadius.all(Radius.circular(controlRadius)),
+  borderSide: BorderSide(color: color, width: width),
+);
 
 /// The brand type scale (brand tokens/typography.json, app sizes in sp):
 /// display 32, title 22, subtitle 18, body 16, label 14, caption 12. Every

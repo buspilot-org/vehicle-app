@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/theme.dart';
 
 /// Scans one QR code with the camera (on the phone, no network) and pops
 /// with its text.
@@ -45,21 +46,44 @@ class _QrScanScreenState extends State<QrScanScreen> {
       body: Column(
         children: [
           Expanded(
-            child: MobileScanner(
-              controller: _scanner,
-              onDetect: _onDetect,
-              errorBuilder: (context, error) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    error.errorCode == MobileScannerErrorCode.permissionDenied ? l.cameraPermissionDenied : l.cameraUnavailable,
-                    textAlign: TextAlign.center,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                MobileScanner(
+                  controller: _scanner,
+                  onDetect: _onDetect,
+                  errorBuilder: (context, error) => Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        error.errorCode == MobileScannerErrorCode.permissionDenied ? l.cameraPermissionDenied : l.cameraUnavailable,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                // Where to hold the code: an asagi frame in the middle.
+                IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      width: 240,
+                      height: 240,
+                      decoration: BoxDecoration(
+                        // The light asagi of dark mode: visible on a dark camera picture.
+                        border: Border.all(color: BuspilotColors.dark.primary, width: 4),
+                        borderRadius: BorderRadius.circular(cardRadius),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Padding(padding: const EdgeInsets.all(16), child: Text(widget.hint, textAlign: TextAlign.center)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            child: Text(widget.hint, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+          ),
         ],
       ),
     );

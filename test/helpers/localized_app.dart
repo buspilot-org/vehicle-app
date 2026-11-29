@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 Widget localizedApp(Widget home, {Locale locale = const Locale('en'), bool branded = false}) =>
     MaterialApp(
       locale: locale,
+      debugShowCheckedModeBanner: false,
       theme: branded ? buildTheme(Brightness.light) : null,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
