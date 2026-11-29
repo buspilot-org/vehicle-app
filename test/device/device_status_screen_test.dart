@@ -12,9 +12,8 @@ import 'package:permission_handler/permission_handler.dart';
 import '../helpers/localized_app.dart';
 
 class _Permissions extends TrackingPermissions {
-  _Permissions({this.locationAlways = true, this.batteryOff = true});
+  _Permissions({this.batteryOff = true});
 
-  bool locationAlways;
   bool batteryOff;
   int exemptionRequests = 0;
 
@@ -22,7 +21,7 @@ class _Permissions extends TrackingPermissions {
   Future<PermissionState> check() async => PermissionState(
     notifications: PermissionStatus.granted,
     location: PermissionStatus.granted,
-    locationAlways: locationAlways ? PermissionStatus.granted : PermissionStatus.denied,
+    locationAlways: PermissionStatus.granted,
     activityRecognition: PermissionStatus.granted,
     locationServiceOn: true,
     batteryOptimizationOff: batteryOff,
