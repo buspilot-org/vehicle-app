@@ -44,6 +44,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late TrackingAccuracy _accuracy = _i.accuracy;
   late bool _stopDetection = _i.stopDetection;
   bool _showToken = false;
+  late bool _oldAddress = _isOldAddress(_i.serverUrl);
+  late bool _shortId = _isShortId(_i.deviceId);
   bool _saving = false;
 
   @override
@@ -99,6 +101,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  static bool _isOldAddress(String v) =>
+      v.trim().isNotEmpty && !isEnginePositionsUrl(v);
+
+  static bool _isShortId(String v) =>
+      v.trim().isNotEmpty && !isEngineDeviceId(v);
+
   static int _validOr(
     String text,
     String? Function(int?) validate,
@@ -125,15 +133,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Traccar', style: theme.textTheme.titleMedium),
+            Text(l.sectionSending, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             TextFormField(
               controller: _serverUrl,
               decoration: InputDecoration(
                 labelText: l.serverUrlLabel,
-                hintText: 'https://traccar.example.org:5055',
-                helperText: l.serverUrlHelper,
+                hintText: 'https://engine.example.org/v1/positions',
+                // An old Traccar address still works until that server is
+                // switched off, so it is a hint, not an error.
+                helperText: _oldAddress ? l.serverUrlOld : l.serverUrlHelper,
+                helperMaxLines: 3,
               ),
+              onChanged: (v) {
+                final old = _isOldAddress(v);
+                if (old != _oldAddress) setState(() => _oldAddress = old);
+              },
               keyboardType: TextInputType.url,
               autocorrect: false,
               validator: (v) => validateServerUrl(
@@ -147,15 +162,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               controller: _deviceId,
               decoration: InputDecoration(
                 labelText: l.deviceIdLabel,
-                helperText: l.deviceIdHelper,
+                helperText: _shortId ? l.deviceIdTooShort : l.deviceIdHelper,
+                helperMaxLines: 3,
                 suffixIcon: IconButton(
                   tooltip: l.newRandomId,
                   icon: const Icon(Icons.refresh),
-                  onPressed: () =>
-                      setState(() => _deviceId.text = generateDeviceId()),
+                  onPressed: () => setState(() {
+                    _deviceId.text = generateDeviceId();
+                    _shortId = false;
+                  }),
                 ),
               ),
               autocorrect: false,
+              onChanged: (v) {
+                final short = _isShortId(v);
+                if (short != _shortId) setState(() => _shortId = short);
+              },
               validator: (v) => validateDeviceId((v ?? '').trim(), l10n: l),
             ),
             section(l.sectionPositions),

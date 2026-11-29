@@ -1,6 +1,7 @@
 /// Vehicle event channel to the Buspilot engine (internal concept,
-/// `server.md` › "Vehicle events"). Positions go to Traccar through the
-/// Traccar Client SDK, which cannot carry extra data; everything else the
+/// `server.md` › "Vehicle events"). Positions go to the engine's
+/// `/v1/positions` through the Traccar Client SDK, which cannot carry extra
+/// data; everything else the
 /// phone knows (tags, device health) goes here.
 ///
 /// - [VehicleEvent]: the events and their JSON format.

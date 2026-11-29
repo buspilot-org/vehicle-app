@@ -97,7 +97,10 @@ class _AppHomeState extends State<AppHome> {
     final tc = widget.trackingController;
     await _tracking.init();
     final config = tc.config;
-    if (config != null && isShiftDeviceId(config.deviceId)) {
+    // Dedicated IDs have the same format as the shift ID, so compare with
+    // this phone's own shift ID: a dedicated phone set up again keeps its ID
+    // (it is entered in Office for the vehicle).
+    if (config != null && config.deviceId == await _store.deviceId()) {
       await tc.saveConfig(config.copyWith(serverUrl: '', deviceId: generateDeviceId()));
     }
     await _store.setMode(AppMode.dedicated);

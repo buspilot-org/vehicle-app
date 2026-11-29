@@ -14,7 +14,7 @@ void main() {
     final store = ConfigStore();
     final a = await store.load();
     expect(a.serverUrl, '');
-    expect(a.deviceId, matches(RegExp(r'^[1-9][0-9]{7}$')));
+    expect(a.deviceId, matches(RegExp(r'^bpv-[0-9a-f]{32}$')));
     expect(a.intervalSeconds, 10);
     expect(a.distanceFilterMeters, 0);
     expect(a.accuracy, TrackingAccuracy.high);

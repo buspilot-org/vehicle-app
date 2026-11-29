@@ -14,7 +14,7 @@ Map<String, Object?> _code([Map<String, Object?> extra = const {}]) => {
   'v': 1,
   'supabaseUrl': 'https://abc.supabase.co/',
   'supabaseKey': 'sb_publishable_abc123',
-  'traccarUrl': 'https://traccar.example.org:5055',
+  'traccarUrl': 'https://engine.example.org/v1/positions',
   'operatorId': _op.toUpperCase(),
   ...extra,
 };
@@ -37,7 +37,7 @@ void main() {
       final p = SetupPayload.parse(jsonEncode(_code({'operatorName': ' さくら幼稚園 ', 'phone': 'shelf', 'future': 1})), allowHttp: false);
       expect(p.supabaseUrl, 'https://abc.supabase.co');
       expect(p.supabaseKey, 'sb_publishable_abc123');
-      expect(p.traccarUrl, 'https://traccar.example.org:5055');
+      expect(p.traccarUrl, 'https://engine.example.org/v1/positions');
       expect(p.operatorId, _op);
       expect(p.operatorName, 'さくら幼稚園');
       expect(p.phone, PhoneKind.shelf);

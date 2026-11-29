@@ -34,7 +34,8 @@ const sharedNotificationChannelId = 'tracker';
 /// UI-side control of tracking.
 ///
 /// Two parts run while tracking is on:
-/// - The Traccar Client SDK sends positions to Traccar. It runs natively in
+/// - The Traccar Client SDK sends positions to the Buspilot engine
+///   (`/v1/positions`, OsmAnd protocol). It runs natively in
 ///   its own foreground service, pauses GPS while the bus is parked (stop
 ///   detection), buffers positions in SQLite and restarts itself after a
 ///   reboot. It has no position callback; the app only sees its log.

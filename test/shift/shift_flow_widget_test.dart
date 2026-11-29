@@ -207,6 +207,28 @@ void main() {
     expect(tracking.running, isFalse);
   });
 
+  testWidgets('set up for the old Traccar server: calm note to scan the code again', (tester) async {
+    api.vehicleList = [bus1];
+    await pumpHome(tester, setup: SetupPayload(
+        supabaseUrl: testSetup.supabaseUrl,
+        supabaseKey: testSetup.supabaseKey,
+        traccarUrl: 'https://traccar.example.org:5055',
+        operatorId: testSetup.operatorId,
+        operatorName: testSetup.operatorName,
+      ));
+    expect(find.text('Buspilot has a new address for bus positions. Please scan the setup QR code from Buspilot Office again.'), findsOneWidget);
+    // It still works until the old server is switched off.
+    await tester.tap(find.text('Start the drive on Bus 1'));
+    await tester.pumpAndSettle();
+    expect(tracking.running, isTrue);
+  });
+
+  testWidgets('set up for the engine: no note', (tester) async {
+    api.vehicleList = [bus1];
+    await pumpHome(tester);
+    expect(find.textContaining('new address'), findsNothing);
+  });
+
   testWidgets('an assistant joins by scanning the driver\'s code', (tester) async {
     scanned = const JoinCode(shiftId).encode();
     await pumpHome(tester);
@@ -249,7 +271,7 @@ void main() {
       'v': 1,
       'supabaseUrl': 'https://abc.supabase.co',
       'supabaseKey': 'sb_publishable_x',
-      'traccarUrl': 'https://traccar.example.org',
+      'traccarUrl': 'https://engine.example.org/v1/positions',
       'operatorId': operatorId,
       'operatorName': 'Sakura',
     });
