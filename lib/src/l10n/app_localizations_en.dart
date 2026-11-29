@@ -638,6 +638,113 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not started. Other apps can be used on this phone.';
 
   @override
+  String introStepOf(int n, int total) {
+    return 'Step $n of $total';
+  }
+
+  @override
+  String get introStart => 'Get started';
+
+  @override
+  String get introNext => 'Next';
+
+  @override
+  String get introLater => 'Later';
+
+  @override
+  String get introGo => 'Let\'s go';
+
+  @override
+  String get introWelcomeTitle => 'Welcome to Buspilot Crew';
+
+  @override
+  String get introWelcomeBody =>
+      'While you drive, this app shows riders where the bus is, so they know when it comes. Only while you drive.';
+
+  @override
+  String get introPrivacyTitle => 'Your privacy';
+
+  @override
+  String get introPrivacyOnlyDrive =>
+      'Your phone shares the bus location only during today\'s drive.';
+
+  @override
+  String get introPrivacyNotHome => 'Never at home, and never after work.';
+
+  @override
+  String get introPrivacyNotYou => 'It follows the bus, not you as a person.';
+
+  @override
+  String get introConnectTitle => 'Connect to your bus company or school';
+
+  @override
+  String get introNoCode => 'I don\'t have a code';
+
+  @override
+  String get introNoCodeBody =>
+      'Please ask your office to show you the code for setting up the app. In Buspilot Office it is under “Connect a phone”. You only scan it; there is nothing to type.';
+
+  @override
+  String introHello(String name) {
+    return 'Welcome, $name';
+  }
+
+  @override
+  String get introHelloNoName => 'Welcome';
+
+  @override
+  String get introLocationTitle => 'Location “all the time”';
+
+  @override
+  String get introLocationWhy =>
+      'So that riders do not lose the bus when your screen is off. It is used only during the drive.';
+
+  @override
+  String get introMotionTitle => 'Movement';
+
+  @override
+  String get introMotionWhy =>
+      'The phone notices when the bus is parked and saves battery.';
+
+  @override
+  String get introNotificationsTitle => 'Notifications';
+
+  @override
+  String get introNotificationsWhy =>
+      'Shows that the drive is on, and messages from the office.';
+
+  @override
+  String get introBackgroundTitle => 'Keep running with the screen off';
+
+  @override
+  String get introBackgroundWhy =>
+      'So that saving battery does not stop the app during the drive.';
+
+  @override
+  String get introAllowed => 'Allowed. Thank you.';
+
+  @override
+  String get introMorningTitle => 'A normal morning';
+
+  @override
+  String get introMorningBody => 'Four steps. The app guides you each time.';
+
+  @override
+  String get introMorningOpen => 'Open Buspilot Crew.';
+
+  @override
+  String get introMorningStart => 'Press “Start the drive” on your bus.';
+
+  @override
+  String get introMorningCheck => 'Answer the check before you leave.';
+
+  @override
+  String get introMorningEnd => 'Drive. At the end, press “End the drive”.';
+
+  @override
+  String get howItWorksMenu => 'How it works';
+
+  @override
   String get oneBusStartTitle => 'Show only Buspilot Crew on this phone?';
 
   @override
@@ -886,7 +993,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupIntro =>
-      'Open Buspilot Office on a computer, go to “Set up a phone”, and scan the QR code shown there.';
+      'Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.';
 
   @override
   String get setupScanButton => 'Scan QR code';
@@ -993,7 +1100,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInIntro =>
-      'Sign in with the email address you use for Buspilot. We will send you a code.';
+      'Sign in with the email address you use for Buspilot. We send a code to your email. No password needed.';
 
   @override
   String signInCodeIntro(String email) {

@@ -39,6 +39,8 @@ class SetupStore {
   static const _kCurrentShift = 'shift.currentId';
   static const _kCurrentShiftUser = 'shift.currentUserId';
   static const _kLastVehicle = 'shift.lastVehicleId';
+  static const _kWelcomeSeen = 'intro.welcomeSeen';
+  static const _kIntroUsers = 'intro.userIds';
 
   /// The stored mode; null when none was ever stored (a phone from before
   /// shifts, or a new install).
@@ -140,6 +142,25 @@ class SetupStore {
   Future<String?> lastVehicleId() => _prefs.getString(_kLastVehicle);
 
   Future<void> setLastVehicleId(String id) => _prefs.setString(_kLastVehicle, id);
+
+  /// Whether this phone showed the welcome and privacy pages (the guided
+  /// first start, before the phone is connected). Kept when set up again.
+  Future<bool> welcomeSeen() async => await _prefs.getBool(_kWelcomeSeen) ?? false;
+
+  Future<void> setWelcomeSeen() => _prefs.setBool(_kWelcomeSeen, true);
+
+  /// Whether the person with [userId] saw the intro after their first
+  /// sign-in on this phone (a shared phone shows it to each new person).
+  /// Only account IDs are kept, no names or addresses.
+  Future<bool> introSeen(String userId) async => (await _prefs.getStringList(_kIntroUsers) ?? const []).contains(userId);
+
+  Future<void> setIntroSeen(String userId) async {
+    final ids = await _prefs.getStringList(_kIntroUsers) ?? const [];
+    if (ids.contains(userId)) return;
+    // A shelf phone sees many people over the years; the newest are enough.
+    final next = [...ids, userId];
+    await _prefs.setStringList(_kIntroUsers, next.length > 200 ? next.sublist(next.length - 200) : next);
+  }
 }
 
 /// The settings for "use without sign-in", or null to keep [config].

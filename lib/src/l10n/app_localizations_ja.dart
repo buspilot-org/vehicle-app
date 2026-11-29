@@ -609,6 +609,108 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oneBusInactive => 'まだ開始していません。この端末では、ほかのアプリも使えます。';
 
   @override
+  String introStepOf(int n, int total) {
+    return '$totalステップ中$n';
+  }
+
+  @override
+  String get introStart => 'はじめる';
+
+  @override
+  String get introNext => '次へ';
+
+  @override
+  String get introLater => 'あとで';
+
+  @override
+  String get introGo => 'はじめる';
+
+  @override
+  String get introWelcomeTitle => 'バスパイロット クルーへようこそ';
+
+  @override
+  String get introWelcomeBody =>
+      '運転しているあいだ、このアプリが利用者にバスの位置を知らせます。利用者は、バスがいつ来るかがわかります。知らせるのは運転中だけです。';
+
+  @override
+  String get introPrivacyTitle => 'あなたのプライバシー';
+
+  @override
+  String get introPrivacyOnlyDrive => 'バスの位置を送るのは、今日の運行中だけです。';
+
+  @override
+  String get introPrivacyNotHome => '家にいるときや、仕事のあとは送りません。';
+
+  @override
+  String get introPrivacyNotYou => '記録するのはバスの位置で、あなた個人の動きではありません。';
+
+  @override
+  String get introConnectTitle => 'バス会社・学校とつなぐ';
+
+  @override
+  String get introNoCode => 'コードがありません';
+
+  @override
+  String get introNoCodeBody =>
+      '事務所に、アプリを設定するためのコードを見せてもらってください。Buspilot Officeの「スマートフォンを接続」にあります。読み取るだけで、入力は要りません。';
+
+  @override
+  String introHello(String name) {
+    return '$nameさん、ようこそ';
+  }
+
+  @override
+  String get introHelloNoName => 'ようこそ';
+
+  @override
+  String get introLocationTitle => '位置情報を「常に許可」';
+
+  @override
+  String get introLocationWhy => '画面を消しても、利用者がバスを見失わないようにします。使うのは運行中だけです。';
+
+  @override
+  String get introMotionTitle => '動きの検知';
+
+  @override
+  String get introMotionWhy => 'バスが止まっているときに気づいて、電池を節約します。';
+
+  @override
+  String get introNotificationsTitle => '通知';
+
+  @override
+  String get introNotificationsWhy => '運行中であることや、事務所からのお知らせを表示します。';
+
+  @override
+  String get introBackgroundTitle => '画面を消しても動かす';
+
+  @override
+  String get introBackgroundWhy => '電池の節約で、運行中にアプリが止まらないようにします。';
+
+  @override
+  String get introAllowed => '許可されました。ありがとうございます。';
+
+  @override
+  String get introMorningTitle => 'いつもの朝';
+
+  @override
+  String get introMorningBody => '4つのステップです。毎回アプリが案内します。';
+
+  @override
+  String get introMorningOpen => 'バスパイロット クルーを開きます。';
+
+  @override
+  String get introMorningStart => '乗るバスの「運行を始める」を押します。';
+
+  @override
+  String get introMorningCheck => '出発前の点検に答えます。';
+
+  @override
+  String get introMorningEnd => '運転します。終わったら「運行を終える」を押します。';
+
+  @override
+  String get howItWorksMenu => '使い方';
+
+  @override
   String get oneBusStartTitle => 'この端末でBuspilot Crewだけを表示しますか';
 
   @override
@@ -847,7 +949,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get setupIntro =>
-      'パソコンで Buspilot Office を開き、「端末の設定」に表示される QR コードを読み取ってください。';
+      'パソコンで Buspilot Office を開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
 
   @override
   String get setupScanButton => 'QR コードを読み取る';
@@ -945,7 +1047,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInTitle => 'ログイン';
 
   @override
-  String get signInIntro => 'Buspilot で使っているメールアドレスでログインします。確認コードをメールでお送りします。';
+  String get signInIntro =>
+      'Buspilot で使っているメールアドレスでログインします。確認コードをメールでお送りします。パスワードは要りません。';
 
   @override
   String signInCodeIntro(String email) {
