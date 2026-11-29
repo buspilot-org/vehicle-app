@@ -1292,6 +1292,18 @@ abstract class AppLocalizations {
   /// **'So that riders do not lose the bus when your screen is off. It is used only during the drive.'**
   String get introLocationWhy;
 
+  /// No description provided for @introLocationOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch location on'**
+  String get introLocationOnTitle;
+
+  /// No description provided for @introLocationOnWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone. Riders can see the bus only when it is on.'**
+  String get introLocationOnWhy;
+
   /// No description provided for @introMotionTitle.
   ///
   /// In en, this message translates to:

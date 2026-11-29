@@ -700,6 +700,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'So that riders do not lose the bus when your screen is off. It is used only during the drive.';
 
   @override
+  String get introLocationOnTitle => 'Switch location on';
+
+  @override
+  String get introLocationOnWhy =>
+      'Location is switched off on this phone. Riders can see the bus only when it is on.';
+
+  @override
   String get introMotionTitle => 'Movement';
 
   @override

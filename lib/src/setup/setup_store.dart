@@ -154,6 +154,15 @@ class SetupStore {
   /// Only account IDs are kept, no names or addresses.
   Future<bool> introSeen(String userId) async => (await _prefs.getStringList(_kIntroUsers) ?? const []).contains(userId);
 
+  /// Starts the list of people who saw the intro, unless it exists. A phone
+  /// that was already in use before the intro existed passes the person
+  /// signed in now: they know the app and do not get the intro after the
+  /// update; everyone new on the phone does.
+  Future<void> startIntroList({String? signedIn}) async {
+    if (await _prefs.getStringList(_kIntroUsers) != null) return;
+    await _prefs.setStringList(_kIntroUsers, [?signedIn]);
+  }
+
   Future<void> setIntroSeen(String userId) async {
     final ids = await _prefs.getStringList(_kIntroUsers) ?? const [];
     if (ids.contains(userId)) return;

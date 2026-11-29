@@ -43,7 +43,7 @@ class ShiftHome extends StatefulWidget {
   final bool intro;
 
   /// "Try it once" in the intro; see [AfterSignInIntro.practice].
-  final Widget Function(BuildContext context, VoidCallback next)? practice;
+  final PracticeStep? practice;
 
   @override
   State<ShiftHome> createState() => _ShiftHomeState();
@@ -61,13 +61,19 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   Future<void> _checkIntro(String userId) async {
     _introCheckedFor = userId;
-    final seen = await _c.store.introSeen(userId);
-    if (mounted && _introCheckedFor == userId) setState(() => _introPending = !seen);
+    var seen = true;
+    try {
+      seen = await _c.store.introSeen(userId);
+    } catch (_) {
+      // Cannot read the store: no intro rather than a spinner forever.
+    } finally {
+      if (mounted && _introCheckedFor == userId) setState(() => _introPending = !seen);
+    }
   }
 
-  Future<void> _introDone(String userId) async {
-    await _c.store.setIntroSeen(userId);
-    if (mounted) setState(() => _introPending = false);
+  void _introDone(String userId) {
+    setState(() => _introPending = false);
+    _c.store.setIntroSeen(userId).catchError((_) {});
   }
 
   /// Sign-out from the menu or the not-staff screen: once at a time, and a

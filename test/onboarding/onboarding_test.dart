@@ -14,9 +14,11 @@ import '../helpers/shift_fakes.dart';
 
 /// Permissions that are granted one by one as the intro asks for them.
 class _StepPermissions extends TrackingPermissions {
-  _StepPermissions({this.all = false});
+  _StepPermissions({this.all = false, this.motionBlocked = false, this.switchOff = false});
 
   bool all;
+  bool motionBlocked;
+  bool switchOff;
   bool location = false;
   bool always = false;
   bool motion = false;
@@ -31,8 +33,8 @@ class _StepPermissions extends TrackingPermissions {
     notifications: _s(notifications),
     location: _s(location),
     locationAlways: _s(always),
-    activityRecognition: _s(motion),
-    locationServiceOn: true,
+    activityRecognition: motionBlocked ? PermissionStatus.permanentlyDenied : _s(motion),
+    locationServiceOn: !switchOff,
     batteryOptimizationOff: all || background,
     bluetooth: PermissionStatus.denied,
   );
@@ -147,14 +149,15 @@ void main() {
           name: null,
           permissions: _StepPermissions(all: true),
           onDone: () {},
-          practice: (context, next) => Scaffold(body: TextButton(onPressed: next, child: const Text('practice'))),
+          practice: (context, {required step, required steps, required next, required back}) =>
+              Scaffold(body: TextButton(onPressed: next, child: Text('practice $step/$steps'))),
         ),
         branded: true,
       ),
     );
     await tester.pumpAndSettle();
     await tapAction(tester);
-    await tester.tap(find.text('practice'));
+    await tester.tap(find.text('practice 1/3'));
     await tester.pumpAndSettle();
     expect(find.text('A normal morning'), findsOneWidget);
   });
@@ -228,6 +231,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Welcome to Buspilot Crew'), findsOneWidget);
     });
+  });
+
+  testWidgets('says "open settings" where Android will not ask again, and names a location switched off', (tester) async {
+    final p = _StepPermissions(all: true, motionBlocked: true, switchOff: true);
+    await tester.pumpWidget(localizedApp(AfterSignInIntro(name: null, permissions: p, onDone: () {}), branded: true));
+    await tester.pumpAndSettle();
+    await tapAction(tester);
+    expect(find.text('Switch location on'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Open settings'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('intro-secondary')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('intro-permission-motion')), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Open settings'), findsOneWidget);
+  });
+
+  test('store: a phone in use before the intro skips it for who is signed in', () async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    final store = SetupStore();
+    await store.startIntroList(signedIn: 'old');
+    await store.startIntroList(signedIn: 'other'); // only once
+    expect(await store.introSeen('old'), isTrue);
+    expect(await store.introSeen('other'), isFalse);
   });
 
   test('store: welcome per phone, intro per account', () async {

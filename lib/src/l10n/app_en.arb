@@ -244,6 +244,8 @@
   "introHelloNoName": "Welcome",
   "introLocationTitle": "Location “all the time”",
   "introLocationWhy": "So that riders do not lose the bus when your screen is off. It is used only during the drive.",
+  "introLocationOnTitle": "Switch location on",
+  "introLocationOnWhy": "Location is switched off on this phone. Riders can see the bus only when it is on.",
   "introMotionTitle": "Movement",
   "introMotionWhy": "The phone notices when the bus is parked and saves battery.",
   "introNotificationsTitle": "Notifications",

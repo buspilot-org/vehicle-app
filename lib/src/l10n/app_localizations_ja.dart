@@ -610,7 +610,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String introStepOf(int n, int total) {
-    return '$totalステップ中$n';
+    return 'ステップ $n/$total';
   }
 
   @override
@@ -642,7 +642,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introPrivacyNotHome => '家にいるときや、仕事のあとは送りません。';
 
   @override
-  String get introPrivacyNotYou => '記録するのはバスの位置で、あなた個人の動きではありません。';
+  String get introPrivacyNotYou => '送るのはバスの位置です。あなた個人の動きを追うことはありません。';
 
   @override
   String get introConnectTitle => 'バス会社・学校とつなぐ';
@@ -669,6 +669,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introLocationWhy => '画面を消しても、利用者がバスを見失わないようにします。使うのは運行中だけです。';
 
   @override
+  String get introLocationOnTitle => '位置情報をオンにする';
+
+  @override
+  String get introLocationOnWhy => 'この端末の位置情報がオフになっています。オンのときだけ、利用者にバスが見えます。';
+
+  @override
   String get introMotionTitle => '動きの検知';
 
   @override
@@ -681,7 +687,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introNotificationsWhy => '運行中であることや、事務所からのお知らせを表示します。';
 
   @override
-  String get introBackgroundTitle => '画面を消しても動かす';
+  String get introBackgroundTitle => '画面を消しても止まらないようにする';
 
   @override
   String get introBackgroundWhy => '電池の節約で、運行中にアプリが止まらないようにします。';

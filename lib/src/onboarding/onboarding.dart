@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../l10n/l10n.dart';
 import '../tracking/tracking_permissions.dart';
@@ -154,6 +155,10 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
   }
 }
 
+/// Builds the "Try it once" page of the intro: [step] of [steps] for the
+/// dots ([StepDots] or [IntroPage]), [next] to go on, [back] to go back.
+typedef PracticeStep = Widget Function(BuildContext context, {required int step, required int steps, required VoidCallback next, required VoidCallback back});
+
 enum _Need { location, motion, notifications, background }
 
 /// After a person's first sign-in on this phone: a short welcome, the
@@ -175,8 +180,8 @@ class AfterSignInIntro extends StatefulWidget {
   final TrackingPermissions permissions;
 
   /// Step 6, "Try it once": the system check (vehicle-app#18) in practice
-  /// mode, once it exists. Gets a callback to go on; null leaves the step out.
-  final Widget Function(BuildContext context, VoidCallback next)? practice;
+  /// mode, once it exists; null leaves the step out.
+  final PracticeStep? practice;
 
   @override
   State<AfterSignInIntro> createState() => _AfterSignInIntroState();
@@ -290,12 +295,13 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
         steps: steps,
       ),
       for (final n in needs) (step, steps) => _permissionPage(l, n, step, steps),
-      if (widget.practice != null) (step, steps) => widget.practice!(context, _next),
+      if (widget.practice != null) (step, steps) => widget.practice!(context, step: step, steps: steps, next: _next, back: _back),
       (step, steps) => morningPage(l, action: l.introGo, onAction: widget.onDone, step: step, steps: steps, onBack: _back),
     ];
     final page = _page.clamp(0, pages.length - 1);
     return PopScope(
-      canPop: false,
+      // On the first page, back leaves the app as on any home screen.
+      canPop: page == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && page > 0) _back();
       },
@@ -305,14 +311,24 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
 
   Widget _permissionPage(AppLocalizations l, _Need n, int step, int steps) {
     final done = _granted(n);
+    final s = _state;
+    // Allowed, but the phone's location switch is off.
+    final switchOff = n == _Need.location && s != null && s.locationWhileInUse && s.locationAlwaysGranted && !s.locationServiceOn;
     final (icon, title, why) = switch (n) {
+      _Need.location when switchOff => (Icons.location_off_outlined, l.introLocationOnTitle, l.introLocationOnWhy),
       _Need.location => (Icons.location_on_outlined, l.introLocationTitle, l.introLocationWhy),
       _Need.motion => (Icons.directions_walk, l.introMotionTitle, l.introMotionWhy),
       _Need.notifications => (Icons.notifications_none, l.introNotificationsTitle, l.introNotificationsWhy),
       _Need.background => (Icons.bedtime_outlined, l.introBackgroundTitle, l.introBackgroundWhy),
     };
-    final s = _state;
-    final openSettings = n == _Need.location && s != null && (s.locationDeniedForever || _alwaysRequested || (s.locationAlwaysGranted && !s.locationServiceOn));
+    // Where Android will not ask again, the button opens its settings.
+    final openSettings = s != null &&
+        switch (n) {
+          _Need.location => s.locationDeniedForever || _alwaysRequested || switchOff,
+          _Need.motion => s.activityRecognition.isPermanentlyDenied,
+          _Need.notifications => s.notifications.isPermanentlyDenied,
+          _Need.background => false,
+        };
     return IntroPage(
       key: ValueKey('intro-permission-${n.name}'),
       icon: icon,

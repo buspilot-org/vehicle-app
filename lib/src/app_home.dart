@@ -69,7 +69,6 @@ class _AppHomeState extends State<AppHome> {
       }
       await _store.setMode(mode);
     }
-    if (mode == AppMode.none) _welcomeSeen = await _store.welcomeSeen();
     if (mode == AppMode.dedicated) {
       _fixedVehicleName = await _store.fixedVehicleName();
       _fixedOperatorName = await _store.fixedOperatorName();
@@ -80,8 +79,12 @@ class _AppHomeState extends State<AppHome> {
         mode = AppMode.none;
       } else {
         await _startShifts(setup);
+        // Phones in use before the guided first start (vehicle-app#28): the
+        // person signed in now does not get the intro after the update.
+        await _store.startIntroList(signedIn: Supabase.instance.client.auth.currentUser?.id);
       }
     }
+    if (mode == AppMode.none) _welcomeSeen = await _store.welcomeSeen();
     if (mounted) setState(() => _mode = mode);
   }
 
@@ -101,6 +104,8 @@ class _AppHomeState extends State<AppHome> {
 
   Future<void> _setUp(SetupPayload setup) async {
     await _store.save(setup);
+    // Nobody has signed in yet: everyone gets the intro.
+    await _store.startIntroList();
     await _startShifts(setup);
     if (mounted) setState(() => _mode = AppMode.shifts);
   }
