@@ -1208,7 +1208,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fixedShiftCodeUseSignIn => 'Use with sign-in instead';
 
   @override
-  String get fixedTitle => 'Phone that stays in the bus';
+  String get fixedTitle => 'Phone that stays in one bus';
 
   @override
   String get fixedIntro =>
@@ -1281,4 +1281,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsScanAgain =>
       'Missing. Scan the code from the office again.';
+
+  @override
+  String get fixedDoneSending =>
+      'The location is being shared with the new settings.';
+
+  @override
+  String get fixedScanAgainShort => 'Scan again';
+
+  @override
+  String get settingsSaveFailed =>
+      'The settings could not be saved. Please try again.';
 }

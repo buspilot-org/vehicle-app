@@ -110,7 +110,7 @@ For a phone kept in one bus that shares its location without anyone signing in (
 | `deviceId` | yes | The vehicle's own device ID (`vehicle.traccar_device_id`, made by Office: `bpv-` + 32 hex). 16–64 characters; the engine ignores shorter IDs. It is the credential for the bus's location: "Replace code" in Office makes a new one, and the old phone stops. |
 | `vehicleName`, `operatorName` | no | Shown on the phone ("This phone is now the phone of 2号車"); at most 60 and 100 characters. |
 
-Scanning it ("Use without sign-in" → "Scan the code from the office", or the main "Scan QR code" button) sets the address and the ID in one step, with no Supabase key. Scanning the operator's setup code there instead explains which code to scan, and offers to use the phone with sign-in. Typing the address and ID in the settings is under "Advanced", for the Buspilot team. The bus phone's main screen offers to scan the code again when the settings are missing or old. The settings keep Save visible at the bottom and ask before leaving with unsaved changes.
+Scanning it ("Use without sign-in" → "Scan the code from the office", or the main "Scan QR code" button) sets the address and the ID in one step, with no Supabase key. Scanning the operator's setup code there instead explains which code to scan, and offers to use the phone with sign-in. Typing the address and ID in the settings is under "Advanced", for the Buspilot team. The bus phone's main screen offers to scan the code again when the settings are missing or old. The settings keep Save at the bottom however far the form is scrolled, ask before leaving with unsaved changes, and say what is missing when a save is refused.
 
 The driver's "code for assistants" is `{"t":"buspilot-join","v":1,"shift":"<shift id>"}`.
 

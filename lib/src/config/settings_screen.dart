@@ -7,8 +7,8 @@ import 'tracking_config.dart';
 /// Edits [TrackingConfig]. [onSave] stores the settings (and applies them if
 /// tracking is running).
 ///
-/// Nothing typed gets lost: Save stays at the bottom of the screen while
-/// scrolling, leaving with unsaved changes asks first, and a refused save
+/// Nothing typed gets lost: Save stays at the bottom of the screen however
+/// far the form is scrolled (the keyboard covers it while typing), leaving with unsaved changes asks first, and a refused save
 /// says what is missing. Normally a bus phone gets its address and ID from
 /// the bus's code in Office; these fields are for the Buspilot team.
 class SettingsScreen extends StatefulWidget {
@@ -17,11 +17,16 @@ class SettingsScreen extends StatefulWidget {
     required this.initial,
     required this.onSave,
     required this.allowHttp,
+    this.scanHint = false,
   });
 
   final TrackingConfig initial;
   final Future<void> Function(TrackingConfig config) onSave;
   final bool allowHttp;
+
+  /// A phone that stays in one bus: an empty address or ID says to scan the
+  /// bus's code from the office again (elsewhere it just asks to enter it).
+  final bool scanHint;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -115,6 +120,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       setState(() => _dirty = false);
       Navigator.of(context).pop();
+    } catch (_) {
+      // Nothing saved: say so, keep what was typed.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(context.l10n.settingsSaveFailed)));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -175,7 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
       child: Scaffold(
       appBar: AppBar(title: Text(l.settingsTitle)),
-      // Always visible, however far the form is scrolled.
+      // Visible however far the form is scrolled (not above the keyboard).
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -216,7 +228,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 keyboardType: TextInputType.url,
                 autocorrect: false,
                 // Empty: the bus's code from Office sets it.
-                validator: (v) => (v ?? '').trim().isEmpty
+                validator: (v) => (v ?? '').trim().isEmpty && widget.scanHint
                     ? l.settingsScanAgain
                     : validateServerUrl(
                         v ?? '',
@@ -247,7 +259,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   final short = _isShortId(v);
                   if (short != _shortId) setState(() => _shortId = short);
                 },
-                validator: (v) => (v ?? '').trim().isEmpty
+                validator: (v) => (v ?? '').trim().isEmpty && widget.scanHint
                     ? l.settingsScanAgain
                     : validateDeviceId(
                         (v ?? '').trim(),

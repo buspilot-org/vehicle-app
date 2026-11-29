@@ -131,7 +131,9 @@ class FixedPhoneSetupScreen extends StatelessWidget {
 }
 
 /// "This phone is now the phone of 2号車", after the code was scanned.
-Future<void> showFixedPhoneDone(BuildContext context, FixedPhonePayload payload) => showDialog<void>(
+/// [sending]: tracking already runs (it took the new settings), so there is
+/// no start button to press.
+Future<void> showFixedPhoneDone(BuildContext context, FixedPhonePayload payload, {bool sending = false}) => showDialog<void>(
   context: context,
   builder: (c) {
     final l = c.l10n;
@@ -140,7 +142,7 @@ Future<void> showFixedPhoneDone(BuildContext context, FixedPhonePayload payload)
       key: const Key('fixed-done'),
       icon: Icon(Icons.check_circle, color: c.brand.onTime, size: 40),
       title: Text(l.fixedDoneTitle),
-      content: Text('${name == null ? l.fixedDoneBodyNoName : l.fixedDoneBody(name)}\n\n${l.fixedDoneNext}'),
+      content: Text('${name == null ? l.fixedDoneBodyNoName : l.fixedDoneBody(name)}\n\n${sending ? l.fixedDoneSending : l.fixedDoneNext}'),
       actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(l.okButton))],
     );
   },

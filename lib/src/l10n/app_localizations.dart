@@ -2129,7 +2129,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Phone that stays in the bus'**
+  /// **'Phone that stays in one bus'**
   String get fixedTitle;
 
   /// No description provided for @fixedIntro.
@@ -2251,6 +2251,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missing. Scan the code from the office again.'**
   String get settingsScanAgain;
+
+  /// No description provided for @fixedDoneSending.
+  ///
+  /// In en, this message translates to:
+  /// **'The location is being shared with the new settings.'**
+  String get fixedDoneSending;
+
+  /// No description provided for @fixedScanAgainShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get fixedScanAgainShort;
+
+  /// No description provided for @settingsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings could not be saved. Please try again.'**
+  String get settingsSaveFailed;
 }
 
 class _AppLocalizationsDelegate

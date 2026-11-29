@@ -375,5 +375,8 @@
   "settingsUnsavedTitle": "変更を保存しますか？",
   "settingsUnsavedBody": "まだ保存していない変更があります。",
   "settingsDiscardButton": "保存しない",
-  "settingsScanAgain": "入っていません。事務所のコードをもう一度読み取ってください。"
+  "settingsScanAgain": "入っていません。事務所のコードをもう一度読み取ってください。",
+  "fixedDoneSending": "新しい設定で、そのまま位置を共有しています。",
+  "fixedScanAgainShort": "読み取り直す",
+  "settingsSaveFailed": "設定を保存できませんでした。もう一度お試しください。"
 }

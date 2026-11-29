@@ -430,7 +430,7 @@
   "fixedShiftCodeTitle": "This code is for phones where staff sign in",
   "fixedShiftCodeBody": "For a phone that stays in one bus, open Vehicles in Buspilot Office and press the QR code button of that bus. Then scan the code that appears.",
   "fixedShiftCodeUseSignIn": "Use with sign-in instead",
-  "fixedTitle": "Phone that stays in the bus",
+  "fixedTitle": "Phone that stays in one bus",
   "fixedIntro": "This phone always stays in the same bus. It shares the bus location without anyone signing in.",
   "fixedHowTo": "At the office, open Buspilot Office on a computer, go to Vehicles and press the QR code button of this bus. Then scan the code that appears.",
   "fixedScanButton": "Scan the code from the office",
@@ -452,5 +452,8 @@
   "settingsUnsavedTitle": "Save the changes?",
   "settingsUnsavedBody": "You changed settings that are not saved yet.",
   "settingsDiscardButton": "Don't save",
-  "settingsScanAgain": "Missing. Scan the code from the office again."
+  "settingsScanAgain": "Missing. Scan the code from the office again.",
+  "fixedDoneSending": "The location is being shared with the new settings.",
+  "fixedScanAgainShort": "Scan again",
+  "settingsSaveFailed": "The settings could not be saved. Please try again."
 }

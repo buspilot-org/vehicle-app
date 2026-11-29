@@ -116,12 +116,13 @@ class _AppHomeState extends State<AppHome> {
       _fixedOperatorName = payload.operatorName;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showFixedPhoneDone(context, payload);
+      if (mounted) showFixedPhoneDone(context, payload, sending: tc.running);
     });
   }
 
-  /// "Scan the code from the office" on the main screen of a bus phone (a
-  /// new phone ID after "replace code", or settings that went missing).
+  /// "Scan the code from the office" on the main screen of a bus phone: after
+  /// "replace code" in Office (the old ID stops getting through), or when the
+  /// settings are missing or old.
   Future<void> _scanFixedAgain() async {
     final choice = await scanFixedPhoneCode(context, allowHttp: TrackingController.allowHttp);
     if (choice is FixedPhoneScanned) await _fixed(choice.payload);

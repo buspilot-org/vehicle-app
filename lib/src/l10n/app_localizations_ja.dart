@@ -1212,4 +1212,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsScanAgain => '入っていません。事務所のコードをもう一度読み取ってください。';
+
+  @override
+  String get fixedDoneSending => '新しい設定で、そのまま位置を共有しています。';
+
+  @override
+  String get fixedScanAgainShort => '読み取り直す';
+
+  @override
+  String get settingsSaveFailed => '設定を保存できませんでした。もう一度お試しください。';
 }

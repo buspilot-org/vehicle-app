@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../config/tracking_config.dart' show isEnginePositionsUrl;
 import 'setup_payload.dart';
 
 /// The code Office shows for a phone that stays in one bus ("Connect a phone
@@ -26,9 +27,6 @@ class FixedPhonePayload {
   /// True if [text] is a code of this kind (any version), so a scan can be
   /// routed before it is checked.
   static bool isFixedCode(String text) => _typeOf(text) == type;
-
-  /// True if [text] is the operator's setup code (staff sign in).
-  static bool isShiftCode(String text) => _typeOf(text) == SetupPayload.type;
 
   static String? _typeOf(String text) {
     try {
@@ -59,6 +57,9 @@ class FixedPhonePayload {
 
     final url = str('positionsUrl') ?? '';
     checkSetupUrl(url, 'positionsUrl', allowHttp: allowHttp);
+    // The engine's position route only; anything else would be refused by
+    // the settings check and leave the phone asking for the code again.
+    if (!isEnginePositionsUrl(url)) throw const SetupException(SetupError.invalidValue, 'positionsUrl');
     final id = str('deviceId') ?? '';
     if (!isFixedDeviceId(id)) throw const SetupException(SetupError.invalidValue, 'deviceId');
     return FixedPhonePayload(
@@ -73,10 +74,11 @@ class FixedPhonePayload {
       jsonEncode({'t': type, 'v': version, 'positionsUrl': positionsUrl, 'deviceId': deviceId, 'vehicleName': ?vehicleName, 'operatorName': ?operatorName});
 }
 
-final _fixedDeviceId = RegExp(r'^[A-Za-z0-9._:-]{16,64}$');
+final _fixedDeviceId = RegExp(r'^[A-Za-z0-9._-]{16,64}$');
 
-/// An ID the engine takes on its position route: 16 to 64 characters, no
-/// spaces (Office makes `bpv-` and 32 hex characters).
+/// An ID the engine takes on its position route and the settings accept:
+/// 16 to 64 letters, digits, `.`, `_` or `-` (Office makes `bpv-` and 32
+/// hex characters).
 bool isFixedDeviceId(String id) => _fixedDeviceId.hasMatch(id);
 
 String? _name(String? value, int max) {

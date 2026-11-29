@@ -65,7 +65,6 @@ void main() {
 
     test('tells the operator\'s setup code apart', () {
       expect(_errorOf(_shiftCode), SetupError.shiftCode);
-      expect(FixedPhonePayload.isShiftCode(_shiftCode), isTrue);
       expect(FixedPhonePayload.isFixedCode(jsonEncode(_fixed())), isTrue);
       expect(FixedPhonePayload.isFixedCode(_shiftCode), isFalse);
       expect(FixedPhonePayload.isFixedCode('not json'), isFalse);
@@ -83,6 +82,9 @@ void main() {
       expect(_errorOf(_fixed({'deviceId': '23273424'})), SetupError.invalidValue);
       expect(_errorOf(_fixed({'deviceId': 'bpv-0123 456789abcdef0123456789'})), SetupError.invalidValue);
       expect(_errorOf(_fixed({'deviceId': null})), SetupError.invalidValue);
+      // Only what the settings accept, so a scanned code never asks to be scanned again.
+      expect(_errorOf(_fixed({'deviceId': 'veh:0123456789abcdef'})), SetupError.invalidValue);
+      expect(_errorOf(_fixed({'positionsUrl': 'https://engine.example.org/'})), SetupError.invalidValue);
     });
   });
 
@@ -215,7 +217,7 @@ void main() {
   group('settings screen: nothing typed gets lost', () {
     const config = TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: _id);
 
-    Future<List<TrackingConfig>> pump(WidgetTester tester, TrackingConfig initial) async {
+    Future<List<TrackingConfig>> pump(WidgetTester tester, TrackingConfig initial, {bool scanHint = false, Future<void> Function(TrackingConfig)? onSave}) async {
       final saved = <TrackingConfig>[];
       await tester.pumpWidget(
         localizedApp(
@@ -223,7 +225,7 @@ void main() {
             builder: (c) => TextButton(
               onPressed: () => Navigator.of(c).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => SettingsScreen(initial: initial, onSave: (v) async => saved.add(v), allowHttp: false),
+                  builder: (_) => SettingsScreen(initial: initial, onSave: onSave ?? (v) async => saved.add(v), allowHttp: false, scanHint: scanHint),
                 ),
               ),
               child: const Text('open'),
@@ -278,12 +280,39 @@ void main() {
     });
 
     testWidgets('missing address and ID: "scan the code from the office again"', (tester) async {
-      final saved = await pump(tester, const TrackingConfig(serverUrl: '', deviceId: ''));
+      final saved = await pump(tester, const TrackingConfig(serverUrl: '', deviceId: ''), scanHint: true);
       await tester.tap(find.byKey(const Key('settings-save')));
       await tester.pumpAndSettle();
       expect(saved, isEmpty);
       expect(find.text('Missing. Scan the code from the office again.'), findsNWidgets(2));
       expect(find.text('Some entries are missing or not right. They are marked in red.'), findsOneWidget);
+    });
+
+    testWidgets('missing values outside a bus phone just ask to enter them', (tester) async {
+      await pump(tester, const TrackingConfig(serverUrl: '', deviceId: ''));
+      await tester.tap(find.byKey(const Key('settings-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Missing. Scan the code from the office again.'), findsNothing);
+      expect(find.text('Enter the Buspilot address.'), findsOneWidget);
+    });
+
+    testWidgets('a failed save says so and keeps the screen', (tester) async {
+      await pump(tester, config, onSave: (_) async => throw Exception('disk full'));
+      await tester.tap(find.byKey(const Key('settings-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('The settings could not be saved. Please try again.'), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    });
+
+    testWidgets('the GPS pause switch counts as a change', (tester) async {
+      await pump(tester, config);
+      await tester.ensureVisible(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Save the changes?'), findsOneWidget);
     });
   });
 }

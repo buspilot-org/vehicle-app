@@ -126,6 +126,7 @@ class _TrackingScreenState extends State<TrackingScreen>
           initial: config,
           onSave: _c.saveConfig,
           allowHttp: TrackingController.allowHttp,
+          scanHint: widget.onScanCode != null,
         ),
       ),
     );
@@ -199,6 +200,8 @@ class _TrackingScreenState extends State<TrackingScreen>
                   ),
                 ),
               ),
+            // The bus of a phone set up with the bus's code; scanning again
+            // is how a new code (after "replace code" in Office) gets here.
             if (widget.vehicleName != null)
               Card(
                 key: const Key('fixed-vehicle'),
@@ -206,6 +209,9 @@ class _TrackingScreenState extends State<TrackingScreen>
                   leading: const Icon(Icons.directions_bus),
                   title: Text(l.fixedThisPhone(widget.vehicleName!)),
                   subtitle: widget.operatorName == null ? null : Text(widget.operatorName!),
+                  trailing: widget.onScanCode == null
+                      ? null
+                      : TextButton(onPressed: widget.onScanCode, child: Text(l.fixedScanAgainShort)),
                 ),
               ),
             if (_c.config != null && !_c.configValid)
