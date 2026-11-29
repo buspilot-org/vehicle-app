@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../config/tracking_config.dart' show generateDeviceId;
+import '../config/tracking_config.dart' show TrackingConfig, generateDeviceId;
 import 'setup_payload.dart';
 
 /// How the phone runs.
@@ -117,6 +117,18 @@ class SetupStore {
 
   Future<void> setLastVehicleId(String id) => _prefs.setString(_kLastVehicle, id);
 }
+
+/// The settings for "use without sign-in", or null to keep [config].
+///
+/// After shifts the settings hold this phone's shift ID and the setup's
+/// address; a phone fixed in one vehicle needs the vehicle's own, entered by
+/// the office. Dedicated IDs have the same format as shift IDs, so this
+/// compares with this phone's own [shiftDeviceId]: a dedicated phone that is
+/// set up again keeps its ID (it is entered in Office for the vehicle).
+TrackingConfig? dedicatedConfig(TrackingConfig config, String shiftDeviceId) =>
+    config.deviceId == shiftDeviceId
+        ? config.copyWith(serverUrl: '', deviceId: generateDeviceId())
+        : null;
 
 final _shiftDeviceId = RegExp(r'^bpv-[0-9a-f]{32}$');
 

@@ -120,7 +120,7 @@ class TrackingConfig {
   /// [allowHttp] permits plain `http://` URLs (debug builds only).
   bool isValid({required bool allowHttp}) =>
       validateServerUrl(serverUrl, allowHttp: allowHttp) == null &&
-      validateDeviceId(deviceId) == null &&
+      validateDeviceId(deviceId, serverUrl: serverUrl) == null &&
       validateInterval(intervalSeconds) == null &&
       validateDistanceFilter(distanceFilterMeters) == null &&
       validateStopTimeout(stopTimeoutSeconds) == null &&
@@ -286,13 +286,25 @@ String? _validateUrl(
 final _deviceIdPattern = RegExp(r'^[A-Za-z0-9._-]+$');
 
 /// Returns an error message, or null if [value] is a usable device ID.
-String? validateDeviceId(String value, {AppLocalizations? l10n}) {
+///
+/// With the engine's address ([serverUrl], see [isEnginePositionsUrl]) an ID
+/// shorter than 16 characters is an error: the engine answers such positions
+/// with 200 and drops them, so nothing would arrive and nobody would notice.
+/// With an old Traccar address it still works and is only a hint on screen.
+String? validateDeviceId(
+  String value, {
+  String serverUrl = '',
+  AppLocalizations? l10n,
+}) {
   final l = l10n ?? appL10n();
   if (value.isEmpty) return l.errDeviceIdEmpty;
   if (value.length > TrackingConfig.maxDeviceIdLength) {
     return l.errMaxChars(TrackingConfig.maxDeviceIdLength);
   }
   if (!_deviceIdPattern.hasMatch(value)) return l.errDeviceIdChars;
+  if (isEnginePositionsUrl(serverUrl) && !isEngineDeviceId(value)) {
+    return l.deviceIdTooShort;
+  }
   return null;
 }
 

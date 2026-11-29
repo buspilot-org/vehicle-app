@@ -22,16 +22,11 @@ class CheckInScreen extends StatelessWidget {
     required this.menu,
     this.permissions = const TrackingPermissions(),
     this.scan,
-    this.onSetUpAgain,
   });
 
   final ShiftController controller;
   final List<Widget> menu;
   final TrackingPermissions permissions;
-
-  /// Back to the setup screen, offered when the setup still holds the old
-  /// Traccar address.
-  final VoidCallback? onSetUpAgain;
 
   /// Opens the scanner; replaced in tests.
   final Future<String?> Function(BuildContext context)? scan;
@@ -93,14 +88,10 @@ class CheckInScreen extends StatelessWidget {
                 _Welcome(name: c.api.userDisplayName, now: c.now),
                 // Set up for the old Traccar server: it keeps working until
                 // that server is switched off, but the new setup code from
-                // Office points to Buspilot.
+                // Office points to Buspilot. No button here: setting up again
+                // signs out and needs the QR code from the office.
                 if (!isEnginePositionsUrl(c.setup.traccarUrl))
-                  Notice(
-                    text: l.setupOldAddress,
-                    icon: Icons.qr_code_scanner,
-                    action: onSetUpAgain == null ? null : l.setUpAgainMenu,
-                    onAction: onSetUpAgain,
-                  ),
+                  Notice(text: l.setupOldAddress, icon: Icons.qr_code_scanner),
                 if (c.endedElsewhere != null) EndedNotice(shift: c.endedElsewhere!, onDismiss: c.dismissEndedNotice),
                 if (c.loadError != null)
                   Notice(

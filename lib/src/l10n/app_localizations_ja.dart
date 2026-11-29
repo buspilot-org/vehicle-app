@@ -210,12 +210,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsUpdateTitle => '設定の更新が必要です';
 
   @override
-  String get settingsUpdateBody =>
-      'バスの位置情報の送信先が新しくなりました。この端末の設定を事務所の方に確認してもらってください。';
+  String get settingsUpdateBody => 'この端末の設定を事務所に確認してもらってください。位置情報は今まで通り送られます。';
 
   @override
   String get setupOldAddress =>
-      'バスの位置情報の送信先が新しくなりました。Buspilot Office の設定用 QR コードを、もう一度読み取ってください。';
+      'バスの位置情報の送信先が新しくなりました。運行は今まで通りできます。時間のあるときに、事務所で新しい設定用 QR コードを読み取ってください。';
 
   @override
   String get deviceIdHelper => 'Officeで、このバスに同じIDを入力してください';
@@ -762,7 +761,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupSupabaseKey => '端末用のアクセスコード';
 
   @override
-  String get setupTraccarUrl => '位置情報のアドレス';
+  String get setupTraccarUrl => 'Buspilotのアドレス';
 
   @override
   String get setupOperatorId => '事業者番号';

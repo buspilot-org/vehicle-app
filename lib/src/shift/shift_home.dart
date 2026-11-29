@@ -145,7 +145,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               ],
             ),
           ),
-          ShiftPhase.checkIn => CheckInScreen(controller: _c, menu: menu, permissions: widget.permissions, scan: widget.scan, onSetUpAgain: widget.onSetUpAgain),
+          ShiftPhase.checkIn => CheckInScreen(controller: _c, menu: menu, permissions: widget.permissions, scan: widget.scan),
           ShiftPhase.inShift => ShiftScreen(controller: _c, menu: menu, permissions: widget.permissions),
         };
       },

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/settings_screen.dart';
-import 'config/tracking_config.dart' show generateDeviceId;
 import 'l10n/l10n.dart';
 import 'device/device_status_screen.dart';
 import 'setup/setup_payload.dart';
@@ -97,11 +96,9 @@ class _AppHomeState extends State<AppHome> {
     final tc = widget.trackingController;
     await _tracking.init();
     final config = tc.config;
-    // Dedicated IDs have the same format as the shift ID, so compare with
-    // this phone's own shift ID: a dedicated phone set up again keeps its ID
-    // (it is entered in Office for the vehicle).
-    if (config != null && config.deviceId == await _store.deviceId()) {
-      await tc.saveConfig(config.copyWith(serverUrl: '', deviceId: generateDeviceId()));
+    if (config != null) {
+      final next = dedicatedConfig(config, await _store.deviceId());
+      if (next != null) await tc.saveConfig(next);
     }
     await _store.setMode(AppMode.dedicated);
     if (mounted) setState(() => _mode = AppMode.dedicated);

@@ -53,7 +53,9 @@ The phone sends positions **directly to the Buspilot engine** (vehicle-app#29, s
 - **Address:** in shift mode the setup QR's `traccarUrl`; on a dedicated phone the "Buspilot address" in the settings. Both are handed to the SDK unchanged.
 - **Device ID:** the shift phone's tracking ID, or on a dedicated phone the vehicle's fixed ID, entered in Office for that vehicle (`vehicle.traccar_device_id`, with "sign-in required" off). The engine ignores IDs shorter than 16 characters (they could be guessed), so new IDs are `bpv-` and 32 hex digits for dedicated phones too.
 - **No token:** the SDK sends no per-phone token, and the engine does not ask for one; the long random ID is the phone's credential. The ID travels in the form body, not in the URL.
+- **A short ID with the engine address** is refused in the settings (and the phone shows "settings incomplete"): the engine answers such positions with `200` and drops them, so nothing would arrive and nobody would notice.
 - **Phones set up for the old Traccar server** keep sending there until that server is switched off; the app does not rewrite the address on its own. In shift mode the check-in screen asks calmly to scan the setup QR code from Office again when `traccarUrl` does not end in `/v1/positions`; on a dedicated phone the main screen asks to have the settings checked (old address or an ID shorter than 16 characters), and the settings say what is wrong.
+- **Rollout order:** Office must hand out the engine address in the setup QR code (office#30) before or together with this app version; otherwise a newly set-up phone keeps showing the note.
 
 ### Phone setup QR code
 

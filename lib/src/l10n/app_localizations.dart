@@ -473,13 +473,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsUpdateBody.
   ///
   /// In en, this message translates to:
-  /// **'Buspilot has a new address for bus positions. Please ask the office to check this phone\'s settings.'**
+  /// **'Please ask the office to check this phone\'s settings. It keeps sharing the location as before.'**
   String get settingsUpdateBody;
 
   /// No description provided for @setupOldAddress.
   ///
   /// In en, this message translates to:
-  /// **'Buspilot has a new address for bus positions. Please scan the setup QR code from Buspilot Office again.'**
+  /// **'Buspilot has a new address for bus positions. Driving works as before. When it suits you, ask the office for the new setup QR code.'**
   String get setupOldAddress;
 
   /// No description provided for @deviceIdHelper.
@@ -1439,7 +1439,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupTraccarUrl.
   ///
   /// In en, this message translates to:
-  /// **'Location address'**
+  /// **'Buspilot address'**
   String get setupTraccarUrl;
 
   /// No description provided for @setupOperatorId.

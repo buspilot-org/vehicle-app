@@ -79,6 +79,18 @@ void main() {
     expect(isEngineDeviceId('0123456789abcdef'), isTrue);
   });
 
+  test('a short ID is an error only with the engine address', () {
+    const engine = 'https://engine.example.org/v1/positions';
+    expect(validateDeviceId('12345678', serverUrl: engine), isNotNull);
+    expect(validateDeviceId('12345678', serverUrl: 'https://traccar.example.org:5055'), isNull);
+    expect(validateDeviceId(generateDeviceId(), serverUrl: engine), isNull);
+    expect(const TrackingConfig(serverUrl: engine, deviceId: '12345678').isValid(allowHttp: false), isFalse);
+    expect(
+      const TrackingConfig(serverUrl: 'https://traccar.example.org:5055', deviceId: '12345678').isValid(allowHttp: false),
+      isTrue,
+    );
+  });
+
   test('isEnginePositionsUrl', () {
     expect(isEnginePositionsUrl('https://engine.buspilot.org/v1/positions'), isTrue);
     expect(isEnginePositionsUrl(' https://engine.buspilot.org/v1/positions/ '), isTrue);

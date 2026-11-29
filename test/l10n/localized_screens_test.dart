@@ -1,4 +1,5 @@
 import 'package:buspilot_vehicle/src/config/config_store.dart';
+import 'package:buspilot_vehicle/src/config/settings_screen.dart';
 import 'package:buspilot_vehicle/src/config/tracking_config.dart';
 import 'package:buspilot_vehicle/src/l10n/l10n.dart';
 import 'package:buspilot_vehicle/src/tracking/permission_screen.dart';
@@ -15,11 +16,14 @@ import '../helpers/localized_app.dart';
 
 /// No Traccar SDK or foreground service: settings that are not complete yet.
 class _FakeController extends TrackingController {
-  _FakeController() : super(store: ConfigStore());
+  _FakeController([this._initial = const TrackingConfig(serverUrl: '', deviceId: '12345678')])
+    : super(store: ConfigStore());
+
+  final TrackingConfig _initial;
 
   @override
   Future<void> init() async {
-    config = const TrackingConfig(serverUrl: '', deviceId: '12345678');
+    config = _initial;
     notifyListeners();
   }
 
@@ -53,11 +57,11 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  Future<void> pumpMain(WidgetTester tester, Locale locale) async {
+  Future<void> pumpMain(WidgetTester tester, Locale locale, [TrackingConfig? config]) async {
     await tester.pumpWidget(
       localizedApp(
         TrackingScreen(
-          controller: _FakeController(),
+          controller: config == null ? _FakeController() : _FakeController(config),
           permissions: const _FakePermissions(PermissionStatus.granted),
         ),
         locale: locale,
@@ -83,6 +87,65 @@ void main() {
     expect(find.text('タグと端末の状態'), findsOneWidget);
     expect(find.text('Start tracking'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('dedicated phone set up for the old Traccar server: calm card', (tester) async {
+    await pumpMain(tester, const Locale('ja'), const TrackingConfig(serverUrl: 'https://traccar.example.org:5055', deviceId: '12345678'));
+    expect(find.text('設定の更新が必要です'), findsOneWidget);
+    expect(find.text('設定が完了していません'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('dedicated phone set up for the engine: no card', (tester) async {
+    await pumpMain(
+      tester,
+      const Locale('en'),
+      TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: generateDeviceId()),
+    );
+    expect(find.text('Settings need an update'), findsNothing);
+    expect(find.text('Settings incomplete'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('engine address with a short ID: incomplete, not silently lost', (tester) async {
+    await pumpMain(tester, const Locale('en'), const TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: '12345678'));
+    expect(find.text('Settings incomplete'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('settings: old address is a hint, a short ID with the engine address an error', (tester) async {
+    TrackingConfig? saved;
+    await tester.pumpWidget(
+      localizedApp(
+        SettingsScreen(
+          initial: const TrackingConfig(serverUrl: 'https://traccar.example.org:5055', deviceId: '12345678'),
+          onSave: (c) async => saved = c,
+          allowHttp: false,
+        ),
+        locale: const Locale('en'),
+      ),
+    );
+    expect(find.text('This looks like the previous address. Buspilot addresses end in /v1/positions.'), findsOneWidget);
+    const short = 'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.';
+    expect(find.text(short), findsOneWidget); // hint while the old address works
+    await tester.enterText(find.byType(TextFormField).first, 'https://engine.example.org/v1/positions');
+    await tester.pump();
+    expect(find.text('Where this phone sends the bus position'), findsOneWidget);
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Save'), 300, scrollable: list);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(saved, isNull);
+    await tester.scrollUntilVisible(find.text(short), -300, scrollable: list);
+    expect(find.text(short), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('New random ID'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('New random ID'));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('Save'), 300, scrollable: list);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(saved?.deviceId, matches(RegExp(r'^bpv-[0-9a-f]{32}$')));
   });
 
   testWidgets('permission screen in Japanese', (tester) async {

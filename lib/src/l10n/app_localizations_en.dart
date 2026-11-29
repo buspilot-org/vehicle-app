@@ -219,11 +219,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsUpdateBody =>
-      'Buspilot has a new address for bus positions. Please ask the office to check this phone\'s settings.';
+      'Please ask the office to check this phone\'s settings. It keeps sharing the location as before.';
 
   @override
   String get setupOldAddress =>
-      'Buspilot has a new address for bus positions. Please scan the setup QR code from Buspilot Office again.';
+      'Buspilot has a new address for bus positions. Driving works as before. When it suits you, ask the office for the new setup QR code.';
 
   @override
   String get deviceIdHelper => 'Enter the same ID in Office for this bus';
@@ -795,7 +795,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupSupabaseKey => 'Access code for phones';
 
   @override
-  String get setupTraccarUrl => 'Location address';
+  String get setupTraccarUrl => 'Buspilot address';
 
   @override
   String get setupOperatorId => 'Company number';

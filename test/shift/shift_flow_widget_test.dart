@@ -216,7 +216,7 @@ void main() {
         operatorId: testSetup.operatorId,
         operatorName: testSetup.operatorName,
       ));
-    expect(find.text('Buspilot has a new address for bus positions. Please scan the setup QR code from Buspilot Office again.'), findsOneWidget);
+    expect(find.text('Buspilot has a new address for bus positions. Driving works as before. When it suits you, ask the office for the new setup QR code.'), findsOneWidget);
     // It still works until the old server is switched off.
     await tester.tap(find.text('Start the drive on Bus 1'));
     await tester.pumpAndSettle();
