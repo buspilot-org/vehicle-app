@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
@@ -121,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': false});
       expect(find.text('Noted. Thank you.'), findsOneWidget);
-      expect(find.textContaining('The drive cannot start right now. The office has been told.'), findsOneWidget);
+      expect(find.textContaining('The drive cannot start right now. Please contact the office'), findsOneWidget);
       // No second message on top.
       expect(find.text('Please contact the office'), findsNothing);
 
@@ -173,6 +175,7 @@ void main() {
       serverRules();
       // The "No" was sent before the app was closed.
       api.onSubmit!('c1', {'s1': false});
+      api.answerAgain = true;
       api.startAnswers = [
         (_) => const StartBlocked(['r0']),
         (call) => ShiftStarted(testShift(device: call.deviceId)),
@@ -190,6 +193,7 @@ void main() {
 
     testWidgets('held twice: the second message has no "answer again"', (tester) async {
       api.checklists = [shortAlcoholCheck()];
+      api.answerAgain = true;
       api.startAnswers = [
         (_) => const StartBlocked(['r0']),
       ];
@@ -205,6 +209,7 @@ void main() {
 
     testWidgets('a held start without the short check offers nothing to answer', (tester) async {
       api.checklists = [fullAlcoholCheck()];
+      api.answerAgain = true;
       api.startAnswers = [
         (_) => const StartBlocked(['r0']),
       ];
@@ -212,6 +217,49 @@ void main() {
       await startOnBus2(tester);
       expect(find.text('Please contact the office'), findsOneWidget);
       expect(find.text('If you answered “No” by mistake, answer again'), findsNothing);
+    });
+
+    testWidgets('held by something else (a reading, another item): nothing to answer again', (tester) async {
+      api.checklists = [shortAlcoholCheck()];
+      api.startAnswers = [(_) => const StartBlocked(['r0'])];
+      await pumpHome(tester);
+      await startOnBus2(tester);
+      expect(find.text('Please contact the office'), findsOneWidget);
+      expect(find.text('If you answered “No” by mistake, answer again'), findsNothing);
+    });
+
+    testWidgets('going back from the calm screen shows nothing more', (tester) async {
+      api.checklists = [shortAlcoholCheck()];
+      serverRules();
+      await pumpHome(tester);
+      await startOnBus2(tester);
+      await tester.tap(find.text("No, that's not right"));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Noted. Thank you.'), findsNothing);
+      expect(find.text('Please contact the office'), findsNothing);
+      expect(api.startCalls, hasLength(1));
+    });
+
+    testWidgets('a reading that is not a number gets a calm hint and is not sent', (tester) async {
+      api.checklists = [shortAlcoholCheck()];
+      serverRules();
+      await pumpHome(tester);
+      await startOnBus2(tester);
+      await tester.tap(find.text('Add a detector reading (optional)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '0..5');
+      await tester.pump();
+      expect(find.text('Please check the number (for example 0.00).'), findsOneWidget);
+      await tester.tap(find.text("Yes, that's right"));
+      await tester.pumpAndSettle();
+      expect(api.submitted, isEmpty);
+      await tester.enterText(find.byType(TextField), '0.0');
+      await tester.pump();
+      await tester.tap(find.text("Yes, that's right"));
+      await tester.pumpAndSettle();
+      expect(api.submitted.single.$2, {'s1': true, 's2': 0});
     });
 
     testWidgets('after work, "No" is sent and the end goes on', (tester) async {
@@ -227,6 +275,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text("No, that's not right"));
       await tester.pumpAndSettle();
+      // Asked once more: after work it cannot be answered again.
+      expect(find.text('Send “No”?'), findsOneWidget);
+      await tester.tap(find.text('Send “No”'));
+      await tester.pumpAndSettle();
+      expect(api.submitted.single.$2, {'s1': false});
       expect(find.text('Noted. Thank you.'), findsNothing);
       expect(find.text('Sent. Some answers need a look from the office; they will contact you if needed.'), findsOneWidget);
       await tester.tap(find.text('OK'));
@@ -279,6 +332,23 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Send'));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2['f2'], 'face_to_face');
+    });
+
+    testWidgets('a late prefill never replaces what the driver already chose', (tester) async {
+      api.checklists = [fullAlcoholCheck()];
+      api.prefill['c1'] = {'f2': 'video', 'f3': 'AL-100'};
+      api.prefillGate = Completer();
+      serverRules();
+      await pumpHome(tester, tall: true);
+      await startOnBus2(tester);
+      await tester.tap(find.text('Phone'));
+      await tester.pump();
+      api.prefillGate!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Phone')).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Video call')).selected, isFalse);
+      expect(find.text('AL-100'), findsOneWidget);
+      expect(find.text('Same as last time. Change it if it is different.'), findsOneWidget);
     });
 
     testWidgets('a reading above 0.00 shows a calm, private message', (tester) async {
@@ -337,5 +407,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.submitted.single.$2, {'s1': true});
     expect(find.text('End the drive'), findsOneWidget);
+  });
+
+  test('only a changed checklist counts as "changed"', () {
+    expect(SupabaseShiftApi.checklistChanged('22023', 'answer for an unknown item'), isTrue);
+    expect(SupabaseShiftApi.checklistChanged('22023', 'missing answer for item 0b3f'), isTrue);
+    expect(SupabaseShiftApi.checklistChanged('22023', 'unknown vehicle'), isFalse);
+    expect(SupabaseShiftApi.checklistChanged('22023', 'invalid answer for item 0b3f'), isFalse);
+    expect(SupabaseShiftApi.checklistChanged('42501', 'answer for an unknown item'), isFalse);
   });
 }

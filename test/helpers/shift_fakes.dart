@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
@@ -171,14 +173,24 @@ class FakeShiftApi implements ShiftApi {
   Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment) async =>
       checklists.where((c) => c.moment == moment).toList();
 
+  /// When set, checklist_prefill answers only once it completes (slow net).
+  Completer<void>? prefillGate;
+
   /// Answers of checklist_prefill, by checklist ID.
   final Map<String, Map<String, Object?>> prefill = {};
 
   @override
   Future<Map<String, Object?>> checklistPrefill(String checklistId) async {
     calls.add('prefill $checklistId');
+    await prefillGate?.future;
     return prefill[checklistId] ?? const {};
   }
+
+  /// Answer of canAnswerAgain (held records are a mistaken short "No").
+  bool answerAgain = false;
+
+  @override
+  Future<bool> canAnswerAgain(List<String> recordIds) async => answerAgain;
 
   @override
   Future<ChecklistResult> submitChecklist({

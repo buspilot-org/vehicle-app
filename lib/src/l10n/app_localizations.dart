@@ -2099,19 +2099,19 @@ abstract class AppLocalizations {
   /// No description provided for @alcoholNotedNo.
   ///
   /// In en, this message translates to:
-  /// **'The drive cannot start right now. The office has been told. Please talk with your manager; they will tell you what happens next.'**
+  /// **'The drive cannot start right now. Please contact the office; they will tell you what happens next.'**
   String get alcoholNotedNo;
 
   /// No description provided for @alcoholNotedReading.
   ///
   /// In en, this message translates to:
-  /// **'The reading is above 0.00, so the drive cannot start right now. The office has been told. Please talk with your manager; they will tell you what happens next.'**
+  /// **'The reading is above 0.00, so the drive cannot start right now. Please contact the office; they will tell you what happens next.'**
   String get alcoholNotedReading;
 
   /// No description provided for @alcoholNotedFull.
   ///
   /// In en, this message translates to:
-  /// **'With these answers, the drive cannot start right now. The office has been told. Please talk with your manager; they will tell you what happens next.'**
+  /// **'With these answers, the drive cannot start right now. Please contact the office; they will tell you what happens next.'**
   String get alcoholNotedFull;
 
   /// No description provided for @alcoholAnswerAgain.
@@ -2137,6 +2137,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Date and time'**
   String get alcoholRecordTime;
+
+  /// No description provided for @checklistCheckNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the number (for example 0.00).'**
+  String get checklistCheckNumber;
+
+  /// No description provided for @alcoholNoConfirmSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send “No”'**
+  String get alcoholNoConfirmSend;
+
+  /// No description provided for @alcoholNoConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This answer is kept in the record, and the office will look at it.'**
+  String get alcoholNoConfirmBody;
+
+  /// No description provided for @alcoholNoConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send “No”?'**
+  String get alcoholNoConfirmTitle;
 
   /// No description provided for @alcoholPrefilled.
   ///

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
+import '../ui/theme.dart';
 import 'checklist_screen.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
@@ -81,7 +82,12 @@ Future<bool> _showBlocked(BuildContext context, {bool offerAnswerAgain = false})
         title: Text(c.l10n.startBlockedTitle),
         content: Text(c.l10n.startBlockedBody),
         actions: [
-          if (offerAnswerAgain) TextButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.startBlockedAnswerAgain)),
+          if (offerAnswerAgain)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(64, tapTarget)),
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(c.l10n.startBlockedAnswerAgain),
+            ),
           FilledButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.okButton)),
         ],
       ),
@@ -214,11 +220,15 @@ Future<bool> _startShiftFlow(
           await _showBlocked(context);
           return false;
         }
-      case StartBlocked():
+      case StartBlocked(:final recordIds):
         // An earlier failed check holds the start. A mistaken "No" on the
-        // short alcohol check is cleared by answering again (the server
-        // decides; once only here, so this never loops).
-        final short = answeredAgain ? null : await _shortAlcoholCheck(controller, vehicle.id);
+        // short alcohol check is cleared by answering again, so that is
+        // offered only when every held record is one (once only here, so
+        // this never loops). The hold counts on every vehicle; the answer
+        // is offered only when this vehicle's check is the short one.
+        final short = answeredAgain || !await controller.api.canAnswerAgain(recordIds)
+            ? null
+            : await _shortAlcoholCheck(controller, vehicle.id);
         if (!context.mounted) return false;
         if (!await _showBlocked(context, offerAnswerAgain: short != null) || short == null || !context.mounted) return false;
         answeredAgain = true;

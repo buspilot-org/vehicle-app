@@ -110,6 +110,12 @@ abstract class ShiftApi {
   /// are left out.
   Future<Map<String, Object?>> checklistPrefill(String checklistId);
 
+  /// Whether answering the short alcohol check again clears every held
+  /// record in [recordIds] (`start_shift` → `blocked`): each one is a
+  /// shift-start short check that failed only on "I have not drunk" (the
+  /// rule of `submit_checklist`). False when unsure.
+  Future<bool> canAnswerAgain(List<String> recordIds);
+
   Future<ChecklistResult> submitChecklist({
     required String checklistId,
     required String vehicleId,
@@ -308,6 +314,25 @@ class SupabaseShiftApi implements ShiftApi {
   });
 
   @override
+  Future<bool> canAnswerAgain(List<String> recordIds) async {
+    if (recordIds.isEmpty) return false;
+    try {
+      final rows = await _call(
+        () => _client.from('checklist_record').select('id,template,template_kind,moment,answers').inFilter('id', recordIds),
+      );
+      return rows.length == recordIds.toSet().length && rows.every(_mistakenNo);
+    } on ShiftApiException {
+      return false;
+    }
+  }
+
+  static bool _mistakenNo(Map<String, dynamic> r) =>
+      r['template'] == 'alcohol_check' &&
+      r['template_kind'] == 'short' &&
+      r['moment'] == 'shift_start' &&
+      ((r['answers'] as List?) ?? const []).every((a) => a is Map && (a['key'] == 'no_alcohol' || a['ok'] != false));
+
+  @override
   Future<ChecklistResult> submitChecklist({
     required String checklistId,
     required String vehicleId,
@@ -328,7 +353,10 @@ class SupabaseShiftApi implements ShiftApi {
     return ChecklistResult.fromJson(Map<String, dynamic>.from(r as Map));
   });
 
-  static bool _checklistChanged(String message) => message.startsWith('answer for an unknown item') || message.startsWith('missing answer for item');
+  /// `submit_checklist` refused the answers because the items changed since
+  /// the checklist was loaded (the office switched the alcohol check kind).
+  static bool checklistChanged(String? code, String message) =>
+      code == '22023' && (message.startsWith('answer for an unknown item') || message.startsWith('missing answer for item'));
 
   /// Maps client errors to [ShiftApiException].
   static Future<T> _call<T>(Future<T> Function() f) async {
@@ -351,7 +379,7 @@ class SupabaseShiftApi implements ShiftApi {
         '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),
         'P0001' => ShiftApiException(ShiftApiError.refused, e.message),
         // submit_checklist: the items changed since the checklist was loaded.
-        '22023' when _checklistChanged(e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
+        _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
         'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
         _ => ShiftApiException(ShiftApiError.other, e.message),
       };

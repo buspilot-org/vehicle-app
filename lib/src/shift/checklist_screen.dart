@@ -68,12 +68,14 @@ enum _Blocked {
 
 class _ChecklistScreenState extends State<ChecklistScreen> {
   late Checklist _list = widget.checklist;
-  late final DateTime _openedAt = widget.clock();
   final Map<String, Object?> _answers = {};
   final Map<String, TextEditingController> _text = {};
 
   /// Items filled in from last time and not changed since.
   final Set<String> _prefilled = {};
+
+  /// Number items whose text is not a number (not sent; a calm hint).
+  final Set<String> _badNumbers = {};
   bool _sending = false;
   String? _error;
 
@@ -138,6 +140,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   void _clearAnswers() {
     _answers.clear();
     _prefilled.clear();
+    _badNumbers.clear();
     for (final c in _text.values) {
       c.clear();
     }
@@ -148,7 +151,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   /// required photo item cannot be sent.
   bool get _hasRequiredPhoto => _list.items.any((i) => i.kind == ItemKind.photo && i.required);
 
-  bool get _complete => !_hasRequiredPhoto && _list.items.where((i) => i.required && i.kind != ItemKind.photo).every(_answered);
+  bool get _complete =>
+      _badNumbers.isEmpty &&
+      !_hasRequiredPhoto && _list.items.where((i) => i.required && i.kind != ItemKind.photo).every(_answered);
 
   _Blocked _blockedReason() {
     final reading = _list.itemByKey('reading');
@@ -218,12 +223,30 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     }
   }
 
-  void _answerShort(bool yes) {
+  Future<void> _answerShort(bool yes) async {
     final item = _list.itemByKey('no_alcohol');
     if (item == null || _sending) return;
+    // At the shift start a mistaken "No" is answered again; afterwards it
+    // stays in the record, so it is asked once more.
+    if (!yes && _list.moment != ChecklistMoment.shiftStart && !await _confirmNo()) return;
+    if (!mounted) return;
     _answers[item.id] = yes;
-    _send();
+    await _send();
   }
+
+  Future<bool> _confirmNo() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(c.l10n.alcoholNoConfirmTitle),
+          content: Text(c.l10n.alcoholNoConfirmBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.alcoholNoConfirmSend)),
+          ],
+        ),
+      ) ==
+      true;
 
   void _answerAgain() => setState(() {
     _result = null;
@@ -284,7 +307,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72), textStyle: theme.textTheme.titleLarge),
-            onPressed: _sending ? null : () => _answerShort(true),
+            onPressed: _sending || _badNumbers.isNotEmpty ? null : () => _answerShort(true),
             child: Text(_sending ? l.sending : l.alcoholYes),
           ),
         ),
@@ -306,7 +329,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(tapTarget), foregroundColor: context.brand.textMuted),
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(tapTarget), foregroundColor: context.brand.text),
             onPressed: _sending ? null : () => _answerShort(false),
             child: Text(l.alcoholNo),
           ),
@@ -363,7 +386,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   Widget _recordCard(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final when = '${MaterialLocalizations.of(context).formatMediumDate(_openedAt)} ${clockTime(context, _openedAt)}';
+    // The server keeps the time of sending; this is about the same.
+    final now = widget.clock();
+    final when = '${MaterialLocalizations.of(context).formatMediumDate(now)} ${clockTime(context, now)}';
     final rows = [
       if (widget.driverName case final d? when d.trim().isNotEmpty) (l.alcoholRecordDriver, d),
       if (widget.vehicleName case final v? when v.trim().isNotEmpty) (l.alcoholRecordVehicle, v),
@@ -497,8 +522,21 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\-]'))],
           style: Theme.of(context).textTheme.titleMedium,
-          decoration: InputDecoration(hintText: l.checklistNumberHint),
-          onChanged: (v) => set(num.tryParse(v.trim().replaceAll(',', '.'))),
+          // Not errorText: a calm hint, never red.
+          decoration: InputDecoration(
+            hintText: l.checklistNumberHint,
+            helperText: _badNumbers.contains(item.id) ? l.checklistCheckNumber : null,
+          ),
+          onChanged: (v) {
+            final text = v.trim().replaceAll(',', '.');
+            final n = num.tryParse(text);
+            if (n == null && text.isNotEmpty) {
+              _badNumbers.add(item.id);
+            } else {
+              _badNumbers.remove(item.id);
+            }
+            set(n);
+          },
         );
       case ItemKind.text:
         return TextField(

@@ -1108,7 +1108,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checklistPhotoLater => '写真は今後のバージョンで追加できるようになります。';
 
   @override
-  String get checklistChanged => '事務所がこのチェックを変更しました。もう一度答えてください。';
+  String get checklistChanged => '事務所がこの点検の内容を変えました。もう一度答えてください。';
 
   @override
   String get alcoholYes => 'はい、そのとおりです';
@@ -1120,19 +1120,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get alcoholAddReading => '検知器の測定値を入れる（任意）';
 
   @override
-  String get alcoholNotedTitle => '記録しました。ありがとうございます。';
+  String get alcoholNotedTitle => '記録しました';
 
   @override
-  String get alcoholNotedNo =>
-      '今は乗務を開始できません。事務所には伝わっています。管理者と話してください。このあとのことを教えてくれます。';
+  String get alcoholNotedNo => '今は乗務を開始できません。事務所に連絡してください。事務所がこのあとの流れを案内します。';
 
   @override
   String get alcoholNotedReading =>
-      '測定値が0.00より大きいため、今は乗務を開始できません。事務所には伝わっています。管理者と話してください。このあとのことを教えてくれます。';
+      '測定値が0.00より大きいため、今は乗務を開始できません。事務所に連絡してください。事務所がこのあとの流れを案内します。';
 
   @override
   String get alcoholNotedFull =>
-      'この答えでは、今は乗務を開始できません。事務所には伝わっています。管理者と話してください。このあとのことを教えてくれます。';
+      'この回答では、今は乗務を開始できません。事務所に連絡してください。事務所がこのあとの流れを案内します。';
 
   @override
   String get alcoholAnswerAgain => '間違えた場合は、もう一度答える';
@@ -1145,6 +1144,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get alcoholRecordTime => '日時';
+
+  @override
+  String get checklistCheckNumber => '数字を確認してください（例: 0.00）。';
+
+  @override
+  String get alcoholNoConfirmSend => '「いいえ」で送る';
+
+  @override
+  String get alcoholNoConfirmBody => 'この回答は記録に残り、事務所が確認します。';
+
+  @override
+  String get alcoholNoConfirmTitle => '「いいえ」で送りますか？';
 
   @override
   String get alcoholPrefilled => '前回と同じ内容です。違うときは変えてください。';

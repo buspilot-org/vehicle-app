@@ -1186,15 +1186,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alcoholNotedNo =>
-      'The drive cannot start right now. The office has been told. Please talk with your manager; they will tell you what happens next.';
+      'The drive cannot start right now. Please contact the office; they will tell you what happens next.';
 
   @override
   String get alcoholNotedReading =>
-      'The reading is above 0.00, so the drive cannot start right now. The office has been told. Please talk with your manager; they will tell you what happens next.';
+      'The reading is above 0.00, so the drive cannot start right now. Please contact the office; they will tell you what happens next.';
 
   @override
   String get alcoholNotedFull =>
-      'With these answers, the drive cannot start right now. The office has been told. Please talk with your manager; they will tell you what happens next.';
+      'With these answers, the drive cannot start right now. Please contact the office; they will tell you what happens next.';
 
   @override
   String get alcoholAnswerAgain => 'If this was a mistake, answer again';
@@ -1207,6 +1207,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alcoholRecordTime => 'Date and time';
+
+  @override
+  String get checklistCheckNumber =>
+      'Please check the number (for example 0.00).';
+
+  @override
+  String get alcoholNoConfirmSend => 'Send “No”';
+
+  @override
+  String get alcoholNoConfirmBody =>
+      'This answer is kept in the record, and the office will look at it.';
+
+  @override
+  String get alcoholNoConfirmTitle => 'Send “No”?';
 
   @override
   String get alcoholPrefilled =>
