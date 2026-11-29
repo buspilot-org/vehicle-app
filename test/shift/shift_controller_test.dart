@@ -1,0 +1,209 @@
+import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/shift_api.dart';
+import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
+import 'package:buspilot_vehicle/src/shift/shift_models.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../helpers/shift_fakes.dart';
+
+void main() {
+  late FakeShiftApi api;
+  late FakeTracking tracking;
+  late SetupStore store;
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    api = FakeShiftApi();
+    tracking = FakeTracking();
+    store = SetupStore();
+  });
+
+  ShiftController make({SetupPayload setup = testSetup}) =>
+      ShiftController(api: api, store: store, setup: setup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7));
+
+  test('signed out shows the sign-in', () async {
+    api.user = null;
+    final c = make();
+    await c.init();
+    expect(c.phase, ShiftPhase.signedOut);
+  });
+
+  test('not staff of the operator', () async {
+    api.role = null;
+    final c = make();
+    await c.init();
+    expect(c.phase, ShiftPhase.notStaff);
+  });
+
+  test('sign-in loads the check-in, last vehicle first', () async {
+    api.user = null;
+    await store.setLastVehicleId('v2');
+    final c = make();
+    await c.init();
+    await c.verifyCode('a@b.c', '123456');
+    expect(api.calls, contains('verify a@b.c 123456'));
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(c.vehicles.map((v) => v.id), ['v2', 'v1']);
+  });
+
+  test('a start tracks with the phone ID and remembers the shift', () async {
+    final c = make();
+    await c.init();
+    final r = await c.requestStart(bus2);
+    expect(r, isA<ShiftStarted>());
+    final id = await store.deviceId();
+    expect(api.startCalls.single.deviceId, id);
+    expect(tracking.log, ['start $id']);
+    expect(c.phase, ShiftPhase.inShift);
+    expect(c.tracksShift, isTrue);
+    expect(await store.currentShiftId(), shiftId);
+    expect(await store.lastVehicleId(), 'v2');
+  });
+
+  test('a vehicle with its own tracker: check-in without positions', () async {
+    final c = make();
+    await c.init();
+    await c.requestStart(trackerBus);
+    expect(api.startCalls.single.deviceId, isNull);
+    expect(tracking.log, isEmpty);
+    expect(c.tracksShift, isFalse);
+    expect(c.phase, ShiftPhase.inShift);
+  });
+
+  test('a lost race is retried once', () async {
+    api.startAnswers = [
+      (_) => const ShiftConflict(deviceInShift: false),
+      (call) => ShiftStarted(testShift(device: call.deviceId)),
+    ];
+    final c = make();
+    await c.init();
+    expect(await c.requestStart(bus2), isA<ShiftStarted>());
+    expect(api.startCalls, hasLength(2));
+  });
+
+  test('a conflict is returned for the takeover question, not started', () async {
+    api.startAnswers = [
+      (_) => ShiftConflict(
+        deviceInShift: false,
+        openShift: OpenShift(id: 's0', vehicleName: 'Bus 2', startedAt: DateTime(2026, 11, 30, 7, 40), driverName: 'Tanaka'),
+      ),
+    ];
+    final c = make();
+    await c.init();
+    expect(await c.requestStart(bus2), isA<ShiftConflict>());
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(tracking.log, isEmpty);
+  });
+
+  test('tracking that does not start is shown, the shift still runs', () async {
+    tracking.startOk = false;
+    final c = make();
+    await c.init();
+    await c.requestStart(bus2);
+    expect(c.phase, ShiftPhase.inShift);
+    expect(c.trackingError, 'no permission');
+    tracking.startOk = true;
+    await c.retryTracking();
+    expect(c.trackingError, isNull);
+  });
+
+  test('a shift ended by the server stops tracking and says so', () async {
+    final c = make();
+    await c.init();
+    await c.requestStart(bus2);
+    api.shifts[shiftId] = testShift(device: await store.deviceId(), endedAt: DateTime(2026, 11, 30, 17, 40), how: EndedHow.automatic);
+    await c.checkShift();
+    expect(tracking.running, isFalse);
+    expect(tracking.log.last, 'stop');
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(c.endedElsewhere?.endedHow, EndedHow.automatic);
+    expect(await store.currentShiftId(), isNull);
+  });
+
+  test('offline during the shift: keeps tracking', () async {
+    final c = make();
+    await c.init();
+    await c.requestStart(bus2);
+    api.failNext = const ShiftApiException(ShiftApiError.network);
+    await c.checkShift();
+    expect(c.phase, ShiftPhase.inShift);
+    expect(tracking.running, isTrue);
+  });
+
+  test('ending by hand stops tracking without a notice', () async {
+    final c = make();
+    await c.init();
+    await c.requestStart(bus2);
+    await c.endShift();
+    expect(api.ended, [shiftId]);
+    expect(tracking.running, isFalse);
+    expect(c.endedElsewhere, isNull);
+    expect(c.phase, ShiftPhase.checkIn);
+  });
+
+  test('a shelf phone signs out at the end of the shift', () async {
+    final c = make(setup: testSetup.copyWith(phone: PhoneKind.shelf));
+    await c.init();
+    await c.requestStart(bus2);
+    await c.endShift();
+    expect(api.calls, contains('signOut'));
+    expect(c.phase, ShiftPhase.signedOut);
+  });
+
+  test('restores a tracking shift after an app restart', () async {
+    final first = make();
+    await first.init();
+    await first.requestStart(bus2);
+    tracking.log.clear();
+    final c = make();
+    await c.init();
+    expect(c.phase, ShiftPhase.inShift);
+    expect(tracking.log, ['resume ${await store.deviceId()}']);
+  });
+
+  test('a shift that ended while the app was closed: notice, tracking off', () async {
+    final first = make();
+    await first.init();
+    await first.requestStart(bus2);
+    api.shifts[shiftId] = testShift(endedAt: DateTime(2026, 11, 30, 9), how: EndedHow.takeover);
+    final c = make();
+    await c.init();
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(c.endedElsewhere?.endedHow, EndedHow.takeover);
+    expect(tracking.running, isFalse);
+  });
+
+  test('an open shift found on the server without local state', () async {
+    api.open = MyShift(testShift(device: 'bpv-${'0' * 32}'), CrewRole.driver);
+    api.shifts[shiftId] = api.open!.shift;
+    final c = make();
+    await c.init();
+    expect(c.phase, ShiftPhase.inShift);
+    // Another phone's ID: this phone does not track it.
+    expect(c.tracksShift, isFalse);
+  });
+
+  test('an assistant joins without positions and leaves', () async {
+    final c = make();
+    await c.init();
+    await c.join(shiftId);
+    expect(c.crewRole, CrewRole.assistant);
+    expect(c.tracksShift, isFalse);
+    expect(tracking.log, isEmpty);
+    await c.endShift();
+    expect(c.phase, ShiftPhase.checkIn);
+  });
+
+  test('offline at start: retry button, a stored shift keeps tracking', () async {
+    await store.setCurrentShiftId(shiftId);
+    api.failNext = const ShiftApiException(ShiftApiError.network);
+    final c = make();
+    await c.init();
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(c.loadError?.error, ShiftApiError.network);
+    expect(tracking.log.single, startsWith('resume'));
+  });
+}
