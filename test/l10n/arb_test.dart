@@ -18,7 +18,7 @@ void main() {
     for (final m in RegExp(r'\{(\w+)[,}]').allMatches(text)) m.group(1)!,
   };
 
-  for (final lang in ['ja', 'de']) {
+  for (final lang in ['ja']) {
     group('app_$lang.arb', () {
       final arb = read(lang);
 

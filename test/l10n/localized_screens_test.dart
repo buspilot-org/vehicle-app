@@ -85,15 +85,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('main screen in German', (tester) async {
-    await pumpMain(tester, const Locale('de'));
-    expect(find.text('Übertragung ist aus'), findsOneWidget);
-    expect(find.text('Übertragung starten'), findsOneWidget);
-    expect(find.text('Einstellungen unvollständig'), findsOneWidget);
-    expect(find.text('Prüfen Sie die Server-URL und die IDs.'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
-
   testWidgets('permission screen in Japanese', (tester) async {
     await tester.pumpWidget(
       localizedApp(
@@ -118,8 +109,11 @@ void main() {
 
     dispatcher.localesTestValue = const [Locale('ja', 'JP')];
     expect(appL10n(dispatcher).notificationText, '位置情報を送信中です');
-    dispatcher.localesTestValue = const [Locale('fr'), Locale('de')];
-    expect(appL10n(dispatcher).notificationText, 'Standortübertragung ist an');
+    dispatcher.localesTestValue = const [Locale('fr'), Locale('ja')];
+    expect(appL10n(dispatcher).notificationText, '位置情報を送信中です');
+    // German is not shipped in the first release: English.
+    dispatcher.localesTestValue = const [Locale('de')];
+    expect(appL10n(dispatcher).notificationText, 'Tracking is on');
     dispatcher.localesTestValue = const [Locale('fr')];
     expect(appL10n(dispatcher).notificationText, 'Tracking is on');
   });
@@ -139,11 +133,11 @@ void main() {
   });
 
   test('scanner states and warning codes are shown in the UI language', () {
-    final de = lookupAppLocalizations(const Locale('de'));
-    expect(tagScanText(de, 'scanning'), 'sucht');
-    expect(tagScanText(de, 'busy: Another scan is running'), 'eine andere Suche läuft');
-    expect(tagScanText(de, 'error: boom'), 'Suche unterbrochen, neuer Versuch folgt (boom)');
-    expect(tagScanText(de, 'somethingNew'), 'somethingNew');
-    expect(warningCodeText(de, 'batteryHot'), 'Akku heiß');
+    final ja = lookupAppLocalizations(const Locale('ja'));
+    expect(tagScanText(ja, 'scanning'), '検出中');
+    expect(tagScanText(ja, 'busy: Another scan is running'), '別の検出が動作中です');
+    expect(tagScanText(ja, 'error: boom'), '検出を再試行しています (boom)');
+    expect(tagScanText(ja, 'somethingNew'), 'somethingNew');
+    expect(warningCodeText(ja, 'batteryHot'), 'バッテリー高温');
   });
 }
