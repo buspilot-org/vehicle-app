@@ -112,7 +112,11 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             appBar: AppBar(title: Text(context.l10n.appTitle), actions: menu),
             body: Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(context.l10n.notStaffBody(_c.api.userEmail ?? '', _c.setup.operatorName ?? '')),
+              child: Text(
+                _c.setup.operatorName == null
+                    ? context.l10n.notStaffBodyNoName(_c.api.userEmail ?? '')
+                    : context.l10n.notStaffBody(_c.api.userEmail ?? '', _c.setup.operatorName!),
+              ),
             ),
           ),
           ShiftPhase.checkIn => CheckInScreen(controller: _c, menu: menu, permissions: widget.permissions, scan: widget.scan),

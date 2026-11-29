@@ -1973,7 +1973,7 @@ abstract class AppLocalizations {
   /// No description provided for @errShiftNotOpen.
   ///
   /// In en, this message translates to:
-  /// **'This shift has already ended. Please ask the driver to show the code again.'**
+  /// **'This shift has ended. If you are still on the bus, ask the driver whether a new shift was started.'**
   String get errShiftNotOpen;
 
   /// No description provided for @errTryAgain.
@@ -2017,6 +2017,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}'**
   String personName(String name);
+
+  /// No description provided for @setUpAgainConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up this phone again?'**
+  String get setUpAgainConfirmTitle;
+
+  /// No description provided for @setUpAgainConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone stops sharing the location until it is set up again.'**
+  String get setUpAgainConfirmBody;
+
+  /// No description provided for @notStaffBodyNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} is not set up for this company yet. Please ask your office to invite you, or sign out and use another account.'**
+  String notStaffBodyNoName(String email);
 }
 
 class _AppLocalizationsDelegate

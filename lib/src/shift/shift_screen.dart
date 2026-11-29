@@ -54,7 +54,7 @@ class ShiftScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.shiftTitle), actions: menu),
       body: ListenableBuilder(
-        listenable: controller,
+        listenable: Listenable.merge([controller, controller.tracking.changes]),
         builder: (context, _) {
           final c = controller;
           final s = c.shift;

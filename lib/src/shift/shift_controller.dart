@@ -146,6 +146,7 @@ class ShiftController extends ChangeNotifier {
       // not this person's to end or to be told about. Only make sure this
       // phone no longer sends positions for it.
       await store.setCurrentShiftId(null);
+      _dropShift();
       if (tracking.running) await tracking.stop();
     } else if (id != null) {
       final s = await api.shift(id);
@@ -199,14 +200,24 @@ class ShiftController extends ChangeNotifier {
     }
   }
 
+  /// Forgets the shift in memory and stops its poll (not the tracking).
+  void _dropShift() {
+    stopPolling();
+    shift = null;
+    crewRole = null;
+    trackingError = null;
+  }
+
   // --- Sign-in --------------------------------------------------------------
 
   Future<void> sendCode(String email) => api.sendCode(email);
 
   Future<void> verifyCode(String email, String code) async {
     await api.verifyCode(email, code);
-    // A shared phone may still show the previous person's notice.
+    // A shared phone may still show the previous person's notice, and hold
+    // their shift in memory (their session was lost mid-shift).
     endedElsewhere = null;
+    _dropShift();
     phase = ShiftPhase.loading;
     notifyListeners();
     await _load();
@@ -246,7 +257,12 @@ class ShiftController extends ChangeNotifier {
     final s = await api.joinShift(shiftId);
     endedElsewhere = null;
     // The driver who scans their own code stays the driver.
-    final role = await api.crewRole(s.id) ?? CrewRole.assistant;
+    CrewRole role;
+    try {
+      role = await api.crewRole(s.id) ?? CrewRole.assistant;
+    } on ShiftApiException {
+      role = CrewRole.assistant;
+    }
     await _enterShift(s, role, resume: role == CrewRole.driver);
   });
 
@@ -304,8 +320,9 @@ class ShiftController extends ChangeNotifier {
     try {
       final now = await api.shift(s.id);
       final r = now == null ? null : await api.crewRole(s.id);
-      // The shift may have changed meanwhile (ended and a new one started).
-      if (shift?.id != s.id || _busy) return;
+      // The shift may have changed meanwhile (ended and a new one started,
+      // or another person signed in).
+      if (shift?.id != s.id || _busy || await store.currentShiftId() != s.id) return;
       if (now == null || !now.open || r == null) {
         await _ended(now ?? s, byMe: false);
       } else {

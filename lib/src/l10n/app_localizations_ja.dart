@@ -912,7 +912,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get startBlockedBody =>
-      '点検ありがとうございました。乗務の前に、事務所が一緒に確認します。事務所に電話してください。このあとの流れを案内します。';
+      '点検ありがとうございました。乗務の前に、事務所が一緒に確認します。事務所に電話してください。事務所がこのあとの流れを案内します。';
 
   @override
   String get checklistTitle => '点検';
@@ -1051,7 +1051,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errDeviceRefused => 'この端末は、まだこの車両で使えません。事務所に確認してください。';
 
   @override
-  String get errShiftNotOpen => 'この乗務はもう終わっています。運転手にもう一度コードを表示してもらってください。';
+  String get errShiftNotOpen =>
+      'この乗務はもう終わっています。まだ車両に乗っているときは、新しい乗務が始まっているか運転手に確認してください。';
 
   @override
   String get errTryAgain => 'もう一度お試しください。';
@@ -1075,5 +1076,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String personName(String name) {
     return '$nameさん';
+  }
+
+  @override
+  String get setUpAgainConfirmTitle => 'この端末を設定し直しますか？';
+
+  @override
+  String get setUpAgainConfirmBody => '設定し直すまで、この端末からの位置の共有は止まります。';
+
+  @override
+  String notStaffBodyNoName(String email) {
+    return '$email は、まだこの事業者で使えるように設定されていません。事務所に招待を頼むか、ログアウトして別のアカウントを使ってください。';
   }
 }

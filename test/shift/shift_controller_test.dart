@@ -277,4 +277,38 @@ void main() {
     expect(c.crewRole, CrewRole.driver);
     expect(c.tracksShift, isTrue);
   });
+
+  test("a shared phone: the next person (not staff, or offline) never gets the previous shift's end", () async {
+    final setup = testSetup.copyWith(phone: PhoneKind.shelf);
+    final c = make(setup: setup);
+    await c.init();
+    await c.requestStart(bus2);
+    // A's session is lost while the app runs; B signs in on the same screen.
+    api.user = null;
+    await c.checkShift();
+    api.crew.remove(shiftId);
+    api.role = null;
+    await c.verifyCode('b@example.org', '123456');
+    expect(c.phase, ShiftPhase.notStaff);
+    await c.checkShift();
+    expect(c.endedElsewhere, isNull);
+    expect(api.calls, isNot(contains('signOut')));
+
+    // The same, with B's load failing (fresh phone state).
+    await store.setCurrentShiftId(null);
+    api.calls.clear();
+    final d = make(setup: setup);
+    api.role = StaffRole.driver;
+    api.user = 'u1';
+    await d.init();
+    api.startAnswers = [(call) => ShiftStarted(testShift(id: 's3', device: call.deviceId))];
+    await d.requestStart(bus2);
+    api.crew.remove('s3');
+    api.failNext = const ShiftApiException(ShiftApiError.network);
+    api.user = 'u3';
+    await d.verifyCode('c@example.org', '123456');
+    await d.checkShift();
+    expect(d.endedElsewhere, isNull);
+    expect(api.calls, isNot(contains('signOut')));
+  });
 }

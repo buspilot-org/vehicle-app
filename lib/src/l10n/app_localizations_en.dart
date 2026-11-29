@@ -1109,7 +1109,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errShiftNotOpen =>
-      'This shift has already ended. Please ask the driver to show the code again.';
+      'This shift has ended. If you are still on the bus, ask the driver whether a new shift was started.';
 
   @override
   String get errTryAgain => 'Please try again.';
@@ -1135,5 +1135,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String personName(String name) {
     return '$name';
+  }
+
+  @override
+  String get setUpAgainConfirmTitle => 'Set up this phone again?';
+
+  @override
+  String get setUpAgainConfirmBody =>
+      'This phone stops sharing the location until it is set up again.';
+
+  @override
+  String notStaffBodyNoName(String email) {
+    return '$email is not set up for this company yet. Please ask your office to invite you, or sign out and use another account.';
   }
 }

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/settings_screen.dart';
+import 'config/tracking_config.dart' show generateDeviceId;
+import 'l10n/l10n.dart';
 import 'device/device_status_screen.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
@@ -89,6 +91,15 @@ class _AppHomeState extends State<AppHome> {
   }
 
   Future<void> _dedicated() async {
+    // After shifts the settings hold this phone's shift ID and address; a
+    // phone fixed in one vehicle needs the vehicle's own, entered by the
+    // office in the settings.
+    final tc = widget.trackingController;
+    await _tracking.init();
+    final config = tc.config;
+    if (config != null && isShiftDeviceId(config.deviceId)) {
+      await tc.saveConfig(config.copyWith(serverUrl: '', deviceId: generateDeviceId()));
+    }
     await _store.setMode(AppMode.dedicated);
     if (mounted) setState(() => _mode = AppMode.dedicated);
   }
@@ -99,6 +110,20 @@ class _AppHomeState extends State<AppHome> {
   /// hidden during a shift, but a lost session or an offline start can
   /// still leave positions running).
   Future<void> _setUpAgain() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(c.l10n.setUpAgainConfirmTitle),
+        content: Text(c.l10n.setUpAgainConfirmBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.setUpAgainMenu)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    // The spinner while tearing down: no screen of the old setup stays usable.
+    setState(() => _mode = null);
     final c = _shift;
     if (c != null) {
       c.stopPolling();

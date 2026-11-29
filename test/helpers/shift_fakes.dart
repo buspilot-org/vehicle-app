@@ -3,6 +3,7 @@ import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:buspilot_vehicle/src/shift/shift_tracking.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 const operatorId = '11111111-1111-4111-8111-111111111111';
@@ -74,7 +75,6 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<void> verifyCode(String email, String code) async {
     calls.add('verify $email $code');
-    _maybeFail();
     user = 'u1';
   }
 
@@ -189,6 +189,9 @@ class StartCall {
 }
 
 class FakeTracking implements ShiftTracking {
+  @override
+  final Listenable changes = ChangeNotifier();
+
   final List<String> log = [];
   bool startOk = true;
 

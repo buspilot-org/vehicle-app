@@ -31,6 +31,16 @@ class CheckInScreen extends StatelessWidget {
       startShiftFlow(context, controller: controller, vehicle: v, plannedShiftId: plannedShiftId, permissions: permissions);
 
   Future<void> _join(BuildContext context) async {
+    if (controller.startInProgress || controller.busy) return;
+    controller.startInProgress = true;
+    try {
+      await _joinFlow(context);
+    } finally {
+      controller.startInProgress = false;
+    }
+  }
+
+  Future<void> _joinFlow(BuildContext context) async {
     final l = context.l10n;
     final text = await (scan ?? _openScanner)(context);
     if (text == null || !context.mounted) return;
@@ -42,9 +52,8 @@ class CheckInScreen extends StatelessWidget {
     try {
       await controller.join(code.shiftId);
     } on ShiftApiException catch (e) {
-      // join_shift refuses an ended shift (P0001) or an unknown one.
-      final ended = e.error == ShiftApiError.other || e.error == ShiftApiError.refused || e.error == ShiftApiError.notAllowed;
-      if (context.mounted) showError(context, ended ? l.errShiftNotOpen : apiErrorText(l, e));
+      // join_shift refuses an ended shift with P0001.
+      if (context.mounted) showError(context, e.error == ShiftApiError.refused ? l.errShiftNotOpen : apiErrorText(l, e));
     }
   }
 

@@ -285,7 +285,7 @@
   "takeoverPhoneBody": "この端末では、{driver}の{vehicle}の乗務が{time}から続いています。その乗務を終えて開始しますか？",
   "takeoverButton": "引き継ぐ",
   "startBlockedTitle": "事務所に連絡してください",
-  "startBlockedBody": "点検ありがとうございました。乗務の前に、事務所が一緒に確認します。事務所に電話してください。このあとの流れを案内します。",
+  "startBlockedBody": "点検ありがとうございました。乗務の前に、事務所が一緒に確認します。事務所に電話してください。事務所がこのあとの流れを案内します。",
   "checklistTitle": "点検",
   "checklistSend": "送信",
   "checklistAnswerAll": "「（任意）」以外の項目にすべて答えると、送信できます。",
@@ -328,12 +328,15 @@
   "errNotAllowed": "まだ使えるように設定されていません。事務所に確認してください。",
   "errVehicleInactive": "この車両は今は使われていません。別の車両を選ぶか、事務所に確認してください。",
   "errDeviceRefused": "この端末は、まだこの車両で使えません。事務所に確認してください。",
-  "errShiftNotOpen": "この乗務はもう終わっています。運転手にもう一度コードを表示してもらってください。",
+  "errShiftNotOpen": "この乗務はもう終わっています。まだ車両に乗っているときは、新しい乗務が始まっているか運転手に確認してください。",
   "errTryAgain": "もう一度お試しください。",
   "errServer": "うまくいきませんでした。少し待ってからもう一度お試しください。続くときは事務所に連絡してください。",
   "endShiftConfirmBodyNoTracking": "このあと終業時の点検をします。",
   "checklistWhileStopped": "車両を止めてから入力してください。",
   "checklistPhotoRequired": "この点検には写真の項目があり、アプリからはまだ送信できません。事務所に連絡してください。事務所が対応します。",
   "checklistPhotoLater": "写真は今後のバージョンで追加できるようになります。",
-  "personName": "{name}さん"
+  "personName": "{name}さん",
+  "setUpAgainConfirmTitle": "この端末を設定し直しますか？",
+  "setUpAgainConfirmBody": "設定し直すまで、この端末からの位置の共有は止まります。",
+  "notStaffBodyNoName": "{email} は、まだこの事業者で使えるように設定されていません。事務所に招待を頼むか、ログアウトして別のアカウントを使ってください。"
 }

@@ -399,7 +399,7 @@
   "errNotAllowed": "This is not set up for you yet. Please ask your office.",
   "errVehicleInactive": "This vehicle is not in use right now. Please pick another one or ask your office.",
   "errDeviceRefused": "This phone cannot be used for this vehicle yet. Please ask your office.",
-  "errShiftNotOpen": "This shift has already ended. Please ask the driver to show the code again.",
+  "errShiftNotOpen": "This shift has ended. If you are still on the bus, ask the driver whether a new shift was started.",
   "errTryAgain": "Please try again.",
   "errServer": "That did not work this time. Please try again in a moment; if it happens again, contact your office.",
   "endShiftConfirmBodyNoTracking": "The end-of-shift checks follow.",
@@ -407,5 +407,9 @@
   "checklistPhotoRequired": "This check has a photo item, which the app cannot send yet. Please contact the office; they will help you.",
   "checklistPhotoLater": "Photos can be added in a later version.",
   "personName": "{name}",
-  "@personName": {"description": "A person's display name in a sentence (Japanese adds さん).", "placeholders": {"name": {"type": "String"}}}
+  "@personName": {"description": "A person's display name in a sentence (Japanese adds さん).", "placeholders": {"name": {"type": "String"}}},
+  "setUpAgainConfirmTitle": "Set up this phone again?",
+  "setUpAgainConfirmBody": "This phone stops sharing the location until it is set up again.",
+  "notStaffBodyNoName": "{email} is not set up for this company yet. Please ask your office to invite you, or sign out and use another account.",
+  "@notStaffBodyNoName": {"placeholders": {"email": {"type": "String"}}}
 }

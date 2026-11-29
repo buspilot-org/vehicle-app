@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../tracking/tracking_controller.dart';
 
 /// Starts and stops positions for a shift. [TrackingShiftTracking] drives the
@@ -15,6 +17,9 @@ abstract class ShiftTracking {
   Future<void> stop();
 
   bool get running;
+
+  /// Notifies when [running] may have changed.
+  Listenable get changes;
 
   /// Why the last start or stop failed, in the phone's language.
   String? get error;
@@ -78,6 +83,9 @@ class TrackingShiftTracking implements ShiftTracking {
 
   @override
   bool get running => controller.running;
+
+  @override
+  Listenable get changes => controller;
 
   @override
   String? get error => controller.startError;
