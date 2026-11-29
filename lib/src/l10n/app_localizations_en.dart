@@ -37,12 +37,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doneButton => 'Done';
 
   @override
-  String get yes => 'yes';
-
-  @override
-  String get no => 'no';
-
-  @override
   String get bleDebugTitle => 'BLE tags (debug)';
 
   @override
@@ -466,29 +460,189 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepsNeeded => 'Steps 1–6 needed';
 
   @override
-  String get leaveKioskTitle => 'Leave kiosk mode?';
+  String get leaveKioskTitle => 'End “only Buspilot Crew”?';
 
   @override
   String get leaveKioskBody =>
-      'Other apps and the system settings become usable on this phone. Kiosk mode stays off after a restart until you start it again.';
+      'Other apps and the phone settings can be used again. It stays off after a restart until it is started again.';
 
   @override
-  String get leaveKioskButton => 'Leave kiosk mode';
+  String get leaveKioskButton => 'End';
 
   @override
   String kioskProblem(String detail) {
-    return 'Kiosk mode: $detail';
+    return 'Could not change it: $detail';
   }
 
   @override
-  String get kioskAndroidOnly => 'Kiosk mode is only available on Android.';
+  String get kioskAndroidOnly => 'This works on Android phones only.';
 
   @override
   String get settingsNotOpened =>
-      'Could not open the settings. Leave kiosk mode first.';
+      'Could not open the settings. While the phone shows only Buspilot Crew, ask the office.';
 
   @override
-  String get noWarnings => 'No warnings';
+  String get tileLocation => 'Location';
+
+  @override
+  String get valueAllowed => 'Allowed';
+
+  @override
+  String get valueNotAllowed => 'Not allowed';
+
+  @override
+  String get valueOff => 'Off';
+
+  @override
+  String get tileConnection => 'Connection';
+
+  @override
+  String get valueOnline => 'Online';
+
+  @override
+  String get valueOffline => 'Offline';
+
+  @override
+  String get valueCharging => 'Charging';
+
+  @override
+  String get valueFull => 'Full';
+
+  @override
+  String get tileBackground => 'Screen off';
+
+  @override
+  String get valueRuns => 'Keeps running';
+
+  @override
+  String get valueRestricted => 'May stop';
+
+  @override
+  String get tileLastSent => 'Location last sent';
+
+  @override
+  String get valueNotSharing => 'Not sharing now';
+
+  @override
+  String get valueSendFailed => 'Not sent just now';
+
+  @override
+  String agoSeconds(int n) {
+    return '$n s ago';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String atTime(String time) {
+    return 'at $time';
+  }
+
+  @override
+  String get tileWaiting => 'Waiting to send';
+
+  @override
+  String waitingCount(int n) {
+    return '$n';
+  }
+
+  @override
+  String get tileNeedsHelp => 'Tap to fix';
+
+  @override
+  String get tileDetails => 'Tap for details';
+
+  @override
+  String appVersionLine(String version) {
+    return 'App version $version';
+  }
+
+  @override
+  String get phoneCodeLabel => 'Phone code for the office';
+
+  @override
+  String get copyTooltip => 'Copy';
+
+  @override
+  String get copiedMessage => 'Copied.';
+
+  @override
+  String get fixLocationWhy =>
+      'Without location, riders cannot see where the bus is. Please allow it “all the time”.';
+
+  @override
+  String get fixLocationOffWhy =>
+      'Location is switched off on this phone. Please switch it on in the settings.';
+
+  @override
+  String get fixOfflineWhy =>
+      'This phone is not connected to the internet right now. Please check mobile data or Wi-Fi. The app sends again by itself once it is connected.';
+
+  @override
+  String get fixBackgroundWhy =>
+      'To save battery, the phone may stop the app when the screen is off. Please let it keep running, so riders keep seeing the bus.';
+
+  @override
+  String get fixSendFailedWhy =>
+      'The last location did not get through. When the phone is online, the app tries again by itself.';
+
+  @override
+  String get allowRunningButton => 'Allow';
+
+  @override
+  String get oneBusActive => 'This phone shows only Buspilot Crew.';
+
+  @override
+  String get oneBusChange => 'Change';
+
+  @override
+  String get oneBusTitle => 'This phone for one bus';
+
+  @override
+  String get oneBusSubtitle =>
+      'Show only Buspilot Crew on a phone that stays in the bus';
+
+  @override
+  String get oneBusIntro =>
+      'For a phone that always stays in the same bus. The office sets this up once.';
+
+  @override
+  String get oneBusWhatApps =>
+      'The phone shows only Buspilot Crew. Other apps and the phone settings cannot be opened.';
+
+  @override
+  String get oneBusWhatBootOwner =>
+      'When the phone is switched on, Buspilot Crew starts by itself.';
+
+  @override
+  String get oneBusWhatBootPinned =>
+      'On this phone the app is only pinned to the screen. After switching the phone on, open Buspilot Crew yourself.';
+
+  @override
+  String get oneBusWhatLeave =>
+      'To end it, come back here and press and hold the “End” button.';
+
+  @override
+  String get oneBusStart => 'Start';
+
+  @override
+  String get oneBusInactive =>
+      'Not started. Other apps can be used on this phone.';
+
+  @override
+  String get oneBusStartTitle => 'Show only Buspilot Crew on this phone?';
+
+  @override
+  String get oneBusStartBody =>
+      'Other apps and the phone settings stay closed until someone ends it on this screen.';
 
   @override
   String get noReadingYet => 'No reading yet';
@@ -563,44 +717,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthCold => 'cold';
 
   @override
-  String get dedicatedPhoneTitle => 'Dedicated phone';
+  String get longPressToLeaveKiosk => 'Press and hold to end.';
 
   @override
-  String get deviceOwnerLabel => 'Device owner';
-
-  @override
-  String get kioskLabel => 'Kiosk';
-
-  @override
-  String get kioskLocked => 'locked (device owner)';
-
-  @override
-  String get kioskPinned => 'screen pinned';
-
-  @override
-  String get kioskOff => 'off';
-
-  @override
-  String get batteryOptimisationLabel => 'Battery optimisation';
-
-  @override
-  String get batteryOptimisationDisabled => 'disabled for this app';
-
-  @override
-  String get batteryOptimisationActive => 'active';
-
-  @override
-  String get startKioskButton => 'Start kiosk mode';
-
-  @override
-  String get longPressToLeaveKiosk => 'Long-press to leave kiosk mode.';
-
-  @override
-  String get leaveKioskLongPressButton => 'Leave kiosk mode (long-press)';
-
-  @override
-  String get batteryOptimisationSettingsButton =>
-      'Battery optimisation settings';
+  String get leaveKioskLongPressButton => 'End (press and hold)';
 
   @override
   String warnBatteryHot(String temperature, String limit) {

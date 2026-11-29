@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -76,6 +78,25 @@ object DeviceChannel {
             "lockTaskState" to KioskController.lockTaskState(context),
             "kioskEnabled" to KioskController.isKioskEnabled(context),
             "ignoringBatteryOptimizations" to (pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false),
+            "online" to isOnline(context),
+            "appVersion" to appVersion(context),
         )
+    }
+
+    /** A network that Android checked reaches the internet (ACCESS_NETWORK_STATE comes with the Traccar SDK). */
+    private fun isOnline(context: Context): Boolean = try {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        caps != null &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    } catch (e: RuntimeException) {
+        false
+    }
+
+    private fun appVersion(context: Context): String? = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    } catch (e: Exception) {
+        null
     }
 }

@@ -37,12 +37,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get doneButton => '完了';
 
   @override
-  String get yes => 'はい';
-
-  @override
-  String get no => 'いいえ';
-
-  @override
   String get bleDebugTitle => 'BLEタグ（デバッグ）';
 
   @override
@@ -445,28 +439,181 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stepsNeeded => '手順1〜6が必要です';
 
   @override
-  String get leaveKioskTitle => 'キオスクモードを終了しますか';
+  String get leaveKioskTitle => 'Buspilot Crewだけの表示を終えますか';
 
   @override
   String get leaveKioskBody =>
-      'この端末で他のアプリやシステム設定が使えるようになります。再起動後も、もう一度開始するまでキオスクモードはオフのままです。';
+      'ほかのアプリや端末の設定がまた使えるようになります。再起動しても、もう一度開始するまではオフのままです。';
 
   @override
-  String get leaveKioskButton => 'キオスクモードを終了';
+  String get leaveKioskButton => '終える';
 
   @override
   String kioskProblem(String detail) {
-    return 'キオスクモード：$detail';
+    return '変更できませんでした：$detail';
   }
 
   @override
-  String get kioskAndroidOnly => 'キオスクモードはAndroidでのみ使えます。';
+  String get kioskAndroidOnly => 'Androidの端末でのみ使えます。';
 
   @override
-  String get settingsNotOpened => '設定を開けませんでした。先にキオスクモードを終了してください。';
+  String get settingsNotOpened =>
+      '設定を開けませんでした。Buspilot Crewだけを表示している間は、事務所に相談してください。';
 
   @override
-  String get noWarnings => '注意事項はありません';
+  String get tileLocation => '位置情報';
+
+  @override
+  String get valueAllowed => '許可済み';
+
+  @override
+  String get valueNotAllowed => '未許可';
+
+  @override
+  String get valueOff => 'オフ';
+
+  @override
+  String get tileConnection => '通信';
+
+  @override
+  String get valueOnline => 'オンライン';
+
+  @override
+  String get valueOffline => 'オフライン';
+
+  @override
+  String get valueCharging => '充電中';
+
+  @override
+  String get valueFull => '満充電';
+
+  @override
+  String get tileBackground => '画面オフのとき';
+
+  @override
+  String get valueRuns => '動き続けます';
+
+  @override
+  String get valueRestricted => '止まることがあります';
+
+  @override
+  String get tileLastSent => '位置の最終送信';
+
+  @override
+  String get valueNotSharing => 'いまは共有していません';
+
+  @override
+  String get valueSendFailed => 'いま送れていません';
+
+  @override
+  String agoSeconds(int n) {
+    return '$n秒前';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return '$n分前';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n時間前';
+  }
+
+  @override
+  String atTime(String time) {
+    return '$time';
+  }
+
+  @override
+  String get tileWaiting => '送信待ち';
+
+  @override
+  String waitingCount(int n) {
+    return '$n件';
+  }
+
+  @override
+  String get tileNeedsHelp => 'タップして直す';
+
+  @override
+  String get tileDetails => 'タップで詳しく';
+
+  @override
+  String appVersionLine(String version) {
+    return 'アプリのバージョン $version';
+  }
+
+  @override
+  String get phoneCodeLabel => '事務所に伝える端末コード';
+
+  @override
+  String get copyTooltip => 'コピー';
+
+  @override
+  String get copiedMessage => 'コピーしました。';
+
+  @override
+  String get fixLocationWhy => '位置情報がないと、利用者にバスの位置が見えません。「常に許可」にしてください。';
+
+  @override
+  String get fixLocationOffWhy => 'この端末の位置情報がオフになっています。設定でオンにしてください。';
+
+  @override
+  String get fixOfflineWhy =>
+      'いまインターネットにつながっていません。モバイルデータかWi-Fiを確かめてください。つながると、アプリが自動でまた送ります。';
+
+  @override
+  String get fixBackgroundWhy =>
+      '電池を節約するため、画面を消すとアプリが止まることがあります。利用者がバスを見続けられるように、動き続けることを許可してください。';
+
+  @override
+  String get fixSendFailedWhy =>
+      '最後の位置が届きませんでした。インターネットにつながっていれば、アプリが自動でもう一度送ります。';
+
+  @override
+  String get allowRunningButton => '許可する';
+
+  @override
+  String get oneBusActive => 'この端末はBuspilot Crewだけを表示しています。';
+
+  @override
+  String get oneBusChange => '変更する';
+
+  @override
+  String get oneBusTitle => 'このバス専用の端末にする';
+
+  @override
+  String get oneBusSubtitle => 'バスに置いたままの端末で、Buspilot Crewだけを表示します';
+
+  @override
+  String get oneBusIntro => 'いつも同じバスに置いておく端末向けです。事務所で一度だけ設定します。';
+
+  @override
+  String get oneBusWhatApps =>
+      '端末にはBuspilot Crewだけが表示され、ほかのアプリや端末の設定は開けなくなります。';
+
+  @override
+  String get oneBusWhatBootOwner => '電源を入れると、Buspilot Crewが自動で起動します。';
+
+  @override
+  String get oneBusWhatBootPinned =>
+      'この端末では、アプリを画面に固定するだけです。電源を入れたあとは、Buspilot Crewをご自分で開いてください。';
+
+  @override
+  String get oneBusWhatLeave => '終えるときは、この画面に戻って「終える」ボタンを長押しします。';
+
+  @override
+  String get oneBusStart => '開始する';
+
+  @override
+  String get oneBusInactive => 'まだ開始していません。この端末では、ほかのアプリも使えます。';
+
+  @override
+  String get oneBusStartTitle => 'この端末でBuspilot Crewだけを表示しますか';
+
+  @override
+  String get oneBusStartBody => 'この画面で終えるまで、ほかのアプリや端末の設定は開けません。';
 
   @override
   String get noReadingYet => 'まだ読み取っていません';
@@ -541,43 +688,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get healthCold => '低温';
 
   @override
-  String get dedicatedPhoneTitle => '専用端末';
+  String get longPressToLeaveKiosk => '長押しで終えます。';
 
   @override
-  String get deviceOwnerLabel => 'デバイスオーナー';
-
-  @override
-  String get kioskLabel => 'キオスク';
-
-  @override
-  String get kioskLocked => 'ロック中（デバイスオーナー）';
-
-  @override
-  String get kioskPinned => 'アプリ固定中';
-
-  @override
-  String get kioskOff => 'オフ';
-
-  @override
-  String get batteryOptimisationLabel => 'バッテリーの最適化';
-
-  @override
-  String get batteryOptimisationDisabled => 'このアプリでは無効';
-
-  @override
-  String get batteryOptimisationActive => '有効';
-
-  @override
-  String get startKioskButton => 'キオスクモードを開始';
-
-  @override
-  String get longPressToLeaveKiosk => '長押しでキオスクモードを終了します。';
-
-  @override
-  String get leaveKioskLongPressButton => 'キオスクモードを終了（長押し）';
-
-  @override
-  String get batteryOptimisationSettingsButton => 'バッテリーの最適化の設定';
+  String get leaveKioskLongPressButton => '終える（長押し）';
 
   @override
   String warnBatteryHot(String temperature, String limit) {
