@@ -106,7 +106,7 @@ void main() {
     await tester.tap(find.text('Take over'));
     await tester.pumpAndSettle();
     expect(api.startCalls.map((c) => c.takeover), [false, true]);
-    expect(find.text("End today's drive"), findsOneWidget);
+    expect(find.text('End the drive'), findsOneWidget);
   });
 
   testWidgets('takeover declined: nothing starts', (tester) async {
@@ -116,7 +116,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.textContaining("This phone is still on another driver's drive with Bus 1"), findsOneWidget);
+    expect(find.textContaining('another driver is still using this phone for Bus 1'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(api.startCalls, hasLength(1));
@@ -143,7 +143,7 @@ void main() {
     expect(api.submitted.single.$2, {'i1': false, 'i2': 0});
     // Shift-start checks run before the shift exists.
     expect(api.submitted.single.$3, isNull);
-    expect(find.text("End today's drive"), findsOneWidget);
+    expect(find.text('End the drive'), findsOneWidget);
   });
 
   testWidgets('a failed blocking item stops the start', (tester) async {
@@ -180,9 +180,9 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('Start the drive on Bus 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("End today's drive"));
+    await tester.tap(find.text('End the drive'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, "End today's drive"));
+    await tester.tap(find.widgetWithText(FilledButton, 'End the drive'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('No'));
     await tester.enterText(find.byType(TextField), '0');
@@ -214,7 +214,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Assistant'), findsOneWidget);
     expect(find.text('The driver\'s phone shares the bus location.'), findsOneWidget);
-    expect(find.text('Leave this bus'), findsOneWidget);
+    expect(find.text('Stop riding along'), findsOneWidget);
     expect(tracking.log, isEmpty);
   });
 

@@ -221,12 +221,14 @@ class _Welcome extends StatelessWidget {
     final h = now.hour;
     final greeting = h >= 4 && h < 11 ? l.greetingMorning : (h >= 11 && h < 17 ? l.greetingDay : l.greetingEvening);
     final lang = Localizations.localeOf(context).toLanguageTag();
+    // The Japanese text adds さん: drop one that is already in the name.
+    final who = name?.replaceFirst(RegExp(r'\s*(さん|様|さま)$'), '');
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(name == null ? greeting : l.greetingName(greeting, name!), style: theme.textTheme.titleLarge),
+          Text(who == null || who.isEmpty ? greeting : l.greetingName(greeting, who), style: theme.textTheme.titleLarge),
           Text(DateFormat.MMMEd(lang).format(now), style: theme.textTheme.titleMedium?.copyWith(color: context.brand.textMuted)),
         ],
       ),

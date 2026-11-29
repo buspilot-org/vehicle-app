@@ -98,7 +98,7 @@ abstract class AppLocalizations {
     Locale('ja'),
   ];
 
-  /// App name; not translated.
+  /// App name: Buspilot Crew; in Japanese the brand's Japanese name バスパイロット plus クルー.
   ///
   /// In en, this message translates to:
   /// **'Buspilot Crew'**
@@ -1715,7 +1715,7 @@ abstract class AppLocalizations {
   /// No description provided for @takeoverPhoneBody.
   ///
   /// In en, this message translates to:
-  /// **'This phone is still on {driver}\'s drive with {vehicle}, since {time}. End that drive and start yours?'**
+  /// **'{driver} is still using this phone for {vehicle}, since {time}. End that and start yours?'**
   String takeoverPhoneBody(String vehicle, String driver, String time);
 
   /// No description provided for @takeoverButton.
@@ -1895,31 +1895,31 @@ abstract class AppLocalizations {
   /// No description provided for @endShiftButton.
   ///
   /// In en, this message translates to:
-  /// **'End today\'s drive'**
+  /// **'End the drive'**
   String get endShiftButton;
 
   /// No description provided for @leaveShiftButton.
   ///
   /// In en, this message translates to:
-  /// **'Leave this bus'**
+  /// **'Stop riding along'**
   String get leaveShiftButton;
 
   /// No description provided for @endShiftConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'End today\'s drive?'**
+  /// **'End the drive?'**
   String get endShiftConfirmTitle;
 
   /// No description provided for @endShiftConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'The end-of-day check comes next. Then this phone stops sharing the location.'**
+  /// **'The end-of-drive check comes next. Then this phone stops sharing the location.'**
   String get endShiftConfirmBody;
 
   /// No description provided for @leaveShiftConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Leave this bus?'**
+  /// **'Stop riding along?'**
   String get leaveShiftConfirmTitle;
 
   /// No description provided for @leaveShiftConfirmBody.
@@ -2009,7 +2009,7 @@ abstract class AppLocalizations {
   /// No description provided for @endShiftConfirmBodyNoTracking.
   ///
   /// In en, this message translates to:
-  /// **'The end-of-day check comes next.'**
+  /// **'The end-of-drive check comes next.'**
   String get endShiftConfirmBodyNoTracking;
 
   /// No description provided for @checklistWhileStopped.

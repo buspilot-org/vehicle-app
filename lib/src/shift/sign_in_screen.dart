@@ -137,7 +137,7 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 }
 
-/// "Your shift on Bus 2 ended automatically at 17:40."
+/// "Your drive with Bus 2 ended automatically at 17:40."
 class EndedNotice extends StatelessWidget {
   const EndedNotice({
     super.key,

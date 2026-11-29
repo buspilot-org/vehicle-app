@@ -956,7 +956,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String takeoverPhoneBody(String vehicle, String driver, String time) {
-    return 'This phone is still on $driver\'s drive with $vehicle, since $time. End that drive and start yours?';
+    return '$driver is still using this phone for $vehicle, since $time. End that and start yours?';
   }
 
   @override
@@ -1059,20 +1059,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'On the assistant\'s phone: “Join a driver”, then scan this code.';
 
   @override
-  String get endShiftButton => 'End today\'s drive';
+  String get endShiftButton => 'End the drive';
 
   @override
-  String get leaveShiftButton => 'Leave this bus';
+  String get leaveShiftButton => 'Stop riding along';
 
   @override
-  String get endShiftConfirmTitle => 'End today\'s drive?';
+  String get endShiftConfirmTitle => 'End the drive?';
 
   @override
   String get endShiftConfirmBody =>
-      'The end-of-day check comes next. Then this phone stops sharing the location.';
+      'The end-of-drive check comes next. Then this phone stops sharing the location.';
 
   @override
-  String get leaveShiftConfirmTitle => 'Leave this bus?';
+  String get leaveShiftConfirmTitle => 'Stop riding along?';
 
   @override
   String get leaveShiftConfirmBody => 'The driver keeps going as before.';
@@ -1132,7 +1132,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endShiftConfirmBodyNoTracking =>
-      'The end-of-day check comes next.';
+      'The end-of-drive check comes next.';
 
   @override
   String get checklistWhileStopped =>

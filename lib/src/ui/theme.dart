@@ -103,7 +103,9 @@ ThemeData buildTheme(Brightness brightness) {
       // attention (yamabuki itself is a fill only), not in red.
       errorStyle: text.bodyMedium?.copyWith(color: bp.arrivingText),
       // The outline of a field needs 3:1 against white (WCAG 1.4.11), so
-      // that it is found in sunlight: the mid grey, not the hairline.
+      // that it is found in sunlight: the mid grey (the value of the
+      // `unknown` status token, about 4.8:1; theme_test checks 3:1), not the
+      // hairline.
       border: _field(bp.unknown),
       enabledBorder: _field(bp.unknown),
       focusedBorder: _field(bp.primary, 2),
