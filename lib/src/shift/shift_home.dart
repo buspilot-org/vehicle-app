@@ -1,0 +1,123 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import '../setup/setup_payload.dart';
+import '../tracking/tracking_permissions.dart';
+import 'check_in_screen.dart';
+import 'shift_controller.dart';
+import 'shift_screen.dart';
+import 'sign_in_screen.dart';
+
+/// Shows the screen for the controller's phase and keeps the shift state
+/// fresh while the app is in front.
+class ShiftHome extends StatefulWidget {
+  const ShiftHome({
+    super.key,
+    required this.controller,
+    this.onSettings,
+    this.onDeviceStatus,
+    this.onSetUpAgain,
+    this.onPhoneKind,
+    this.permissions = const TrackingPermissions(),
+    this.scan,
+  });
+
+  final ShiftController controller;
+  final VoidCallback? onSettings;
+  final VoidCallback? onDeviceStatus;
+  final VoidCallback? onSetUpAgain;
+  final Future<void> Function(PhoneKind kind)? onPhoneKind;
+  final TrackingPermissions permissions;
+  final Future<String?> Function(BuildContext context)? scan;
+
+  @override
+  State<ShiftHome> createState() => _ShiftHomeState();
+}
+
+enum _Menu { settings, deviceStatus, shelf, setUpAgain, signOut, licences }
+
+class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
+  ShiftController get _c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _c.init();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _c.phase == ShiftPhase.inShift) _c.checkShift();
+  }
+
+  List<Widget> _menu(BuildContext context) {
+    final l = context.l10n;
+    final phase = _c.phase;
+    return [
+      PopupMenuButton<_Menu>(
+        tooltip: l.menuTooltip,
+        onSelected: (m) async {
+          switch (m) {
+            case _Menu.settings:
+              widget.onSettings?.call();
+            case _Menu.deviceStatus:
+              widget.onDeviceStatus?.call();
+            case _Menu.shelf:
+              await widget.onPhoneKind?.call(_c.setup.phone == PhoneKind.shelf ? PhoneKind.personal : PhoneKind.shelf);
+              if (mounted) setState(() {});
+            case _Menu.setUpAgain:
+              widget.onSetUpAgain?.call();
+            case _Menu.signOut:
+              await _c.signOut();
+            case _Menu.licences:
+              if (context.mounted) showLicensePage(context: context, applicationName: l.appTitle);
+          }
+        },
+        itemBuilder: (_) => [
+          if (widget.onSettings != null) PopupMenuItem(value: _Menu.settings, child: Text(l.settingsTitle)),
+          if (widget.onDeviceStatus != null) PopupMenuItem(value: _Menu.deviceStatus, child: Text(l.deviceStatusTitle)),
+          if (widget.onPhoneKind != null && phase != ShiftPhase.inShift)
+            CheckedPopupMenuItem(value: _Menu.shelf, checked: _c.setup.phone == PhoneKind.shelf, child: Text(l.phoneShelf)),
+          if (widget.onSetUpAgain != null && phase != ShiftPhase.inShift)
+            PopupMenuItem(value: _Menu.setUpAgain, child: Text(l.setUpAgainMenu)),
+          if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)
+            PopupMenuItem(value: _Menu.signOut, child: Text(l.signOutMenu)),
+          PopupMenuItem(value: _Menu.licences, child: Text(l.licencesTooltip)),
+        ],
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _c,
+      builder: (context, _) {
+        final menu = _menu(context);
+        return switch (_c.phase) {
+          ShiftPhase.loading => Scaffold(
+            appBar: AppBar(title: Text(context.l10n.appTitle), actions: menu),
+            body: const Center(child: CircularProgressIndicator()),
+          ),
+          ShiftPhase.signedOut => SignInScreen(controller: _c, menu: menu),
+          ShiftPhase.notStaff => Scaffold(
+            appBar: AppBar(title: Text(context.l10n.appTitle), actions: menu),
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(context.l10n.notStaffBody(_c.api.userEmail ?? '', _c.setup.operatorName ?? '')),
+            ),
+          ),
+          ShiftPhase.checkIn => CheckInScreen(controller: _c, menu: menu, permissions: widget.permissions, scan: widget.scan),
+          ShiftPhase.inShift => ShiftScreen(controller: _c, menu: menu, permissions: widget.permissions),
+        };
+      },
+    );
+  }
+}

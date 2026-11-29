@@ -689,4 +689,372 @@ class AppLocalizationsJa extends AppLocalizations {
   String errQueueUpdate(String detail) {
     return 'イベントの保存先を更新できませんでした：$detail';
   }
+
+  @override
+  String get okButton => 'OK';
+
+  @override
+  String get closeButton => '閉じる';
+
+  @override
+  String get retryButton => 'もう一度';
+
+  @override
+  String get menuTooltip => 'メニュー';
+
+  @override
+  String get sending => '送信中…';
+
+  @override
+  String get someone => '別の運転手';
+
+  @override
+  String get setupTitle => 'この端末の設定';
+
+  @override
+  String get setupIntro =>
+      'パソコンで Buspilot Office を開き、「端末の設定」に表示される QR コードを読み取ってください。';
+
+  @override
+  String get setupScanButton => 'QR コードを読み取る';
+
+  @override
+  String get setupScanTitle => '設定用 QR コード';
+
+  @override
+  String get setupScanHint => 'Buspilot Office の QR コードにカメラを向けてください。';
+
+  @override
+  String get setupManualButton => '手入力で設定';
+
+  @override
+  String get setupManualTitle => '手入力で設定';
+
+  @override
+  String get setupManualIntro => '設定用 QR コードと同じ内容です。Buspilot の管理者に確認してください。';
+
+  @override
+  String get setupSupabaseUrl => 'Buspilot サーバーの URL';
+
+  @override
+  String get setupSupabaseKey => '公開キー';
+
+  @override
+  String get setupTraccarUrl => 'Traccar サーバーの URL';
+
+  @override
+  String get setupOperatorId => '事業者 ID';
+
+  @override
+  String get setupDedicatedTitle => '車両に固定した端末';
+
+  @override
+  String get setupDedicatedBody =>
+      'いつも同じ車両に置き、ログインせずに位置を送る端末向けです。端末 ID は設定で入力します。';
+
+  @override
+  String get setupDedicatedButton => 'ログインせずに使う';
+
+  @override
+  String get setupConfirmTitle => 'この端末を設定しますか？';
+
+  @override
+  String setupConfirmBody(String operator) {
+    return 'この端末を$operatorで使います。';
+  }
+
+  @override
+  String get setupConfirmBodyNoName => 'この端末を QR コードの事業者で使います。';
+
+  @override
+  String get setupConfirmButton => '設定する';
+
+  @override
+  String get phonePersonal => '個人の端末';
+
+  @override
+  String get phonePersonalBody => 'ログインしたままにします。';
+
+  @override
+  String get phoneShelf => '共用の端末';
+
+  @override
+  String get phoneShelfBody => '乗務が終わるたびにログアウトします。';
+
+  @override
+  String get setupErrNotSetupCode => 'Buspilot の設定用 QR コードではありません。';
+
+  @override
+  String get setupErrNewerVersion => 'このコードには新しいバージョンのアプリが必要です。アプリを更新してください。';
+
+  @override
+  String get setupErrInvalid => '入力されていない項目か、正しくない項目があります。';
+
+  @override
+  String get setupErrSecretKey => 'これは秘密キーです。端末には公開キーだけを使えます。';
+
+  @override
+  String get setupErrInsecure => 'https:// で始まるアドレスを使ってください。';
+
+  @override
+  String get setUpAgainMenu => '設定をやり直す';
+
+  @override
+  String get cameraPermissionDenied =>
+      'カメラへのアクセスがオフです。コードを読み取るには端末の設定で許可してください。';
+
+  @override
+  String get cameraUnavailable => '今はカメラを使えません。';
+
+  @override
+  String get signInTitle => 'ログイン';
+
+  @override
+  String get signInIntro => 'Buspilot で使っているメールアドレスでログインします。確認コードをメールで送ります。';
+
+  @override
+  String signInCodeIntro(String email) {
+    return '$email が Buspilot のアカウントなら、確認コードを送りました。ここに入力してください。';
+  }
+
+  @override
+  String get emailLabel => 'メールアドレス';
+
+  @override
+  String get sendCodeButton => 'コードを送る';
+
+  @override
+  String get codeLabel => 'メールの確認コード';
+
+  @override
+  String get signInButton => 'ログイン';
+
+  @override
+  String get otherEmailButton => '別のメールアドレスを使う';
+
+  @override
+  String get signOutMenu => 'ログアウト';
+
+  @override
+  String notStaffBody(String email, String operator) {
+    return '$email は$operatorのスタッフとして登録されていません。管理者に Buspilot Office で招待してもらうか、ログアウトして別のアカウントを使ってください。';
+  }
+
+  @override
+  String get checkInTitle => '乗務の開始';
+
+  @override
+  String get todayPlan => '今日の予定';
+
+  @override
+  String get planNoVehicle => '車両がまだ決まっていません。下から選んでください。';
+
+  @override
+  String get pickVehicle => '車両を選ぶ';
+
+  @override
+  String get otherVehicle => '別の車両';
+
+  @override
+  String startShiftOn(String vehicle) {
+    return '$vehicleで乗務を開始';
+  }
+
+  @override
+  String get lastDriven => '前回の車両';
+
+  @override
+  String get vehicleHasTracker => '車載の位置送信機あり';
+
+  @override
+  String get noVehicles => '担当の車両がありません。管理者に確認するか、下から乗務に加わってください。';
+
+  @override
+  String get joinTitle => '添乗員';
+
+  @override
+  String get joinBody => '運転手の乗務に加わります。運転手の端末のコードを読み取ってください。この端末から位置は送りません。';
+
+  @override
+  String get joinButton => '乗務に加わる';
+
+  @override
+  String get joinScanTitle => '乗務に加わる';
+
+  @override
+  String get joinScanHint => '運転手の端末のコード（乗務中 → 添乗員用のコード）を読み取ってください。';
+
+  @override
+  String get joinNotJoinCode => '乗務のコードではありません。運転手に添乗員用のコードを表示してもらってください。';
+
+  @override
+  String get permissionsNeededForShift => 'この端末で乗務を始めるには位置情報の許可が必要です。';
+
+  @override
+  String get takeoverTitle => 'この車両は乗務中です';
+
+  @override
+  String takeoverBody(String vehicle, String driver, String time) {
+    return '$vehicleは$timeから$driverさんが乗務中です。引き継ぎますか？';
+  }
+
+  @override
+  String takeoverPhoneBody(String vehicle, String driver, String time) {
+    return 'この端末は$timeから$driverさんの$vehicleの乗務中です。その乗務を終えて開始しますか？';
+  }
+
+  @override
+  String get takeoverButton => '引き継ぐ';
+
+  @override
+  String get startBlockedTitle => '乗務を開始できません';
+
+  @override
+  String get startBlockedBody =>
+      '乗務前の確認（アルコールチェックなど）が基準を満たしていません。開始するには管理者が Buspilot Office で確認する必要があります。事務所に連絡してください。';
+
+  @override
+  String get checklistTitle => '点検';
+
+  @override
+  String get checklistSend => '送信';
+
+  @override
+  String get checklistAnswerAll => '「（任意）」以外の項目にすべて答えると送信できます。';
+
+  @override
+  String get checklistOptional => '（任意）';
+
+  @override
+  String get checklistNumberHint => '数値';
+
+  @override
+  String get checklistPhotoUnsupported => 'このバージョンでは写真を追加できません。';
+
+  @override
+  String get checklistItemFails => 'この回答は基準を満たしていません。記録されます。';
+
+  @override
+  String get checklistItemBlocks => 'この回答では乗務を開始できません。';
+
+  @override
+  String get checklistFailedNote => '送信しました。基準を満たさない回答があり、事務所で確認できます。';
+
+  @override
+  String get checklistSent => '点検を送信しました。';
+
+  @override
+  String get answerYes => 'はい';
+
+  @override
+  String get answerNo => 'いいえ';
+
+  @override
+  String get shiftTitle => '乗務中';
+
+  @override
+  String get shiftRoleDriver => '運転手';
+
+  @override
+  String get shiftRoleAssistant => '添乗員';
+
+  @override
+  String shiftSince(String time) {
+    return '$timeから';
+  }
+
+  @override
+  String get shiftTrackingOn => 'この端末が車両の位置を送っています。';
+
+  @override
+  String get shiftTrackingFailed => '位置を送れていません。';
+
+  @override
+  String get shiftTrackedByOtherPhone => '運転手の端末が位置を送っています。';
+
+  @override
+  String get shiftNoTracking => 'この端末からは位置を送りません。';
+
+  @override
+  String get beforeTripButton => '運行前の点検';
+
+  @override
+  String get noBeforeTripChecklists => 'この車両の運行前の点検はありません。';
+
+  @override
+  String get joinCodeButton => '添乗員用のコード';
+
+  @override
+  String get joinCodeHint => '添乗員が読み取ると、この乗務に加わります。';
+
+  @override
+  String get joinCodeTitle => 'この乗務に加わる';
+
+  @override
+  String get joinCodeBody => '添乗員の端末で「乗務に加わる」を押し、このコードを読み取ってください。';
+
+  @override
+  String get endShiftButton => '乗務を終了';
+
+  @override
+  String get leaveShiftButton => '乗務から抜ける';
+
+  @override
+  String get endShiftConfirmTitle => '乗務を終了しますか？';
+
+  @override
+  String get endShiftConfirmBody => 'このあと終業時の点検をします。その後、この端末は位置の送信をやめます。';
+
+  @override
+  String get leaveShiftConfirmTitle => '乗務から抜けますか？';
+
+  @override
+  String get leaveShiftConfirmBody => '運転手の乗務はそのまま続きます。';
+
+  @override
+  String shiftEndedAutomatically(String vehicle, String time) {
+    return '$vehicleの乗務は$timeに自動で終了しました。';
+  }
+
+  @override
+  String shiftEndedTakeover(String vehicle, String time) {
+    return '$vehicleの乗務は$timeに引き継がれました。';
+  }
+
+  @override
+  String shiftEndedElsewhere(String vehicle, String time) {
+    return '$vehicleの乗務は$timeに終了されました。';
+  }
+
+  @override
+  String get errNetwork => 'サーバーにつながりません。通信状態を確認して、もう一度お試しください。';
+
+  @override
+  String get errInvalidCode => '確認コードが正しくないか、期限が切れています。新しいコードを送ってください。';
+
+  @override
+  String get errRateLimited => 'コードの送信が多すぎます。1 分ほど待ってからお試しください。';
+
+  @override
+  String get errSignedOut => 'ログアウトされました。もう一度ログインしてください。';
+
+  @override
+  String get errNotAllowed => 'この操作は許可されていません。管理者に確認してください。';
+
+  @override
+  String get errVehicleInactive => 'この車両は運用されていません。';
+
+  @override
+  String get errDeviceRefused => 'この端末はこの事業者の位置を送れません。管理者に確認してください。';
+
+  @override
+  String get errShiftNotOpen => 'この乗務は終了しているか、加われません。';
+
+  @override
+  String get errTryAgain => '同時に変更がありました。もう一度お試しください。';
+
+  @override
+  String errServer(String detail) {
+    return 'サーバーで処理できませんでした（$detail）。';
+  }
 }

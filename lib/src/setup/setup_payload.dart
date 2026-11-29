@@ -1,0 +1,195 @@
+import 'dart:convert';
+
+/// Whether the phone belongs to a person or lies on a shelf in the depot.
+enum PhoneKind {
+  /// The driver's own phone or a phone kept in one bus: stays signed in.
+  personal,
+
+  /// Any driver picks it up: signs out at the end of each shift.
+  shelf,
+}
+
+/// Why a setup code or manual setup was refused.
+enum SetupError {
+  /// Not a Buspilot setup code (another QR code, or not JSON).
+  notSetupCode,
+
+  /// Made for a newer app version.
+  newerVersion,
+
+  /// A required value is missing or not a valid URL / UUID.
+  invalidValue,
+
+  /// The key is a secret or service-role key; only the publishable key
+  /// belongs on a phone.
+  secretKey,
+
+  /// A plain http:// URL in a release build.
+  insecureUrl,
+}
+
+class SetupException implements Exception {
+  const SetupException(this.error, [this.field]);
+
+  final SetupError error;
+
+  /// The payload key that failed, if any (for the manual form).
+  final String? field;
+
+  @override
+  String toString() => 'SetupException($error${field == null ? '' : ', $field'})';
+}
+
+/// The phone setup that Office shows as a QR code (format v1, documented in
+/// README.md, "Phone setup QR code", and on office#19).
+///
+/// It holds no secrets: the publishable key is the same one Office uses in
+/// the browser, and the person signs in on the phone afterwards.
+class SetupPayload {
+  const SetupPayload({
+    required this.supabaseUrl,
+    required this.supabaseKey,
+    required this.traccarUrl,
+    required this.operatorId,
+    this.operatorName,
+    this.phone = PhoneKind.personal,
+  });
+
+  static const type = 'buspilot-setup';
+  static const version = 1;
+  static const maxOperatorNameLength = 100;
+
+  final String supabaseUrl;
+  final String supabaseKey;
+  final String traccarUrl;
+  final String operatorId;
+  final String? operatorName;
+  final PhoneKind phone;
+
+  /// Parses the text of a scanned QR code. Throws [SetupException].
+  factory SetupPayload.parse(String text, {required bool allowHttp}) {
+    Object? json;
+    try {
+      json = jsonDecode(text.trim());
+    } on FormatException {
+      throw const SetupException(SetupError.notSetupCode);
+    }
+    if (json is! Map<String, Object?> || json['t'] != type) {
+      throw const SetupException(SetupError.notSetupCode);
+    }
+    final v = json['v'];
+    if (v is! int || v < 1) throw const SetupException(SetupError.invalidValue, 'v');
+    if (v > version) throw const SetupException(SetupError.newerVersion);
+    String? str(String key) => json is Map && json[key] is String ? (json[key] as String).trim() : null;
+    final phone = str('phone');
+    return SetupPayload.validated(
+      supabaseUrl: str('supabaseUrl') ?? '',
+      supabaseKey: str('supabaseKey') ?? '',
+      traccarUrl: str('traccarUrl') ?? '',
+      operatorId: str('operatorId') ?? '',
+      operatorName: str('operatorName'),
+      phone: phone == 'shelf' ? PhoneKind.shelf : PhoneKind.personal,
+      allowHttp: allowHttp,
+    );
+  }
+
+  /// Checks every value (also for the manual form). Throws [SetupException].
+  factory SetupPayload.validated({
+    required String supabaseUrl,
+    required String supabaseKey,
+    required String traccarUrl,
+    required String operatorId,
+    String? operatorName,
+    PhoneKind phone = PhoneKind.personal,
+    required bool allowHttp,
+  }) {
+    final s = supabaseUrl.trim();
+    final t = traccarUrl.trim();
+    final k = supabaseKey.trim();
+    final o = operatorId.trim().toLowerCase();
+    _checkUrl(s, 'supabaseUrl', allowHttp: allowHttp);
+    _checkUrl(t, 'traccarUrl', allowHttp: allowHttp);
+    final keyError = validateSupabaseKey(k);
+    if (keyError != null) throw SetupException(keyError, 'supabaseKey');
+    if (!isUuid(o)) throw const SetupException(SetupError.invalidValue, 'operatorId');
+    var name = operatorName?.trim();
+    if (name != null && name.isEmpty) name = null;
+    if (name != null && name.length > maxOperatorNameLength) {
+      name = name.substring(0, maxOperatorNameLength);
+    }
+    return SetupPayload(
+      supabaseUrl: _stripSlash(s),
+      supabaseKey: k,
+      traccarUrl: t,
+      operatorId: o,
+      operatorName: name,
+      phone: phone,
+    );
+  }
+
+  /// The payload as Office encodes it in the QR code.
+  String encode() => jsonEncode({
+    't': type,
+    'v': version,
+    'supabaseUrl': supabaseUrl,
+    'supabaseKey': supabaseKey,
+    'traccarUrl': traccarUrl,
+    'operatorId': operatorId,
+    'operatorName': ?operatorName,
+    'phone': phone.name,
+  });
+
+  SetupPayload copyWith({PhoneKind? phone}) => SetupPayload(
+    supabaseUrl: supabaseUrl,
+    supabaseKey: supabaseKey,
+    traccarUrl: traccarUrl,
+    operatorId: operatorId,
+    operatorName: operatorName,
+    phone: phone ?? this.phone,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SetupPayload &&
+      other.supabaseUrl == supabaseUrl &&
+      other.supabaseKey == supabaseKey &&
+      other.traccarUrl == traccarUrl &&
+      other.operatorId == operatorId &&
+      other.operatorName == operatorName &&
+      other.phone == phone;
+
+  @override
+  int get hashCode => Object.hash(supabaseUrl, supabaseKey, traccarUrl, operatorId, operatorName, phone);
+}
+
+final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+
+bool isUuid(String s) => _uuid.hasMatch(s.toLowerCase());
+
+String _stripSlash(String url) => url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+
+void _checkUrl(String value, String field, {required bool allowHttp}) {
+  final uri = Uri.tryParse(value);
+  if (uri == null || uri.host.isEmpty || !(uri.scheme == 'https' || uri.scheme == 'http')) {
+    throw SetupException(SetupError.invalidValue, field);
+  }
+  if (uri.scheme == 'http' && !allowHttp) throw SetupException(SetupError.insecureUrl, field);
+}
+
+/// Null for a publishable key. A secret key (`sb_secret_…`) or a legacy JWT
+/// for the `service_role` would give every phone full database access, so
+/// the app never stores one, even if a wrong code was printed.
+SetupError? validateSupabaseKey(String key) {
+  if (key.isEmpty || key.contains(RegExp(r'\s'))) return SetupError.invalidValue;
+  if (key.startsWith('sb_secret_')) return SetupError.secretKey;
+  final parts = key.split('.');
+  if (parts.length == 3) {
+    try {
+      final claims = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      if (claims is Map && claims['role'] != 'anon') return SetupError.secretKey;
+    } on FormatException {
+      return SetupError.invalidValue;
+    }
+  }
+  return null;
+}

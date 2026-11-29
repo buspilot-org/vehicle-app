@@ -1,0 +1,244 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import '../tracking/permission_screen.dart';
+import '../tracking/tracking_permissions.dart';
+import 'checklist_screen.dart';
+import 'shift_api.dart';
+import 'shift_controller.dart';
+import 'shift_models.dart';
+import 'shift_texts.dart';
+
+/// How a run of checklists ended.
+enum ChecklistsOutcome {
+  /// All sent; none failed a blocking item.
+  passed,
+
+  /// A blocking item failed: the shift cannot start.
+  blocked,
+
+  /// The person went back.
+  cancelled,
+}
+
+/// Runs [checklists] one after the other.
+Future<ChecklistsOutcome> runChecklists(
+  BuildContext context, {
+  required ShiftApi api,
+  required List<Checklist> checklists,
+  required String vehicleId,
+  String? shiftId,
+  String? deviceId,
+}) async {
+  for (var i = 0; i < checklists.length; i++) {
+    final r = await Navigator.of(context).push<ChecklistResult>(
+      MaterialPageRoute(
+        builder: (_) => ChecklistScreen(
+          api: api,
+          checklist: checklists[i],
+          vehicleId: vehicleId,
+          shiftId: shiftId,
+          deviceId: deviceId,
+          step: checklists.length > 1 ? '${i + 1} / ${checklists.length}' : null,
+        ),
+      ),
+    );
+    if (r == null) return ChecklistsOutcome.cancelled;
+    if (!context.mounted) return ChecklistsOutcome.cancelled;
+    // Start checks hold the start; at the shift end or before a trip the
+    // record is kept and Office sees the failure.
+    if (r.blockingFailed && checklists[i].moment == ChecklistMoment.shiftStart) return ChecklistsOutcome.blocked;
+    if (!r.passed) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(c.l10n.checklistFailedNote),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(c.l10n.okButton))],
+        ),
+      );
+      if (!context.mounted) return ChecklistsOutcome.cancelled;
+    }
+  }
+  return ChecklistsOutcome.passed;
+}
+
+Future<void> _showBlocked(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (c) => AlertDialog(
+    title: Text(c.l10n.startBlockedTitle),
+    content: Text(c.l10n.startBlockedBody),
+    actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(c.l10n.okButton))],
+  ),
+);
+
+void showError(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+/// Tracking needs the location permissions; asks for them before the shift
+/// starts so that the shift does not start without positions.
+Future<bool> ensureTrackingPermissions(BuildContext context, TrackingPermissions permissions) async {
+  if ((await permissions.check()).requiredGranted) return true;
+  if (!context.mounted) return false;
+  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));
+  return (await permissions.check()).requiredGranted;
+}
+
+/// Check-in on [vehicle]: `start_shift`, the takeover question, the
+/// shift-start checklists, and again until the shift runs or the person
+/// stops. Returns true when the shift started.
+Future<bool> startShiftFlow(
+  BuildContext context, {
+  required ShiftController controller,
+  required Vehicle vehicle,
+  String? plannedShiftId,
+  TrackingPermissions permissions = const TrackingPermissions(),
+}) async {
+  final l = context.l10n;
+  if (vehicle.signInRequired && !await ensureTrackingPermissions(context, permissions)) {
+    if (context.mounted) showError(context, l.permissionsNeededForShift);
+    return false;
+  }
+  var takeover = false;
+  List<String>? lastRequired;
+  // A few rounds at most: conflict → checklists → start.
+  for (var round = 0; round < 5; round++) {
+    if (!context.mounted) return false;
+    final StartShiftResult r;
+    try {
+      r = await controller.requestStart(vehicle, plannedShiftId: plannedShiftId, takeover: takeover);
+    } on ShiftApiException catch (e) {
+      if (context.mounted) showError(context, apiErrorText(l, e));
+      return false;
+    }
+    if (!context.mounted) return r is ShiftStarted;
+    switch (r) {
+      case ShiftStarted():
+        return true;
+      case ShiftConflict(:final openShift, :final deviceInShift):
+        if (openShift == null) {
+          showError(context, l.errTryAgain);
+          return false;
+        }
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(c.l10n.takeoverTitle),
+            content: Text(
+              deviceInShift
+                  ? c.l10n.takeoverPhoneBody(openShift.vehicleName, openShift.driverName ?? c.l10n.someone, clockTime(c, openShift.startedAt))
+                  : c.l10n.takeoverBody(openShift.vehicleName, openShift.driverName ?? c.l10n.someone, clockTime(c, openShift.startedAt)),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.takeoverButton)),
+            ],
+          ),
+        );
+        if (yes != true) return false;
+        takeover = true;
+      case ChecklistsRequired(:final checklistIds):
+        if (lastRequired != null && _sameIds(lastRequired, checklistIds)) {
+          // Sent but still required: the server did not count them.
+          showError(context, l.errTryAgain);
+          return false;
+        }
+        lastRequired = checklistIds;
+        final List<Checklist> lists;
+        try {
+          lists = await controller.api.checklistsById(checklistIds);
+        } on ShiftApiException catch (e) {
+          if (context.mounted) showError(context, apiErrorText(l, e));
+          return false;
+        }
+        final device = vehicle.signInRequired ? await controller.deviceId() : null;
+        if (!context.mounted) return false;
+        final outcome = await runChecklists(
+          context,
+          api: controller.api,
+          checklists: lists,
+          vehicleId: vehicle.id,
+          deviceId: device,
+        );
+        if (outcome == ChecklistsOutcome.cancelled || !context.mounted) return false;
+        if (outcome == ChecklistsOutcome.blocked) {
+          await _showBlocked(context);
+          return false;
+        }
+      case StartBlocked():
+        await _showBlocked(context);
+        return false;
+    }
+  }
+  return false;
+}
+
+bool _sameIds(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
+
+/// Ends the shift: the shift-end checklists (driver only; the alcohol check
+/// is the driver's), then `end_shift`. An assistant just leaves.
+Future<void> endShiftFlow(BuildContext context, ShiftController controller) async {
+  final l = context.l10n;
+  final shift = controller.shift;
+  if (shift == null) return;
+  final driver = controller.crewRole == CrewRole.driver;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(driver ? c.l10n.endShiftConfirmTitle : c.l10n.leaveShiftConfirmTitle),
+      content: Text(driver ? c.l10n.endShiftConfirmBody : c.l10n.leaveShiftConfirmBody),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(driver ? c.l10n.endShiftButton : c.l10n.leaveShiftButton)),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    if (driver && shift.vehicleId != null) {
+      final lists = await controller.api.checklistsFor(controller.setup.operatorId, shift.vehicleId!, ChecklistMoment.shiftEnd);
+      final device = controller.tracksShift ? await controller.deviceId() : null;
+      if (!context.mounted) return;
+      if (lists.isNotEmpty) {
+        final outcome = await runChecklists(
+          context,
+          api: controller.api,
+          checklists: lists,
+          vehicleId: shift.vehicleId!,
+          shiftId: shift.id,
+          deviceId: device,
+        );
+        if (outcome == ChecklistsOutcome.cancelled || !context.mounted) return;
+      }
+    }
+    await controller.endShift();
+  } on ShiftApiException catch (e) {
+    if (context.mounted) showError(context, apiErrorText(l, e));
+  }
+}
+
+/// The before-trip checklists of the shift's vehicle.
+Future<void> beforeTripFlow(BuildContext context, ShiftController controller) async {
+  final l = context.l10n;
+  final shift = controller.shift;
+  if (shift == null || shift.vehicleId == null) return;
+  try {
+    final lists = await controller.api.checklistsFor(controller.setup.operatorId, shift.vehicleId!, ChecklistMoment.beforeTrip);
+    final device = controller.tracksShift ? await controller.deviceId() : null;
+    if (!context.mounted) return;
+    if (lists.isEmpty) {
+      showError(context, l.noBeforeTripChecklists);
+      return;
+    }
+    final outcome = await runChecklists(
+      context,
+      api: controller.api,
+      checklists: lists,
+      vehicleId: shift.vehicleId!,
+      shiftId: shift.id,
+      deviceId: device,
+    );
+    if (outcome == ChecklistsOutcome.passed && context.mounted) showError(context, l.checklistSent);
+  } on ShiftApiException catch (e) {
+    if (context.mounted) showError(context, apiErrorText(l, e));
+  }
+}

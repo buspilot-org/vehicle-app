@@ -1,0 +1,346 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../setup/setup_payload.dart';
+import '../setup/setup_store.dart';
+import 'shift_api.dart';
+import 'shift_models.dart';
+import 'shift_tracking.dart';
+
+enum ShiftPhase {
+  loading,
+  signedOut,
+
+  /// Signed in, but not staff of the operator this phone is set up for.
+  notStaff,
+
+  /// Signed in, no shift: pick a vehicle or join a shift.
+  checkIn,
+  inShift,
+}
+
+/// The person-based flow: sign-in, check-in, the shift and its end.
+///
+/// Positions are sent only while the user drives a shift with this phone as
+/// its tracking phone; the controller stops them whenever the shift ends,
+/// whoever ended it.
+class ShiftController extends ChangeNotifier {
+  ShiftController({required this.api, required this.store, required this.setup, required this.tracking, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final ShiftApi api;
+  final SetupStore store;
+  SetupPayload setup;
+  final ShiftTracking tracking;
+  final DateTime Function() _clock;
+
+  ShiftPhase phase = ShiftPhase.loading;
+  StaffRole? role;
+  List<Vehicle> vehicles = const [];
+  List<PlannedShift> plans = const [];
+  String? lastVehicleId;
+
+  Shift? shift;
+  CrewRole? crewRole;
+
+  /// A shift that ended without this phone ending it (automatically, taken
+  /// over, or in Office). Shown once on the check-in screen.
+  Shift? endedElsewhere;
+
+  /// The last load error (shown with a retry button); null when loaded.
+  ShiftApiException? loadError;
+
+  /// Tracking should run but did not start (permissions, settings).
+  String? trackingError;
+
+  bool _busy = false;
+  bool get busy => _busy;
+
+  Timer? _poll;
+  static const pollInterval = Duration(seconds: 60);
+
+  String? _deviceId;
+
+  /// This phone's tracking ID for shifts.
+  Future<String> deviceId() async => _deviceId ??= await store.deviceId();
+
+  /// Whether this phone sends the positions of the current shift.
+  bool get tracksShift => shift?.trackingDeviceId != null && shift?.trackingDeviceId == _deviceId && crewRole == CrewRole.driver;
+
+  /// Restores the state after an app start.
+  Future<void> init() async {
+    await deviceId();
+    lastVehicleId = await store.lastVehicleId();
+    await _load();
+  }
+
+  Future<void> retry() => _load();
+
+  Future<void> _load() async {
+    loadError = null;
+    if (api.userId == null) {
+      // Signed out with a shift still tracking (session lost): keep the
+      // positions going; the shift is checked again after sign-in.
+      phase = ShiftPhase.signedOut;
+      notifyListeners();
+      return;
+    }
+    try {
+      role = await api.staffRole(setup.operatorId);
+      if (role == null) {
+        phase = ShiftPhase.notStaff;
+        notifyListeners();
+        return;
+      }
+      if (!await _restoreShift()) await _loadCheckIn();
+    } on ShiftApiException catch (e) {
+      _onError(e);
+      // Offline at start with a stored tracking shift: keep it tracking.
+      if (phase == ShiftPhase.loading) {
+        if (await store.currentShiftId() != null) {
+          await tracking.resume(serverUrl: setup.traccarUrl, deviceId: await deviceId());
+        }
+        // The check-in screen shows the error with a retry button.
+        phase = ShiftPhase.checkIn;
+      }
+    }
+    notifyListeners();
+  }
+
+  /// True when a shift is open (and shown).
+  Future<bool> _restoreShift() async {
+    final id = await store.currentShiftId();
+    if (id != null) {
+      final s = await api.shift(id);
+      final r = s == null ? null : await api.crewRole(id);
+      if (s != null && s.open && r != null) {
+        await _enterShift(s, r, resume: true);
+        return true;
+      }
+      // Ended while the app was closed (or this person left its crew);
+      // _ended also loads the check-in.
+      await _ended(s, byMe: false);
+      return true;
+    }
+    final mine = await api.openShift(setup.operatorId);
+    if (mine != null) {
+      await _enterShift(mine.shift, mine.role, resume: true);
+      return true;
+    }
+    // Nothing open: make sure nothing tracks (for example a shift that ended
+    // while the phone had no state).
+    if (tracking.running) await tracking.stop();
+    return false;
+  }
+
+  Future<void> _loadCheckIn() async {
+    final r = role;
+    if (r == null) return;
+    final today = _clock();
+    final results = await Future.wait([api.vehicles(setup.operatorId, r), api.plannedShifts(setup.operatorId, today)]);
+    vehicles = sortVehicles(results[0] as List<Vehicle>, lastVehicleId);
+    plans = results[1] as List<PlannedShift>;
+    phase = ShiftPhase.checkIn;
+  }
+
+  /// Reloads vehicles and plans.
+  Future<void> refreshCheckIn() async {
+    loadError = null;
+    try {
+      await _loadCheckIn();
+    } on ShiftApiException catch (e) {
+      _onError(e);
+    }
+    notifyListeners();
+  }
+
+  void _onError(ShiftApiException e) {
+    if (e.error == ShiftApiError.signedOut) {
+      phase = ShiftPhase.signedOut;
+    } else {
+      loadError = e;
+    }
+  }
+
+  // --- Sign-in --------------------------------------------------------------
+
+  Future<void> sendCode(String email) => api.sendCode(email);
+
+  Future<void> verifyCode(String email, String code) async {
+    await api.verifyCode(email, code);
+    phase = ShiftPhase.loading;
+    notifyListeners();
+    await _load();
+  }
+
+  Future<void> signOut() async {
+    await api.signOut();
+    role = null;
+    vehicles = const [];
+    plans = const [];
+    phase = ShiftPhase.signedOut;
+    notifyListeners();
+  }
+
+  // --- Start ----------------------------------------------------------------
+
+  /// One `start_shift` call. On [ShiftStarted], the shift is shown and
+  /// tracking starts. A lost race (`concurrent_start`) is retried once.
+  Future<StartShiftResult> requestStart(Vehicle vehicle, {String? plannedShiftId, bool takeover = false}) =>
+      _guarded(() async {
+        final device = vehicle.signInRequired ? await deviceId() : null;
+        var r = await api.startShift(vehicleId: vehicle.id, deviceId: device, plannedShiftId: plannedShiftId, takeover: takeover);
+        if (r is ShiftConflict && r.openShift == null) {
+          r = await api.startShift(vehicleId: vehicle.id, deviceId: device, plannedShiftId: plannedShiftId, takeover: takeover);
+        }
+        if (r is ShiftStarted) {
+          lastVehicleId = vehicle.id;
+          await store.setLastVehicleId(vehicle.id);
+          endedElsewhere = null;
+          await _enterShift(r.shift, CrewRole.driver, resume: false);
+        }
+        return r;
+      });
+
+  /// Joins a shift as an assistant (scanned from the driver's phone).
+  Future<void> join(String shiftId) => _guarded(() async {
+    final s = await api.joinShift(shiftId);
+    endedElsewhere = null;
+    await _enterShift(s, CrewRole.assistant, resume: false);
+  });
+
+  Future<void> _enterShift(Shift s, CrewRole r, {required bool resume}) async {
+    shift = s;
+    crewRole = r;
+    phase = ShiftPhase.inShift;
+    await store.setCurrentShiftId(s.id);
+    await deviceId();
+    trackingError = null;
+    if (tracksShift) {
+      if (resume) {
+        await tracking.resume(serverUrl: setup.traccarUrl, deviceId: _deviceId!);
+      } else if (!await tracking.start(serverUrl: setup.traccarUrl, deviceId: _deviceId!)) {
+        trackingError = tracking.error ?? '';
+      }
+    } else if (tracking.running) {
+      // Another phone tracks this shift, or nobody (installed tracker).
+      await tracking.stop();
+    }
+    _startPolling();
+    notifyListeners();
+  }
+
+  /// Tries tracking again (after the permissions were fixed).
+  Future<void> retryTracking() => _guarded(() async {
+    if (!tracksShift) return;
+    trackingError = null;
+    if (!await tracking.start(serverUrl: setup.traccarUrl, deviceId: await deviceId())) {
+      trackingError = tracking.error ?? '';
+    }
+  });
+
+  // --- During the shift -----------------------------------------------------
+
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(pollInterval, (_) => checkShift());
+  }
+
+  void stopPolling() {
+    _poll?.cancel();
+    _poll = null;
+  }
+
+  /// Whether the shift is still open; called periodically and when the app
+  /// comes back. Ends it here when the server ended it.
+  Future<void> checkShift() async {
+    final s = shift;
+    if (s == null || _busy) return;
+    try {
+      final now = await api.shift(s.id);
+      final r = now == null ? null : await api.crewRole(s.id);
+      if (now == null || !now.open || r == null) {
+        await _ended(now ?? s, byMe: false);
+      } else if (phase == ShiftPhase.inShift && shift?.id == now.id) {
+        shift = now;
+        if (tracksShift && !tracking.running && trackingError == null) {
+          await tracking.resume(serverUrl: setup.traccarUrl, deviceId: await deviceId());
+        }
+      }
+    } on ShiftApiException catch (e) {
+      // Offline: try again on the next tick. A lost session shows sign-in.
+      if (e.error == ShiftApiError.signedOut) phase = ShiftPhase.signedOut;
+    }
+    notifyListeners();
+  }
+
+  /// Ends the shift (the driver) or leaves it (an assistant). Run the
+  /// shift-end checklists first.
+  Future<void> endShift() => _guarded(() async {
+    final s = shift;
+    if (s == null) return;
+    await api.endShift(s.id);
+    final ended = await _tryFetch(s.id);
+    await _ended(ended ?? s, byMe: true);
+  });
+
+  Future<Shift?> _tryFetch(String id) async {
+    try {
+      return await api.shift(id);
+    } on ShiftApiException {
+      return null;
+    }
+  }
+
+  Future<void> _ended(Shift? s, {required bool byMe}) async {
+    stopPolling();
+    if (tracking.running || tracksShift) await tracking.stop();
+    shift = null;
+    crewRole = null;
+    trackingError = null;
+    await store.setCurrentShiftId(null);
+    endedElsewhere = byMe ? null : s;
+    if (setup.phone == PhoneKind.shelf) {
+      await signOut();
+      return;
+    }
+    phase = ShiftPhase.checkIn;
+    try {
+      await _loadCheckIn();
+    } on ShiftApiException catch (e) {
+      _onError(e);
+    }
+    notifyListeners();
+  }
+
+  void dismissEndedNotice() {
+    endedElsewhere = null;
+    notifyListeners();
+  }
+
+  Future<T> _guarded<T>(Future<T> Function() f) async {
+    _busy = true;
+    notifyListeners();
+    try {
+      return await f();
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    stopPolling();
+    super.dispose();
+  }
+}
+
+/// The vehicle driven last first, the others by name.
+List<Vehicle> sortVehicles(List<Vehicle> vehicles, String? lastId) {
+  final list = [...vehicles]..sort((a, b) => a.name.compareTo(b.name));
+  final i = list.indexWhere((v) => v.id == lastId);
+  if (i > 0) list.insert(0, list.removeAt(i));
+  return list;
+}
