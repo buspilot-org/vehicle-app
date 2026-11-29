@@ -917,7 +917,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsNotOpened.
   ///
   /// In en, this message translates to:
-  /// **'Could not open the settings. While the phone shows only Buspilot Crew, ask the office.'**
+  /// **'Could not open the settings. Please try again, or ask the office.'**
   String get settingsNotOpened;
 
   /// No description provided for @tileLocation.
@@ -1007,7 +1007,7 @@ abstract class AppLocalizations {
   /// No description provided for @valueSendFailed.
   ///
   /// In en, this message translates to:
-  /// **'Not sent just now'**
+  /// **'Last try didn\'t get through'**
   String get valueSendFailed;
 
   /// No description provided for @agoSeconds.
@@ -1049,7 +1049,7 @@ abstract class AppLocalizations {
   /// No description provided for @tileNeedsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Tap to fix'**
+  /// **'How to fix'**
   String get tileNeedsHelp;
 
   /// No description provided for @tileDetails.
@@ -1163,7 +1163,7 @@ abstract class AppLocalizations {
   /// No description provided for @oneBusWhatBootPinned.
   ///
   /// In en, this message translates to:
-  /// **'On this phone the app is only pinned to the screen. After switching the phone on, open Buspilot Crew yourself.'**
+  /// **'Without the office\'s full setup, the app is only pinned to the screen: Android\'s own gesture can unpin it, and after switching the phone on, open Buspilot Crew yourself.'**
   String get oneBusWhatBootPinned;
 
   /// No description provided for @oneBusWhatLeave.
@@ -1193,7 +1193,7 @@ abstract class AppLocalizations {
   /// No description provided for @oneBusStartBody.
   ///
   /// In en, this message translates to:
-  /// **'Other apps and the phone settings stay closed until someone ends it on this screen.'**
+  /// **'This changes the phone for everyone who uses it. You can end it again on this screen.'**
   String get oneBusStartBody;
 
   /// No description provided for @noReadingYet.

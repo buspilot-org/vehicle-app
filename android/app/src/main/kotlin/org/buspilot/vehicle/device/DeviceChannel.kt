@@ -83,15 +83,22 @@ object DeviceChannel {
         )
     }
 
-    /** A network that Android checked reaches the internet (ACCESS_NETWORK_STATE comes with the Traccar SDK). */
-    private fun isOnline(context: Context): Boolean = try {
+    /**
+     * true: a network that Android checked reaches the internet; false: no
+     * network for the internet at all; null: a network Android could not check
+     * (some private-APN SIMs and filtered Wi-Fi block its check although
+     * uploads work). ACCESS_NETWORK_STATE comes with the Traccar SDK.
+     */
+    private fun isOnline(context: Context): Boolean? = try {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
-        caps != null &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        when {
+            caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> true
+            else -> null
+        }
     } catch (e: RuntimeException) {
-        false
+        null
     }
 
     private fun appVersion(context: Context): String? = try {

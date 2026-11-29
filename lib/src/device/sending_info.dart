@@ -61,6 +61,8 @@ class TrackingSendingSource implements SendingSource {
   }
 }
 
+final _uploadOk = RegExp(r'^Upload response 2\d\d');
+
 /// The time of the newest upload that got through ("Upload response 2xx" in
 /// the SDK's log), and whether the newest upload line is a failure.
 @visibleForTesting
@@ -68,7 +70,7 @@ class TrackingSendingSource implements SendingSource {
   DateTime? ok;
   bool? failed;
   for (final (time, message) in entries.reversed) {
-    final isOk = RegExp(r'^Upload response 2\d\d').hasMatch(message);
+    final isOk = _uploadOk.hasMatch(message);
     final isUpload = isOk || message.startsWith('Upload response') || message.startsWith('Upload error');
     if (!isUpload) continue;
     failed ??= !isOk;

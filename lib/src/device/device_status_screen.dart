@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -58,17 +59,31 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen> with WidgetsBin
     WidgetsBinding.instance.addObserver(this);
     _checkPermissions();
     widget.sending?.refresh();
-    // "12 s ago" moves on, and the SDK's log is read again.
+    _startTicker();
+  }
+
+  /// While the screen is visible: "12 s ago" moves on, and the SDK's log
+  /// and the connection are read again. Stopped in the background, like
+  /// the main screen's log timer, so a forgotten screen costs no battery.
+  void _startTicker() {
+    _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 5), (_) {
       widget.sending?.refresh();
+      _monitor.refresh();
       if (mounted) setState(() {});
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Back from a system setting: read everything again.
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state == AppLifecycleState.resumed) {
+      // Back from a system setting: read everything again.
+      _refresh();
+      _startTicker();
+    } else if (state == AppLifecycleState.paused) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
   }
 
   @override
@@ -255,8 +270,9 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen> with WidgetsBin
 
   _TileData _backgroundTile(AppLocalizations l) {
     final p = _permissions;
-    final runs = p?.batteryOptimizationOff ?? _monitor.deviceState.ignoringBatteryOptimizations;
-    return runs
+    // Unknown until the permissions are read: no amber flash on opening.
+    if (p == null) return _TileData(icon: Icons.bedtime_outlined, label: l.tileBackground, value: '–');
+    return p.batteryOptimizationOff
         ? _TileData(icon: Icons.bedtime_outlined, label: l.tileBackground, value: l.valueRuns, tone: _Tone.ok)
         : _TileData(
             icon: Icons.bedtime_outlined,
@@ -300,9 +316,7 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen> with WidgetsBin
     if (d.inSeconds < 60) return l.agoSeconds(d.inSeconds < 0 ? 0 : d.inSeconds);
     if (d.inMinutes < 60) return l.agoMinutes(d.inMinutes);
     if (d.inHours < 12) return l.agoHours(d.inHours);
-    final t = at.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return l.atTime('${t.month}/${t.day} ${two(t.hour)}:${two(t.minute)}');
+    return l.atTime(DateFormat.MMMd(l.localeName).add_Hm().format(at.toLocal()));
   }
 }
 
@@ -494,7 +508,10 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final small = Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.brand.textMuted);
-    final code = phoneCode;
+    // The phone's ID is also what lets it send positions: show and copy
+    // only its end, which is enough for the office to tell phones apart.
+    final full = phoneCode;
+    final code = full == null || full.length <= 8 ? full : '…${full.substring(full.length - 8)}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
       child: Column(

@@ -457,8 +457,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get kioskAndroidOnly => 'Androidの端末でのみ使えます。';
 
   @override
-  String get settingsNotOpened =>
-      '設定を開けませんでした。Buspilot Crewだけを表示している間は、事務所に相談してください。';
+  String get settingsNotOpened => '設定を開けませんでした。もう一度試すか、事務所に相談してください。';
 
   @override
   String get tileLocation => '位置情報';
@@ -497,13 +496,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get valueRestricted => '止まることがあります';
 
   @override
-  String get tileLastSent => '位置の最終送信';
+  String get tileLastSent => '最後の送信';
 
   @override
   String get valueNotSharing => 'いまは共有していません';
 
   @override
-  String get valueSendFailed => 'いま送れていません';
+  String get valueSendFailed => '前回は届きませんでした';
 
   @override
   String agoSeconds(int n) {
@@ -534,7 +533,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get tileNeedsHelp => 'タップして直す';
+  String get tileNeedsHelp => '直し方を見る';
 
   @override
   String get tileDetails => 'タップで詳しく';
@@ -598,7 +597,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get oneBusWhatBootPinned =>
-      'この端末では、アプリを画面に固定するだけです。電源を入れたあとは、Buspilot Crewをご自分で開いてください。';
+      '事務所での本格的な設定がない端末では、アプリを画面に固定するだけです。固定はAndroidの操作で外せます。電源を入れたあとは、Buspilot Crewをご自分で開いてください。';
 
   @override
   String get oneBusWhatLeave => '終えるときは、この画面に戻って「終える」ボタンを長押しします。';
@@ -613,7 +612,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oneBusStartTitle => 'この端末でBuspilot Crewだけを表示しますか';
 
   @override
-  String get oneBusStartBody => 'この画面で終えるまで、ほかのアプリや端末の設定は開けません。';
+  String get oneBusStartBody => 'この端末を使うすべての人に関わる変更です。この画面でいつでも終えられます。';
 
   @override
   String get noReadingYet => 'まだ読み取っていません';

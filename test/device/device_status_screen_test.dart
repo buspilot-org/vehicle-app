@@ -86,7 +86,7 @@ void main() {
       },
     );
     final sending = _Sending(
-      SendingInfo(sharing: true, lastSent: now.subtract(const Duration(seconds: 12)), waiting: 3, phoneCode: 'bpv-abc'),
+      SendingInfo(sharing: true, lastSent: now.subtract(const Duration(seconds: 12)), waiting: 3, phoneCode: 'bpv-0123456789abcdef'),
     );
     await pumpStatus(tester, permissions: _Permissions(), sending: sending);
 
@@ -99,7 +99,9 @@ void main() {
     expect(find.text('12 s ago'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('App version 1.2.3'), findsOneWidget);
-    expect(find.text('bpv-abc'), findsOneWidget);
+    // Only the end: the whole ID is what lets the phone send positions.
+    expect(find.text('…89abcdef'), findsOneWidget);
+    expect(find.textContaining('bpv-'), findsNothing);
     // Kiosk mode is no longer here.
     expect(find.textContaining('kiosk'), findsNothing);
     expect(find.textContaining('shows only Buspilot Crew'), findsNothing);
@@ -108,7 +110,7 @@ void main() {
     sending.notifyListeners();
     await tester.pump();
     expect(find.text('3 min ago'), findsOneWidget);
-    expect(find.text('Not sent just now'), findsOneWidget);
+    expect(find.text("Last try didn't get through"), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -126,7 +128,7 @@ void main() {
 
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('May stop'), findsOneWidget);
-    expect(find.text('Tap to fix'), findsNWidgets(2));
+    expect(find.text('How to fix'), findsNWidgets(2));
 
     await tester.tap(find.text('May stop'));
     await tester.pumpAndSettle();

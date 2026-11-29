@@ -89,9 +89,10 @@ class _OneBusScreenState extends State<OneBusScreen> with WidgetsBindingObserver
       if (mounted) _say(context.l10n.kioskProblem(e.message ?? e.code));
     } on MissingPluginException {
       if (mounted) _say(context.l10n.kioskAndroidOnly);
+    } finally {
+      await _refresh();
+      if (mounted) setState(() => _busy = false);
     }
-    await _refresh();
-    if (mounted) setState(() => _busy = false);
   }
 
   void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -117,8 +118,13 @@ class _OneBusScreenState extends State<OneBusScreen> with WidgetsBindingObserver
               padding: pagePadding,
               children: [
                 Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 8), child: Text(l.oneBusIntro, style: text.bodyLarge)),
-                point(Icons.phone_android, l.oneBusWhatApps),
-                point(Icons.power_settings_new, s.deviceOwner ? l.oneBusWhatBootOwner : l.oneBusWhatBootPinned),
+                // Full lock and start on boot need the office's device-owner
+                // setup; otherwise Android only pins the app, and says so.
+                if (s.deviceOwner) ...[
+                  point(Icons.phone_android, l.oneBusWhatApps),
+                  point(Icons.power_settings_new, l.oneBusWhatBootOwner),
+                ] else
+                  point(Icons.push_pin_outlined, l.oneBusWhatBootPinned),
                 point(Icons.touch_app, l.oneBusWhatLeave),
                 Notice(
                   key: const Key('one-bus-state'),

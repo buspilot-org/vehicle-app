@@ -479,7 +479,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNotOpened =>
-      'Could not open the settings. While the phone shows only Buspilot Crew, ask the office.';
+      'Could not open the settings. Please try again, or ask the office.';
 
   @override
   String get tileLocation => 'Location';
@@ -524,7 +524,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get valueNotSharing => 'Not sharing now';
 
   @override
-  String get valueSendFailed => 'Not sent just now';
+  String get valueSendFailed => 'Last try didn\'t get through';
 
   @override
   String agoSeconds(int n) {
@@ -555,7 +555,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tileNeedsHelp => 'Tap to fix';
+  String get tileNeedsHelp => 'How to fix';
 
   @override
   String get tileDetails => 'Tap for details';
@@ -624,7 +624,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oneBusWhatBootPinned =>
-      'On this phone the app is only pinned to the screen. After switching the phone on, open Buspilot Crew yourself.';
+      'Without the office\'s full setup, the app is only pinned to the screen: Android\'s own gesture can unpin it, and after switching the phone on, open Buspilot Crew yourself.';
 
   @override
   String get oneBusWhatLeave =>
@@ -642,7 +642,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oneBusStartBody =>
-      'Other apps and the phone settings stay closed until someone ends it on this screen.';
+      'This changes the phone for everyone who uses it. You can end it again on this screen.';
 
   @override
   String get noReadingYet => 'No reading yet';
