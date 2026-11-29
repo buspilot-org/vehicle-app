@@ -66,6 +66,11 @@ class FakeShiftApi implements ShiftApi {
   @override
   String? get userEmail => user == null ? null : 'driver@example.org';
 
+  String? displayName;
+
+  @override
+  String? get userDisplayName => user == null ? null : displayName;
+
   @override
   Future<void> sendCode(String email) async {
     calls.add('sendCode $email');

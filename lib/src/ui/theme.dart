@@ -99,14 +99,16 @@ ThemeData buildTheme(Brightness brightness) {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       labelStyle: text.bodyLarge?.copyWith(color: bp.textMuted),
       hintStyle: text.bodyLarge?.copyWith(color: bp.textMuted),
-      // Calm: a mistake in a field is shown in the text colour of attention,
-      // not in red.
+      // Calm: a mistake in a field is shown in the dark amber text colour of
+      // attention (yamabuki itself is a fill only), not in red.
       errorStyle: text.bodyMedium?.copyWith(color: bp.arrivingText),
-      border: _field(bp.border),
-      enabledBorder: _field(bp.border),
+      // The outline of a field needs 3:1 against white (WCAG 1.4.11), so
+      // that it is found in sunlight: the mid grey, not the hairline.
+      border: _field(bp.unknown),
+      enabledBorder: _field(bp.unknown),
       focusedBorder: _field(bp.primary, 2),
-      errorBorder: _field(bp.arriving, 2),
-      focusedErrorBorder: _field(bp.arriving, 2),
+      errorBorder: _field(bp.arrivingText, 2),
+      focusedErrorBorder: _field(bp.arrivingText, 2),
     ),
     listTileTheme: ListTileThemeData(
       minTileHeight: tapTarget + 8,

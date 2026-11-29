@@ -191,7 +191,7 @@ class _Step extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (done)
-              Icon(Icons.check_circle, color: bp.onTime, size: 32, semanticLabel: '$number')
+              Icon(Icons.check_circle, color: bp.onTime, size: 32, semanticLabel: '$number, ${context.l10n.doneButton}')
             else
               Container(
                 width: 32,

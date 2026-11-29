@@ -125,7 +125,11 @@ class Notice extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.only(right: onDismiss == null ? 0 : 12),
                   child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: bp.surface, foregroundColor: bp.primaryStrong),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: bp.surface,
+                      foregroundColor: bp.primaryStrong,
+                      side: BorderSide(color: bp.primary, width: 1.5),
+                    ),
                     onPressed: onAction,
                     child: Text(action!),
                   ),
@@ -198,7 +202,8 @@ class VehicleAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bp = context.brand;
     final avatar = TintIcon(Icons.directions_bus, size: size);
-    if (!ownTracker) return avatar;
+    // The same box with and without the badge, so that names line up.
+    if (!ownTracker) return SizedBox(width: size + 4, height: size + 4, child: Align(alignment: Alignment.topLeft, child: avatar));
     final badge = size * 0.5;
     return Semantics(
       label: context.l10n.vehicleHasTracker,

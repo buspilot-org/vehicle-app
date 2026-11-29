@@ -14,6 +14,7 @@ import 'tracking_controller.dart';
 import 'tracking_permissions.dart';
 import 'companion_status.dart';
 import '../ui/theme.dart';
+import '../ui/widgets.dart';
 
 /// Main screen: tracking on/off, the background service (tags, health,
 /// events) and the Traccar Client SDK's log (the SDK reports no positions to
@@ -125,14 +126,7 @@ class _TrackingScreenState extends State<TrackingScreen>
     return Scaffold(
       appBar: AppBar(
         // Symbol and name, as in the rider app (brand App board).
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset('assets/brand/symbol.png', width: 28, height: 28, excludeFromSemantics: true),
-            const SizedBox(width: 8),
-            Flexible(child: Text(l.appTitle, overflow: TextOverflow.ellipsis)),
-          ],
-        ),
+        title: BrandTitle(l.appTitle),
         actions: [
           // Not in release builds: the debug screen shows MAC addresses.
           if (!kReleaseMode)

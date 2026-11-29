@@ -10,7 +10,7 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
-  String get appTitle => 'Buspilot';
+  String get appTitle => 'バスパイロット クルー';
 
   @override
   String get notificationText => '位置情報を送信中です';
@@ -779,7 +779,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get phoneShelf => '共用の端末';
 
   @override
-  String get phoneShelfBody => '乗務が終わるたびにログアウトします。';
+  String get phoneShelfBody => '運行が終わるたびにログアウトします。';
 
   @override
   String get setupErrNotSetupCode => '端末設定用のコードではありません。事務所のコードを読み取ってください。';
@@ -842,7 +842,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get checkInTitle => '乗務の開始';
+  String get greetingMorning => 'おはようございます';
+
+  @override
+  String get greetingDay => 'こんにちは';
+
+  @override
+  String get greetingEvening => 'こんばんは';
+
+  @override
+  String greetingName(String greeting, String name) {
+    return '$greeting、$nameさん';
+  }
 
   @override
   String get todayPlan => '今日の予定';
@@ -858,7 +869,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String startShiftOn(String vehicle) {
-    return '$vehicleで乗務を開始';
+    return '$vehicleで運行を始める';
   }
 
   @override
@@ -868,40 +879,41 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vehicleHasTracker => '車載の位置送信機あり';
 
   @override
-  String get noVehicles => '担当の車両がまだありません。事務所で追加できます。下から乗務に加わることもできます。';
+  String get noVehicles => '担当の車両がまだありません。事務所で追加できます。下から添乗員として加わることもできます。';
 
   @override
   String get joinTitle => '添乗員';
 
   @override
-  String get joinBody => '運転手の端末に表示されたコードを読み取ると、その乗務に加わります。この端末から位置は共有しません。';
+  String get joinBody =>
+      '運転手の端末に表示されたコードを読み取ると、そのバスに添乗員として加わります。この端末から位置は共有しません。';
 
   @override
-  String get joinButton => '乗務に加わる';
+  String get joinButton => '運転手のバスに加わる';
 
   @override
-  String get joinScanTitle => '乗務に加わる';
+  String get joinScanTitle => '運転手のバスに加わる';
 
   @override
-  String get joinScanHint => '運転手の端末のコード（乗務中 → 添乗員用のコード）を読み取ってください。';
+  String get joinScanHint => '運転手の端末の「添乗員用のコード」を読み取ってください。';
 
   @override
-  String get joinNotJoinCode => '乗務のコードではありません。運転手に添乗員用のコードを表示してもらってください。';
+  String get joinNotJoinCode => '添乗員用のコードではありません。運転手に表示してもらってください。';
 
   @override
   String get permissionsNeededForShift => '開始するには、この端末で位置情報を使えるようにしてください。';
 
   @override
-  String get takeoverTitle => 'この車両は乗務中です';
+  String get takeoverTitle => 'この車両は運行中です';
 
   @override
   String takeoverBody(String vehicle, String driver, String time) {
-    return '$vehicleは$timeから$driverが乗務中です。引き継ぎますか？';
+    return '$vehicleは$timeから$driverが運行中です。引き継ぎますか？';
   }
 
   @override
   String takeoverPhoneBody(String vehicle, String driver, String time) {
-    return 'この端末では、$driverの$vehicleの乗務が$timeから続いています。その乗務を終えて開始しますか？';
+    return 'この端末では、$driverの$vehicleの運行が$timeから続いています。その運行を終えて始めますか？';
   }
 
   @override
@@ -912,7 +924,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get startBlockedBody =>
-      '点検ありがとうございました。乗務の前に、事務所が一緒に確認します。事務所に電話してください。事務所がこのあとの流れを案内します。';
+      '点検ありがとうございました。出発の前に、事務所が一緒に確認します。事務所に電話してください。事務所がこのあとの流れを案内します。';
 
   @override
   String get checklistTitle => '点検';
@@ -937,7 +949,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checklistItemFails => '記録しました。この回答は事務所でも確認します。';
 
   @override
-  String get checklistItemBlocks => '記録しました。この回答の場合、乗務の前に事務所からお話があります。';
+  String get checklistItemBlocks => '記録しました。この回答の場合、出発の前に事務所からお話があります。';
 
   @override
   String get checklistFailedNote =>
@@ -953,7 +965,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get answerNo => 'いいえ';
 
   @override
-  String get shiftTitle => '乗務中';
+  String get shiftTitle => '運行中';
 
   @override
   String get shiftRoleDriver => '運転手';
@@ -988,45 +1000,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get joinCodeButton => '添乗員用のコード';
 
   @override
-  String get joinCodeHint => '添乗員が読み取ると、この乗務に加わります。';
+  String get joinCodeHint => '添乗員が読み取ると、このバスに加わります。';
 
   @override
-  String get joinCodeTitle => 'この乗務に加わる';
+  String get joinCodeTitle => '添乗員用のコード';
 
   @override
-  String get joinCodeBody => '添乗員の端末で「乗務に加わる」を押し、このコードを読み取ってください。';
+  String get joinCodeBody => '添乗員の端末で「運転手のバスに加わる」を押し、このコードを読み取ってください。';
 
   @override
-  String get endShiftButton => '乗務を終了';
+  String get endShiftButton => '運行を終える';
 
   @override
-  String get leaveShiftButton => '乗務から抜ける';
+  String get leaveShiftButton => '添乗を終える';
 
   @override
-  String get endShiftConfirmTitle => '乗務を終了しますか？';
+  String get endShiftConfirmTitle => '運行を終えますか？';
 
   @override
   String get endShiftConfirmBody => 'このあと終業時の点検をします。その後、この端末は位置の共有をやめます。';
 
   @override
-  String get leaveShiftConfirmTitle => '乗務から抜けますか？';
+  String get leaveShiftConfirmTitle => '添乗を終えますか？';
 
   @override
-  String get leaveShiftConfirmBody => '運転手の乗務はそのまま続きます。';
+  String get leaveShiftConfirmBody => '運転手の運行はそのまま続きます。';
 
   @override
   String shiftEndedAutomatically(String vehicle, String time) {
-    return '$vehicleの乗務は$timeに自動で終了しました。この端末からの位置の共有も止まっています。';
+    return '$vehicleの運行は$timeに自動で終了しました。この端末からの位置の共有も止まっています。';
   }
 
   @override
   String shiftEndedTakeover(String vehicle, String time) {
-    return '$vehicleの乗務は$timeに引き継がれました。この端末からの位置の共有も止まっています。';
+    return '$vehicleの運行は$timeに引き継がれました。この端末からの位置の共有も止まっています。';
   }
 
   @override
   String shiftEndedElsewhere(String vehicle, String time) {
-    return '$vehicleの乗務は$timeに終了しました。この端末からの位置の共有も止まっています。';
+    return '$vehicleの運行は$timeに終了しました。この端末からの位置の共有も止まっています。';
   }
 
   @override
@@ -1052,7 +1064,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errShiftNotOpen =>
-      'この乗務はもう終わっています。まだ車両に乗っているときは、新しい乗務が始まっているか運転手に確認してください。';
+      'この運行はもう終わっています。まだバスに乗っているときは、運転手にもう一度コードを表示してもらってください。';
 
   @override
   String get errTryAgain => 'もう一度お試しください。';

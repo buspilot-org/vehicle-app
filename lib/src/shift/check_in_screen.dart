@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -68,7 +69,7 @@ class CheckInScreen extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: BrandTitle(l.checkInTitle), actions: menu),
+      appBar: AppBar(title: BrandTitle(l.appTitle), actions: menu),
       body: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
@@ -83,6 +84,7 @@ class CheckInScreen extends StatelessWidget {
             child: ListView(
               padding: pagePadding,
               children: [
+                _Welcome(name: c.api.userDisplayName, now: c.now),
                 if (c.endedElsewhere != null) EndedNotice(shift: c.endedElsewhere!, onDismiss: c.dismissEndedNotice),
                 if (c.loadError != null)
                   Notice(
@@ -113,15 +115,16 @@ class CheckInScreen extends StatelessWidget {
                           for (final v in others)
                               ListTile(
                                 leading: VehicleAvatar(ownTracker: !v.signInRequired),
-                                // One line: the name, and "Last time" as a tag
-                                // instead of a sentence below it.
-                                title: Row(
+                                // The name, and "Last time" as a tag instead of a
+                                // sentence; the tag moves below the name when the
+                                // line is short (large text), the name is never cut.
+                                title: Wrap(
+                                  spacing: 12,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Flexible(child: Text(v.name, overflow: TextOverflow.ellipsis)),
-                                    if (v.id == c.lastVehicleId) ...[
-                                      const SizedBox(width: 12),
-                                      Tag(l.lastDriven, icon: Icons.history),
-                                    ],
+                                    Text(v.name),
+                                    if (v.id == c.lastVehicleId) Tag(l.lastDriven, icon: Icons.history),
                                   ],
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
@@ -199,6 +202,33 @@ class _PlanCard extends StatelessWidget {
               Notice(text: l.planNoVehicle, margin: EdgeInsets.zero),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Good morning, Tanaka" and today's date: a short, warm start.
+class _Welcome extends StatelessWidget {
+  const _Welcome({required this.name, required this.now});
+
+  final String? name;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final h = now.hour;
+    final greeting = h >= 4 && h < 11 ? l.greetingMorning : (h >= 11 && h < 17 ? l.greetingDay : l.greetingEvening);
+    final lang = Localizations.localeOf(context).toLanguageTag();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name == null ? greeting : l.greetingName(greeting, name!), style: theme.textTheme.titleLarge),
+          Text(DateFormat.MMMEd(lang).format(now), style: theme.textTheme.titleMedium?.copyWith(color: context.brand.textMuted)),
+        ],
       ),
     );
   }

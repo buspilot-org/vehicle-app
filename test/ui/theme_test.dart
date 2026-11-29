@@ -45,8 +45,12 @@ void main() {
     }
     expect(t.textButtonTheme.style!.minimumSize!.resolve({})!.height, greaterThanOrEqualTo(48));
     expect(t.listTileTheme.minTileHeight, greaterThanOrEqualTo(56));
-    // Field mistakes in soft amber, not in the error crimson.
-    expect((t.inputDecorationTheme.errorBorder! as OutlineInputBorder).borderSide.color, bp.arriving);
+    // Field mistakes in dark amber, not in the error crimson.
+    expect((t.inputDecorationTheme.errorBorder! as OutlineInputBorder).borderSide.color, bp.arrivingText);
+    // Field outlines are found in sunlight: 3:1 against the white field (WCAG 1.4.11).
+    final outline = (t.inputDecorationTheme.enabledBorder! as OutlineInputBorder).borderSide.color;
+    final lo = outline.computeLuminance(), ls = bp.surface.computeLuminance();
+    expect((ls + 0.05) / (lo + 0.05), greaterThanOrEqualTo(3));
     expect(t.inputDecorationTheme.errorStyle!.color, bp.arrivingText);
     // A disabled main button still says what it does (AA contrast).
     final filled = t.filledButtonTheme.style!;

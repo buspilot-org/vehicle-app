@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// App name; not translated.
   ///
   /// In en, this message translates to:
-  /// **'Buspilot'**
+  /// **'Buspilot Crew'**
   String get appTitle;
 
   /// Text of the permanent Android notification while tracking runs.
@@ -1475,7 +1475,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneShelfBody.
   ///
   /// In en, this message translates to:
-  /// **'Signs out at the end of each shift.'**
+  /// **'Signs out at the end of each drive.'**
   String get phoneShelfBody;
 
   /// No description provided for @setupErrNotSetupCode.
@@ -1586,11 +1586,29 @@ abstract class AppLocalizations {
   /// **'{email} is not set up for {operator} yet. Please ask your office to invite you, or sign out and use another account.'**
   String notStaffBody(String email, String operator);
 
-  /// No description provided for @checkInTitle.
+  /// From 4:00 to 10:59; greetingDay until 16:59, then greetingEvening.
   ///
   /// In en, this message translates to:
-  /// **'Start a shift'**
-  String get checkInTitle;
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello'**
+  String get greetingDay;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @greetingName.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting}, {name}'**
+  String greetingName(String greeting, String name);
 
   /// No description provided for @todayPlan.
   ///
@@ -1619,7 +1637,7 @@ abstract class AppLocalizations {
   /// No description provided for @startShiftOn.
   ///
   /// In en, this message translates to:
-  /// **'Start shift on {vehicle}'**
+  /// **'Start the drive on {vehicle}'**
   String startShiftOn(String vehicle);
 
   /// No description provided for @lastDriven.
@@ -1637,7 +1655,7 @@ abstract class AppLocalizations {
   /// No description provided for @noVehicles.
   ///
   /// In en, this message translates to:
-  /// **'No vehicles are assigned to you yet. Your office can add them. You can still join a shift below.'**
+  /// **'No vehicles are assigned to you yet. Your office can add them. You can still join a driver below.'**
   String get noVehicles;
 
   /// No description provided for @joinTitle.
@@ -1649,31 +1667,31 @@ abstract class AppLocalizations {
   /// No description provided for @joinBody.
   ///
   /// In en, this message translates to:
-  /// **'Join the driver\'s shift by scanning the code on the driver\'s phone. This phone does not share the location.'**
+  /// **'Ride along with a driver by scanning the code on the driver\'s phone. This phone does not share the location.'**
   String get joinBody;
 
   /// No description provided for @joinButton.
   ///
   /// In en, this message translates to:
-  /// **'Join a shift'**
+  /// **'Join a driver'**
   String get joinButton;
 
   /// No description provided for @joinScanTitle.
   ///
   /// In en, this message translates to:
-  /// **'Join a shift'**
+  /// **'Join a driver'**
   String get joinScanTitle;
 
   /// No description provided for @joinScanHint.
   ///
   /// In en, this message translates to:
-  /// **'Scan the code on the driver\'s phone (Shift → Code for assistants).'**
+  /// **'Scan the “Code for assistants” on the driver\'s phone.'**
   String get joinScanHint;
 
   /// No description provided for @joinNotJoinCode.
   ///
   /// In en, this message translates to:
-  /// **'This is not a shift code. Ask the driver to show the code for assistants.'**
+  /// **'This is not the code for assistants. Please ask the driver to show it.'**
   String get joinNotJoinCode;
 
   /// No description provided for @permissionsNeededForShift.
@@ -1685,19 +1703,19 @@ abstract class AppLocalizations {
   /// No description provided for @takeoverTitle.
   ///
   /// In en, this message translates to:
-  /// **'Vehicle already in a shift'**
+  /// **'This vehicle is already on the road'**
   String get takeoverTitle;
 
   /// No description provided for @takeoverBody.
   ///
   /// In en, this message translates to:
-  /// **'{vehicle} has been in a shift with {driver} since {time}. Take over?'**
+  /// **'{driver} has been driving {vehicle} since {time}. Take over?'**
   String takeoverBody(String vehicle, String driver, String time);
 
   /// No description provided for @takeoverPhoneBody.
   ///
   /// In en, this message translates to:
-  /// **'This phone is still in {driver}\'s shift on {vehicle}, since {time}. End that shift and start yours?'**
+  /// **'This phone is still on {driver}\'s drive with {vehicle}, since {time}. End that drive and start yours?'**
   String takeoverPhoneBody(String vehicle, String driver, String time);
 
   /// No description provided for @takeoverButton.
@@ -1763,7 +1781,7 @@ abstract class AppLocalizations {
   /// No description provided for @checklistItemBlocks.
   ///
   /// In en, this message translates to:
-  /// **'Noted. With this answer, the office will talk with you before the shift starts.'**
+  /// **'Noted. With this answer, the office will talk with you before you start.'**
   String get checklistItemBlocks;
 
   /// No description provided for @checklistFailedNote.
@@ -1793,7 +1811,7 @@ abstract class AppLocalizations {
   /// No description provided for @shiftTitle.
   ///
   /// In en, this message translates to:
-  /// **'Shift'**
+  /// **'Today\'s drive'**
   String get shiftTitle;
 
   /// No description provided for @shiftRoleDriver.
@@ -1859,73 +1877,73 @@ abstract class AppLocalizations {
   /// No description provided for @joinCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'An assistant scans it to join this shift.'**
+  /// **'An assistant scans it to join you.'**
   String get joinCodeHint;
 
   /// No description provided for @joinCodeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Join this shift'**
+  /// **'Code for assistants'**
   String get joinCodeTitle;
 
   /// No description provided for @joinCodeBody.
   ///
   /// In en, this message translates to:
-  /// **'On the assistant\'s phone: Join a shift, then scan this code.'**
+  /// **'On the assistant\'s phone: “Join a driver”, then scan this code.'**
   String get joinCodeBody;
 
   /// No description provided for @endShiftButton.
   ///
   /// In en, this message translates to:
-  /// **'End shift'**
+  /// **'End today\'s drive'**
   String get endShiftButton;
 
   /// No description provided for @leaveShiftButton.
   ///
   /// In en, this message translates to:
-  /// **'Leave shift'**
+  /// **'Leave this bus'**
   String get leaveShiftButton;
 
   /// No description provided for @endShiftConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'End the shift?'**
+  /// **'End today\'s drive?'**
   String get endShiftConfirmTitle;
 
   /// No description provided for @endShiftConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'The end-of-shift check comes next. Then this phone stops sharing the location.'**
+  /// **'The end-of-day check comes next. Then this phone stops sharing the location.'**
   String get endShiftConfirmBody;
 
   /// No description provided for @leaveShiftConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Leave the shift?'**
+  /// **'Leave this bus?'**
   String get leaveShiftConfirmTitle;
 
   /// No description provided for @leaveShiftConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'The driver\'s shift continues.'**
+  /// **'The driver keeps going as before.'**
   String get leaveShiftConfirmBody;
 
   /// No description provided for @shiftEndedAutomatically.
   ///
   /// In en, this message translates to:
-  /// **'Your shift on {vehicle} ended automatically at {time}. This phone no longer shares the location.'**
+  /// **'Your drive with {vehicle} ended automatically at {time}. This phone no longer shares the location.'**
   String shiftEndedAutomatically(String vehicle, String time);
 
   /// No description provided for @shiftEndedTakeover.
   ///
   /// In en, this message translates to:
-  /// **'Your shift on {vehicle} was taken over at {time}. This phone no longer shares the location.'**
+  /// **'Your drive with {vehicle} was taken over at {time}. This phone no longer shares the location.'**
   String shiftEndedTakeover(String vehicle, String time);
 
   /// No description provided for @shiftEndedElsewhere.
   ///
   /// In en, this message translates to:
-  /// **'Your shift on {vehicle} was ended at {time}. This phone no longer shares the location.'**
+  /// **'Your drive with {vehicle} was ended at {time}. This phone no longer shares the location.'**
   String shiftEndedElsewhere(String vehicle, String time);
 
   /// No description provided for @errNetwork.
@@ -1973,7 +1991,7 @@ abstract class AppLocalizations {
   /// No description provided for @errShiftNotOpen.
   ///
   /// In en, this message translates to:
-  /// **'This shift has ended. If you are still on the bus, ask the driver whether a new shift was started.'**
+  /// **'This drive has ended. If you are still on the bus, please ask the driver to show the code again.'**
   String get errShiftNotOpen;
 
   /// No description provided for @errTryAgain.
@@ -1991,7 +2009,7 @@ abstract class AppLocalizations {
   /// No description provided for @endShiftConfirmBodyNoTracking.
   ///
   /// In en, this message translates to:
-  /// **'The end-of-shift checks follow.'**
+  /// **'The end-of-day check comes next.'**
   String get endShiftConfirmBodyNoTracking;
 
   /// No description provided for @checklistWhileStopped.

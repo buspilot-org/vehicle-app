@@ -6,6 +6,10 @@
 //     SCREENSHOTS_DIR=docs/screenshots/after flutter test test/screenshots
 //
 // The camera screen (QR scan) needs a real phone and is not rendered here.
+// The scenes tap by text or type at this one size (393 × 873 dp, text scale
+// 1); other sizes need scrolling first. Icons need FLUTTER_ROOT (set by
+// `flutter test`), else they render as boxes. Kanji outside the bundled
+// font subset (vehicle-app#23) render blank: tests have no system font.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -87,7 +91,9 @@ void main() {
         testShift(name: bus2.name, device: device, endedAt: endedAt, how: how);
     Checklist alcohol({ChecklistMoment moment = ChecklistMoment.shiftStart}) => Checklist(
       id: moment == ChecklistMoment.shiftStart ? 'c1' : 'c2',
-      name: const {'ja': 'アルコールチェック', 'en': 'Alcohol check'},
+      name: moment == ChecklistMoment.shiftStart
+          ? const {'ja': 'アルコールチェック', 'en': 'Alcohol check'}
+          : const {'ja': '終業時のアルコールチェック', 'en': 'End-of-day alcohol check'},
       moment: moment,
       items: const [
         ChecklistItem(
@@ -121,7 +127,10 @@ void main() {
 
       setUp(() {
         SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
-        api = FakeShiftApi()..vehicleList = [bus1, bus2, tracker];
+        // In kana: kanji names are outside the font subset in tests (#23).
+        api = FakeShiftApi()
+          ..vehicleList = [bus1, bus2, tracker]
+          ..displayName = ja ? 'さとう' : 'Sato';
         tracking = FakeTracking();
         scanned = null;
       });
