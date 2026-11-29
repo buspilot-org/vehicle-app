@@ -1,0 +1,209 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import '../shift/shift_texts.dart';
+import 'qr_scan_screen.dart';
+import 'setup_payload.dart';
+
+/// First start: set the phone up with the QR code from Office, by hand, or
+/// as a dedicated phone of one vehicle (no sign-in).
+class SetupScreen extends StatelessWidget {
+  const SetupScreen({
+    super.key,
+    required this.allowHttp,
+    required this.onSetUp,
+    required this.onDedicated,
+    this.scan,
+  });
+
+  final bool allowHttp;
+  final Future<void> Function(SetupPayload payload) onSetUp;
+  final Future<void> Function() onDedicated;
+
+  /// Opens the scanner; replaced in tests.
+  final Future<String?> Function(BuildContext context)? scan;
+
+  Future<void> _scan(BuildContext context) async {
+    final l = context.l10n;
+    final text = await (scan ?? _openScanner)(context);
+    if (text == null || !context.mounted) return;
+    try {
+      final payload = SetupPayload.parse(text, allowHttp: allowHttp);
+      await confirmSetup(context, payload, onSetUp);
+    } on SetupException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
+    }
+  }
+
+  static Future<String?> _openScanner(BuildContext context) => Navigator.of(context).push<String>(
+    MaterialPageRoute(builder: (c) => QrScanScreen(title: c.l10n.setupScanTitle, hint: c.l10n.setupScanHint)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.setupTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Image.asset('assets/brand/symbol.png', width: 64, height: 64, excludeFromSemantics: true),
+          const SizedBox(height: 16),
+          Text(l.setupIntro, style: theme.textTheme.bodyLarge),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            icon: const Icon(Icons.qr_code_scanner),
+            label: Text(l.setupScanButton),
+            onPressed: () => _scan(context),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => ManualSetupScreen(allowHttp: allowHttp, onSetUp: onSetUp)),
+            ),
+            child: Text(l.setupManualButton),
+          ),
+          const SizedBox(height: 32),
+          Text(l.setupDedicatedTitle, style: theme.textTheme.titleMedium),
+          Text(l.setupDedicatedBody),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: onDedicated, child: Text(l.setupDedicatedButton)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks before the setup is saved, with the phone kind (own or shelf).
+Future<void> confirmSetup(BuildContext context, SetupPayload payload, Future<void> Function(SetupPayload) onSetUp) async {
+  var phone = payload.phone;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) {
+      final l = c.l10n;
+      return StatefulBuilder(
+        builder: (c, setState) => AlertDialog(
+          title: Text(l.setupConfirmTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(payload.operatorName == null ? l.setupConfirmBodyNoName : l.setupConfirmBody(payload.operatorName!)),
+                const SizedBox(height: 16),
+                RadioGroup<PhoneKind>(
+                  groupValue: phone,
+                  onChanged: (v) => setState(() => phone = v ?? phone),
+                  child: Column(
+                    children: [
+                      RadioListTile<PhoneKind>(
+                        contentPadding: EdgeInsets.zero,
+                        value: PhoneKind.personal,
+                        title: Text(l.phonePersonal),
+                        subtitle: Text(l.phonePersonalBody),
+                      ),
+                      RadioListTile<PhoneKind>(
+                        contentPadding: EdgeInsets.zero,
+                        value: PhoneKind.shelf,
+                        title: Text(l.phoneShelf),
+                        subtitle: Text(l.phoneShelfBody),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancelButton)),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.setupConfirmButton)),
+          ],
+        ),
+      );
+    },
+  );
+  if (ok == true) await onSetUp(payload.copyWith(phone: phone));
+}
+
+/// The same values as the QR code, typed in (fallback when there is no code
+/// or no camera).
+class ManualSetupScreen extends StatefulWidget {
+  const ManualSetupScreen({super.key, required this.allowHttp, required this.onSetUp});
+
+  final bool allowHttp;
+  final Future<void> Function(SetupPayload payload) onSetUp;
+
+  @override
+  State<ManualSetupScreen> createState() => _ManualSetupScreenState();
+}
+
+class _ManualSetupScreenState extends State<ManualSetupScreen> {
+  final _supabaseUrl = TextEditingController();
+  final _supabaseKey = TextEditingController();
+  final _traccarUrl = TextEditingController();
+  final _operatorId = TextEditingController();
+  SetupException? _error;
+
+  @override
+  void dispose() {
+    for (final c in [_supabaseUrl, _supabaseKey, _traccarUrl, _operatorId]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    try {
+      final p = SetupPayload.validated(
+        supabaseUrl: _supabaseUrl.text,
+        supabaseKey: _supabaseKey.text,
+        traccarUrl: _traccarUrl.text,
+        operatorId: _operatorId.text,
+        allowHttp: widget.allowHttp,
+      );
+      setState(() => _error = null);
+      final nav = Navigator.of(context);
+      await confirmSetup(context, p, (p) async {
+        await widget.onSetUp(p);
+        if (nav.mounted && nav.canPop()) nav.pop();
+      });
+    } on SetupException catch (e) {
+      setState(() => _error = e);
+    }
+  }
+
+  String? _errorFor(String field) => _error?.field == field ? setupErrorText(context.l10n, _error!.error) : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    Widget field(TextEditingController c, String label, String key, {String? hint}) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: c,
+        autocorrect: false,
+        keyboardType: TextInputType.url,
+        decoration: InputDecoration(border: const OutlineInputBorder(), labelText: label, hintText: hint, errorText: _errorFor(key)),
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(l.setupManualTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(l.setupManualIntro),
+          const SizedBox(height: 16),
+          field(_supabaseUrl, l.setupSupabaseUrl, 'supabaseUrl', hint: 'https://xxxx.supabase.co'),
+          field(_supabaseKey, l.setupSupabaseKey, 'supabaseKey', hint: 'sb_publishable_…'),
+          field(_traccarUrl, l.setupTraccarUrl, 'traccarUrl', hint: 'https://'),
+          field(_operatorId, l.setupOperatorId, 'operatorId'),
+          FilledButton(onPressed: _save, child: Text(l.saveButton)),
+        ],
+      ),
+    );
+  }
+}

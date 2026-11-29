@@ -1,0 +1,28 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import '../setup/setup_payload.dart';
+import 'shift_api.dart';
+
+/// The message for a failed server call.
+String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error) {
+  ShiftApiError.network => l.errNetwork,
+  ShiftApiError.invalidCode => l.errInvalidCode,
+  ShiftApiError.rateLimited => l.errRateLimited,
+  ShiftApiError.signedOut => l.errSignedOut,
+  ShiftApiError.notAllowed => l.errNotAllowed,
+  ShiftApiError.refused => e.detail == 'vehicle is not active' ? l.errVehicleInactive : l.errDeviceRefused,
+  ShiftApiError.other => l.errServer,
+};
+
+String setupErrorText(AppLocalizations l, SetupError e) => switch (e) {
+  SetupError.notSetupCode => l.setupErrNotSetupCode,
+  SetupError.newerVersion => l.setupErrNewerVersion,
+  SetupError.invalidValue => l.setupErrInvalid,
+  SetupError.secretKey => l.setupErrSecretKey,
+  SetupError.insecureUrl => l.setupErrInsecure,
+};
+
+/// "7:40" in the UI's time format.
+String clockTime(BuildContext context, DateTime t) =>
+    MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t.toLocal()));

@@ -1,0 +1,316 @@
+import 'dart:convert';
+
+/// Data of the shift RPCs and tables (server `20261130100000_shifts.sql`).
+
+DateTime? _time(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
+
+/// A text in several languages (`{"ja": "…", "en": "…"}`): the [lang] text,
+/// else Japanese, else English, else any.
+String i18nText(Object? value, String lang) {
+  if (value is String) return value;
+  if (value is! Map) return '';
+  for (final k in [lang, 'ja', 'en']) {
+    final t = value[k];
+    if (t is String && t.trim().isNotEmpty) return t;
+  }
+  for (final t in value.values) {
+    if (t is String && t.trim().isNotEmpty) return t;
+  }
+  return '';
+}
+
+enum StaffRole { owner, editor, driver }
+
+class Vehicle {
+  const Vehicle({required this.id, required this.name, this.signInRequired = true});
+
+  factory Vehicle.fromJson(Map<String, dynamic> j) => Vehicle(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    signInRequired: j['sign_in_required'] as bool? ?? true,
+  );
+
+  final String id;
+  final String name;
+
+  /// False for a vehicle with an installed tracker or a dedicated phone: the
+  /// person checks in without sending positions from this phone.
+  final bool signInRequired;
+}
+
+/// Today's plan for the person ("Bus 2, 7:40–12:00").
+class PlannedShift {
+  const PlannedShift({required this.id, required this.startsAt, required this.endsAt, this.vehicle, this.note});
+
+  factory PlannedShift.fromJson(Map<String, dynamic> j) {
+    final v = j['vehicle'];
+    return PlannedShift(
+      id: j['id'] as String,
+      startsAt: _time(j['starts_at'])!,
+      endsAt: _time(j['ends_at'])!,
+      vehicle: v is Map<String, dynamic> && v['id'] != null ? Vehicle.fromJson(v) : null,
+      note: j['note'] as String?,
+    );
+  }
+
+  final String id;
+  final DateTime startsAt;
+  final DateTime endsAt;
+
+  /// Null when the dispatcher left the vehicle open, or the vehicle is
+  /// inactive.
+  final Vehicle? vehicle;
+  final String? note;
+}
+
+enum EndedHow { byHand, automatic, takeover }
+
+EndedHow? _endedHow(Object? v) => switch (v) {
+  'by_hand' => EndedHow.byHand,
+  'automatic' => EndedHow.automatic,
+  'takeover' => EndedHow.takeover,
+  _ => null,
+};
+
+enum CrewRole { driver, assistant }
+
+class Shift {
+  const Shift({
+    required this.id,
+    required this.vehicleName,
+    required this.startedAt,
+    this.vehicleId,
+    this.trackingDeviceId,
+    this.endedAt,
+    this.endedHow,
+    this.endedBy,
+  });
+
+  factory Shift.fromJson(Map<String, dynamic> j) => Shift(
+    id: j['id'] as String,
+    vehicleId: j['vehicle_id'] as String?,
+    vehicleName: j['vehicle_name'] as String? ?? '',
+    trackingDeviceId: j['tracking_device_id'] as String?,
+    startedAt: _time(j['started_at']) ?? DateTime.now(),
+    endedAt: _time(j['ended_at']),
+    endedHow: _endedHow(j['ended_how']),
+    endedBy: j['ended_by'] as String?,
+  );
+
+  final String id;
+  final String? vehicleId;
+  final String vehicleName;
+
+  /// The phone that sends positions during this shift; null when nobody
+  /// tracks (no-sign-in vehicle).
+  final String? trackingDeviceId;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final EndedHow? endedHow;
+  final String? endedBy;
+
+  bool get open => endedAt == null;
+}
+
+/// Someone else's open shift that blocks a start ("Bus 2 is in a shift with
+/// Tanaka since 7:40").
+class OpenShift {
+  const OpenShift({required this.id, required this.vehicleName, required this.startedAt, this.driverName});
+
+  factory OpenShift.fromJson(Map<String, dynamic> j) => OpenShift(
+    id: j['id'] as String,
+    vehicleName: j['vehicle_name'] as String? ?? '',
+    startedAt: _time(j['started_at']) ?? DateTime.now(),
+    driverName: j['driver_name'] as String?,
+  );
+
+  final String id;
+  final String vehicleName;
+  final DateTime startedAt;
+  final String? driverName;
+}
+
+/// The answer of `start_shift`.
+sealed class StartShiftResult {
+  const StartShiftResult();
+
+  factory StartShiftResult.fromJson(Map<String, dynamic> j) => switch (j['status']) {
+    'started' => ShiftStarted(Shift.fromJson(j['shift'] as Map<String, dynamic>)),
+    'already_started' => ShiftStarted(Shift.fromJson(j['shift'] as Map<String, dynamic>)),
+    'conflict' => ShiftConflict(
+      deviceInShift: j['reason'] == 'device_in_shift',
+      openShift: j['open_shift'] is Map<String, dynamic> ? OpenShift.fromJson(j['open_shift'] as Map<String, dynamic>) : null,
+    ),
+    'checklists_required' => ChecklistsRequired([for (final id in j['checklists'] as List) id as String]),
+    'blocked' => StartBlocked([for (final id in j['records'] as List) id as String]),
+    final s => throw FormatException('unknown start_shift status $s'),
+  };
+}
+
+class ShiftStarted extends StartShiftResult {
+  const ShiftStarted(this.shift);
+  final Shift shift;
+}
+
+/// The vehicle (or this phone) is in another open shift. [openShift] is
+/// null when another start won a race just now: then just call again.
+class ShiftConflict extends StartShiftResult {
+  const ShiftConflict({required this.deviceInShift, this.openShift});
+  final bool deviceInShift;
+  final OpenShift? openShift;
+}
+
+class ChecklistsRequired extends StartShiftResult {
+  const ChecklistsRequired(this.checklistIds);
+  final List<String> checklistIds;
+}
+
+/// A failed blocking check (for example "alcohol detected") holds the start
+/// until an owner or editor confirms it.
+class StartBlocked extends StartShiftResult {
+  const StartBlocked(this.recordIds);
+  final List<String> recordIds;
+}
+
+enum ChecklistMoment { shiftStart, shiftEnd, beforeTrip }
+
+String momentName(ChecklistMoment m) => switch (m) {
+  ChecklistMoment.shiftStart => 'shift_start',
+  ChecklistMoment.shiftEnd => 'shift_end',
+  ChecklistMoment.beforeTrip => 'before_trip',
+};
+
+enum ItemKind { yesNo, number, text, choice, photo }
+
+class ChoiceOption {
+  const ChoiceOption(this.value, this.label);
+  final String value;
+  final Object? label;
+}
+
+class ChecklistItem {
+  const ChecklistItem({
+    required this.id,
+    required this.label,
+    required this.kind,
+    this.help,
+    this.required = true,
+    this.expected,
+    this.options = const [],
+    this.blocksStart = false,
+  });
+
+  factory ChecklistItem.fromJson(Map<String, dynamic> j) => ChecklistItem(
+    id: j['id'] as String,
+    label: j['label'],
+    help: j['help'],
+    kind: switch (j['kind']) {
+      'yes_no' => ItemKind.yesNo,
+      'number' => ItemKind.number,
+      'text' => ItemKind.text,
+      'choice' => ItemKind.choice,
+      'photo' => ItemKind.photo,
+      final k => throw FormatException('unknown item kind $k'),
+    },
+    required: j['required'] as bool? ?? true,
+    expected: j['expected'],
+    options: [
+      for (final o in (j['options'] as List?) ?? const [])
+        if (o is Map && o['value'] is String) ChoiceOption(o['value'] as String, o['label']),
+    ],
+    blocksStart: j['blocks_start'] as bool? ?? false,
+  );
+
+  final String id;
+  final Object? label;
+  final Object? help;
+  final ItemKind kind;
+  final bool required;
+
+  /// The passing answer: a bool (yes/no), `{"min", "max"}` (number) or a list
+  /// of option values (choice); null when any answer passes.
+  final Object? expected;
+  final List<ChoiceOption> options;
+  final bool blocksStart;
+
+  /// Whether [answer] is one the server counts as failed (only items with an
+  /// expectation can fail). Shown before sending, so the driver sees it.
+  bool fails(Object? answer) {
+    final e = expected;
+    if (e == null || answer == null) return false;
+    return switch (kind) {
+      ItemKind.yesNo => answer != e,
+      ItemKind.number =>
+        answer is num && e is Map && ((e['min'] is num && answer < (e['min'] as num)) || (e['max'] is num && answer > (e['max'] as num))),
+      ItemKind.choice => e is List && !e.contains(answer),
+      _ => false,
+    };
+  }
+}
+
+class Checklist {
+  const Checklist({required this.id, required this.name, required this.moment, required this.items});
+
+  factory Checklist.fromJson(Map<String, dynamic> j) {
+    final items = [for (final i in (j['checklist_item'] as List?) ?? const []) i as Map<String, dynamic>]
+      ..sort((a, b) => ((a['position'] as int?) ?? 0).compareTo((b['position'] as int?) ?? 0));
+    return Checklist(
+      id: j['id'] as String,
+      name: j['name'],
+      moment: switch (j['moment']) {
+        'shift_end' => ChecklistMoment.shiftEnd,
+        'before_trip' => ChecklistMoment.beforeTrip,
+        _ => ChecklistMoment.shiftStart,
+      },
+      items: [for (final i in items) ChecklistItem.fromJson(i)],
+    );
+  }
+
+  final String id;
+  final Object? name;
+  final ChecklistMoment moment;
+  final List<ChecklistItem> items;
+}
+
+/// The answer of `submit_checklist`.
+class ChecklistResult {
+  const ChecklistResult({required this.id, required this.passed, required this.blockingFailed, this.failedItems = const []});
+
+  factory ChecklistResult.fromJson(Map<String, dynamic> j) => ChecklistResult(
+    id: j['id'] as String,
+    passed: j['passed'] as bool,
+    blockingFailed: j['blocking_failed'] as bool,
+    failedItems: [for (final i in (j['failed_items'] as List?) ?? const []) '$i'],
+  );
+
+  final String id;
+  final bool passed;
+  final bool blockingFailed;
+  final List<String> failedItems;
+}
+
+/// What an assistant scans on the driver's phone to join the shift
+/// (`{"t":"buspilot-join","v":1,"shift":"<uuid>"}`). Only staff of the
+/// shift's operator can join (checked by `join_shift`).
+class JoinCode {
+  const JoinCode(this.shiftId);
+
+  static const type = 'buspilot-join';
+
+  final String shiftId;
+
+  String encode() => jsonEncode({'t': type, 'v': 1, 'shift': shiftId});
+
+  static JoinCode? tryParse(String text) {
+    try {
+      final j = jsonDecode(text.trim());
+      if (j is Map && j['t'] == type && j['v'] == 1 && j['shift'] is String) {
+        final id = (j['shift'] as String).toLowerCase();
+        if (RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$').hasMatch(id)) return JoinCode(id);
+      }
+    } on FormatException {
+      // Not ours.
+    }
+    return null;
+  }
+}

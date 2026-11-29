@@ -1,0 +1,334 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:http/http.dart' show ClientException;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'shift_models.dart';
+
+/// Why a server call failed, for the message the person sees.
+enum ShiftApiError {
+  /// No connection or the server did not answer.
+  network,
+
+  /// The email code is wrong or expired.
+  invalidCode,
+
+  /// Too many codes requested; wait a minute.
+  rateLimited,
+
+  /// Signed out or the session expired.
+  signedOut,
+
+  /// Not allowed (not a driver of this vehicle, not staff, …).
+  notAllowed,
+
+  /// The vehicle is inactive, or this phone's ID cannot track here
+  /// (`P0001` of `start_shift`).
+  refused,
+
+  /// Anything else; [ShiftApiException.detail] has the server's text.
+  other,
+}
+
+class ShiftApiException implements Exception {
+  const ShiftApiException(this.error, [this.detail]);
+
+  final ShiftApiError error;
+  final String? detail;
+
+  @override
+  String toString() => 'ShiftApiException($error${detail == null ? '' : ': $detail'})';
+}
+
+/// What a crew member sees about their own shift.
+class MyShift {
+  const MyShift(this.shift, this.role);
+  final Shift shift;
+  final CrewRole role;
+}
+
+/// The server calls the shift flow needs. [SupabaseShiftApi] is the real
+/// one; widget tests use a fake.
+abstract class ShiftApi {
+  /// The signed-in user's ID, or null.
+  String? get userId;
+
+  /// The signed-in user's email, for the account line.
+  String? get userEmail;
+
+  /// Sends a one-time code to [email]. Never creates an account (accounts
+  /// are made by invitation in Office), and says nothing about whether one
+  /// exists.
+  Future<void> sendCode(String email);
+
+  Future<void> verifyCode(String email, String code);
+
+  Future<void> signOut();
+
+  /// The user's role at [operatorId], or null when they are not staff there.
+  Future<StaffRole?> staffRole(String operatorId);
+
+  /// The vehicles the user may start a shift on: all active vehicles for
+  /// owners and editors, the driver's vehicles for drivers.
+  Future<List<Vehicle>> vehicles(String operatorId, StaffRole role);
+
+  /// The user's planned shifts for [day] (local date), earliest first.
+  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime day);
+
+  Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false});
+
+  /// Returns the status: `ended`, `left` or `already_ended`.
+  Future<String> endShift(String shiftId);
+
+  Future<Shift> joinShift(String shiftId);
+
+  /// The shift, or null when the user may no longer see it.
+  Future<Shift?> shift(String shiftId);
+
+  /// The user's role on the shift, or null when not on its crew.
+  Future<CrewRole?> crewRole(String shiftId);
+
+  /// An open shift the user is on (for a phone that lost its state).
+  Future<MyShift?> openShift(String operatorId);
+
+  Future<List<Checklist>> checklistsById(List<String> ids);
+
+  /// Active checklists of [moment] that apply to [vehicleId].
+  Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment);
+
+  Future<ChecklistResult> submitChecklist({
+    required String checklistId,
+    required String vehicleId,
+    required Map<String, Object?> answers,
+    String? shiftId,
+    String? deviceId,
+  });
+}
+
+class SupabaseShiftApi implements ShiftApi {
+  SupabaseShiftApi(this._client);
+
+  final SupabaseClient _client;
+
+  static const _vehicleCols = 'id,name,sign_in_required,active';
+
+  @override
+  String? get userId => _client.auth.currentUser?.id;
+
+  @override
+  String? get userEmail => _client.auth.currentUser?.email;
+
+  String get _uid => userId ?? (throw const ShiftApiException(ShiftApiError.signedOut));
+
+  @override
+  Future<void> sendCode(String email) => _call(() => _client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: false));
+
+  @override
+  Future<void> verifyCode(String email, String code) =>
+      _call(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
+
+  @override
+  Future<void> signOut() async {
+    try {
+      // Local: also signs out offline; the refresh token is dropped.
+      await _client.auth.signOut(scope: SignOutScope.local);
+    } on Exception {
+      // The local session is gone either way.
+    }
+  }
+
+  @override
+  Future<StaffRole?> staffRole(String operatorId) => _call(() async {
+    final row = await _client.from('staff_role').select('role').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle();
+    return switch (row?['role']) {
+      'owner' => StaffRole.owner,
+      'editor' => StaffRole.editor,
+      'driver' => StaffRole.driver,
+      _ => null,
+    };
+  });
+
+  @override
+  Future<List<Vehicle>> vehicles(String operatorId, StaffRole role) => _call(() async {
+    final List<Map<String, dynamic>> rows;
+    if (role == StaffRole.driver) {
+      final dv = await _client.from('driver_vehicle').select('vehicle($_vehicleCols)').eq('operator_id', operatorId).eq('user_id', _uid);
+      rows = [for (final r in dv) if (r['vehicle'] is Map<String, dynamic>) r['vehicle'] as Map<String, dynamic>];
+    } else {
+      rows = await _client.from('vehicle').select(_vehicleCols).eq('operator_id', operatorId);
+    }
+    final list = [for (final r in rows) if (r['active'] == true) Vehicle.fromJson(r)];
+    list.sort((a, b) => a.name.compareTo(b.name));
+    return list;
+  });
+
+  @override
+  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime day) => _call(() async {
+    final date = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    final rows = await _client
+        .from('planned_shift')
+        .select('id,starts_at,ends_at,note,vehicle($_vehicleCols)')
+        .eq('operator_id', operatorId)
+        .eq('user_id', _uid)
+        .eq('service_date', date)
+        .order('starts_at');
+    return [
+      for (final r in rows)
+        PlannedShift.fromJson({...r, if (r['vehicle'] is Map && (r['vehicle'] as Map)['active'] != true) 'vehicle': null}),
+    ];
+  });
+
+  @override
+  Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false}) =>
+      _call(() async {
+        final r = await _client.rpc(
+          'start_shift',
+          params: {
+            'p_vehicle_id': vehicleId,
+            'p_device_id': deviceId,
+            'p_planned_shift_id': plannedShiftId,
+            'p_takeover': takeover,
+          },
+        );
+        return StartShiftResult.fromJson(Map<String, dynamic>.from(r as Map));
+      });
+
+  @override
+  Future<String> endShift(String shiftId) => _call(() async {
+    final r = await _client.rpc('end_shift', params: {'p_shift_id': shiftId});
+    return (r as Map)['status'] as String;
+  });
+
+  @override
+  Future<Shift> joinShift(String shiftId) => _call(() async {
+    final r = await _client.rpc('join_shift', params: {'p_shift_id': shiftId});
+    return Shift.fromJson(Map<String, dynamic>.from((r as Map)['shift'] as Map));
+  });
+
+  @override
+  Future<Shift?> shift(String shiftId) => _call(() async {
+    final r = await _client.from('shift').select().eq('id', shiftId).maybeSingle();
+    return r == null ? null : Shift.fromJson(r);
+  });
+
+  @override
+  Future<CrewRole?> crewRole(String shiftId) => _call(() async {
+    final r = await _client
+        .from('shift_crew')
+        .select('role')
+        .eq('shift_id', shiftId)
+        .eq('user_id', _uid)
+        .isFilter('left_at', null)
+        .maybeSingle();
+    return switch (r?['role']) {
+      'driver' => CrewRole.driver,
+      'assistant' => CrewRole.assistant,
+      _ => null,
+    };
+  });
+
+  @override
+  Future<MyShift?> openShift(String operatorId) => _call(() async {
+    final rows = await _client
+        .from('shift_crew')
+        .select('role,shift(*)')
+        .eq('operator_id', operatorId)
+        .eq('user_id', _uid)
+        .isFilter('left_at', null)
+        .order('joined_at', ascending: false);
+    for (final r in rows) {
+      final s = r['shift'];
+      if (s is Map<String, dynamic> && s['ended_at'] == null) {
+        return MyShift(Shift.fromJson(s), r['role'] == 'driver' ? CrewRole.driver : CrewRole.assistant);
+      }
+    }
+    return null;
+  });
+
+  static const _checklistCols = 'id,name,moment,sort_order,checklist_item(*),checklist_vehicle(vehicle_id)';
+
+  @override
+  Future<List<Checklist>> checklistsById(List<String> ids) => _call(() async {
+    if (ids.isEmpty) return const <Checklist>[];
+    final rows = await _client.from('checklist').select(_checklistCols).inFilter('id', ids).order('sort_order').order('id');
+    return [for (final r in rows) Checklist.fromJson(r)];
+  });
+
+  @override
+  Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment) => _call(() async {
+    final rows = await _client
+        .from('checklist')
+        .select(_checklistCols)
+        .eq('operator_id', operatorId)
+        .eq('moment', momentName(moment))
+        .eq('active', true)
+        .order('sort_order')
+        .order('id');
+    return [
+      for (final r in rows)
+        if (_appliesTo(r, vehicleId)) Checklist.fromJson(r),
+    ];
+  });
+
+  /// A checklist without vehicles applies to all vehicles.
+  static bool _appliesTo(Map<String, dynamic> r, String vehicleId) {
+    final cv = (r['checklist_vehicle'] as List?) ?? const [];
+    return cv.isEmpty || cv.any((v) => v is Map && v['vehicle_id'] == vehicleId);
+  }
+
+  @override
+  Future<ChecklistResult> submitChecklist({
+    required String checklistId,
+    required String vehicleId,
+    required Map<String, Object?> answers,
+    String? shiftId,
+    String? deviceId,
+  }) => _call(() async {
+    final r = await _client.rpc(
+      'submit_checklist',
+      params: {
+        'p_checklist_id': checklistId,
+        'p_vehicle_id': vehicleId,
+        'p_answers': answers,
+        'p_shift_id': shiftId,
+        'p_device_id': deviceId,
+      },
+    );
+    return ChecklistResult.fromJson(Map<String, dynamic>.from(r as Map));
+  });
+
+  /// Maps client errors to [ShiftApiException].
+  static Future<T> _call<T>(Future<T> Function() f) async {
+    try {
+      return await f().timeout(const Duration(seconds: 20));
+    } on ShiftApiException {
+      rethrow;
+    } on AuthRetryableFetchException {
+      throw const ShiftApiException(ShiftApiError.network);
+    } on AuthException catch (e) {
+      if (e.statusCode == '429' || e.code == 'over_email_send_rate_limit') {
+        throw const ShiftApiException(ShiftApiError.rateLimited);
+      }
+      if (e.code == 'otp_expired' || e.statusCode == '403' || e.statusCode == '400') {
+        throw ShiftApiException(ShiftApiError.invalidCode, e.message);
+      }
+      throw ShiftApiException(ShiftApiError.other, e.message);
+    } on PostgrestException catch (e) {
+      throw switch (e.code) {
+        '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),
+        'P0001' => ShiftApiException(ShiftApiError.refused, e.message),
+        'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
+        _ => ShiftApiException(ShiftApiError.other, e.message),
+      };
+    } on SocketException {
+      throw const ShiftApiException(ShiftApiError.network);
+    } on TimeoutException {
+      throw const ShiftApiException(ShiftApiError.network);
+    } on ClientException {
+      throw const ShiftApiException(ShiftApiError.network);
+    } on FormatException catch (e) {
+      throw ShiftApiException(ShiftApiError.other, e.message);
+    }
+  }
+}

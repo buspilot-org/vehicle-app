@@ -1,0 +1,130 @@
+import 'dart:math';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'setup_payload.dart';
+
+/// How the phone runs.
+enum AppMode {
+  /// Not set up yet: the setup screen.
+  none,
+
+  /// Person-based: staff sign in and start shifts (set up by QR code).
+  shifts,
+
+  /// A dedicated phone of one vehicle without sign-in (the vehicle's own
+  /// Traccar device ID, typed into the settings), as before shifts.
+  dedicated,
+}
+
+/// The setup and the shift state that must survive an app restart, in
+/// app-private storage (keys `setup.*` and `shift.*`).
+class SetupStore {
+  SetupStore([SharedPreferencesAsync? prefs]) : _prefs = prefs ?? SharedPreferencesAsync();
+
+  final SharedPreferencesAsync _prefs;
+
+  static const _kMode = 'setup.mode';
+  static const _kSupabaseUrl = 'setup.supabaseUrl';
+  static const _kSupabaseKey = 'setup.supabaseKey';
+  static const _kTraccarUrl = 'setup.traccarUrl';
+  static const _kOperatorId = 'setup.operatorId';
+  static const _kOperatorName = 'setup.operatorName';
+  static const _kPhone = 'setup.phone';
+  static const _kDeviceId = 'shift.deviceId';
+  static const _kCurrentShift = 'shift.currentId';
+  static const _kCurrentShiftUser = 'shift.currentUserId';
+  static const _kLastVehicle = 'shift.lastVehicleId';
+
+  /// The stored mode; null when none was ever stored (a phone from before
+  /// shifts, or a new install).
+  Future<AppMode?> mode() async {
+    final m = await _prefs.getString(_kMode);
+    if (m == null) return null;
+    return AppMode.values.firstWhere((v) => v.name == m, orElse: () => AppMode.none);
+  }
+
+  Future<void> setMode(AppMode mode) => _prefs.setString(_kMode, mode.name);
+
+  /// The stored setup, or null before the phone was set up for shifts.
+  Future<SetupPayload?> load() async {
+    final url = await _prefs.getString(_kSupabaseUrl);
+    final key = await _prefs.getString(_kSupabaseKey);
+    final traccar = await _prefs.getString(_kTraccarUrl);
+    final op = await _prefs.getString(_kOperatorId);
+    if (url == null || key == null || traccar == null || op == null) return null;
+    return SetupPayload(
+      supabaseUrl: url,
+      supabaseKey: key,
+      traccarUrl: traccar,
+      operatorId: op,
+      operatorName: await _prefs.getString(_kOperatorName),
+      phone: await _prefs.getString(_kPhone) == PhoneKind.shelf.name ? PhoneKind.shelf : PhoneKind.personal,
+    );
+  }
+
+  Future<void> save(SetupPayload p) async {
+    await _prefs.setString(_kSupabaseUrl, p.supabaseUrl);
+    await _prefs.setString(_kSupabaseKey, p.supabaseKey);
+    await _prefs.setString(_kTraccarUrl, p.traccarUrl);
+    await _prefs.setString(_kOperatorId, p.operatorId);
+    if (p.operatorName == null) {
+      await _prefs.remove(_kOperatorName);
+    } else {
+      await _prefs.setString(_kOperatorName, p.operatorName!);
+    }
+    await _prefs.setString(_kPhone, p.phone.name);
+    await setMode(AppMode.shifts);
+  }
+
+  /// Forgets the setup and the shift state (the phone ID stays: the server
+  /// has bound it to the operator, and a new one would only add a binding).
+  Future<void> clear() async {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle]) {
+      await _prefs.remove(k);
+    }
+  }
+
+  /// This phone's tracking ID for shifts (the Traccar `uniqueId`). Made on
+  /// first use and kept; the server binds it to the operator at the first
+  /// `start_shift`.
+  Future<String> deviceId() async {
+    var id = await _prefs.getString(_kDeviceId);
+    if (id == null || !isShiftDeviceId(id)) {
+      id = generateShiftDeviceId();
+      await _prefs.setString(_kDeviceId, id);
+    }
+    return id;
+  }
+
+  Future<String?> currentShiftId() => _prefs.getString(_kCurrentShift);
+
+  /// Who the current shift belongs to (a shared phone changes hands).
+  Future<String?> currentShiftUser() => _prefs.getString(_kCurrentShiftUser);
+
+  Future<void> setCurrentShiftId(String? id, {String? userId}) async {
+    if (id == null) {
+      await _prefs.remove(_kCurrentShift);
+      await _prefs.remove(_kCurrentShiftUser);
+    } else {
+      await _prefs.setString(_kCurrentShift, id);
+      if (userId != null) await _prefs.setString(_kCurrentShiftUser, userId);
+    }
+  }
+
+  Future<String?> lastVehicleId() => _prefs.getString(_kLastVehicle);
+
+  Future<void> setLastVehicleId(String id) => _prefs.setString(_kLastVehicle, id);
+}
+
+final _shiftDeviceId = RegExp(r'^bpv-[0-9a-f]{32}$');
+
+bool isShiftDeviceId(String id) => _shiftDeviceId.hasMatch(id);
+
+/// A phone tracking ID: "bpv-" and 128 random bits in hex (36 characters).
+/// The server wants 16 to 64 characters so that nobody can guess another
+/// phone's ID; the app's own settings accept letters, digits, '.', '_', '-'.
+String generateShiftDeviceId([Random? random]) {
+  final rng = random ?? Random.secure();
+  return 'bpv-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
+}

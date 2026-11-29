@@ -30,8 +30,53 @@ flutter run
 | `lib/src/ble/` | Bluetooth tag scanning |
 | `lib/src/device/` | Battery and device health, start on boot, kiosk mode |
 | `lib/src/config/` | Settings (Traccar, positions, engine, tag IDs) |
+| `lib/src/setup/` | Phone setup: QR code from Office or by hand, the app mode, the phone's tracking ID |
+| `lib/src/shift/` | Staff sign-in, check-in, takeover, checklists, crew mode, end of shift (Supabase RPCs) |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
+
+### Shifts
+
+Staff sign in on any phone and start a **shift** on a vehicle (concept: internal `concept/drivers-vehicles-shifts.md`; server: `start_shift`, `end_shift`, `join_shift`, `submit_checklist` in the server repository). Positions are sent only during a shift, and only by the driver's phone.
+
+- **Modes** (`lib/src/setup/setup_store.dart`): *shifts* (set up by QR code, sign-in) or *dedicated* (a phone fixed in one vehicle without sign-in, with the vehicle's own Traccar device ID in the settings, as before). Phones that were set up before this mode existed start as *dedicated*.
+- **Sign-in:** one-time code by email (Supabase Auth, the same accounts as Office; the app never creates accounts). A *shared* phone signs out at the end of each shift; a *personal* phone stays signed in.
+- **Check-in:** today's planned shift first, else the driver's vehicles (the one driven last first; one big button when there is only one). If the vehicle or this phone is already in a shift, the app asks before taking it over. The shift-start checklists the server asks for run before the start; a failed blocking item (for example in the alcohol check) stops it until a manager confirms the record in Office.
+- **Tracking ID:** one per phone (`bpv-` and 32 hex digits), made on first use and bound to the operator by the server at the first `start_shift`. The Traccar server must accept devices it does not know yet (Traccar `database.registerUnknown`), or the IDs must be registered there.
+- **Crew mode:** on a vehicle without sign-in (installed tracker or dedicated phone) the driver checks in without positions from the phone. An assistant joins the driver's shift by scanning the "code for assistants" on the driver's phone; the assistant's phone never sends positions.
+- **End:** the driver runs the shift-end checklists and ends the shift, which stops tracking. While the app is in front it checks the shift every minute and when it comes back; a shift that the server ended (automatically, by a takeover, or in Office) stops tracking and shows a notice.
+
+### Phone setup QR code
+
+Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
+
+```json
+{
+  "t": "buspilot-setup",
+  "v": 1,
+  "supabaseUrl": "https://xxxx.supabase.co",
+  "supabaseKey": "sb_publishable_…",
+  "traccarUrl": "https://traccar.example.org",
+  "operatorId": "<operator.id>",
+  "operatorName": "さくら幼稚園",
+  "phone": "personal"
+}
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `t` | yes | Always `buspilot-setup`; other QR codes are ignored. |
+| `v` | yes | `1`. Higher versions ask for an app update. |
+| `supabaseUrl` | yes | The Supabase project URL. `https://` only (`http://` in debug builds). |
+| `supabaseKey` | yes | The **publishable** key. Secret keys (`sb_secret_…`) and JWTs whose role is not `anon` are refused. |
+| `traccarUrl` | yes | Where the phone sends positions (OsmAnd protocol). Same `https://` rule. |
+| `operatorId` | yes | `operator.id`. After sign-in the app checks the person's `staff_role` there. |
+| `operatorName` | no | Shown when confirming the setup (at most 100 characters). |
+| `phone` | no | `personal` (default) or `shelf` (signs out after each shift). Can be changed on the phone. |
+
+Unknown keys are ignored. The code holds no secrets. The same values can be typed in by hand ("Enter by hand").
+
+The driver's "code for assistants" is `{"t":"buspilot-join","v":1,"shift":"<shift id>"}`.
 
 ### What runs in the background
 

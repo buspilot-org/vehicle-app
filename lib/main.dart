@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, Licens
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
+import 'src/app_home.dart';
 import 'src/l10n/l10n.dart';
 
 import 'src/tracking/tracking_controller.dart';
-import 'src/tracking/tracking_screen.dart';
 import 'src/ui/theme.dart';
 
 void main() {
@@ -35,7 +35,7 @@ class BuspilotVehicleApp extends StatelessWidget {
       localizationsDelegates: appLocalizationsDelegates,
       // All preferred locales, as appL10n() for the background texts.
       localeListResolutionCallback: (locales, _) => resolveAppLocales(locales),
-      home: TrackingScreen(controller: trackingController),
+      home: AppHome(trackingController: trackingController),
     );
   }
 }

@@ -23,10 +23,14 @@ class TrackingScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.permissions = const TrackingPermissions(),
+    this.onSetUpAgain,
   });
 
   final TrackingController controller;
   final TrackingPermissions permissions;
+
+  /// Opens the setup screen (QR code from Office, for shifts).
+  final VoidCallback? onSetUpAgain;
 
   @override
   State<TrackingScreen> createState() => _TrackingScreenState();
@@ -152,7 +156,14 @@ class _TrackingScreenState extends State<TrackingScreen>
             tooltip: l.settingsTitle,
             icon: const Icon(Icons.settings),
             onPressed: _openSettings,
-          ),          // Licences of the app, its packages and the bundled font.
+          ),
+          if (widget.onSetUpAgain != null)
+            IconButton(
+              tooltip: l.setUpAgainMenu,
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: widget.onSetUpAgain,
+            ),
+          // Licences of the app, its packages and the bundled font.
           IconButton(
             tooltip: l.licencesTooltip,
             icon: const Icon(Icons.info_outline),
