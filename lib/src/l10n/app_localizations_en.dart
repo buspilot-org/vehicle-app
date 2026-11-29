@@ -801,11 +801,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupOperatorId => 'Company number';
 
   @override
-  String get setupDedicatedTitle => 'Phone fixed in one vehicle';
+  String get setupDedicatedTitle => 'Phone that stays in one bus';
 
   @override
   String get setupDedicatedBody =>
-      'For a phone that always stays in the same vehicle and shares its location without sign-in. Your office sets it up.';
+      'For a phone that always stays in the same bus and shares its location without sign-in. You set it up with a code from your office.';
 
   @override
   String get setupDedicatedButton => 'Use without sign-in';
@@ -1184,4 +1184,101 @@ class AppLocalizationsEn extends AppLocalizations {
   String notStaffBodyNoName(String email) {
     return '$email is not set up for this company yet. Please ask your office to invite you, or sign out and use another account.';
   }
+
+  @override
+  String get fixedErrShiftCode =>
+      'This code is for phones where staff sign in. Scan the code of this bus instead.';
+
+  @override
+  String get fixedScanTitle => 'Code of the bus';
+
+  @override
+  String get fixedScanHint =>
+      'Point the camera at the bus\'s code in Buspilot Office.';
+
+  @override
+  String get fixedShiftCodeTitle =>
+      'This code is for phones where staff sign in';
+
+  @override
+  String get fixedShiftCodeBody =>
+      'For a phone that stays in one bus, open Vehicles in Buspilot Office and press the QR code button of that bus. Then scan the code that appears.';
+
+  @override
+  String get fixedShiftCodeUseSignIn => 'Use with sign-in instead';
+
+  @override
+  String get fixedTitle => 'Phone that stays in the bus';
+
+  @override
+  String get fixedIntro =>
+      'This phone always stays in the same bus. It shares the bus location without anyone signing in.';
+
+  @override
+  String get fixedHowTo =>
+      'At the office, open Buspilot Office on a computer, go to Vehicles and press the QR code button of this bus. Then scan the code that appears.';
+
+  @override
+  String get fixedScanButton => 'Scan the code from the office';
+
+  @override
+  String get fixedAdvancedTitle => 'Advanced (for the Buspilot team)';
+
+  @override
+  String get fixedAdvancedBody =>
+      'Enter the address and the ID by hand in the settings. Only needed without a code.';
+
+  @override
+  String get fixedManualButton => 'Enter by hand';
+
+  @override
+  String get fixedDoneTitle => 'All set';
+
+  @override
+  String fixedDoneBody(String vehicle) {
+    return 'This phone is now the phone of $vehicle.';
+  }
+
+  @override
+  String get fixedDoneBodyNoName => 'This phone is now the phone of the bus.';
+
+  @override
+  String get fixedDoneNext =>
+      'Leave it in the bus and press \"Start tracking\".';
+
+  @override
+  String fixedThisPhone(String vehicle) {
+    return 'This is the phone of $vehicle';
+  }
+
+  @override
+  String get fixedMissingTitle => 'The bus settings are missing';
+
+  @override
+  String get fixedMissingBody => 'Scan the code from the office again.';
+
+  @override
+  String get fixedScanShort => 'Scan';
+
+  @override
+  String get fixedUpdateBody =>
+      'Ask the office to show this bus\'s code, and scan it again. Until then the location is shared as before.';
+
+  @override
+  String get settingsFixFields =>
+      'Some entries are missing or not right. They are marked in red.';
+
+  @override
+  String get settingsUnsavedTitle => 'Save the changes?';
+
+  @override
+  String get settingsUnsavedBody =>
+      'You changed settings that are not saved yet.';
+
+  @override
+  String get settingsDiscardButton => 'Don\'t save';
+
+  @override
+  String get settingsScanAgain =>
+      'Missing. Scan the code from the office again.';
 }

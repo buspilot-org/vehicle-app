@@ -87,6 +87,31 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
 
 Unknown keys are ignored. The code holds no secrets. The same values can be typed in by hand ("Enter by hand").
 
+### Code for a phone that stays in one bus
+
+For a phone kept in one bus that shares its location without anyone signing in ("Use without sign-in"), Office shows a code per vehicle (Vehicles → the vehicle's QR code button; owners and editors; vehicle-app#34, server#50):
+
+```json
+{
+  "t": "buspilot-fixed",
+  "v": 1,
+  "positionsUrl": "https://engine.buspilot.org/v1/positions",
+  "deviceId": "bpv-0123456789abcdef0123456789abcdef",
+  "vehicleName": "2号車",
+  "operatorName": "さくら幼稚園"
+}
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `t` | yes | Always `buspilot-fixed`. |
+| `v` | yes | `1`. Higher versions ask for an app update. |
+| `positionsUrl` | yes | The engine's position URL. `https://` only (`http://` in debug builds). |
+| `deviceId` | yes | The vehicle's own device ID (`vehicle.traccar_device_id`, made by Office: `bpv-` + 32 hex). 16–64 characters; the engine ignores shorter IDs. It is the credential for the bus's location: "Replace code" in Office makes a new one, and the old phone stops. |
+| `vehicleName`, `operatorName` | no | Shown on the phone ("This phone is now the phone of 2号車"); at most 60 and 100 characters. |
+
+Scanning it ("Use without sign-in" → "Scan the code from the office", or the main "Scan QR code" button) sets the address and the ID in one step, with no Supabase key. Scanning the operator's setup code there instead explains which code to scan, and offers to use the phone with sign-in. Typing the address and ID in the settings is under "Advanced", for the Buspilot team. The bus phone's main screen offers to scan the code again when the settings are missing or old. The settings keep Save visible at the bottom and ask before leaving with unsaved changes.
+
 The driver's "code for assistants" is `{"t":"buspilot-join","v":1,"shift":"<shift id>"}`.
 
 ### What runs in the background

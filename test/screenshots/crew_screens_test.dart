@@ -13,6 +13,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:buspilot_vehicle/src/config/settings_screen.dart';
+import 'package:buspilot_vehicle/src/config/tracking_config.dart';
+import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
+import 'package:buspilot_vehicle/src/setup/fixed_phone_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
@@ -171,7 +175,7 @@ void main() {
       final skip = _outDir == null;
 
       testWidgets('01 setup', skip: skip, (tester) async {
-        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onDedicated: () async {}, scan: (_) async => scanned));
+        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => scanned));
         await shot(tester, '01-setup');
         scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
             '"traccarUrl":"https://engine.example.org/v1/positions","operatorId":"$operatorId","operatorName":"${setup.operatorName}"}';
@@ -308,6 +312,33 @@ void main() {
         api.shifts[shiftId] = shift(endedAt: DateTime(2026, 11, 30, 17, 40), how: EndedHow.automatic);
         await controller.checkShift();
         await shot(tester, '21-ended-automatically');
+      });
+
+      // A phone that stays in one bus (vehicle-app#34).
+      testWidgets('30 bus phone', skip: skip, (tester) async {
+        final bus = ja ? 'みどりごう' : 'Bus 2';
+        await pump(tester, FixedPhoneSetupScreen(allowHttp: false, scan: (_) async => scanned));
+        await shot(tester, '30-bus-phone');
+        scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
+            '"traccarUrl":"https://engine.example.org/v1/positions","operatorId":"$operatorId"}';
+        await tester.tap(find.byKey(const Key('fixed-scan')));
+        await shot(tester, '31-bus-phone-wrong-code');
+        await tester.tap(find.byType(FilledButton).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('fixed-advanced')));
+        await shot(tester, '32-bus-phone-advanced');
+        await pump(tester, Builder(builder: (c) => Scaffold(body: Center(child: TextButton(
+          onPressed: () => showFixedPhoneDone(c, FixedPhonePayload(positionsUrl: 'https://engine.example.org/v1/positions', deviceId: 'bpv-0123456789abcdef0123456789abcdef', vehicleName: bus)),
+          child: const Text('go'),
+        )))));
+        await tester.tap(find.text('go'));
+        await shot(tester, '33-bus-phone-done');
+      });
+
+      testWidgets('34 settings', skip: skip, (tester) async {
+        await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: '', deviceId: ''), onSave: (_) async {}, allowHttp: false));
+        await tester.tap(find.byKey(const Key('settings-save')));
+        await shot(tester, '34-settings-missing');
       });
     });
   }

@@ -1451,13 +1451,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupDedicatedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Phone fixed in one vehicle'**
+  /// **'Phone that stays in one bus'**
   String get setupDedicatedTitle;
 
   /// No description provided for @setupDedicatedBody.
   ///
   /// In en, this message translates to:
-  /// **'For a phone that always stays in the same vehicle and shares its location without sign-in. Your office sets it up.'**
+  /// **'For a phone that always stays in the same bus and shares its location without sign-in. You set it up with a code from your office.'**
   String get setupDedicatedBody;
 
   /// No description provided for @setupDedicatedButton.
@@ -2089,6 +2089,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{email} is not set up for this company yet. Please ask your office to invite you, or sign out and use another account.'**
   String notStaffBodyNoName(String email);
+
+  /// No description provided for @fixedErrShiftCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is for phones where staff sign in. Scan the code of this bus instead.'**
+  String get fixedErrShiftCode;
+
+  /// No description provided for @fixedScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Code of the bus'**
+  String get fixedScanTitle;
+
+  /// No description provided for @fixedScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the bus\'s code in Buspilot Office.'**
+  String get fixedScanHint;
+
+  /// No description provided for @fixedShiftCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is for phones where staff sign in'**
+  String get fixedShiftCodeTitle;
+
+  /// No description provided for @fixedShiftCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For a phone that stays in one bus, open Vehicles in Buspilot Office and press the QR code button of that bus. Then scan the code that appears.'**
+  String get fixedShiftCodeBody;
+
+  /// No description provided for @fixedShiftCodeUseSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Use with sign-in instead'**
+  String get fixedShiftCodeUseSignIn;
+
+  /// No description provided for @fixedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone that stays in the bus'**
+  String get fixedTitle;
+
+  /// No description provided for @fixedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone always stays in the same bus. It shares the bus location without anyone signing in.'**
+  String get fixedIntro;
+
+  /// No description provided for @fixedHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'At the office, open Buspilot Office on a computer, go to Vehicles and press the QR code button of this bus. Then scan the code that appears.'**
+  String get fixedHowTo;
+
+  /// No description provided for @fixedScanButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code from the office'**
+  String get fixedScanButton;
+
+  /// No description provided for @fixedAdvancedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced (for the Buspilot team)'**
+  String get fixedAdvancedTitle;
+
+  /// No description provided for @fixedAdvancedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address and the ID by hand in the settings. Only needed without a code.'**
+  String get fixedAdvancedBody;
+
+  /// No description provided for @fixedManualButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter by hand'**
+  String get fixedManualButton;
+
+  /// No description provided for @fixedDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All set'**
+  String get fixedDoneTitle;
+
+  /// No description provided for @fixedDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is now the phone of {vehicle}.'**
+  String fixedDoneBody(String vehicle);
+
+  /// No description provided for @fixedDoneBodyNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is now the phone of the bus.'**
+  String get fixedDoneBodyNoName;
+
+  /// No description provided for @fixedDoneNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it in the bus and press \"Start tracking\".'**
+  String get fixedDoneNext;
+
+  /// No description provided for @fixedThisPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the phone of {vehicle}'**
+  String fixedThisPhone(String vehicle);
+
+  /// No description provided for @fixedMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus settings are missing'**
+  String get fixedMissingTitle;
+
+  /// No description provided for @fixedMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code from the office again.'**
+  String get fixedMissingBody;
+
+  /// No description provided for @fixedScanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get fixedScanShort;
+
+  /// No description provided for @fixedUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the office to show this bus\'s code, and scan it again. Until then the location is shared as before.'**
+  String get fixedUpdateBody;
+
+  /// No description provided for @settingsFixFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Some entries are missing or not right. They are marked in red.'**
+  String get settingsFixFields;
+
+  /// No description provided for @settingsUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the changes?'**
+  String get settingsUnsavedTitle;
+
+  /// No description provided for @settingsUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You changed settings that are not saved yet.'**
+  String get settingsUnsavedBody;
+
+  /// No description provided for @settingsDiscardButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t save'**
+  String get settingsDiscardButton;
+
+  /// No description provided for @settingsScanAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing. Scan the code from the office again.'**
+  String get settingsScanAgain;
 }
 
 class _AppLocalizationsDelegate

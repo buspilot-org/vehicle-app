@@ -13,8 +13,9 @@ enum AppMode {
   /// Person-based: staff sign in and start shifts (set up by QR code).
   shifts,
 
-  /// A dedicated phone of one vehicle without sign-in (the vehicle's own
-  /// device ID, entered in Office and in the settings), as before shifts.
+  /// A phone that stays in one bus, without sign-in: it sends as the
+  /// vehicle's own device ID (from the code in Office, or typed in the
+  /// settings by the Buspilot team).
   dedicated,
 }
 
@@ -32,6 +33,8 @@ class SetupStore {
   static const _kOperatorId = 'setup.operatorId';
   static const _kOperatorName = 'setup.operatorName';
   static const _kPhone = 'setup.phone';
+  static const _kFixedVehicleName = 'setup.fixedVehicleName';
+  static const _kFixedOperatorName = 'setup.fixedOperatorName';
   static const _kDeviceId = 'shift.deviceId';
   static const _kCurrentShift = 'shift.currentId';
   static const _kCurrentShiftUser = 'shift.currentUserId';
@@ -81,10 +84,31 @@ class SetupStore {
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle]) {
       await _prefs.remove(k);
     }
   }
+
+  /// A phone that stays in one bus, set up with the code from Office: the
+  /// names for display ("This phone is the phone of 2号車"). The address and
+  /// the ID are in the tracking settings.
+  Future<void> saveFixedPhone({String? vehicleName, String? operatorName}) async {
+    Future<void> put(String key, String? value) => value == null ? _prefs.remove(key) : _prefs.setString(key, value);
+    await put(_kFixedVehicleName, vehicleName);
+    await put(_kFixedOperatorName, operatorName);
+    await setMode(AppMode.dedicated);
+  }
+
+  /// Forgets the names of the code (set up by hand, or set up again).
+  Future<void> clearFixedPhone() async {
+    await _prefs.remove(_kFixedVehicleName);
+    await _prefs.remove(_kFixedOperatorName);
+  }
+
+  /// The bus name from the code, or null (set up by hand, or before codes).
+  Future<String?> fixedVehicleName() => _prefs.getString(_kFixedVehicleName);
+
+  Future<String?> fixedOperatorName() => _prefs.getString(_kFixedOperatorName);
 
   /// This phone's tracking ID for shifts (the `id` sent with positions). Made on
   /// first use and kept; the server binds it to the operator at the first

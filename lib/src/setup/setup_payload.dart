@@ -26,6 +26,10 @@ enum SetupError {
 
   /// A plain http:// URL in a release build.
   insecureUrl,
+
+  /// The operator's setup code (staff sign in) where the code of a phone
+  /// that stays in one bus was expected.
+  shiftCode,
 }
 
 class SetupException implements Exception {
@@ -167,6 +171,10 @@ final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 bool isUuid(String s) => _uuid.hasMatch(s.toLowerCase());
 
 String _stripSlash(String url) => url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+
+/// Throws [SetupException] unless [value] is an http(s) URL with a host
+/// (http only with [allowHttp]).
+void checkSetupUrl(String value, String field, {required bool allowHttp}) => _checkUrl(value, field, allowHttp: allowHttp);
 
 void _checkUrl(String value, String field, {required bool allowHttp}) {
   final uri = Uri.tryParse(value);
