@@ -4,7 +4,7 @@ Android app that runs on a phone in the bus. It is part of [Buspilot](https://bu
 
 What it does (planned):
 
-- Sends the bus position to a [Traccar](https://www.traccar.org) server with the [Traccar Client SDK](https://www.traccar.org/traccar-client-sdk-flutter/), also while the screen is off. GPS pauses while the bus is parked.
+- Sends the bus position straight to the Buspilot engine with the [Traccar Client SDK](https://www.traccar.org/traccar-client-sdk-flutter/) (OsmAnd protocol; no Traccar server), also while the screen is off. GPS pauses while the bus is parked.
 - Sends tag sightings and device health to the Buspilot engine as vehicle events (the SDK cannot attach extra data to positions).
 - Starts and ends trips automatically from the schedule, so nobody in the bus has to press a button.
 - Records a route by driving it once.
@@ -29,7 +29,7 @@ flutter run
 | `lib/src/events/` | Vehicle events to the Buspilot engine: event format, offline queue, batch upload |
 | `lib/src/ble/` | Bluetooth tag scanning |
 | `lib/src/device/` | Battery and device health, start on boot, kiosk mode |
-| `lib/src/config/` | Settings (Traccar, positions, engine, tag IDs) |
+| `lib/src/config/` | Settings (Buspilot address, positions, engine, tag IDs) |
 | `lib/src/setup/` | Phone setup: QR code from Office or by hand, the app mode, the phone's tracking ID |
 | `lib/src/shift/` | Staff sign-in, check-in, takeover, checklists, crew mode, end of shift (Supabase RPCs) |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
@@ -39,12 +39,23 @@ flutter run
 
 Staff sign in on any phone and start a **shift** on a vehicle (concept: internal `concept/drivers-vehicles-shifts.md`; server: `start_shift`, `end_shift`, `join_shift`, `submit_checklist` in the server repository). Positions are sent only during a shift, and only by the driver's phone.
 
-- **Modes** (`lib/src/setup/setup_store.dart`): *shifts* (set up by QR code, sign-in) or *dedicated* (a phone fixed in one vehicle without sign-in, with the vehicle's own Traccar device ID in the settings, as before). Phones that were set up before this mode existed start as *dedicated*.
+- **Modes** (`lib/src/setup/setup_store.dart`): *shifts* (set up by QR code, sign-in) or *dedicated* (a phone fixed in one vehicle without sign-in, with the vehicle's own device ID in the settings, as before; see [Positions](#positions)). Phones that were set up before this mode existed start as *dedicated*.
 - **Sign-in:** one-time code by email (Supabase Auth, the same accounts as Office; the app never creates accounts). A *shared* phone signs out at the end of each shift; a *personal* phone stays signed in.
 - **Check-in:** today's planned shift first, else the driver's vehicles (the one driven last first; one big button when there is only one). If the vehicle or this phone is already in a shift, the app asks before taking it over. The shift-start checklists the server asks for run before the start; a failed blocking item (for example in the alcohol check) stops it until a manager confirms the record in Office.
-- **Tracking ID:** one per phone (`bpv-` and 32 hex digits), made on first use and bound to the operator by the server at the first `start_shift`. The Traccar server must accept devices it does not know yet (Traccar `database.registerUnknown`), or the IDs must be registered there.
+- **Tracking ID:** one per phone (`bpv-` and 32 hex digits), made on first use and bound to the operator by the server at the first `start_shift`. The engine takes positions from it only while it belongs to an open shift that tracks.
 - **Crew mode:** on a vehicle without sign-in (installed tracker or dedicated phone) the driver checks in without positions from the phone. An assistant joins the driver's shift by scanning the "code for assistants" on the driver's phone; the assistant's phone never sends positions.
 - **End:** the driver runs the shift-end checklists and ends the shift, which stops tracking. While the app is in front it checks the shift every minute and when it comes back; a shift that the server ended (automatically, by a takeover, or in Office) stops tracking and shows a notice.
+
+### Positions
+
+The phone sends positions **directly to the Buspilot engine** (vehicle-app#29, server#41): the Traccar Client SDK posts each position to `https://<engine>/v1/positions` in the OsmAnd format (fields `id`, `lat`, `lon`, `timestamp`, `speed`, `bearing`, `accuracy`, …), buffers them on the phone while offline and resends until the engine answers `2xx`. There is no Traccar server in between. What the engine does with them: server repository, `engine/README.md`, "Positions (OsmAnd)".
+
+- **Address:** in shift mode the setup QR's `traccarUrl`; on a dedicated phone the "Buspilot address" in the settings. Both are handed to the SDK unchanged.
+- **Device ID:** the shift phone's tracking ID, or on a dedicated phone the vehicle's fixed ID, entered in Office for that vehicle (`vehicle.traccar_device_id`, with "sign-in required" off). The engine ignores IDs shorter than 16 characters (they could be guessed), so new IDs are `bpv-` and 32 hex digits for dedicated phones too.
+- **No token:** the SDK sends no per-phone token, and the engine does not ask for one; the long random ID is the phone's credential. The ID travels in the form body, not in the URL.
+- **A short ID with the engine address** is refused in the settings (and the phone shows "settings incomplete"): the engine answers such positions with `200` and drops them, so nothing would arrive and nobody would notice.
+- **Phones set up for the old Traccar server** keep sending there until that server is switched off; the app does not rewrite the address on its own. In shift mode the check-in screen asks calmly to scan the setup QR code from Office again when `traccarUrl` does not end in `/v1/positions`; on a dedicated phone the main screen asks to have the settings checked (old address or an ID shorter than 16 characters), and the settings say what is wrong.
+- **Rollout order:** Office must hand out the engine address in the setup QR code (office#30) before or together with this app version; otherwise a newly set-up phone keeps showing the note.
 
 ### Phone setup QR code
 
@@ -56,7 +67,7 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
   "v": 1,
   "supabaseUrl": "https://xxxx.supabase.co",
   "supabaseKey": "sb_publishable_…",
-  "traccarUrl": "https://traccar.example.org",
+  "traccarUrl": "https://engine.buspilot.org/v1/positions",
   "operatorId": "<operator.id>",
   "operatorName": "さくら幼稚園",
   "phone": "personal"
@@ -69,7 +80,7 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
 | `v` | yes | `1`. Higher versions ask for an app update. |
 | `supabaseUrl` | yes | The Supabase project URL. `https://` only (`http://` in debug builds). |
 | `supabaseKey` | yes | The **publishable** key. Secret keys (`sb_secret_…`) and JWTs whose role is not `anon` are refused. |
-| `traccarUrl` | yes | Where the phone sends positions (OsmAnd protocol). Same `https://` rule. |
+| `traccarUrl` | yes | Where the phone sends positions: the Buspilot engine's position URL (`https://<engine>/v1/positions`, OsmAnd protocol). The key keeps its old name so that v1 stays compatible. Same `https://` rule. |
 | `operatorId` | yes | `operator.id`. After sign-in the app checks the person's `staff_role` there. |
 | `operatorName` | no | Shown when confirming the setup (at most 100 characters). |
 | `phone` | no | `personal` (default) or `shelf` (signs out after each shift). Can be changed on the phone. |
@@ -82,7 +93,7 @@ The driver's "code for assistants" is `{"t":"buspilot-join","v":1,"shift":"<shif
 
 While tracking is on, two foreground services run in the app's process:
 
-1. The Traccar Client SDK's own service sends positions to Traccar. It pauses
+1. The Traccar Client SDK's own service sends positions to the engine. It pauses
    GPS while the bus is parked (activity recognition and a geofence), buffers
    positions in SQLite while offline and restarts after a reboot. The app sees
    no positions, only the SDK's log.

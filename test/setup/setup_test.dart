@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/config/tracking_config.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -14,7 +15,7 @@ Map<String, Object?> _code([Map<String, Object?> extra = const {}]) => {
   'v': 1,
   'supabaseUrl': 'https://abc.supabase.co/',
   'supabaseKey': 'sb_publishable_abc123',
-  'traccarUrl': 'https://traccar.example.org:5055',
+  'traccarUrl': 'https://engine.example.org/v1/positions',
   'operatorId': _op.toUpperCase(),
   ...extra,
 };
@@ -37,7 +38,7 @@ void main() {
       final p = SetupPayload.parse(jsonEncode(_code({'operatorName': ' さくら幼稚園 ', 'phone': 'shelf', 'future': 1})), allowHttp: false);
       expect(p.supabaseUrl, 'https://abc.supabase.co');
       expect(p.supabaseKey, 'sb_publishable_abc123');
-      expect(p.traccarUrl, 'https://traccar.example.org:5055');
+      expect(p.traccarUrl, 'https://engine.example.org/v1/positions');
       expect(p.operatorId, _op);
       expect(p.operatorName, 'さくら幼稚園');
       expect(p.phone, PhoneKind.shelf);
@@ -118,6 +119,23 @@ void main() {
       expect(await store.currentShiftId(), isNull);
       expect(await store.lastVehicleId(), isNull);
       expect(await store.deviceId(), id);
+    });
+  });
+
+  group('dedicatedConfig', () {
+    const shiftId = 'bpv-00000000000000000000000000000001';
+    const base = TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: shiftId);
+
+    test('after shifts: the shift ID and address are replaced', () {
+      final next = dedicatedConfig(base, shiftId)!;
+      expect(next.serverUrl, '');
+      expect(next.deviceId, isNot(shiftId));
+      expect(next.deviceId, matches(RegExp(r'^bpv-[0-9a-f]{32}$')));
+    });
+
+    test('a dedicated phone set up again keeps its ID (entered in Office)', () {
+      expect(dedicatedConfig(base.copyWith(deviceId: 'bpv-0000000000000000000000000000000a'), shiftId), isNull);
+      expect(dedicatedConfig(base.copyWith(deviceId: '12345678'), shiftId), isNull);
     });
   });
 }

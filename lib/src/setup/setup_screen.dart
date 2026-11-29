@@ -204,7 +204,7 @@ class _ManualSetupScreenState extends State<ManualSetupScreen> {
           const SizedBox(height: 20),
           field(_supabaseUrl, l.setupSupabaseUrl, 'supabaseUrl', hint: 'https://xxxx.supabase.co'),
           field(_supabaseKey, l.setupSupabaseKey, 'supabaseKey', hint: 'sb_publishable_…'),
-          field(_traccarUrl, l.setupTraccarUrl, 'traccarUrl', hint: 'https://'),
+          field(_traccarUrl, l.setupTraccarUrl, 'traccarUrl', hint: 'https://engine.example.org/v1/positions'),
           field(_operatorId, l.setupOperatorId, 'operatorId'),
           FilledButton(onPressed: _save, child: Text(l.saveButton)),
         ],

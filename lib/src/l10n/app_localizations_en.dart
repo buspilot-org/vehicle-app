@@ -67,7 +67,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsIncompleteTitle => 'Settings incomplete';
 
   @override
-  String get settingsIncompleteBody => 'Check the server URL and the IDs.';
+  String get settingsIncompleteBody =>
+      'Check the Buspilot address and the IDs.';
 
   @override
   String get trackingOn => 'Tracking is on';
@@ -77,7 +78,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackingOnBody =>
-      'Positions go to Traccar. GPS pauses while the bus is parked.';
+      'Positions go to Buspilot. GPS pauses while the bus is parked.';
 
   @override
   String get trackingOffBody => 'Positions are not sent.';
@@ -150,7 +151,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lastUploadNone => 'None in the log';
 
   @override
-  String get sdkLogTitle => 'Traccar SDK log';
+  String get sdkLogTitle => 'Position sending log';
 
   @override
   String sdkLogEntries(int count) {
@@ -197,13 +198,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warningShortBatteryHealth => 'battery health';
 
   @override
-  String get serverUrlLabel => 'Server URL';
+  String get serverUrlLabel => 'Buspilot address';
 
   @override
-  String get serverUrlHelper => 'Traccar OsmAnd endpoint';
+  String get serverUrlHelper => 'Where this phone sends the bus position';
 
   @override
-  String get deviceIdHelper => 'Register this ID in Traccar for this bus';
+  String get sectionSending => 'Sending positions';
+
+  @override
+  String get serverUrlOld =>
+      'This looks like the previous address. Buspilot addresses end in /v1/positions.';
+
+  @override
+  String get deviceIdTooShort =>
+      'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.';
+
+  @override
+  String get settingsUpdateTitle => 'Settings need an update';
+
+  @override
+  String get settingsUpdateBody =>
+      'Please ask the office to check this phone\'s settings. It keeps sharing the location as before.';
+
+  @override
+  String get setupOldAddress =>
+      'Buspilot has a new address for bus positions. Driving works as before. When it suits you, ask the office for the new setup QR code.';
+
+  @override
+  String get deviceIdHelper => 'Enter the same ID in Office for this bus';
 
   @override
   String get newRandomId => 'New random ID';
@@ -300,10 +323,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPrivacyNote =>
-      'Stored only on this phone. The app sends the bus position, speed, direction and battery level to Traccar, and tag IDs and battery state to the Buspilot engine. No names or other personal data.';
+      'Stored only on this phone. The app sends the bus position, speed, direction and battery level, tag IDs and battery state to Buspilot. No names or other personal data.';
 
   @override
-  String get errServerUrlEmpty => 'Enter the Traccar server URL.';
+  String get errServerUrlEmpty => 'Enter the Buspilot address.';
 
   @override
   String errUrlNotFull(String example) {
@@ -772,7 +795,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupSupabaseKey => 'Access code for phones';
 
   @override
-  String get setupTraccarUrl => 'Location address';
+  String get setupTraccarUrl => 'Buspilot address';
 
   @override
   String get setupOperatorId => 'Company number';

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/tracking_config.dart' show TrackingConfig, generateDeviceId;
 import 'setup_payload.dart';
 
 /// How the phone runs.
@@ -13,7 +14,7 @@ enum AppMode {
   shifts,
 
   /// A dedicated phone of one vehicle without sign-in (the vehicle's own
-  /// Traccar device ID, typed into the settings), as before shifts.
+  /// device ID, entered in Office and in the settings), as before shifts.
   dedicated,
 }
 
@@ -85,7 +86,7 @@ class SetupStore {
     }
   }
 
-  /// This phone's tracking ID for shifts (the Traccar `uniqueId`). Made on
+  /// This phone's tracking ID for shifts (the `id` sent with positions). Made on
   /// first use and kept; the server binds it to the operator at the first
   /// `start_shift`.
   Future<String> deviceId() async {
@@ -117,14 +118,23 @@ class SetupStore {
   Future<void> setLastVehicleId(String id) => _prefs.setString(_kLastVehicle, id);
 }
 
+/// The settings for "use without sign-in", or null to keep [config].
+///
+/// After shifts the settings hold this phone's shift ID and the setup's
+/// address; a phone fixed in one vehicle needs the vehicle's own, entered by
+/// the office. Dedicated IDs have the same format as shift IDs, so this
+/// compares with this phone's own [shiftDeviceId]: a dedicated phone that is
+/// set up again keeps its ID (it is entered in Office for the vehicle).
+TrackingConfig? dedicatedConfig(TrackingConfig config, String shiftDeviceId) =>
+    config.deviceId == shiftDeviceId
+        ? config.copyWith(serverUrl: '', deviceId: generateDeviceId())
+        : null;
+
 final _shiftDeviceId = RegExp(r'^bpv-[0-9a-f]{32}$');
 
 bool isShiftDeviceId(String id) => _shiftDeviceId.hasMatch(id);
 
 /// A phone tracking ID: "bpv-" and 128 random bits in hex (36 characters).
 /// The server wants 16 to 64 characters so that nobody can guess another
-/// phone's ID; the app's own settings accept letters, digits, '.', '_', '-'.
-String generateShiftDeviceId([Random? random]) {
-  final rng = random ?? Random.secure();
-  return 'bpv-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
-}
+/// phone's ID. Dedicated phones get the same format ([generateDeviceId]).
+String generateShiftDeviceId([Random? random]) => generateDeviceId(random);

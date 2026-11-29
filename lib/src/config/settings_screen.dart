@@ -44,6 +44,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late TrackingAccuracy _accuracy = _i.accuracy;
   late bool _stopDetection = _i.stopDetection;
   bool _showToken = false;
+  late bool _oldAddress = _isOldAddress(_i.serverUrl);
+  late bool _shortId = _isShortId(_i.deviceId);
   bool _saving = false;
 
   @override
@@ -99,6 +101,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  static bool _isOldAddress(String v) =>
+      v.trim().isNotEmpty && !isEnginePositionsUrl(v);
+
+  static bool _isShortId(String v) =>
+      v.trim().isNotEmpty && !isEngineDeviceId(v);
+
   static int _validOr(
     String text,
     String? Function(int?) validate,
@@ -122,199 +130,223 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: Text(l.settingsTitle)),
       body: Form(
         key: _formKey,
-        child: ListView(
+        // Not a lazy ListView: a field scrolled out of view would not be
+        // validated on save (the form only checks built fields).
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            Text('Traccar', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _serverUrl,
-              decoration: InputDecoration(
-                labelText: l.serverUrlLabel,
-                hintText: 'https://traccar.example.org:5055',
-                helperText: l.serverUrlHelper,
-              ),
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              validator: (v) => validateServerUrl(
-                v ?? '',
-                allowHttp: widget.allowHttp,
-                l10n: l,
-              ),
-            ),
-            gap,
-            TextFormField(
-              controller: _deviceId,
-              decoration: InputDecoration(
-                labelText: l.deviceIdLabel,
-                helperText: l.deviceIdHelper,
-                suffixIcon: IconButton(
-                  tooltip: l.newRandomId,
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () =>
-                      setState(() => _deviceId.text = generateDeviceId()),
-                ),
-              ),
-              autocorrect: false,
-              validator: (v) => validateDeviceId((v ?? '').trim(), l10n: l),
-            ),
-            section(l.sectionPositions),
-            DropdownButtonFormField<TrackingAccuracy>(
-              initialValue: _accuracy,
-              decoration: InputDecoration(
-                labelText: l.accuracyLabel,
-                helperText: l.accuracyHelper,
-                helperMaxLines: 3,
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: TrackingAccuracy.highest,
-                  child: Text(l.accuracyHighest),
-                ),
-                DropdownMenuItem(
-                  value: TrackingAccuracy.high,
-                  child: Text(l.accuracyHigh),
-                ),
-                DropdownMenuItem(
-                  value: TrackingAccuracy.medium,
-                  child: Text(l.accuracyMedium),
-                ),
-                DropdownMenuItem(
-                  value: TrackingAccuracy.low,
-                  child: Text(l.accuracyLow),
-                ),
-              ],
-              onChanged: (v) => setState(() => _accuracy = v ?? _accuracy),
-            ),
-            gap,
-            TextFormField(
-              controller: _interval,
-              decoration: InputDecoration(
-                labelText: l.intervalLabel,
-                helperText: l.intervalHelper,
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: digits,
-              validator: (v) => validateInterval(int.tryParse(v ?? ''), l10n: l),
-            ),
-            gap,
-            TextFormField(
-              controller: _distance,
-              decoration: InputDecoration(
-                labelText: l.distanceLabel,
-                helperText: l.distanceHelper,
-                helperMaxLines: 3,
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: digits,
-              validator: (v) =>
-                  validateDistanceFilter(int.tryParse(v ?? ''), l10n: l),
-            ),
-            gap,
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.pauseGpsTitle),
-              subtitle: Text(l.pauseGpsSubtitle),
-              value: _stopDetection,
-              onChanged: (v) => setState(() => _stopDetection = v),
-            ),
-            if (_stopDetection) ...[
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.sectionSending, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
               TextFormField(
-                controller: _stopTimeout,
+                controller: _serverUrl,
                 decoration: InputDecoration(
-                  labelText: l.parkedAfterLabel,
-                  helperText: l.parkedAfterHelper,
+                  labelText: l.serverUrlLabel,
+                  hintText: 'https://engine.example.org/v1/positions',
+                  // An old Traccar address still works until that server is
+                  // switched off, so it is a hint, not an error.
+                  helperText: _oldAddress ? l.serverUrlOld : l.serverUrlHelper,
+                  helperMaxLines: 3,
                 ),
-                keyboardType: TextInputType.number,
-                inputFormatters: digits,
-                validator: (v) =>
-                    validateStopTimeout(int.tryParse(v ?? ''), l10n: l),
+                onChanged: (v) {
+                  final old = _isOldAddress(v);
+                  if (old != _oldAddress) setState(() => _oldAddress = old);
+                },
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                validator: (v) => validateServerUrl(
+                  v ?? '',
+                  allowHttp: widget.allowHttp,
+                  l10n: l,
+                ),
               ),
               gap,
               TextFormField(
-                controller: _heartbeat,
+                controller: _deviceId,
                 decoration: InputDecoration(
-                  labelText: l.heartbeatLabel,
-                  helperText: l.heartbeatHelper,
+                  labelText: l.deviceIdLabel,
+                  helperText: _shortId ? l.deviceIdTooShort : l.deviceIdHelper,
+                  helperMaxLines: 3,
+                  suffixIcon: IconButton(
+                    tooltip: l.newRandomId,
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () => setState(() {
+                      _deviceId.text = generateDeviceId();
+                      _shortId = false;
+                    }),
+                  ),
+                ),
+                autocorrect: false,
+                onChanged: (v) {
+                  final short = _isShortId(v);
+                  if (short != _shortId) setState(() => _shortId = short);
+                },
+                validator: (v) => validateDeviceId(
+                  (v ?? '').trim(),
+                  serverUrl: _serverUrl.text,
+                  l10n: l,
+                ),
+              ),
+              section(l.sectionPositions),
+              DropdownButtonFormField<TrackingAccuracy>(
+                initialValue: _accuracy,
+                decoration: InputDecoration(
+                  labelText: l.accuracyLabel,
+                  helperText: l.accuracyHelper,
+                  helperMaxLines: 3,
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: TrackingAccuracy.highest,
+                    child: Text(l.accuracyHighest),
+                  ),
+                  DropdownMenuItem(
+                    value: TrackingAccuracy.high,
+                    child: Text(l.accuracyHigh),
+                  ),
+                  DropdownMenuItem(
+                    value: TrackingAccuracy.medium,
+                    child: Text(l.accuracyMedium),
+                  ),
+                  DropdownMenuItem(
+                    value: TrackingAccuracy.low,
+                    child: Text(l.accuracyLow),
+                  ),
+                ],
+                onChanged: (v) => setState(() => _accuracy = v ?? _accuracy),
+              ),
+              gap,
+              TextFormField(
+                controller: _interval,
+                decoration: InputDecoration(
+                  labelText: l.intervalLabel,
+                  helperText: l.intervalHelper,
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: digits,
                 validator: (v) =>
-                    validateHeartbeat(int.tryParse(v ?? ''), l10n: l),
+                    validateInterval(int.tryParse(v ?? ''), l10n: l),
               ),
-            ],
-            section(l.sectionEngine),
-            TextFormField(
-              controller: _engineUrl,
-              decoration: InputDecoration(
-                labelText: l.engineUrlLabel,
-                hintText: 'https://engine.example.org',
-                helperText: l.engineUrlHelper,
-                helperMaxLines: 3,
+              gap,
+              TextFormField(
+                controller: _distance,
+                decoration: InputDecoration(
+                  labelText: l.distanceLabel,
+                  helperText: l.distanceHelper,
+                  helperMaxLines: 3,
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: digits,
+                validator: (v) =>
+                    validateDistanceFilter(int.tryParse(v ?? ''), l10n: l),
               ),
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              validator: (v) => validateEngineUrl(
-                v ?? '',
-                allowHttp: widget.allowHttp,
-                l10n: l,
+              gap,
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.pauseGpsTitle),
+                subtitle: Text(l.pauseGpsSubtitle),
+                value: _stopDetection,
+                onChanged: (v) => setState(() => _stopDetection = v),
               ),
-            ),
-            gap,
-            TextFormField(
-              controller: _token,
-              obscureText: !_showToken,
-              enableSuggestions: false,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: l.vehicleTokenLabel,
-                helperText: l.vehicleTokenHelper,
-                suffixIcon: IconButton(
-                  tooltip: _showToken ? l.hideButton : l.showButton,
-                  icon: Icon(
-                    _showToken ? Icons.visibility_off : Icons.visibility,
+              if (_stopDetection) ...[
+                TextFormField(
+                  controller: _stopTimeout,
+                  decoration: InputDecoration(
+                    labelText: l.parkedAfterLabel,
+                    helperText: l.parkedAfterHelper,
                   ),
-                  onPressed: () => setState(() => _showToken = !_showToken),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: digits,
+                  validator: (v) =>
+                      validateStopTimeout(int.tryParse(v ?? ''), l10n: l),
+                ),
+                gap,
+                TextFormField(
+                  controller: _heartbeat,
+                  decoration: InputDecoration(
+                    labelText: l.heartbeatLabel,
+                    helperText: l.heartbeatHelper,
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: digits,
+                  validator: (v) =>
+                      validateHeartbeat(int.tryParse(v ?? ''), l10n: l),
+                ),
+              ],
+              section(l.sectionEngine),
+              TextFormField(
+                controller: _engineUrl,
+                decoration: InputDecoration(
+                  labelText: l.engineUrlLabel,
+                  hintText: 'https://engine.example.org',
+                  helperText: l.engineUrlHelper,
+                  helperMaxLines: 3,
+                ),
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                validator: (v) => validateEngineUrl(
+                  v ?? '',
+                  allowHttp: widget.allowHttp,
+                  l10n: l,
                 ),
               ),
-              validator: (v) =>
-                  validateVehicleToken((v ?? '').trim(), l10n: l),
-            ),
-            section(l.tagsTitle),
-            TextFormField(
-              controller: _iBeacon,
-              decoration: InputDecoration(
-                labelText: l.iBeaconLabel,
-                helperText: l.iBeaconHelper,
+              gap,
+              TextFormField(
+                controller: _token,
+                obscureText: !_showToken,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: InputDecoration(
+                  labelText: l.vehicleTokenLabel,
+                  helperText: l.vehicleTokenHelper,
+                  suffixIcon: IconButton(
+                    tooltip: _showToken ? l.hideButton : l.showButton,
+                    icon: Icon(
+                      _showToken ? Icons.visibility_off : Icons.visibility,
+                    ),
+                    onPressed: () => setState(() => _showToken = !_showToken),
+                  ),
+                ),
+                validator: (v) =>
+                    validateVehicleToken((v ?? '').trim(), l10n: l),
               ),
-              autocorrect: false,
-              minLines: 1,
-              maxLines: 4,
-              validator: (v) =>
-                  validateTagIds(splitIds(v ?? ''), const [], l10n: l),
-            ),
-            gap,
-            TextFormField(
-              controller: _eddystone,
-              decoration: InputDecoration(
-                labelText: l.eddystoneLabel,
-                helperText: l.eddystoneHelper,
-                helperMaxLines: 3,
+              section(l.tagsTitle),
+              TextFormField(
+                controller: _iBeacon,
+                decoration: InputDecoration(
+                  labelText: l.iBeaconLabel,
+                  helperText: l.iBeaconHelper,
+                ),
+                autocorrect: false,
+                minLines: 1,
+                maxLines: 4,
+                validator: (v) =>
+                    validateTagIds(splitIds(v ?? ''), const [], l10n: l),
               ),
-              autocorrect: false,
-              minLines: 1,
-              maxLines: 4,
-              validator: (v) =>
-                  validateTagIds(const [], splitIds(v ?? ''), l10n: l),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(l.saveButton),
-            ),
-            const SizedBox(height: 16),
-            Text(l.settingsPrivacyNote, style: theme.textTheme.bodySmall),
-          ],
+              gap,
+              TextFormField(
+                controller: _eddystone,
+                decoration: InputDecoration(
+                  labelText: l.eddystoneLabel,
+                  helperText: l.eddystoneHelper,
+                  helperMaxLines: 3,
+                ),
+                autocorrect: false,
+                minLines: 1,
+                maxLines: 4,
+                validator: (v) =>
+                    validateTagIds(const [], splitIds(v ?? ''), l10n: l),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(l.saveButton),
+              ),
+              const SizedBox(height: 16),
+              Text(l.settingsPrivacyNote, style: theme.textTheme.bodySmall),
+            ],
+          ),
         ),
       ),
     );

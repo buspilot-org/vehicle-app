@@ -174,7 +174,7 @@ void main() {
         await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onDedicated: () async {}, scan: (_) async => scanned));
         await shot(tester, '01-setup');
         scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
-            '"traccarUrl":"https://traccar.example.org","operatorId":"$operatorId","operatorName":"${setup.operatorName}"}';
+            '"traccarUrl":"https://engine.example.org/v1/positions","operatorId":"$operatorId","operatorName":"${setup.operatorName}"}';
         await tester.tap(find.byIcon(Icons.qr_code_scanner));
         await shot(tester, '02-setup-confirm');
       });

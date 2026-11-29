@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ble/ble_debug_screen.dart';
 import '../config/settings_screen.dart';
+import '../config/tracking_config.dart' show isEngineDeviceId, isEnginePositionsUrl;
 import '../device/device_status_screen.dart';
 import '../device/device_warnings.dart';
 import '../ble/tag_scan_service.dart';
@@ -194,6 +195,23 @@ class _TrackingScreenState extends State<TrackingScreen>
                   leading: const Icon(Icons.settings),
                   title: Text(l.settingsIncompleteTitle),
                   subtitle: Text(l.settingsIncompleteBody),
+                  trailing: TextButton(
+                    onPressed: _openSettings,
+                    child: Text(l.openButton),
+                  ),
+                ),
+              ),
+            // Set up for the old Traccar server, or with an ID the engine
+            // ignores: it still runs, but the office should update it.
+            if (_c.config != null &&
+                _c.configValid &&
+                (!isEnginePositionsUrl(_c.config!.serverUrl) ||
+                    !isEngineDeviceId(_c.config!.deviceId)))
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(l.settingsUpdateTitle),
+                  subtitle: Text(l.settingsUpdateBody),
                   trailing: TextButton(
                     onPressed: _openSettings,
                     child: Text(l.openButton),

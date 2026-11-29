@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config/tracking_config.dart' show isEnginePositionsUrl;
 import '../l10n/l10n.dart';
 import '../setup/qr_scan_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -85,6 +86,12 @@ class CheckInScreen extends StatelessWidget {
               padding: pagePadding,
               children: [
                 _Welcome(name: c.api.userDisplayName, now: c.now),
+                // Set up for the old Traccar server: it keeps working until
+                // that server is switched off, but the new setup code from
+                // Office points to Buspilot. No button here: setting up again
+                // signs out and needs the QR code from the office.
+                if (!isEnginePositionsUrl(c.setup.traccarUrl))
+                  Notice(text: l.setupOldAddress, icon: Icons.qr_code_scanner),
                 if (c.endedElsewhere != null) EndedNotice(shift: c.endedElsewhere!, onDismiss: c.dismissEndedNotice),
                 if (c.loadError != null)
                   Notice(

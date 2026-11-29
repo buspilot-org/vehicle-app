@@ -67,7 +67,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsIncompleteTitle => '設定が完了していません';
 
   @override
-  String get settingsIncompleteBody => 'サーバーURLとIDを確認してください。';
+  String get settingsIncompleteBody => 'BuspilotのアドレスとIDを確認してください。';
 
   @override
   String get trackingOn => '位置情報を送信中です';
@@ -76,7 +76,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trackingOff => '位置情報を送信していません';
 
   @override
-  String get trackingOnBody => '位置情報はTraccarに送信されます。バスの駐車中はGPSを止めます。';
+  String get trackingOnBody => '位置情報はBuspilotに送信されます。バスの駐車中はGPSを止めます。';
 
   @override
   String get trackingOffBody => '位置情報は送信されません。';
@@ -149,7 +149,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lastUploadNone => 'ログに記録がありません';
 
   @override
-  String get sdkLogTitle => 'Traccar SDKのログ';
+  String get sdkLogTitle => '位置情報の送信記録';
 
   @override
   String sdkLogEntries(int count) {
@@ -190,13 +190,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get warningShortBatteryHealth => 'バッテリーの劣化';
 
   @override
-  String get serverUrlLabel => 'サーバーURL';
+  String get serverUrlLabel => 'Buspilotのアドレス';
 
   @override
-  String get serverUrlHelper => 'TraccarのOsmAnd用エンドポイント';
+  String get serverUrlHelper => 'この端末がバスの位置を送る先です';
 
   @override
-  String get deviceIdHelper => 'このバスのIDとしてTraccarに登録してください';
+  String get sectionSending => '位置情報の送信先';
+
+  @override
+  String get serverUrlOld =>
+      '以前のアドレスのようです。Buspilotのアドレスは /v1/positions で終わります。';
+
+  @override
+  String get deviceIdTooShort =>
+      'このIDはBuspilotには短すぎます。新しいIDを作成して、Officeでこのバスに入力してください。';
+
+  @override
+  String get settingsUpdateTitle => '設定の更新が必要です';
+
+  @override
+  String get settingsUpdateBody => 'この端末の設定を事務所に確認してもらってください。位置情報は今まで通り送られます。';
+
+  @override
+  String get setupOldAddress =>
+      'バスの位置情報の送信先が新しくなりました。運行は今まで通りできます。時間のあるときに、事務所で新しい設定用 QR コードを読み取ってください。';
+
+  @override
+  String get deviceIdHelper => 'Officeで、このバスに同じIDを入力してください';
 
   @override
   String get newRandomId => '新しいIDを作成';
@@ -290,10 +311,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsPrivacyNote =>
-      '設定はこの端末にだけ保存されます。アプリは、バスの位置・速度・進行方向・バッテリー残量をTraccarに、タグIDとバッテリーの状態をBuspilotエンジンに送ります。名前などの個人情報は送りません。';
+      '設定はこの端末にだけ保存されます。アプリは、バスの位置・速度・進行方向・バッテリー残量、タグID、バッテリーの状態をBuspilotに送ります。名前などの個人情報は送りません。';
 
   @override
-  String get errServerUrlEmpty => 'TraccarサーバーのURLを入力してください。';
+  String get errServerUrlEmpty => 'Buspilotのアドレスを入力してください。';
 
   @override
   String errUrlNotFull(String example) {
@@ -740,7 +761,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupSupabaseKey => '端末用のアクセスコード';
 
   @override
-  String get setupTraccarUrl => '位置情報のアドレス';
+  String get setupTraccarUrl => 'Buspilotのアドレス';
 
   @override
   String get setupOperatorId => '事業者番号';

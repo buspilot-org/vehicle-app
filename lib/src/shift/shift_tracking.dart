@@ -38,7 +38,7 @@ class TrackingShiftTracking implements ShiftTracking {
     await controller.init();
   }
 
-  /// The shift phone ID and the setup's Traccar URL replace whatever the
+  /// The shift phone ID and the setup's position URL replace whatever the
   /// settings held; the other settings (interval, stop detection) stay.
   Future<void> _apply(String serverUrl, String deviceId) async {
     await init();

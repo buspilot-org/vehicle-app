@@ -15,7 +15,7 @@ const trackerBus = Vehicle(id: 'v3', name: 'Bus 3', signInRequired: false);
 const testSetup = SetupPayload(
   supabaseUrl: 'https://example.supabase.co',
   supabaseKey: 'sb_publishable_test',
-  traccarUrl: 'https://traccar.example.org',
+  traccarUrl: 'https://engine.example.org/v1/positions',
   operatorId: operatorId,
   operatorName: 'Sakura',
 );

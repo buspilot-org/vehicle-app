@@ -60,12 +60,46 @@ void main() {
     expect(validateDistanceFilter(10001), isNotNull);
   });
 
-  test('generateDeviceId gives 8 digits not starting with 0', () {
+  test('generateDeviceId gives bpv- and 32 hex digits, long enough for the engine', () {
     final rng = Random(1);
+    final ids = <String>{};
     for (var i = 0; i < 100; i++) {
       final id = generateDeviceId(rng);
-      expect(id, matches(RegExp(r'^[1-9][0-9]{7}$')));
+      expect(id, matches(RegExp(r'^bpv-[0-9a-f]{32}$')));
+      expect(validateDeviceId(id), isNull);
+      expect(isEngineDeviceId(id), isTrue);
+      ids.add(id);
     }
+    expect(ids, hasLength(100));
+  });
+
+  test('isEngineDeviceId: at least 16 characters', () {
+    expect(isEngineDeviceId('23273424'), isFalse);
+    expect(isEngineDeviceId('buspilot-emu-1'), isFalse);
+    expect(isEngineDeviceId('0123456789abcdef'), isTrue);
+  });
+
+  test('a short ID is an error only with the engine address', () {
+    const engine = 'https://engine.example.org/v1/positions';
+    expect(validateDeviceId('12345678', serverUrl: engine), isNotNull);
+    expect(validateDeviceId('12345678', serverUrl: 'https://traccar.example.org:5055'), isNull);
+    expect(validateDeviceId(generateDeviceId(), serverUrl: engine), isNull);
+    expect(const TrackingConfig(serverUrl: engine, deviceId: '12345678').isValid(allowHttp: false), isFalse);
+    expect(
+      const TrackingConfig(serverUrl: 'https://traccar.example.org:5055', deviceId: '12345678').isValid(allowHttp: false),
+      isTrue,
+    );
+  });
+
+  test('isEnginePositionsUrl', () {
+    expect(isEnginePositionsUrl('https://engine.buspilot.org/v1/positions'), isTrue);
+    expect(isEnginePositionsUrl(' https://engine.buspilot.org/v1/positions/ '), isTrue);
+    expect(isEnginePositionsUrl('https://example.org/buspilot/v1/positions'), isTrue);
+    expect(isEnginePositionsUrl('http://10.0.2.2:8787/v1/positions'), isTrue);
+    expect(isEnginePositionsUrl('https://traccar.example.org:5055'), isFalse);
+    expect(isEnginePositionsUrl('https://engine.buspilot.org'), isFalse);
+    expect(isEnginePositionsUrl('https://engine.buspilot.org/v1/positionsx'), isFalse);
+    expect(isEnginePositionsUrl(''), isFalse);
   });
 
   test('isValid', () {

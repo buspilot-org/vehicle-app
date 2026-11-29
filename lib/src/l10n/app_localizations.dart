@@ -215,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsIncompleteBody.
   ///
   /// In en, this message translates to:
-  /// **'Check the server URL and the IDs.'**
+  /// **'Check the Buspilot address and the IDs.'**
   String get settingsIncompleteBody;
 
   /// No description provided for @trackingOn.
@@ -233,7 +233,7 @@ abstract class AppLocalizations {
   /// No description provided for @trackingOnBody.
   ///
   /// In en, this message translates to:
-  /// **'Positions go to Traccar. GPS pauses while the bus is parked.'**
+  /// **'Positions go to Buspilot. GPS pauses while the bus is parked.'**
   String get trackingOnBody;
 
   /// No description provided for @trackingOffBody.
@@ -359,7 +359,7 @@ abstract class AppLocalizations {
   /// No description provided for @sdkLogTitle.
   ///
   /// In en, this message translates to:
-  /// **'Traccar SDK log'**
+  /// **'Position sending log'**
   String get sdkLogTitle;
 
   /// No description provided for @sdkLogEntries.
@@ -437,19 +437,55 @@ abstract class AppLocalizations {
   /// No description provided for @serverUrlLabel.
   ///
   /// In en, this message translates to:
-  /// **'Server URL'**
+  /// **'Buspilot address'**
   String get serverUrlLabel;
 
   /// No description provided for @serverUrlHelper.
   ///
   /// In en, this message translates to:
-  /// **'Traccar OsmAnd endpoint'**
+  /// **'Where this phone sends the bus position'**
   String get serverUrlHelper;
+
+  /// No description provided for @sectionSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending positions'**
+  String get sectionSending;
+
+  /// No description provided for @serverUrlOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like the previous address. Buspilot addresses end in /v1/positions.'**
+  String get serverUrlOld;
+
+  /// No description provided for @deviceIdTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.'**
+  String get deviceIdTooShort;
+
+  /// No description provided for @settingsUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings need an update'**
+  String get settingsUpdateTitle;
+
+  /// No description provided for @settingsUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please ask the office to check this phone\'s settings. It keeps sharing the location as before.'**
+  String get settingsUpdateBody;
+
+  /// No description provided for @setupOldAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Buspilot has a new address for bus positions. Driving works as before. When it suits you, ask the office for the new setup QR code.'**
+  String get setupOldAddress;
 
   /// No description provided for @deviceIdHelper.
   ///
   /// In en, this message translates to:
-  /// **'Register this ID in Traccar for this bus'**
+  /// **'Enter the same ID in Office for this bus'**
   String get deviceIdHelper;
 
   /// No description provided for @newRandomId.
@@ -629,13 +665,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Stored only on this phone. The app sends the bus position, speed, direction and battery level to Traccar, and tag IDs and battery state to the Buspilot engine. No names or other personal data.'**
+  /// **'Stored only on this phone. The app sends the bus position, speed, direction and battery level, tag IDs and battery state to Buspilot. No names or other personal data.'**
   String get settingsPrivacyNote;
 
   /// No description provided for @errServerUrlEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Enter the Traccar server URL.'**
+  /// **'Enter the Buspilot address.'**
   String get errServerUrlEmpty;
 
   /// No description provided for @errUrlNotFull.
@@ -1403,7 +1439,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupTraccarUrl.
   ///
   /// In en, this message translates to:
-  /// **'Location address'**
+  /// **'Buspilot address'**
   String get setupTraccarUrl;
 
   /// No description provided for @setupOperatorId.

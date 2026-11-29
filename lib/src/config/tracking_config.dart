@@ -3,7 +3,8 @@ import 'dart:math';
 import '../ble/tag_filter.dart';
 import '../l10n/l10n.dart';
 
-/// Location accuracy preset, passed on to the Traccar Client SDK.
+/// Location accuracy preset, passed on to the Traccar Client SDK (which
+/// sends the positions to the Buspilot engine).
 enum TrackingAccuracy {
   /// GPS for every fix; the SDK then ignores interval and distance and
   /// sends every fix (about one per second).
@@ -19,10 +20,11 @@ enum TrackingAccuracy {
   low,
 }
 
-/// Settings of the vehicle app: positions (Traccar Client SDK), the vehicle
-/// event channel to the Buspilot engine and the operator's tag IDs.
+/// Settings of the vehicle app: positions (Traccar Client SDK, sending to the
+/// Buspilot engine), the vehicle event channel to the engine and the
+/// operator's tag IDs.
 ///
-/// Holds no personal data: the device ID identifies the bus phone in Traccar,
+/// Holds no personal data: the device ID identifies the bus phone,
 /// not a person, and is generated at random (never derived from IMEI,
 /// Android ID or similar hardware identifiers). The vehicle token is a
 /// secret; it is never shown in [toString].
@@ -50,7 +52,7 @@ class TrackingConfig {
   /// when the bus is really parked.
   static const defaultStopTimeoutSeconds = 300;
 
-  /// One position every 15 minutes while parked, so Traccar still sees the
+  /// One position every 15 minutes while parked, so Buspilot still sees the
   /// phone. Each heartbeat costs one short GPS fix.
   static const defaultHeartbeatSeconds = 900;
 
@@ -64,11 +66,20 @@ class TrackingConfig {
   static const maxHeartbeatSeconds = 86400;
   static const maxVehicleTokenLength = 512;
 
-  /// Traccar OsmAnd endpoint, for example `https://traccar.example.org:5055`.
+  /// The engine ignores shorter device IDs on its position route: they could
+  /// be guessed (server `engine/README.md`, "Positions (OsmAnd)").
+  static const minEngineDeviceIdLength = 16;
+
+  /// Where positions go (OsmAnd protocol): the engine's position URL, for
+  /// example `https://engine.buspilot.org/v1/positions`. On screen: "Buspilot
+  /// address". Older installs may still hold a Traccar server here, which
+  /// keeps working until that server is switched off; see
+  /// [isEnginePositionsUrl].
   final String serverUrl;
 
-  /// Traccar device identifier ("unique ID" in Traccar). Also sent with the
-  /// vehicle events, so the engine can join them with positions.
+  /// Device identifier sent with every position (`id`). A dedicated phone's
+  /// ID is entered in Office for its vehicle. Also sent with the vehicle
+  /// events, so the engine can join them with positions.
   final String deviceId;
 
   /// Minimum time between two sent positions while moving.
@@ -109,7 +120,7 @@ class TrackingConfig {
   /// [allowHttp] permits plain `http://` URLs (debug builds only).
   bool isValid({required bool allowHttp}) =>
       validateServerUrl(serverUrl, allowHttp: allowHttp) == null &&
-      validateDeviceId(deviceId) == null &&
+      validateDeviceId(deviceId, serverUrl: serverUrl) == null &&
       validateInterval(intervalSeconds) == null &&
       validateDistanceFilter(distanceFilterMeters) == null &&
       validateStopTimeout(stopTimeoutSeconds) == null &&
@@ -223,7 +234,7 @@ String? validateServerUrl(
     text,
     l,
     allowHttp: allowHttp,
-    example: 'https://traccar.example.org:5055',
+    example: 'https://engine.example.org/v1/positions',
   );
 }
 
@@ -275,13 +286,25 @@ String? _validateUrl(
 final _deviceIdPattern = RegExp(r'^[A-Za-z0-9._-]+$');
 
 /// Returns an error message, or null if [value] is a usable device ID.
-String? validateDeviceId(String value, {AppLocalizations? l10n}) {
+///
+/// With the engine's address ([serverUrl], see [isEnginePositionsUrl]) an ID
+/// shorter than 16 characters is an error: the engine answers such positions
+/// with 200 and drops them, so nothing would arrive and nobody would notice.
+/// With an old Traccar address it still works and is only a hint on screen.
+String? validateDeviceId(
+  String value, {
+  String serverUrl = '',
+  AppLocalizations? l10n,
+}) {
   final l = l10n ?? appL10n();
   if (value.isEmpty) return l.errDeviceIdEmpty;
   if (value.length > TrackingConfig.maxDeviceIdLength) {
     return l.errMaxChars(TrackingConfig.maxDeviceIdLength);
   }
   if (!_deviceIdPattern.hasMatch(value)) return l.errDeviceIdChars;
+  if (isEnginePositionsUrl(serverUrl) && !isEngineDeviceId(value)) {
+    return l.deviceIdTooShort;
+  }
   return null;
 }
 
@@ -376,10 +399,28 @@ List<String> splitIds(String text) => [
     if (part.trim().isNotEmpty) part.trim(),
 ];
 
-/// A random 8-digit device ID, like the IDs Traccar Client generates.
+/// Whether [url] is the Buspilot engine's position address (its path ends in
+/// `/v1/positions`). False for an old Traccar server address: such a phone
+/// keeps sending there, and the app asks for the new address.
+bool isEnginePositionsUrl(String url) {
+  final uri = Uri.tryParse(url.trim());
+  if (uri == null) return false;
+  var path = uri.path;
+  while (path.endsWith('/')) {
+    path = path.substring(0, path.length - 1);
+  }
+  return path.endsWith('/v1/positions');
+}
+
+/// Whether the engine takes positions from [deviceId] (see
+/// [TrackingConfig.minEngineDeviceIdLength]).
+bool isEngineDeviceId(String deviceId) =>
+    deviceId.trim().length >= TrackingConfig.minEngineDeviceIdLength;
+
+/// A random device ID: "bpv-" and 128 random bits in hex (36 characters).
+/// Long enough that nobody can guess another phone's ID; the engine needs at
+/// least 16 characters. Never derived from hardware identifiers.
 String generateDeviceId([Random? random]) {
   final rng = random ?? Random.secure();
-  // First digit 1-9 so the ID keeps 8 digits if someone treats it as a number.
-  return '${rng.nextInt(9) + 1}'
-      '${List.generate(7, (_) => rng.nextInt(10)).join()}';
+  return 'bpv-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
 }
