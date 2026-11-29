@@ -1445,7 +1445,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupConfirmBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'This phone will be used for the operator in the code.'**
+  /// **'This phone will be used for the operator with this ID.'**
   String get setupConfirmBodyNoName;
 
   /// No description provided for @setupConfirmButton.
@@ -1987,6 +1987,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server could not do this ({detail}).'**
   String errServer(String detail);
+
+  /// No description provided for @endShiftConfirmBodyNoTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'The end-of-shift checks follow.'**
+  String get endShiftConfirmBodyNoTracking;
 }
 
 class _AppLocalizationsDelegate

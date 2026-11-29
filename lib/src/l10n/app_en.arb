@@ -301,7 +301,7 @@
   "setupConfirmTitle": "Set up this phone?",
   "setupConfirmBody": "This phone will be used for {operator}.",
   "@setupConfirmBody": {"placeholders": {"operator": {"type": "String"}}},
-  "setupConfirmBodyNoName": "This phone will be used for the operator in the code.",
+  "setupConfirmBodyNoName": "This phone will be used for the operator with this ID.",
   "setupConfirmButton": "Set up",
   "phonePersonal": "Personal phone",
   "phonePersonalBody": "Stays signed in.",
@@ -402,5 +402,6 @@
   "errShiftNotOpen": "This shift has ended or cannot be joined.",
   "errTryAgain": "Something changed at the same time. Please try again.",
   "errServer": "The server could not do this ({detail}).",
-  "@errServer": {"placeholders": {"detail": {"type": "String"}}}
+  "@errServer": {"placeholders": {"detail": {"type": "String"}}},
+  "endShiftConfirmBodyNoTracking": "The end-of-shift checks follow."
 }

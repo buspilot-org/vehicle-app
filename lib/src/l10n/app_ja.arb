@@ -240,7 +240,7 @@
   "setupDedicatedButton": "ログインせずに使う",
   "setupConfirmTitle": "この端末を設定しますか？",
   "setupConfirmBody": "この端末を{operator}で使います。",
-  "setupConfirmBodyNoName": "この端末を QR コードの事業者で使います。",
+  "setupConfirmBodyNoName": "この端末をこの ID の事業者で使います。",
   "setupConfirmButton": "設定する",
   "phonePersonal": "個人の端末",
   "phonePersonalBody": "ログインしたままにします。",
@@ -330,5 +330,6 @@
   "errDeviceRefused": "この端末はこの事業者の位置を送れません。管理者に確認してください。",
   "errShiftNotOpen": "この乗務は終了しているか、加われません。",
   "errTryAgain": "同時に変更がありました。もう一度お試しください。",
-  "errServer": "サーバーで処理できませんでした（{detail}）。"
+  "errServer": "サーバーで処理できませんでした（{detail}）。",
+  "endShiftConfirmBodyNoTracking": "このあと終業時の点検をします。"
 }

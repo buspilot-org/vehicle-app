@@ -70,6 +70,8 @@ class ShiftController extends ChangeNotifier {
 
   /// Restores the state after an app start.
   Future<void> init() async {
+    // Reads whether the SDK tracks (it may run since a reboot).
+    await tracking.init();
     await deviceId();
     lastVehicleId = await store.lastVehicleId();
     await _load();

@@ -764,7 +764,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get setupConfirmBodyNoName => 'この端末を QR コードの事業者で使います。';
+  String get setupConfirmBodyNoName => 'この端末をこの ID の事業者で使います。';
 
   @override
   String get setupConfirmButton => '設定する';
@@ -1057,4 +1057,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String errServer(String detail) {
     return 'サーバーで処理できませんでした（$detail）。';
   }
+
+  @override
+  String get endShiftConfirmBodyNoTracking => 'このあと終業時の点検をします。';
 }

@@ -185,7 +185,13 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
     context: context,
     builder: (c) => AlertDialog(
       title: Text(driver ? c.l10n.endShiftConfirmTitle : c.l10n.leaveShiftConfirmTitle),
-      content: Text(driver ? c.l10n.endShiftConfirmBody : c.l10n.leaveShiftConfirmBody),
+      content: Text(
+        !driver
+            ? c.l10n.leaveShiftConfirmBody
+            : controller.tracksShift
+            ? c.l10n.endShiftConfirmBody
+            : c.l10n.endShiftConfirmBodyNoTracking,
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(driver ? c.l10n.endShiftButton : c.l10n.leaveShiftButton)),

@@ -111,12 +111,10 @@ class CheckInScreen extends StatelessWidget {
                               ListTile(
                                 leading: const Icon(Icons.directions_bus),
                                 title: Text(v.name),
-                                subtitle: Text(
-                                  [
-                                    if (v.id == c.lastVehicleId) l.lastDriven,
-                                    if (!v.signInRequired) l.vehicleHasTracker,
-                                  ].join(' · '),
-                                ),
+                                subtitle: _subtitle([
+                                  if (v.id == c.lastVehicleId) l.lastDriven,
+                                  if (!v.signInRequired) l.vehicleHasTracker,
+                                ]),
                                 trailing: const Icon(Icons.chevron_right),
                                 enabled: !busy,
                                 onTap: () => _start(context, v),
@@ -148,6 +146,8 @@ class CheckInScreen extends StatelessWidget {
     );
   }
 }
+
+Widget? _subtitle(List<String> parts) => parts.isEmpty ? null : Text(parts.join(' · '));
 
 class _PlanCard extends StatelessWidget {
   const _PlanCard({required this.plan, required this.busy, required this.onStart});

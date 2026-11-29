@@ -797,7 +797,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupConfirmBodyNoName =>
-      'This phone will be used for the operator in the code.';
+      'This phone will be used for the operator with this ID.';
 
   @override
   String get setupConfirmButton => 'Set up';
@@ -1112,4 +1112,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String errServer(String detail) {
     return 'The server could not do this ($detail).';
   }
+
+  @override
+  String get endShiftConfirmBodyNoTracking => 'The end-of-shift checks follow.';
 }
