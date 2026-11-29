@@ -217,7 +217,7 @@
   "introNotificationsTitle": "通知",
   "introNotificationsWhy": "運行中であることや、事務所からのお知らせを表示します。",
   "introBackgroundTitle": "画面を消しても止まらないようにする",
-  "introBackgroundWhy": "電池の節約で、運行中にアプリが止まらないようにします。",
+  "introBackgroundWhy": "電池を節約する機能が、運行中にアプリを止めてしまうことがあります。許可すると、それを防げます。",
   "introAllowed": "許可されました。ありがとうございます。",
   "introMorningTitle": "いつもの朝",
   "introMorningBody": "4つのステップです。毎回アプリが案内します。",

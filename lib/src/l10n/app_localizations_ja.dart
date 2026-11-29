@@ -690,7 +690,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introBackgroundTitle => '画面を消しても止まらないようにする';
 
   @override
-  String get introBackgroundWhy => '電池の節約で、運行中にアプリが止まらないようにします。';
+  String get introBackgroundWhy =>
+      '電池を節約する機能が、運行中にアプリを止めてしまうことがあります。許可すると、それを防げます。';
 
   @override
   String get introAllowed => '許可されました。ありがとうございます。';
