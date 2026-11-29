@@ -1108,6 +1108,51 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checklistPhotoLater => '写真は今後のバージョンで追加できるようになります。';
 
   @override
+  String get checklistChanged => '事務所がこのチェックを変更しました。もう一度答えてください。';
+
+  @override
+  String get alcoholYes => 'はい、そのとおりです';
+
+  @override
+  String get alcoholNo => 'いいえ、ちがいます';
+
+  @override
+  String get alcoholAddReading => '検知器の測定値を入れる（任意）';
+
+  @override
+  String get alcoholNotedTitle => '記録しました。ありがとうございます。';
+
+  @override
+  String get alcoholNotedNo =>
+      '今は乗務を開始できません。事務所には伝わっています。管理者と話してください。このあとのことを教えてくれます。';
+
+  @override
+  String get alcoholNotedReading =>
+      '測定値が0.00より大きいため、今は乗務を開始できません。事務所には伝わっています。管理者と話してください。このあとのことを教えてくれます。';
+
+  @override
+  String get alcoholNotedFull =>
+      'この答えでは、今は乗務を開始できません。事務所には伝わっています。管理者と話してください。このあとのことを教えてくれます。';
+
+  @override
+  String get alcoholAnswerAgain => '間違えた場合は、もう一度答える';
+
+  @override
+  String get alcoholRecordDriver => '運転者';
+
+  @override
+  String get alcoholRecordVehicle => '車両';
+
+  @override
+  String get alcoholRecordTime => '日時';
+
+  @override
+  String get alcoholPrefilled => '前回と同じ内容です。違うときは変えてください。';
+
+  @override
+  String get startBlockedAnswerAgain => '間違えて「いいえ」と答えたときは、もう一度答える';
+
+  @override
   String personName(String name) {
     return '$nameさん';
   }

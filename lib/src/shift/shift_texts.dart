@@ -12,6 +12,7 @@ String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error)
   ShiftApiError.signedOut => l.errSignedOut,
   ShiftApiError.notAllowed => l.errNotAllowed,
   ShiftApiError.refused => e.detail == 'vehicle is not active' ? l.errVehicleInactive : l.errDeviceRefused,
+  ShiftApiError.checklistChanged => l.checklistChanged,
   ShiftApiError.other => l.errServer,
 };
 

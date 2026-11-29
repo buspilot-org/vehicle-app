@@ -27,6 +27,11 @@ enum ShiftApiError {
   /// (`P0001` of `start_shift`).
   refused,
 
+  /// The office changed the checklist while it was open (an answer for an
+  /// item that no longer exists, or a new item without an answer): load it
+  /// again and ask again.
+  checklistChanged,
+
   /// Anything else; [ShiftApiException.detail] has the server's text.
   other,
 }
@@ -99,6 +104,11 @@ abstract class ShiftApi {
 
   /// Active checklists of [moment] that apply to [vehicleId].
   Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment);
+
+  /// The person's last answers to the checklist's prefilled items
+  /// (`checklist_prefill`): item ID → value. Items with nothing to fill in
+  /// are left out.
+  Future<Map<String, Object?>> checklistPrefill(String checklistId);
 
   Future<ChecklistResult> submitChecklist({
     required String checklistId,
@@ -260,7 +270,7 @@ class SupabaseShiftApi implements ShiftApi {
     return null;
   });
 
-  static const _checklistCols = 'id,name,moment,sort_order,checklist_item(*),checklist_vehicle(vehicle_id)';
+  static const _checklistCols = 'id,name,moment,sort_order,template,template_kind,checklist_item(*),checklist_vehicle(vehicle_id)';
 
   @override
   Future<List<Checklist>> checklistsById(List<String> ids) => _call(() async {
@@ -292,6 +302,12 @@ class SupabaseShiftApi implements ShiftApi {
   }
 
   @override
+  Future<Map<String, Object?>> checklistPrefill(String checklistId) => _call(() async {
+    final r = await _client.rpc('checklist_prefill', params: {'p_checklist_id': checklistId});
+    return r is Map ? Map<String, Object?>.from(r) : const <String, Object?>{};
+  });
+
+  @override
   Future<ChecklistResult> submitChecklist({
     required String checklistId,
     required String vehicleId,
@@ -311,6 +327,8 @@ class SupabaseShiftApi implements ShiftApi {
     );
     return ChecklistResult.fromJson(Map<String, dynamic>.from(r as Map));
   });
+
+  static bool _checklistChanged(String message) => message.startsWith('answer for an unknown item') || message.startsWith('missing answer for item');
 
   /// Maps client errors to [ShiftApiException].
   static Future<T> _call<T>(Future<T> Function() f) async {
@@ -332,6 +350,8 @@ class SupabaseShiftApi implements ShiftApi {
       throw switch (e.code) {
         '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),
         'P0001' => ShiftApiException(ShiftApiError.refused, e.message),
+        // submit_checklist: the items changed since the checklist was loaded.
+        '22023' when _checklistChanged(e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
         'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
         _ => ShiftApiException(ShiftApiError.other, e.message),
       };

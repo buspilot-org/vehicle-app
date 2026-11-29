@@ -17,6 +17,10 @@ enum ChecklistsOutcome {
   /// A blocking item failed: the shift cannot start.
   blocked,
 
+  /// The alcohol check blocked the start and already said so on its own
+  /// screen (no second message).
+  blockedNoted,
+
   /// The person went back.
   cancelled,
 }
@@ -29,6 +33,8 @@ Future<ChecklistsOutcome> runChecklists(
   required String vehicleId,
   String? shiftId,
   String? deviceId,
+  String? vehicleName,
+  String? driverName,
 }) async {
   for (var i = 0; i < checklists.length; i++) {
     final r = await Navigator.of(context).push<ChecklistResult>(
@@ -40,6 +46,8 @@ Future<ChecklistsOutcome> runChecklists(
           shiftId: shiftId,
           deviceId: deviceId,
           step: checklists.length > 1 ? '${i + 1} / ${checklists.length}' : null,
+          vehicleName: vehicleName,
+          driverName: driverName,
         ),
       ),
     );
@@ -47,7 +55,9 @@ Future<ChecklistsOutcome> runChecklists(
     if (!context.mounted) return ChecklistsOutcome.cancelled;
     // Start checks hold the start; at the shift end or before a trip the
     // record is kept and Office sees the failure.
-    if (r.blockingFailed && checklists[i].moment == ChecklistMoment.shiftStart) return ChecklistsOutcome.blocked;
+    if (r.blockingFailed && checklists[i].moment == ChecklistMoment.shiftStart) {
+      return checklists[i].alcoholKind != null ? ChecklistsOutcome.blockedNoted : ChecklistsOutcome.blocked;
+    }
     if (!r.passed) {
       await showDialog<void>(
         context: context,
@@ -62,14 +72,34 @@ Future<ChecklistsOutcome> runChecklists(
   return ChecklistsOutcome.passed;
 }
 
-Future<void> _showBlocked(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (c) => AlertDialog(
-    title: Text(c.l10n.startBlockedTitle),
-    content: Text(c.l10n.startBlockedBody),
-    actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(c.l10n.okButton))],
-  ),
-);
+/// Says that the start is held. With [offerAnswerAgain], also offers to
+/// answer the short alcohol check again (true when chosen).
+Future<bool> _showBlocked(BuildContext context, {bool offerAnswerAgain = false}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(c.l10n.startBlockedTitle),
+        content: Text(c.l10n.startBlockedBody),
+        actions: [
+          if (offerAnswerAgain) TextButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.startBlockedAnswerAgain)),
+          FilledButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.okButton)),
+        ],
+      ),
+    ) ==
+    true;
+
+/// The short alcohol check at the shift start of [vehicleId], if the office
+/// chose it; null when not (or when it cannot be loaded).
+Future<Checklist?> _shortAlcoholCheck(ShiftController controller, String vehicleId) async {
+  try {
+    final lists = await controller.api.checklistsFor(controller.setup.operatorId, vehicleId, ChecklistMoment.shiftStart);
+    return lists.where((c) => c.alcoholKind == AlcoholCheckKind.short).firstOrNull;
+  } on ShiftApiException {
+    return null;
+  }
+}
+
+String? _driverName(ShiftController controller) => controller.api.userDisplayName ?? controller.api.userEmail;
 
 void showError(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -116,6 +146,7 @@ Future<bool> _startShiftFlow(
     return false;
   }
   var takeover = false;
+  var answeredAgain = false;
   List<String>? lastRequired;
   // A few rounds at most: conflict → checklists → start.
   for (var round = 0; round < 5; round++) {
@@ -175,15 +206,34 @@ Future<bool> _startShiftFlow(
           checklists: lists,
           vehicleId: vehicle.id,
           deviceId: device,
+          vehicleName: vehicle.name,
+          driverName: _driverName(controller),
         );
-        if (outcome == ChecklistsOutcome.cancelled || !context.mounted) return false;
+        if (outcome == ChecklistsOutcome.cancelled || outcome == ChecklistsOutcome.blockedNoted || !context.mounted) return false;
         if (outcome == ChecklistsOutcome.blocked) {
           await _showBlocked(context);
           return false;
         }
       case StartBlocked():
-        await _showBlocked(context);
-        return false;
+        // An earlier failed check holds the start. A mistaken "No" on the
+        // short alcohol check is cleared by answering again (the server
+        // decides; once only here, so this never loops).
+        final short = answeredAgain ? null : await _shortAlcoholCheck(controller, vehicle.id);
+        if (!context.mounted) return false;
+        if (!await _showBlocked(context, offerAnswerAgain: short != null) || short == null || !context.mounted) return false;
+        answeredAgain = true;
+        final device = vehicle.signInRequired ? await controller.deviceId() : null;
+        if (!context.mounted) return false;
+        final outcome = await runChecklists(
+          context,
+          api: controller.api,
+          checklists: [short],
+          vehicleId: vehicle.id,
+          deviceId: device,
+          vehicleName: vehicle.name,
+          driverName: _driverName(controller),
+        );
+        if (outcome != ChecklistsOutcome.passed || !context.mounted) return false;
     }
   }
   return false;
@@ -229,6 +279,8 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
           vehicleId: shift.vehicleId!,
           shiftId: shift.id,
           deviceId: device,
+          vehicleName: shift.vehicleName,
+          driverName: _driverName(controller),
         );
         if (outcome == ChecklistsOutcome.cancelled || !context.mounted) return;
       }
@@ -259,6 +311,8 @@ Future<void> beforeTripFlow(BuildContext context, ShiftController controller) as
       vehicleId: shift.vehicleId!,
       shiftId: shift.id,
       deviceId: device,
+      vehicleName: shift.vehicleName,
+      driverName: _driverName(controller),
     );
     if (outcome == ChecklistsOutcome.passed && context.mounted) showError(context, l.checklistSent);
   } on ShiftApiException catch (e) {

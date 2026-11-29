@@ -10,6 +10,18 @@ import 'shift_texts.dart';
 
 /// Runs one checklist and sends it (`submit_checklist`). Pops with the
 /// [ChecklistResult], or null when the person went back.
+///
+/// The alcohol check has its own screens, chosen by the office
+/// ([Checklist.alcoholKind]):
+/// - short: one big confirmation, an optional detector reading folded away,
+///   and "No" reachable but never the main action;
+/// - full: the record's driver, vehicle and time as text, method and
+///   detector filled in from last time; the person enters the result, the
+///   reading and who confirmed.
+///
+/// When a shift-start alcohol check blocks the start, this screen says so
+/// calmly itself (and, after a mistaken short "No", offers to answer again)
+/// and pops with the result when the person closes it.
 class ChecklistScreen extends StatefulWidget {
   const ChecklistScreen({
     super.key,
@@ -19,6 +31,9 @@ class ChecklistScreen extends StatefulWidget {
     this.shiftId,
     this.deviceId,
     this.step,
+    this.vehicleName,
+    this.driverName,
+    this.clock = DateTime.now,
   });
 
   final ShiftApi api;
@@ -30,15 +45,49 @@ class ChecklistScreen extends StatefulWidget {
   /// "1 / 2" when several checklists run in a row.
   final String? step;
 
+  /// Shown as text on the full alcohol check (the record has them).
+  final String? vehicleName;
+  final String? driverName;
+  final DateTime Function() clock;
+
   @override
   State<ChecklistScreen> createState() => _ChecklistScreenState();
 }
 
+/// Why a shift-start alcohol check blocks the start.
+enum _Blocked {
+  /// The short check was answered "No": answering again clears it.
+  answeredNo,
+
+  /// A detector reading above 0.00.
+  reading,
+
+  /// Anything else (full check: alcohol detected).
+  other,
+}
+
 class _ChecklistScreenState extends State<ChecklistScreen> {
+  late Checklist _list = widget.checklist;
+  late final DateTime _openedAt = widget.clock();
   final Map<String, Object?> _answers = {};
   final Map<String, TextEditingController> _text = {};
+
+  /// Items filled in from last time and not changed since.
+  final Set<String> _prefilled = {};
   bool _sending = false;
   String? _error;
+
+  /// The office changed the checklist while it was open.
+  bool _changed = false;
+  bool _showReading = false;
+  ChecklistResult? _result;
+  _Blocked? _blocked;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrefill();
+  }
 
   @override
   void dispose() {
@@ -55,11 +104,59 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     return a != null && (a is! String || a.trim().isNotEmpty);
   }
 
+  /// Fills in the person's last answers (method and detector of the full
+  /// alcohol check). Without them the person simply answers.
+  Future<void> _loadPrefill() async {
+    final list = _list;
+    if (!list.items.any((i) => i.prefill)) return;
+    final Map<String, Object?> values;
+    try {
+      values = await widget.api.checklistPrefill(list.id);
+    } on ShiftApiException {
+      return;
+    }
+    if (!mounted || !identical(list, _list)) return;
+    setState(() {
+      for (final item in list.items) {
+        final v = values[item.id];
+        if (!item.prefill || v == null || _answered(item)) continue;
+        final fits = switch (item.kind) {
+          ItemKind.text => v is String,
+          ItemKind.number => v is num,
+          ItemKind.yesNo => v is bool,
+          ItemKind.choice => item.options.any((o) => o.value == v),
+          ItemKind.photo => false,
+        };
+        if (!fits) continue;
+        _answers[item.id] = v;
+        if (item.kind == ItemKind.text || item.kind == ItemKind.number) _controller(item.id).text = '$v';
+        _prefilled.add(item.id);
+      }
+    });
+  }
+
+  void _clearAnswers() {
+    _answers.clear();
+    _prefilled.clear();
+    for (final c in _text.values) {
+      c.clear();
+    }
+    _showReading = false;
+  }
+
   /// Photos cannot be taken yet (no storage for them on the server), so a
   /// required photo item cannot be sent.
-  bool get _hasRequiredPhoto => widget.checklist.items.any((i) => i.kind == ItemKind.photo && i.required);
+  bool get _hasRequiredPhoto => _list.items.any((i) => i.kind == ItemKind.photo && i.required);
 
-  bool get _complete => !_hasRequiredPhoto && widget.checklist.items.where((i) => i.required && i.kind != ItemKind.photo).every(_answered);
+  bool get _complete => !_hasRequiredPhoto && _list.items.where((i) => i.required && i.kind != ItemKind.photo).every(_answered);
+
+  _Blocked _blockedReason() {
+    final reading = _list.itemByKey('reading');
+    if (reading != null && reading.fails(_answers[reading.id])) return _Blocked.reading;
+    final no = _list.itemByKey('no_alcohol');
+    if (_list.alcoholKind == AlcoholCheckKind.short && no != null && _answers[no.id] == false) return _Blocked.answeredNo;
+    return _Blocked.other;
+  }
 
   Future<void> _send() async {
     setState(() {
@@ -73,57 +170,272 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             e.key: e.value is String ? (e.value as String).trim() : e.value,
       };
       final r = await widget.api.submitChecklist(
-        checklistId: widget.checklist.id,
+        checklistId: _list.id,
         vehicleId: widget.vehicleId,
         answers: answers,
         shiftId: widget.shiftId,
         deviceId: widget.deviceId,
       );
-      if (mounted) Navigator.of(context).pop(r);
+      if (!mounted) return;
+      if (r.blockingFailed && _list.alcoholKind != null && _list.moment == ChecklistMoment.shiftStart) {
+        setState(() {
+          _result = r;
+          _blocked = _blockedReason();
+        });
+        return;
+      }
+      Navigator.of(context).pop(r);
     } on ShiftApiException catch (e) {
-      if (mounted) setState(() => _error = apiErrorText(context.l10n, e));
+      if (!mounted) return;
+      if (e.error == ShiftApiError.checklistChanged) {
+        await _reload();
+      } else {
+        setState(() => _error = apiErrorText(context.l10n, e));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
 
+  /// The office switched the alcohol check kind (new items) while this was
+  /// open: load it again and ask again, calmly.
+  Future<void> _reload() async {
+    try {
+      final lists = await widget.api.checklistsById([_list.id]);
+      if (!mounted) return;
+      if (lists.isEmpty) {
+        setState(() => _error = context.l10n.errServer);
+        return;
+      }
+      setState(() {
+        _list = lists.first;
+        _clearAnswers();
+        _changed = true;
+      });
+      await _loadPrefill();
+    } on ShiftApiException catch (e) {
+      if (mounted) setState(() => _error = apiErrorText(context.l10n, e));
+    }
+  }
+
+  void _answerShort(bool yes) {
+    final item = _list.itemByKey('no_alcohol');
+    if (item == null || _sending) return;
+    _answers[item.id] = yes;
+    _send();
+  }
+
+  void _answerAgain() => setState(() {
+    _result = null;
+    _blocked = null;
+    _clearAnswers();
+  });
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(i18nText(widget.checklist.name, lang).isEmpty ? l.checklistTitle : i18nText(widget.checklist.name, lang)),
-        actions: [
-          if (widget.step != null)
-            Center(
-              child: Padding(padding: const EdgeInsets.only(right: 16), child: Text(widget.step!)),
-            ),
-        ],
+    final name = i18nText(_list.name, lang);
+    return PopScope(
+      // Once sent, going back still hands over the result.
+      canPop: _result == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(_result);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(name.isEmpty ? l.checklistTitle : name),
+          actions: [
+            if (widget.step != null)
+              Center(
+                child: Padding(padding: const EdgeInsets.only(right: 16), child: Text(widget.step!)),
+              ),
+          ],
+        ),
+        body: _blocked != null
+            ? _blockedView(context)
+            : _list.alcoholKind == AlcoholCheckKind.short
+            ? _shortView(context, lang)
+            : _listView(context, lang),
       ),
-      body: ListView(
-        padding: pagePadding,
-        children: [
-          Notice(text: l.checklistWhileStopped, icon: Icons.local_parking),
-          for (final item in widget.checklist.items) _itemCard(context, item, lang),
-          if (_error != null) Notice(text: _error!, tone: NoticeTone.attention),
+    );
+  }
+
+  List<Widget> _top(BuildContext context) => [
+    Notice(text: context.l10n.checklistWhileStopped, icon: Icons.local_parking),
+    if (_changed) Notice(text: context.l10n.checklistChanged),
+  ];
+
+  /// The short alcohol check: one big, calm confirmation.
+  Widget _shortView(BuildContext context, String lang) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final question = _list.itemByKey('no_alcohol')!;
+    final reading = _list.itemByKey('reading');
+    return ListView(
+      padding: pagePadding,
+      children: [
+        ..._top(context),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
+          child: Semantics(header: true, child: Text(i18nText(question.label, lang), style: theme.textTheme.headlineSmall)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72), textStyle: theme.textTheme.titleLarge),
+            onPressed: _sending ? null : () => _answerShort(true),
+            child: Text(_sending ? l.sending : l.alcoholYes),
+          ),
+        ),
+        if (reading != null)
+          if (_showReading)
+            _itemCard(context, reading, lang)
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(tapTarget)),
+                onPressed: _sending ? null : () => setState(() => _showReading = true),
+                child: Text(l.alcoholAddReading),
+              ),
+            ),
+        if (_error != null) Notice(text: _error!, tone: NoticeTone.attention),
+        const SizedBox(height: 40),
+        // Reachable, but never the main action.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(tapTarget), foregroundColor: context.brand.textMuted),
+            onPressed: _sending ? null : () => _answerShort(false),
+            child: Text(l.alcoholNo),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Any checklist, and the full alcohol check.
+  Widget _listView(BuildContext context, String lang) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final full = _list.alcoholKind == AlcoholCheckKind.full;
+    return ListView(
+      padding: pagePadding,
+      children: [
+        ..._top(context),
+        if (full) _recordCard(context),
+        for (final item in full ? _fullOrder(_list.items) : _list.items) _itemCard(context, item, lang),
+        if (_error != null) Notice(text: _error!, tone: NoticeTone.attention),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: FilledButton(onPressed: _complete && !_sending ? _send : null, child: Text(_sending ? l.sending : l.checklistSend)),
+        ),
+        if (_hasRequiredPhoto)
+          Notice(text: l.checklistPhotoRequired)
+        else if (!_complete)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: FilledButton(
-              onPressed: _complete && !_sending ? _send : null,
-              child: Text(_sending ? l.sending : l.checklistSend),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(l.checklistAnswerAll, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+          ),
+      ],
+    );
+  }
+
+  /// What the person enters comes first (result, reading, who confirmed);
+  /// the items filled in from last time follow.
+  static List<ChecklistItem> _fullOrder(List<ChecklistItem> items) {
+    const first = ['alcohol_detected', 'reading', 'checked_by'];
+    int rank(ChecklistItem i) {
+      final r = first.indexOf(i.key ?? '');
+      return r < 0 ? first.length : r;
+    }
+
+    final indexed = [for (var n = 0; n < items.length; n++) (n, items[n])]
+      ..sort((a, b) {
+        final c = rank(a.$2).compareTo(rank(b.$2));
+        return c != 0 ? c : a.$1.compareTo(b.$1);
+      });
+    return [for (final e in indexed) e.$2];
+  }
+
+  /// Driver, vehicle, date and time: the record has them; shown as text.
+  Widget _recordCard(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final when = '${MaterialLocalizations.of(context).formatMediumDate(_openedAt)} ${clockTime(context, _openedAt)}';
+    final rows = [
+      if (widget.driverName case final d? when d.trim().isNotEmpty) (l.alcoholRecordDriver, d),
+      if (widget.vehicleName case final v? when v.trim().isNotEmpty) (l.alcoholRecordVehicle, v),
+      (l.alcoholRecordTime, when),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (label, value) in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 112,
+                      child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+                    ),
+                    Expanded(child: Text(value, style: theme.textTheme.titleMedium)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A shift-start alcohol check blocks the start: said calmly, privately,
+  /// without blame. A mistaken short "No" can be answered again.
+  Widget _blockedView(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final text = switch (_blocked!) {
+      _Blocked.answeredNo => l.alcoholNotedNo,
+      _Blocked.reading => l.alcoholNotedReading,
+      _Blocked.other => l.alcoholNotedFull,
+    };
+    return ListView(
+      padding: pagePadding,
+      children: [
+        const SizedBox(height: 32),
+        Icon(Icons.support_agent, size: 56, color: context.brand.primaryStrong),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+          child: Semantics(
+            header: true,
+            child: Text(l.alcoholNotedTitle, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(text, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+        ),
+        const SizedBox(height: 32),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FilledButton(onPressed: () => Navigator.of(context).pop(_result), child: Text(l.closeButton)),
+        ),
+        if (_blocked == _Blocked.answeredNo)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(tapTarget)),
+              onPressed: _answerAgain,
+              child: Text(l.alcoholAnswerAgain),
             ),
           ),
-          if (_hasRequiredPhoto)
-            Notice(text: l.checklistPhotoRequired)
-          else if (!_complete)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(l.checklistAnswerAll, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
-            ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -138,11 +450,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '${i18nText(item.label, lang)}${item.required ? '' : ' ${l.checklistOptional}'}',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('${i18nText(item.label, lang)}${item.required ? '' : ' ${l.checklistOptional}'}', style: theme.textTheme.titleMedium),
             if (help.isNotEmpty) Text(help, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+            if (_prefilled.contains(item.id)) Text(l.alcoholPrefilled, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
             const SizedBox(height: 12),
             _input(context, item, lang),
             if (failing)
@@ -162,20 +472,23 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
   Widget _input(BuildContext context, ChecklistItem item, String lang) {
     final l = context.l10n;
-    void set(Object? v) => setState(() => _answers[item.id] = v);
+    void set(Object? v) => setState(() {
+      _answers[item.id] = v;
+      _prefilled.remove(item.id);
+    });
     switch (item.kind) {
       case ItemKind.yesNo:
         return SizedBox(
           width: double.infinity,
           child: SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(value: true, label: Text(l.answerYes)),
-            ButtonSegment(value: false, label: Text(l.answerNo)),
-          ],
-          selected: {if (_answers[item.id] is bool) _answers[item.id]! as bool},
-          emptySelectionAllowed: true,
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => set(s.isEmpty ? null : s.first),
+            segments: [
+              ButtonSegment(value: true, label: Text(l.answerYes)),
+              ButtonSegment(value: false, label: Text(l.answerNo)),
+            ],
+            selected: {if (_answers[item.id] is bool) _answers[item.id]! as bool},
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => set(s.isEmpty ? null : s.first),
           ),
         );
       case ItemKind.number:
