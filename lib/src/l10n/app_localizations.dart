@@ -1685,13 +1685,13 @@ abstract class AppLocalizations {
   /// No description provided for @joinScanHint.
   ///
   /// In en, this message translates to:
-  /// **'Scan the “Code for assistants” on the driver\'s phone.'**
+  /// **'On the driver\'s phone, open “Add an assistant” and scan the code shown there.'**
   String get joinScanHint;
 
   /// No description provided for @joinNotJoinCode.
   ///
   /// In en, this message translates to:
-  /// **'This is not the code for assistants. Please ask the driver to show it.'**
+  /// **'This code doesn\'t work here. Ask the driver to open “Add an assistant”.'**
   String get joinNotJoinCode;
 
   /// No description provided for @permissionsNeededForShift.
@@ -1871,25 +1871,25 @@ abstract class AppLocalizations {
   /// No description provided for @joinCodeButton.
   ///
   /// In en, this message translates to:
-  /// **'Code for assistants'**
+  /// **'Add an assistant'**
   String get joinCodeButton;
 
   /// No description provided for @joinCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'An assistant scans it to join you.'**
+  /// **'Show this code to your assistant.'**
   String get joinCodeHint;
 
   /// No description provided for @joinCodeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Code for assistants'**
+  /// **'Add an assistant'**
   String get joinCodeTitle;
 
   /// No description provided for @joinCodeBody.
   ///
   /// In en, this message translates to:
-  /// **'On the assistant\'s phone: “Join a driver”, then scan this code.'**
+  /// **'Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'**
   String get joinCodeBody;
 
   /// No description provided for @endShiftButton.
