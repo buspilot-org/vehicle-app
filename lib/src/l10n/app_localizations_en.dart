@@ -763,26 +763,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupManualIntro =>
-      'The same values as in the setup QR code. Ask your Buspilot administrator.';
+      'The same values as in the setup code. Your office can tell you what to enter.';
 
   @override
-  String get setupSupabaseUrl => 'Buspilot server URL';
+  String get setupSupabaseUrl => 'Buspilot address';
 
   @override
-  String get setupSupabaseKey => 'Publishable key';
+  String get setupSupabaseKey => 'Access code for phones';
 
   @override
-  String get setupTraccarUrl => 'Traccar server URL';
+  String get setupTraccarUrl => 'Location address';
 
   @override
-  String get setupOperatorId => 'Operator ID';
+  String get setupOperatorId => 'Company number';
 
   @override
   String get setupDedicatedTitle => 'Phone fixed in one vehicle';
 
   @override
   String get setupDedicatedBody =>
-      'For a phone that always stays in the same vehicle and tracks without sign-in. Its device ID is set in the settings.';
+      'For a phone that always stays in the same vehicle and shares its location without sign-in. Your office sets it up.';
 
   @override
   String get setupDedicatedButton => 'Use without sign-in';
@@ -797,7 +797,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupConfirmBodyNoName =>
-      'This phone will be used for the operator with this ID.';
+      'This phone will be set up for your company.';
 
   @override
   String get setupConfirmButton => 'Set up';
@@ -815,21 +815,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneShelfBody => 'Signs out at the end of each shift.';
 
   @override
-  String get setupErrNotSetupCode => 'This is not a Buspilot setup code.';
+  String get setupErrNotSetupCode =>
+      'This is not the phone setup code. Please scan the code from your office.';
 
   @override
   String get setupErrNewerVersion =>
       'This code needs a newer version of the app. Please update the app.';
 
   @override
-  String get setupErrInvalid => 'A value is missing or not valid.';
+  String get setupErrInvalid =>
+      'Something is missing or not quite right. Please check it, or ask your office.';
 
   @override
   String get setupErrSecretKey =>
-      'This is a secret key. Only the publishable key may be used on a phone.';
+      'This code is not meant for phones. Please ask your office for the phone setup code.';
 
   @override
-  String get setupErrInsecure => 'Use an https:// address.';
+  String get setupErrInsecure =>
+      'This address cannot be used. Please ask your office for the phone setup code.';
 
   @override
   String get setUpAgainMenu => 'Set up again';
@@ -839,14 +842,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Camera access is off. Allow it in the phone\'s settings to scan the code.';
 
   @override
-  String get cameraUnavailable => 'The camera cannot be used right now.';
+  String get cameraUnavailable =>
+      'The camera cannot be used right now. You can enter the values by hand instead.';
 
   @override
   String get signInTitle => 'Sign in';
 
   @override
   String get signInIntro =>
-      'Sign in with the email address you use for Buspilot. We send you a one-time code.';
+      'Sign in with the email address you use for Buspilot. We will send you a code.';
 
   @override
   String signInCodeIntro(String email) {
@@ -873,7 +877,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notStaffBody(String email, String operator) {
-    return '$email is not registered as staff of $operator. Ask your manager to invite you in Buspilot Office, or sign out and use another account.';
+    return '$email is not set up for $operator yet. Please ask your office to invite you, or sign out and use another account.';
   }
 
   @override
@@ -904,14 +908,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noVehicles =>
-      'No vehicles are assigned to you. Ask your manager, or join a shift below.';
+      'No vehicles are assigned to you yet. Your office can add them. You can still join a shift below.';
 
   @override
   String get joinTitle => 'Assistant';
 
   @override
   String get joinBody =>
-      'Join the driver\'s shift: scan the code on the driver\'s phone. This phone sends no positions.';
+      'Join the driver\'s shift by scanning the code on the driver\'s phone. This phone does not share the location.';
 
   @override
   String get joinButton => 'Join a shift';
@@ -929,30 +933,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsNeededForShift =>
-      'Location permissions are needed to start a shift with this phone.';
+      'To start, please allow this phone to use its location.';
 
   @override
   String get takeoverTitle => 'Vehicle already in a shift';
 
   @override
   String takeoverBody(String vehicle, String driver, String time) {
-    return '$vehicle is in a shift with $driver since $time. Take over?';
+    return '$vehicle has been in a shift with $driver since $time. Take over?';
   }
 
   @override
   String takeoverPhoneBody(String vehicle, String driver, String time) {
-    return 'This phone is still in a shift on $vehicle with $driver since $time. End that shift and start yours?';
+    return 'This phone is still in $driver\'s shift on $vehicle, since $time. End that shift and start yours?';
   }
 
   @override
   String get takeoverButton => 'Take over';
 
   @override
-  String get startBlockedTitle => 'Shift cannot start';
+  String get startBlockedTitle => 'Please contact the office';
 
   @override
   String get startBlockedBody =>
-      'A check before the shift did not pass (for example the alcohol check). Your manager must confirm it in Buspilot Office before you can start. Please contact the office.';
+      'Thank you for doing the check. Before you start, the office will go through it with you. Please give them a call; they will tell you what happens next.';
 
   @override
   String get checklistTitle => 'Check';
@@ -962,7 +966,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checklistAnswerAll =>
-      'Answer all items without “(optional)” to send.';
+      'When every item without “(optional)” has an answer, you can send.';
 
   @override
   String get checklistOptional => '(optional)';
@@ -972,18 +976,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checklistPhotoUnsupported =>
-      'Photos cannot be added in this version.';
+      'Photos can be added in a later version. You can skip this item.';
 
   @override
-  String get checklistItemFails =>
-      'This answer does not meet the expected value. It will be recorded.';
+  String get checklistItemFails => 'Noted. The office will see this answer.';
 
   @override
-  String get checklistItemBlocks => 'With this answer the shift cannot start.';
+  String get checklistItemBlocks =>
+      'Noted. With this answer, the office will talk with you before the shift starts.';
 
   @override
   String get checklistFailedNote =>
-      'Sent. Some answers did not meet the expected value; the office can see them.';
+      'Sent. Some answers need a look from the office; they will contact you if needed.';
 
   @override
   String get checklistSent => 'Check sent.';
@@ -1009,17 +1013,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shiftTrackingOn => 'This phone sends the vehicle\'s position.';
+  String get shiftTrackingOn => 'This phone shares the bus location.';
 
   @override
-  String get shiftTrackingFailed => 'Positions are not being sent.';
+  String get shiftTrackingFailed =>
+      'The bus location is not shared yet. Tap “Fix” to allow it.';
 
   @override
   String get shiftTrackedByOtherPhone =>
-      'The driver\'s phone sends the position.';
+      'The driver\'s phone shares the bus location.';
 
   @override
-  String get shiftNoTracking => 'This phone sends no positions.';
+  String get shiftNoTracking => 'This phone does not share the location.';
 
   @override
   String get beforeTripButton => 'Check before a trip';
@@ -1052,7 +1057,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endShiftConfirmBody =>
-      'The end-of-shift checks follow. Then this phone stops sending positions.';
+      'The end-of-shift check comes next. Then this phone stops sharing the location.';
 
   @override
   String get leaveShiftConfirmTitle => 'Leave the shift?';
@@ -1062,57 +1067,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shiftEndedAutomatically(String vehicle, String time) {
-    return 'Your shift on $vehicle ended automatically at $time.';
+    return 'Your shift on $vehicle ended automatically at $time. This phone no longer shares the location.';
   }
 
   @override
   String shiftEndedTakeover(String vehicle, String time) {
-    return 'Your shift on $vehicle was taken over at $time.';
+    return 'Your shift on $vehicle was taken over at $time. This phone no longer shares the location.';
   }
 
   @override
   String shiftEndedElsewhere(String vehicle, String time) {
-    return 'Your shift on $vehicle was ended at $time.';
+    return 'Your shift on $vehicle was ended at $time. This phone no longer shares the location.';
   }
 
   @override
   String get errNetwork =>
-      'No connection to the server. Check the network and try again.';
+      'No connection right now. Please check the phone\'s signal and try again.';
 
   @override
   String get errInvalidCode =>
-      'The code is wrong or has expired. Request a new one.';
+      'That code did not work. Please send a new code and try again.';
 
   @override
   String get errRateLimited =>
-      'Too many codes requested. Wait a minute and try again.';
+      'Please wait a minute, then send the code again.';
 
   @override
-  String get errSignedOut => 'You were signed out. Please sign in again.';
+  String get errSignedOut => 'Please sign in again.';
 
   @override
   String get errNotAllowed =>
-      'You are not allowed to do this. Ask your manager.';
+      'This is not set up for you yet. Please ask your office.';
 
   @override
-  String get errVehicleInactive => 'This vehicle is not in service.';
+  String get errVehicleInactive =>
+      'This vehicle is not in use right now. Please pick another one or ask your office.';
 
   @override
   String get errDeviceRefused =>
-      'This phone cannot send positions for this operator. Ask your manager.';
+      'This phone cannot be used for this vehicle yet. Please ask your office.';
 
   @override
-  String get errShiftNotOpen => 'This shift has ended or cannot be joined.';
+  String get errShiftNotOpen =>
+      'This shift has already ended. Please ask the driver to show the code again.';
 
   @override
-  String get errTryAgain =>
-      'Something changed at the same time. Please try again.';
+  String get errTryAgain => 'Please try again.';
 
   @override
-  String errServer(String detail) {
-    return 'The server could not do this ($detail).';
-  }
+  String get errServer =>
+      'That did not work this time. Please try again in a moment; if it happens again, contact your office.';
 
   @override
   String get endShiftConfirmBodyNoTracking => 'The end-of-shift checks follow.';
+
+  @override
+  String get checklistWhileStopped =>
+      'Please do this while the vehicle is stopped.';
+
+  @override
+  String get checklistPhotoRequired =>
+      'This check has a photo item, which the app cannot send yet. Please contact the office; they will help you.';
+
+  @override
+  String get checklistPhotoLater => 'Photos can be added in a later version.';
+
+  @override
+  String personName(String name) {
+    return '$name';
+  }
 }

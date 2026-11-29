@@ -63,13 +63,13 @@ class ShiftScreen extends StatelessWidget {
           final tracking = c.tracksShift;
           final String trackingText;
           if (tracking) {
-            trackingText = c.trackingError != null ? l.shiftTrackingFailed : l.shiftTrackingOn;
+            trackingText = c.trackingRunning ? l.shiftTrackingOn : l.shiftTrackingFailed;
           } else if (s.trackingDeviceId != null) {
             trackingText = l.shiftTrackedByOtherPhone;
           } else {
             trackingText = l.shiftNoTracking;
           }
-          final trackingOk = tracking && c.trackingError == null;
+          final trackingOk = c.trackingRunning;
           return ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
@@ -87,15 +87,14 @@ class ShiftScreen extends StatelessWidget {
                         children: [
                           Icon(
                             trackingOk ? Icons.gps_fixed : Icons.gps_off,
-                            color: trackingOk ? context.brand.onTime : (tracking ? theme.colorScheme.error : theme.disabledColor),
+                            // Calm colours only: a problem is said once, with what to do.
+                            color: trackingOk ? context.brand.onTime : context.brand.textMuted,
                           ),
                           const SizedBox(width: 8),
                           Expanded(child: Text(trackingText)),
                         ],
                       ),
-                      if (tracking && c.trackingError != null) ...[
-                        if (c.trackingError!.isNotEmpty)
-                          Text(c.trackingError!, style: TextStyle(color: theme.colorScheme.error)),
+                      if (tracking && !trackingOk) ...[
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton(onPressed: c.busy ? null : () => _fixTracking(context), child: Text(l.fixButton)),

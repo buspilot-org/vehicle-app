@@ -51,8 +51,14 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
+  /// Like Office: the same next step whether or not the address has an
+  /// account; only a wait or a missing connection is said.
   Future<void> _send() => _run(() async {
-    await widget.controller.sendCode(_email.text);
+    try {
+      await widget.controller.sendCode(_email.text);
+    } on ShiftApiException catch (e) {
+      if (e.error == ShiftApiError.rateLimited || e.error == ShiftApiError.network) rethrow;
+    }
     if (mounted) setState(() => _codeSent = true);
   });
 
@@ -117,7 +123,7 @@ class _SignInScreenState extends State<SignInScreen> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            Text(_error!),
           ],
         ],
       ),

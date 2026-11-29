@@ -81,7 +81,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
           }
         },
         itemBuilder: (_) => [
-          if (widget.onSettings != null) PopupMenuItem(value: _Menu.settings, child: Text(l.settingsTitle)),
+          // Not during a shift: the settings hold the phone's tracking ID.
+          if (widget.onSettings != null && phase != ShiftPhase.inShift) PopupMenuItem(value: _Menu.settings, child: Text(l.settingsTitle)),
           if (widget.onDeviceStatus != null) PopupMenuItem(value: _Menu.deviceStatus, child: Text(l.deviceStatusTitle)),
           if (widget.onPhoneKind != null && phase != ShiftPhase.inShift)
             CheckedPopupMenuItem(value: _Menu.shelf, checked: _c.setup.phone == PhoneKind.shelf, child: Text(l.phoneShelf)),

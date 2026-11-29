@@ -42,7 +42,9 @@ class CheckInScreen extends StatelessWidget {
     try {
       await controller.join(code.shiftId);
     } on ShiftApiException catch (e) {
-      if (context.mounted) showError(context, e.error == ShiftApiError.other ? l.errShiftNotOpen : apiErrorText(l, e));
+      // join_shift refuses an ended shift (P0001) or an unknown one.
+      final ended = e.error == ShiftApiError.other || e.error == ShiftApiError.refused || e.error == ShiftApiError.notAllowed;
+      if (context.mounted) showError(context, ended ? l.errShiftNotOpen : apiErrorText(l, e));
     }
   }
 
@@ -64,6 +66,7 @@ class CheckInScreen extends StatelessWidget {
           final vehicles = c.vehicles;
           final busy = c.busy;
           final planVehicleIds = {for (final p in plans) ?p.vehicle?.id};
+          final others = [for (final v in vehicles) if (!planVehicleIds.contains(v.id)) v];
           return RefreshIndicator(
             onRefresh: c.retry,
             child: ListView(
@@ -72,21 +75,17 @@ class CheckInScreen extends StatelessWidget {
                 if (c.endedElsewhere != null) EndedNotice(shift: c.endedElsewhere!, onDismiss: c.dismissEndedNotice),
                 if (c.loadError != null)
                   Card(
-                    color: theme.colorScheme.errorContainer,
                     child: ListTile(
-                      textColor: theme.colorScheme.onErrorContainer,
-                      iconColor: theme.colorScheme.onErrorContainer,
                       leading: const Icon(Icons.cloud_off),
                       title: Text(apiErrorText(l, c.loadError!)),
                       trailing: TextButton(
-                        style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onErrorContainer),
                         onPressed: c.retry,
                         child: Text(l.retryButton),
                       ),
                     ),
                   ),
                 for (final p in plans) _PlanCard(plan: p, busy: busy, onStart: (v) => _start(context, v, plannedShiftId: p.id)),
-                if (vehicles.isNotEmpty) ...[
+                if (others.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                     child: Text(plans.isEmpty ? l.pickVehicle : l.otherVehicle, style: theme.textTheme.titleMedium),
@@ -106,8 +105,7 @@ class CheckInScreen extends StatelessWidget {
                     Card(
                       child: Column(
                         children: [
-                          for (final v in vehicles)
-                            if (!planVehicleIds.contains(v.id))
+                          for (final v in others)
                               ListTile(
                                 leading: const Icon(Icons.directions_bus),
                                 title: Text(v.name),
@@ -122,7 +120,7 @@ class CheckInScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                ] else if (c.loadError == null && plans.isEmpty)
+                ] else if (c.loadError == null && plans.isEmpty && vehicles.isEmpty)
                   Padding(padding: const EdgeInsets.all(16), child: Text(l.noVehicles)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),

@@ -206,4 +206,75 @@ void main() {
     expect(c.loadError?.error, ShiftApiError.network);
     expect(tracking.log.single, startsWith('resume'));
   });
+
+  test('a slow poll does not end the next shift', () async {
+    final c = make();
+    await c.init();
+    await c.requestStart(bus2);
+    final device = await store.deviceId();
+    api.shifts[shiftId] = testShift(device: device, endedAt: DateTime(2026, 11, 30, 9), how: EndedHow.automatic);
+    // While the poll waits, the driver ends the shift and starts a new one.
+    api.duringShiftCall = () async {
+      api.startAnswers = [(call) => ShiftStarted(testShift(id: 'next', device: call.deviceId))];
+      await c.endShift();
+      await c.requestStart(bus2);
+    };
+    await c.checkShift();
+    expect(c.shift?.id, 'next');
+    expect(c.phase, ShiftPhase.inShift);
+    expect(tracking.running, isTrue);
+    expect(await store.currentShiftId(), 'next');
+  });
+
+  test("a shared phone: the previous person's shift is not the new person's", () async {
+    final first = make(setup: testSetup.copyWith(phone: PhoneKind.shelf));
+    await first.init();
+    await first.requestStart(bus2);
+    // Their session is lost; someone else signs in.
+    api.user = 'u2';
+    api.crew.remove(shiftId);
+    final c = make(setup: testSetup.copyWith(phone: PhoneKind.shelf));
+    await c.init();
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(c.endedElsewhere, isNull);
+    expect(api.calls, isNot(contains('signOut')));
+    expect(tracking.running, isFalse);
+  });
+
+  test('after a restart: tracking that never started is started, not reported as on', () async {
+    final first = make();
+    await first.init();
+    await first.requestStart(bus2);
+    tracking.running = false;
+    tracking.resumeStarts = false;
+    tracking.log.clear();
+    final c = make();
+    await c.init();
+    expect(tracking.log.last, startsWith('start'));
+    expect(c.trackingRunning, isTrue);
+    tracking.running = false;
+    tracking.startOk = false;
+    final d = make();
+    await d.init();
+    expect(d.trackingRunning, isFalse);
+    expect(d.trackingError, isNotNull);
+  });
+
+  test('an assistant who left on another phone is out of the shift here too', () async {
+    final c = make();
+    await c.init();
+    await c.join(shiftId);
+    api.crew.remove(shiftId);
+    await c.checkShift();
+    expect(c.phase, ShiftPhase.checkIn);
+  });
+
+  test('the driver scanning their own code stays the driver', () async {
+    final c = make();
+    await c.init();
+    await c.requestStart(bus2);
+    await c.join(shiftId);
+    expect(c.crewRole, CrewRole.driver);
+    expect(c.tracksShift, isTrue);
+  });
 }

@@ -104,12 +104,13 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(l.checklistWhileStopped, style: TextStyle(color: context.brand.textMuted)),
+          ),
           for (final item in widget.checklist.items) _itemCard(context, item, lang),
           if (_error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-            ),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text(_error!)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: FilledButton(
@@ -117,7 +118,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               child: Text(_sending ? l.sending : l.checklistSend),
             ),
           ),
-          if (!_complete && !_hasRequiredPhoto)
+          if (_hasRequiredPhoto)
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(l.checklistPhotoRequired))
+          else if (!_complete)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(l.checklistAnswerAll, style: theme.textTheme.bodySmall),
@@ -150,14 +153,10 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline, color: theme.colorScheme.error, size: 20),
+                    // Noted calmly, not as an alarm: the office follows up.
+                    Icon(Icons.info_outline, color: context.brand.textMuted, size: 20),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        item.blocksStart ? l.checklistItemBlocks : l.checklistItemFails,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ),
+                    Expanded(child: Text(item.blocksStart ? l.checklistItemBlocks : l.checklistItemFails)),
                   ],
                 ),
               ),
@@ -212,7 +211,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           ],
         );
       case ItemKind.photo:
-        return Text(l.checklistPhotoUnsupported, style: TextStyle(color: context.brand.textMuted));
+        return Text(item.required ? l.checklistPhotoLater : l.checklistPhotoUnsupported, style: TextStyle(color: context.brand.textMuted));
     }
   }
 }

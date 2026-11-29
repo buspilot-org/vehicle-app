@@ -39,8 +39,12 @@ class TrackingShiftTracking implements ShiftTracking {
     await init();
     final c = controller.config;
     if (c == null) return;
-    if (c.serverUrl != serverUrl || c.deviceId != deviceId) {
-      await controller.saveConfig(c.copyWith(serverUrl: serverUrl, deviceId: deviceId));
+    // No vehicle events in shift mode: the token in the settings belongs to
+    // one vehicle (a phone set up before shifts), and a shift may be on
+    // another one. Events stay on the phone until they get their own
+    // authentication.
+    if (c.serverUrl != serverUrl || c.deviceId != deviceId || c.engineUrl.isNotEmpty || c.vehicleToken.isNotEmpty) {
+      await controller.saveConfig(c.copyWith(serverUrl: serverUrl, deviceId: deviceId, engineUrl: '', vehicleToken: ''));
     }
   }
 
@@ -57,10 +61,19 @@ class TrackingShiftTracking implements ShiftTracking {
     await controller.resumeIfEnabled();
   }
 
+  /// TrackingController skips a stop while it is busy (a start or a
+  /// settings change in progress), so wait for that, and try once more if
+  /// the SDK still runs: positions must not continue after a shift.
   @override
   Future<void> stop() async {
     await init();
-    await controller.stop();
+    for (var attempt = 0; attempt < 2; attempt++) {
+      for (var i = 0; i < 100 && controller.busy; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      await controller.stop();
+      if (!controller.running) return;
+    }
   }
 
   @override

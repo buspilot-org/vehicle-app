@@ -47,13 +47,15 @@ class _AppHomeState extends State<AppHome> {
 
   Future<void> _load() async {
     var mode = await _store.mode();
-    if (mode == AppMode.none) {
+    if (mode == null) {
       // Phones set up before shifts existed keep running as before.
       final config = await widget.trackingController.store.load();
       if (config.serverUrl.isNotEmpty) {
         mode = AppMode.dedicated;
-        await _store.setMode(mode);
+      } else {
+        mode = AppMode.none;
       }
+      await _store.setMode(mode);
     }
     if (mode == AppMode.shifts) {
       final setup = await _store.load();
@@ -81,9 +83,6 @@ class _AppHomeState extends State<AppHome> {
   }
 
   Future<void> _setUp(SetupPayload setup) async {
-    // A dedicated phone's tracking (the vehicle's own ID) stops here; from
-    // now on positions are sent only during shifts.
-    if (_mode == AppMode.dedicated && widget.trackingController.running) await widget.trackingController.stop();
     await _store.save(setup);
     await _startShifts(setup);
     if (mounted) setState(() => _mode = AppMode.shifts);
@@ -94,7 +93,21 @@ class _AppHomeState extends State<AppHome> {
     if (mounted) setState(() => _mode = AppMode.dedicated);
   }
 
+  /// Back to the setup screen. Nothing may keep tracking from the old
+  /// setup: the dedicated phone's vehicle ID stops, and in shift mode the
+  /// shift state is dropped and the person signed out (the menu item is
+  /// hidden during a shift, but a lost session or an offline start can
+  /// still leave positions running).
   Future<void> _setUpAgain() async {
+    final c = _shift;
+    if (c != null) {
+      c.stopPolling();
+      await c.api.signOut();
+      c.dispose();
+      _shift = null;
+    }
+    await _tracking.stop();
+    await _store.setCurrentShiftId(null);
     await _store.setMode(AppMode.none);
     if (mounted) setState(() => _mode = AppMode.none);
   }

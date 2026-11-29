@@ -12,7 +12,7 @@ String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error)
   ShiftApiError.signedOut => l.errSignedOut,
   ShiftApiError.notAllowed => l.errNotAllowed,
   ShiftApiError.refused => e.detail == 'vehicle is not active' ? l.errVehicleInactive : l.errDeviceRefused,
-  ShiftApiError.other => l.errServer(e.detail ?? ''),
+  ShiftApiError.other => l.errServer,
 };
 
 String setupErrorText(AppLocalizations l, SetupError e) => switch (e) {

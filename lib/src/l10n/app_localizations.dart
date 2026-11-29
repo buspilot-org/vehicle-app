@@ -1385,31 +1385,31 @@ abstract class AppLocalizations {
   /// No description provided for @setupManualIntro.
   ///
   /// In en, this message translates to:
-  /// **'The same values as in the setup QR code. Ask your Buspilot administrator.'**
+  /// **'The same values as in the setup code. Your office can tell you what to enter.'**
   String get setupManualIntro;
 
   /// The Supabase project URL.
   ///
   /// In en, this message translates to:
-  /// **'Buspilot server URL'**
+  /// **'Buspilot address'**
   String get setupSupabaseUrl;
 
   /// The Supabase publishable key (not secret).
   ///
   /// In en, this message translates to:
-  /// **'Publishable key'**
+  /// **'Access code for phones'**
   String get setupSupabaseKey;
 
   /// No description provided for @setupTraccarUrl.
   ///
   /// In en, this message translates to:
-  /// **'Traccar server URL'**
+  /// **'Location address'**
   String get setupTraccarUrl;
 
   /// No description provided for @setupOperatorId.
   ///
   /// In en, this message translates to:
-  /// **'Operator ID'**
+  /// **'Company number'**
   String get setupOperatorId;
 
   /// No description provided for @setupDedicatedTitle.
@@ -1421,7 +1421,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupDedicatedBody.
   ///
   /// In en, this message translates to:
-  /// **'For a phone that always stays in the same vehicle and tracks without sign-in. Its device ID is set in the settings.'**
+  /// **'For a phone that always stays in the same vehicle and shares its location without sign-in. Your office sets it up.'**
   String get setupDedicatedBody;
 
   /// No description provided for @setupDedicatedButton.
@@ -1445,7 +1445,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupConfirmBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'This phone will be used for the operator with this ID.'**
+  /// **'This phone will be set up for your company.'**
   String get setupConfirmBodyNoName;
 
   /// No description provided for @setupConfirmButton.
@@ -1481,7 +1481,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupErrNotSetupCode.
   ///
   /// In en, this message translates to:
-  /// **'This is not a Buspilot setup code.'**
+  /// **'This is not the phone setup code. Please scan the code from your office.'**
   String get setupErrNotSetupCode;
 
   /// No description provided for @setupErrNewerVersion.
@@ -1493,19 +1493,19 @@ abstract class AppLocalizations {
   /// No description provided for @setupErrInvalid.
   ///
   /// In en, this message translates to:
-  /// **'A value is missing or not valid.'**
+  /// **'Something is missing or not quite right. Please check it, or ask your office.'**
   String get setupErrInvalid;
 
   /// No description provided for @setupErrSecretKey.
   ///
   /// In en, this message translates to:
-  /// **'This is a secret key. Only the publishable key may be used on a phone.'**
+  /// **'This code is not meant for phones. Please ask your office for the phone setup code.'**
   String get setupErrSecretKey;
 
   /// No description provided for @setupErrInsecure.
   ///
   /// In en, this message translates to:
-  /// **'Use an https:// address.'**
+  /// **'This address cannot be used. Please ask your office for the phone setup code.'**
   String get setupErrInsecure;
 
   /// No description provided for @setUpAgainMenu.
@@ -1523,7 +1523,7 @@ abstract class AppLocalizations {
   /// No description provided for @cameraUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The camera cannot be used right now.'**
+  /// **'The camera cannot be used right now. You can enter the values by hand instead.'**
   String get cameraUnavailable;
 
   /// No description provided for @signInTitle.
@@ -1535,7 +1535,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with the email address you use for Buspilot. We send you a one-time code.'**
+  /// **'Sign in with the email address you use for Buspilot. We will send you a code.'**
   String get signInIntro;
 
   /// No description provided for @signInCodeIntro.
@@ -1583,7 +1583,7 @@ abstract class AppLocalizations {
   /// No description provided for @notStaffBody.
   ///
   /// In en, this message translates to:
-  /// **'{email} is not registered as staff of {operator}. Ask your manager to invite you in Buspilot Office, or sign out and use another account.'**
+  /// **'{email} is not set up for {operator} yet. Please ask your office to invite you, or sign out and use another account.'**
   String notStaffBody(String email, String operator);
 
   /// No description provided for @checkInTitle.
@@ -1637,7 +1637,7 @@ abstract class AppLocalizations {
   /// No description provided for @noVehicles.
   ///
   /// In en, this message translates to:
-  /// **'No vehicles are assigned to you. Ask your manager, or join a shift below.'**
+  /// **'No vehicles are assigned to you yet. Your office can add them. You can still join a shift below.'**
   String get noVehicles;
 
   /// No description provided for @joinTitle.
@@ -1649,7 +1649,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinBody.
   ///
   /// In en, this message translates to:
-  /// **'Join the driver\'s shift: scan the code on the driver\'s phone. This phone sends no positions.'**
+  /// **'Join the driver\'s shift by scanning the code on the driver\'s phone. This phone does not share the location.'**
   String get joinBody;
 
   /// No description provided for @joinButton.
@@ -1679,7 +1679,7 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsNeededForShift.
   ///
   /// In en, this message translates to:
-  /// **'Location permissions are needed to start a shift with this phone.'**
+  /// **'To start, please allow this phone to use its location.'**
   String get permissionsNeededForShift;
 
   /// No description provided for @takeoverTitle.
@@ -1691,13 +1691,13 @@ abstract class AppLocalizations {
   /// No description provided for @takeoverBody.
   ///
   /// In en, this message translates to:
-  /// **'{vehicle} is in a shift with {driver} since {time}. Take over?'**
+  /// **'{vehicle} has been in a shift with {driver} since {time}. Take over?'**
   String takeoverBody(String vehicle, String driver, String time);
 
   /// No description provided for @takeoverPhoneBody.
   ///
   /// In en, this message translates to:
-  /// **'This phone is still in a shift on {vehicle} with {driver} since {time}. End that shift and start yours?'**
+  /// **'This phone is still in {driver}\'s shift on {vehicle}, since {time}. End that shift and start yours?'**
   String takeoverPhoneBody(String vehicle, String driver, String time);
 
   /// No description provided for @takeoverButton.
@@ -1709,13 +1709,13 @@ abstract class AppLocalizations {
   /// No description provided for @startBlockedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Shift cannot start'**
+  /// **'Please contact the office'**
   String get startBlockedTitle;
 
   /// No description provided for @startBlockedBody.
   ///
   /// In en, this message translates to:
-  /// **'A check before the shift did not pass (for example the alcohol check). Your manager must confirm it in Buspilot Office before you can start. Please contact the office.'**
+  /// **'Thank you for doing the check. Before you start, the office will go through it with you. Please give them a call; they will tell you what happens next.'**
   String get startBlockedBody;
 
   /// No description provided for @checklistTitle.
@@ -1733,7 +1733,7 @@ abstract class AppLocalizations {
   /// No description provided for @checklistAnswerAll.
   ///
   /// In en, this message translates to:
-  /// **'Answer all items without “(optional)” to send.'**
+  /// **'When every item without “(optional)” has an answer, you can send.'**
   String get checklistAnswerAll;
 
   /// No description provided for @checklistOptional.
@@ -1751,25 +1751,25 @@ abstract class AppLocalizations {
   /// No description provided for @checklistPhotoUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Photos cannot be added in this version.'**
+  /// **'Photos can be added in a later version. You can skip this item.'**
   String get checklistPhotoUnsupported;
 
   /// No description provided for @checklistItemFails.
   ///
   /// In en, this message translates to:
-  /// **'This answer does not meet the expected value. It will be recorded.'**
+  /// **'Noted. The office will see this answer.'**
   String get checklistItemFails;
 
   /// No description provided for @checklistItemBlocks.
   ///
   /// In en, this message translates to:
-  /// **'With this answer the shift cannot start.'**
+  /// **'Noted. With this answer, the office will talk with you before the shift starts.'**
   String get checklistItemBlocks;
 
   /// No description provided for @checklistFailedNote.
   ///
   /// In en, this message translates to:
-  /// **'Sent. Some answers did not meet the expected value; the office can see them.'**
+  /// **'Sent. Some answers need a look from the office; they will contact you if needed.'**
   String get checklistFailedNote;
 
   /// No description provided for @checklistSent.
@@ -1817,25 +1817,25 @@ abstract class AppLocalizations {
   /// No description provided for @shiftTrackingOn.
   ///
   /// In en, this message translates to:
-  /// **'This phone sends the vehicle\'s position.'**
+  /// **'This phone shares the bus location.'**
   String get shiftTrackingOn;
 
   /// No description provided for @shiftTrackingFailed.
   ///
   /// In en, this message translates to:
-  /// **'Positions are not being sent.'**
+  /// **'The bus location is not shared yet. Tap “Fix” to allow it.'**
   String get shiftTrackingFailed;
 
   /// No description provided for @shiftTrackedByOtherPhone.
   ///
   /// In en, this message translates to:
-  /// **'The driver\'s phone sends the position.'**
+  /// **'The driver\'s phone shares the bus location.'**
   String get shiftTrackedByOtherPhone;
 
   /// No description provided for @shiftNoTracking.
   ///
   /// In en, this message translates to:
-  /// **'This phone sends no positions.'**
+  /// **'This phone does not share the location.'**
   String get shiftNoTracking;
 
   /// No description provided for @beforeTripButton.
@@ -1895,7 +1895,7 @@ abstract class AppLocalizations {
   /// No description provided for @endShiftConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'The end-of-shift checks follow. Then this phone stops sending positions.'**
+  /// **'The end-of-shift check comes next. Then this phone stops sharing the location.'**
   String get endShiftConfirmBody;
 
   /// No description provided for @leaveShiftConfirmTitle.
@@ -1913,86 +1913,110 @@ abstract class AppLocalizations {
   /// No description provided for @shiftEndedAutomatically.
   ///
   /// In en, this message translates to:
-  /// **'Your shift on {vehicle} ended automatically at {time}.'**
+  /// **'Your shift on {vehicle} ended automatically at {time}. This phone no longer shares the location.'**
   String shiftEndedAutomatically(String vehicle, String time);
 
   /// No description provided for @shiftEndedTakeover.
   ///
   /// In en, this message translates to:
-  /// **'Your shift on {vehicle} was taken over at {time}.'**
+  /// **'Your shift on {vehicle} was taken over at {time}. This phone no longer shares the location.'**
   String shiftEndedTakeover(String vehicle, String time);
 
   /// No description provided for @shiftEndedElsewhere.
   ///
   /// In en, this message translates to:
-  /// **'Your shift on {vehicle} was ended at {time}.'**
+  /// **'Your shift on {vehicle} was ended at {time}. This phone no longer shares the location.'**
   String shiftEndedElsewhere(String vehicle, String time);
 
   /// No description provided for @errNetwork.
   ///
   /// In en, this message translates to:
-  /// **'No connection to the server. Check the network and try again.'**
+  /// **'No connection right now. Please check the phone\'s signal and try again.'**
   String get errNetwork;
 
   /// No description provided for @errInvalidCode.
   ///
   /// In en, this message translates to:
-  /// **'The code is wrong or has expired. Request a new one.'**
+  /// **'That code did not work. Please send a new code and try again.'**
   String get errInvalidCode;
 
   /// No description provided for @errRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'Too many codes requested. Wait a minute and try again.'**
+  /// **'Please wait a minute, then send the code again.'**
   String get errRateLimited;
 
   /// No description provided for @errSignedOut.
   ///
   /// In en, this message translates to:
-  /// **'You were signed out. Please sign in again.'**
+  /// **'Please sign in again.'**
   String get errSignedOut;
 
   /// No description provided for @errNotAllowed.
   ///
   /// In en, this message translates to:
-  /// **'You are not allowed to do this. Ask your manager.'**
+  /// **'This is not set up for you yet. Please ask your office.'**
   String get errNotAllowed;
 
   /// No description provided for @errVehicleInactive.
   ///
   /// In en, this message translates to:
-  /// **'This vehicle is not in service.'**
+  /// **'This vehicle is not in use right now. Please pick another one or ask your office.'**
   String get errVehicleInactive;
 
   /// No description provided for @errDeviceRefused.
   ///
   /// In en, this message translates to:
-  /// **'This phone cannot send positions for this operator. Ask your manager.'**
+  /// **'This phone cannot be used for this vehicle yet. Please ask your office.'**
   String get errDeviceRefused;
 
   /// No description provided for @errShiftNotOpen.
   ///
   /// In en, this message translates to:
-  /// **'This shift has ended or cannot be joined.'**
+  /// **'This shift has already ended. Please ask the driver to show the code again.'**
   String get errShiftNotOpen;
 
   /// No description provided for @errTryAgain.
   ///
   /// In en, this message translates to:
-  /// **'Something changed at the same time. Please try again.'**
+  /// **'Please try again.'**
   String get errTryAgain;
 
   /// No description provided for @errServer.
   ///
   /// In en, this message translates to:
-  /// **'The server could not do this ({detail}).'**
-  String errServer(String detail);
+  /// **'That did not work this time. Please try again in a moment; if it happens again, contact your office.'**
+  String get errServer;
 
   /// No description provided for @endShiftConfirmBodyNoTracking.
   ///
   /// In en, this message translates to:
   /// **'The end-of-shift checks follow.'**
   String get endShiftConfirmBodyNoTracking;
+
+  /// No description provided for @checklistWhileStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Please do this while the vehicle is stopped.'**
+  String get checklistWhileStopped;
+
+  /// No description provided for @checklistPhotoRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This check has a photo item, which the app cannot send yet. Please contact the office; they will help you.'**
+  String get checklistPhotoRequired;
+
+  /// No description provided for @checklistPhotoLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos can be added in a later version.'**
+  String get checklistPhotoLater;
+
+  /// A person's display name in a sentence (Japanese adds さん).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}'**
+  String personName(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -55,6 +55,10 @@ class ShiftController extends ChangeNotifier {
   String? trackingError;
 
   bool _busy = false;
+
+  /// A check-in flow (permissions, dialogs, checklists) is open; a second
+  /// tap is ignored.
+  bool startInProgress = false;
   bool get busy => _busy;
 
   Timer? _poll;
@@ -68,6 +72,9 @@ class ShiftController extends ChangeNotifier {
   /// Whether this phone sends the positions of the current shift.
   bool get tracksShift => shift?.trackingDeviceId != null && shift?.trackingDeviceId == _deviceId && crewRole == CrewRole.driver;
 
+  /// Whether positions are really being sent for the current shift.
+  bool get trackingRunning => tracksShift && tracking.running;
+
   /// Restores the state after an app start.
   Future<void> init() async {
     // Reads whether the SDK tracks (it may run since a reboot).
@@ -79,7 +86,19 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> retry() => _load();
 
+  bool _loading = false;
+
   Future<void> _load() async {
+    if (_loading) return;
+    _loading = true;
+    try {
+      await _loadInner();
+    } finally {
+      _loading = false;
+    }
+  }
+
+  Future<void> _loadInner() async {
     loadError = null;
     if (api.userId == null) {
       // Signed out with a shift still tracking (session lost): keep the
@@ -95,13 +114,21 @@ class ShiftController extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      if (!await _restoreShift()) await _loadCheckIn();
+      if (!await _restoreShift()) {
+        stopPolling();
+        await _loadCheckIn();
+      }
     } on ShiftApiException catch (e) {
       _onError(e);
-      // Offline at start with a stored tracking shift: keep it tracking.
+      // Offline at start with a stored tracking shift: keep it tracking and
+      // try again every minute, so that it stops soon after the shift ended.
       if (phase == ShiftPhase.loading) {
         if (await store.currentShiftId() != null) {
           await tracking.resume(serverUrl: setup.traccarUrl, deviceId: await deviceId());
+          _poll?.cancel();
+          _poll = Timer.periodic(pollInterval, (_) {
+            if (shift == null && !_loading) _load();
+          });
         }
         // The check-in screen shows the error with a retry button.
         phase = ShiftPhase.checkIn;
@@ -113,7 +140,14 @@ class ShiftController extends ChangeNotifier {
   /// True when a shift is open (and shown).
   Future<bool> _restoreShift() async {
     final id = await store.currentShiftId();
-    if (id != null) {
+    final owner = await store.currentShiftUser();
+    if (id != null && owner != null && owner != api.userId) {
+      // Someone else's shift on a shared phone (their session was lost):
+      // not this person's to end or to be told about. Only make sure this
+      // phone no longer sends positions for it.
+      await store.setCurrentShiftId(null);
+      if (tracking.running) await tracking.stop();
+    } else if (id != null) {
       final s = await api.shift(id);
       final r = s == null ? null : await api.crewRole(id);
       if (s != null && s.open && r != null) {
@@ -171,6 +205,8 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> verifyCode(String email, String code) async {
     await api.verifyCode(email, code);
+    // A shared phone may still show the previous person's notice.
+    endedElsewhere = null;
     phase = ShiftPhase.loading;
     notifyListeners();
     await _load();
@@ -209,20 +245,23 @@ class ShiftController extends ChangeNotifier {
   Future<void> join(String shiftId) => _guarded(() async {
     final s = await api.joinShift(shiftId);
     endedElsewhere = null;
-    await _enterShift(s, CrewRole.assistant, resume: false);
+    // The driver who scans their own code stays the driver.
+    final role = await api.crewRole(s.id) ?? CrewRole.assistant;
+    await _enterShift(s, role, resume: role == CrewRole.driver);
   });
 
   Future<void> _enterShift(Shift s, CrewRole r, {required bool resume}) async {
     shift = s;
     crewRole = r;
     phase = ShiftPhase.inShift;
-    await store.setCurrentShiftId(s.id);
+    await store.setCurrentShiftId(s.id, userId: api.userId);
     await deviceId();
     trackingError = null;
     if (tracksShift) {
-      if (resume) {
-        await tracking.resume(serverUrl: setup.traccarUrl, deviceId: _deviceId!);
-      } else if (!await tracking.start(serverUrl: setup.traccarUrl, deviceId: _deviceId!)) {
+      if (resume) await tracking.resume(serverUrl: setup.traccarUrl, deviceId: _deviceId!);
+      // A resume does nothing if tracking was never switched on (for example
+      // the first start failed); then start it, and say so if that fails.
+      if (!tracking.running && !await tracking.start(serverUrl: setup.traccarUrl, deviceId: _deviceId!)) {
         trackingError = tracking.error ?? '';
       }
     } else if (tracking.running) {
@@ -256,23 +295,34 @@ class ShiftController extends ChangeNotifier {
 
   /// Whether the shift is still open; called periodically and when the app
   /// comes back. Ends it here when the server ended it.
+  bool _checking = false;
+
   Future<void> checkShift() async {
     final s = shift;
-    if (s == null || _busy) return;
+    if (s == null || _busy || _checking) return;
+    _checking = true;
     try {
       final now = await api.shift(s.id);
       final r = now == null ? null : await api.crewRole(s.id);
+      // The shift may have changed meanwhile (ended and a new one started).
+      if (shift?.id != s.id || _busy) return;
       if (now == null || !now.open || r == null) {
         await _ended(now ?? s, byMe: false);
-      } else if (phase == ShiftPhase.inShift && shift?.id == now.id) {
+      } else {
         shift = now;
         if (tracksShift && !tracking.running && trackingError == null) {
-          await tracking.resume(serverUrl: setup.traccarUrl, deviceId: await deviceId());
+          if (!await tracking.start(serverUrl: setup.traccarUrl, deviceId: await deviceId())) {
+            trackingError = tracking.error ?? '';
+          }
+        } else if (!tracksShift && tracking.running) {
+          await tracking.stop();
         }
       }
     } on ShiftApiException catch (e) {
       // Offline: try again on the next tick. A lost session shows sign-in.
       if (e.error == ShiftApiError.signedOut) phase = ShiftPhase.signedOut;
+    } finally {
+      _checking = false;
     }
     notifyListeners();
   }
@@ -332,8 +382,16 @@ class ShiftController extends ChangeNotifier {
     }
   }
 
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     stopPolling();
     super.dispose();
   }

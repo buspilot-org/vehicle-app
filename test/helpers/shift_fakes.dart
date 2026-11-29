@@ -136,14 +136,21 @@ class FakeShiftApi implements ShiftApi {
     _maybeFail();
     final s = shifts[id] ?? testShift(id: id, device: 'bpv-otherphone000000000000000000000000');
     shifts[id] = s;
-    crew[id] = CrewRole.assistant;
+    crew[id] ??= CrewRole.assistant;
     return s;
   }
+
+  /// Runs once inside the next shift() call (to simulate a slow answer).
+  Future<void> Function()? duringShiftCall;
 
   @override
   Future<Shift?> shift(String id) async {
     _maybeFail();
-    return shifts[id];
+    final hook = duringShiftCall;
+    duringShiftCall = null;
+    final answer = shifts[id];
+    if (hook != null) await hook();
+    return answer;
   }
 
   @override
@@ -185,6 +192,9 @@ class FakeTracking implements ShiftTracking {
   final List<String> log = [];
   bool startOk = true;
 
+  /// False: a resume does nothing (tracking was never switched on).
+  bool resumeStarts = true;
+
   @override
   bool running = false;
 
@@ -205,7 +215,7 @@ class FakeTracking implements ShiftTracking {
   @override
   Future<void> resume({required String serverUrl, required String deviceId}) async {
     log.add('resume $deviceId');
-    running = true;
+    if (resumeStarts) running = true;
   }
 
   @override

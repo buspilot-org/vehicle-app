@@ -33,10 +33,14 @@ class SetupStore {
   static const _kPhone = 'setup.phone';
   static const _kDeviceId = 'shift.deviceId';
   static const _kCurrentShift = 'shift.currentId';
+  static const _kCurrentShiftUser = 'shift.currentUserId';
   static const _kLastVehicle = 'shift.lastVehicleId';
 
-  Future<AppMode> mode() async {
+  /// The stored mode; null when none was ever stored (a phone from before
+  /// shifts, or a new install).
+  Future<AppMode?> mode() async {
     final m = await _prefs.getString(_kMode);
+    if (m == null) return null;
     return AppMode.values.firstWhere((v) => v.name == m, orElse: () => AppMode.none);
   }
 
@@ -76,7 +80,7 @@ class SetupStore {
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kCurrentShift, _kLastVehicle]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle]) {
       await _prefs.remove(k);
     }
   }
@@ -95,8 +99,18 @@ class SetupStore {
 
   Future<String?> currentShiftId() => _prefs.getString(_kCurrentShift);
 
-  Future<void> setCurrentShiftId(String? id) =>
-      id == null ? _prefs.remove(_kCurrentShift) : _prefs.setString(_kCurrentShift, id);
+  /// Who the current shift belongs to (a shared phone changes hands).
+  Future<String?> currentShiftUser() => _prefs.getString(_kCurrentShiftUser);
+
+  Future<void> setCurrentShiftId(String? id, {String? userId}) async {
+    if (id == null) {
+      await _prefs.remove(_kCurrentShift);
+      await _prefs.remove(_kCurrentShiftUser);
+    } else {
+      await _prefs.setString(_kCurrentShift, id);
+      if (userId != null) await _prefs.setString(_kCurrentShiftUser, userId);
+    }
+  }
 
   Future<String?> lastVehicleId() => _prefs.getString(_kLastVehicle);
 

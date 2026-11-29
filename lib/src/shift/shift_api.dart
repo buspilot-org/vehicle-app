@@ -214,7 +214,13 @@ class SupabaseShiftApi implements ShiftApi {
 
   @override
   Future<CrewRole?> crewRole(String shiftId) => _call(() async {
-    final r = await _client.from('shift_crew').select('role').eq('shift_id', shiftId).eq('user_id', _uid).maybeSingle();
+    final r = await _client
+        .from('shift_crew')
+        .select('role')
+        .eq('shift_id', shiftId)
+        .eq('user_id', _uid)
+        .isFilter('left_at', null)
+        .maybeSingle();
     return switch (r?['role']) {
       'driver' => CrewRole.driver,
       'assistant' => CrewRole.assistant,

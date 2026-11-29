@@ -93,6 +93,23 @@ Future<bool> startShiftFlow(
   String? plannedShiftId,
   TrackingPermissions permissions = const TrackingPermissions(),
 }) async {
+  // A second tap while one start runs (permission screen, dialogs) is ignored.
+  if (controller.startInProgress || controller.busy) return false;
+  controller.startInProgress = true;
+  try {
+    return await _startShiftFlow(context, controller: controller, vehicle: vehicle, plannedShiftId: plannedShiftId, permissions: permissions);
+  } finally {
+    controller.startInProgress = false;
+  }
+}
+
+Future<bool> _startShiftFlow(
+  BuildContext context, {
+  required ShiftController controller,
+  required Vehicle vehicle,
+  String? plannedShiftId,
+  required TrackingPermissions permissions,
+}) async {
   final l = context.l10n;
   if (vehicle.signInRequired && !await ensureTrackingPermissions(context, permissions)) {
     if (context.mounted) showError(context, l.permissionsNeededForShift);
@@ -125,8 +142,8 @@ Future<bool> startShiftFlow(
             title: Text(c.l10n.takeoverTitle),
             content: Text(
               deviceInShift
-                  ? c.l10n.takeoverPhoneBody(openShift.vehicleName, openShift.driverName ?? c.l10n.someone, clockTime(c, openShift.startedAt))
-                  : c.l10n.takeoverBody(openShift.vehicleName, openShift.driverName ?? c.l10n.someone, clockTime(c, openShift.startedAt)),
+                  ? c.l10n.takeoverPhoneBody(openShift.vehicleName, openShift.driverName == null ? c.l10n.someone : c.l10n.personName(openShift.driverName!), clockTime(c, openShift.startedAt))
+                  : c.l10n.takeoverBody(openShift.vehicleName, openShift.driverName == null ? c.l10n.someone : c.l10n.personName(openShift.driverName!), clockTime(c, openShift.startedAt)),
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),

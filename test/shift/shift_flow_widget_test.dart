@@ -65,7 +65,7 @@ void main() {
     await tester.tap(find.text('Start shift on Bus 1'));
     await tester.pumpAndSettle();
     expect(find.text('Bus 1'), findsOneWidget);
-    expect(find.text('This phone sends the vehicle\'s position.'), findsOneWidget);
+    expect(find.text('This phone shares the bus location.'), findsOneWidget);
     expect(tracking.running, isTrue);
   });
 
@@ -90,7 +90,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Bus 2 is in a shift with Tanaka since 7:40 AM. Take over?'), findsOneWidget);
+    expect(find.text('Bus 2 has been in a shift with Tanaka since 7:40 AM. Take over?'), findsOneWidget);
     await tester.tap(find.text('Take over'));
     await tester.pumpAndSettle();
     expect(api.startCalls.map((c) => c.takeover), [false, true]);
@@ -104,7 +104,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('This phone is still in a shift on Bus 1 with another driver'), findsOneWidget);
+    expect(find.textContaining("This phone is still in another driver's shift on Bus 1"), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(api.startCalls, hasLength(1));
@@ -144,10 +144,10 @@ void main() {
     await tester.tap(find.text('Yes'));
     await tester.enterText(find.byType(TextField), '0.3');
     await tester.pump();
-    expect(find.text('With this answer the shift cannot start.'), findsOneWidget);
+    expect(find.text('Noted. With this answer, the office will talk with you before the shift starts.'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Send'));
     await tester.pumpAndSettle();
-    expect(find.text('Shift cannot start'), findsOneWidget);
+    expect(find.text('Please contact the office'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(api.startCalls, hasLength(1));
@@ -159,7 +159,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Shift cannot start'), findsOneWidget);
+    expect(find.text('Please contact the office'), findsOneWidget);
   });
 
   testWidgets('end shift runs the end checklist, then ends', (tester) async {
@@ -191,7 +191,7 @@ void main() {
     api.shifts[shiftId] = testShift(endedAt: DateTime(2026, 11, 30, 17, 40), how: EndedHow.automatic);
     await controller.checkShift();
     await tester.pumpAndSettle();
-    expect(find.text('Your shift on Bus 2 ended automatically at 5:40 PM.'), findsOneWidget);
+    expect(find.text('Your shift on Bus 2 ended automatically at 5:40 PM. This phone no longer shares the location.'), findsOneWidget);
     expect(tracking.running, isFalse);
   });
 
@@ -201,7 +201,7 @@ void main() {
     await tester.tap(find.text('Join a shift'));
     await tester.pumpAndSettle();
     expect(find.text('Assistant'), findsOneWidget);
-    expect(find.text('The driver\'s phone sends the position.'), findsOneWidget);
+    expect(find.text('The driver\'s phone shares the bus location.'), findsOneWidget);
     expect(find.text('Leave shift'), findsOneWidget);
     expect(tracking.log, isEmpty);
   });
@@ -267,7 +267,7 @@ void main() {
 
     testWidgets('another QR code is refused', (tester) async {
       final saved = await pumpSetup(tester, 'https://example.org');
-      expect(find.text('This is not a Buspilot setup code.'), findsOneWidget);
+      expect(find.text('This is not the phone setup code. Please scan the code from your office.'), findsOneWidget);
       expect(saved, isEmpty);
     });
   });

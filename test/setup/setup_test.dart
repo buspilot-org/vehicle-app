@@ -104,7 +104,7 @@ void main() {
 
     test('saves the setup and the mode; clear keeps the phone ID', () async {
       final store = SetupStore();
-      expect(await store.mode(), AppMode.none);
+      expect(await store.mode(), isNull);
       expect(await store.load(), isNull);
       final p = SetupPayload.parse(jsonEncode(_code({'operatorName': 'A', 'phone': 'shelf'})), allowHttp: false);
       await store.save(p);

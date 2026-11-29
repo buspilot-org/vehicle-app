@@ -94,8 +94,6 @@ Future<void> confirmSetup(BuildContext context, SetupPayload payload, Future<voi
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(payload.operatorName == null ? l.setupConfirmBodyNoName : l.setupConfirmBody(payload.operatorName!)),
-                const SizedBox(height: 8),
-                Text(Uri.parse(payload.supabaseUrl).host, style: Theme.of(c).textTheme.bodySmall),
                 const SizedBox(height: 16),
                 RadioGroup<PhoneKind>(
                   groupValue: phone,
