@@ -1,4 +1,4 @@
-package org.buspilot.buspilot_vehicle.device
+package org.buspilot.vehicle.device
 
 import android.app.Activity
 import android.app.NotificationManager
