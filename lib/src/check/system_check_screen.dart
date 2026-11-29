@@ -13,10 +13,14 @@ import 'system_check.dart';
 /// line. Plain words; every problem says what to do. Warnings never block
 /// the shift: "Done" is always there.
 class SystemCheckScreen extends StatefulWidget {
-  const SystemCheckScreen({super.key, required this.runner, this.permissions = const TrackingPermissions()});
+  const SystemCheckScreen({super.key, required this.runner, this.permissions = const TrackingPermissions(), this.onPermissionsFixed});
 
   final SystemCheckRunner runner;
   final TrackingPermissions permissions;
+
+  /// After the settings were opened from the check (for example: start
+  /// tracking again, which failed without the permission).
+  final Future<void> Function()? onPermissionsFixed;
 
   @override
   State<SystemCheckScreen> createState() => _SystemCheckScreenState();
@@ -40,6 +44,7 @@ class _SystemCheckScreenState extends State<SystemCheckScreen> {
       default:
         return;
     }
+    await widget.onPermissionsFixed?.call();
     if (mounted) await _r.run();
   }
 
@@ -111,6 +116,7 @@ String checkLabel(AppLocalizations l, BuildContext context, CheckRow row) => swi
 String checkProblemText(AppLocalizations l, CheckProblem p) => switch (p) {
   CheckProblem.location => l.checkFixLocation,
   CheckProblem.connection => l.checkFixConnection,
+  CheckProblem.service => l.checkFixService,
   CheckProblem.batteryLow => l.checkFixBatteryLow,
   CheckProblem.batteryBackground => l.checkFixBatteryBackground,
   CheckProblem.notReceived => l.checkFixNotReceived,

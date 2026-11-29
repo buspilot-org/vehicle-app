@@ -17,6 +17,9 @@ enum CheckProblem {
   /// The phone is offline or Buspilot does not answer.
   connection,
 
+  /// Buspilot answered but cannot check right now (signed out, not allowed, busy).
+  service,
+
   /// Battery low and not charging.
   batteryLow,
 
@@ -65,6 +68,7 @@ class EngineCheck {
     this.positionStatus = 'none',
     this.positionFrom,
     this.receivedAt,
+    this.ageS,
     this.tripStatus = 'none',
     this.tripReason,
     this.tripName,
@@ -88,6 +92,7 @@ class EngineCheck {
       positionStatus: position['status'] as String? ?? 'none',
       positionFrom: position['from'] as String?,
       receivedAt: DateTime.tryParse(position['receivedAt'] as String? ?? ''),
+      ageS: (position['ageS'] as num?)?.round(),
       tripStatus: trip['status'] as String? ?? 'none',
       tripReason: trip['reason'] as String?,
       tripName: name,
@@ -100,6 +105,10 @@ class EngineCheck {
   final String positionStatus;
   final String? positionFrom;
   final DateTime? receivedAt;
+
+  /// Seconds since the engine received the last position (its own clock, so
+  /// the phone's clock does not matter).
+  final int? ageS;
   final String tripStatus;
   final String? tripReason;
   final String? tripName;
@@ -125,6 +134,9 @@ class EngineCheckException implements Exception {
 
   /// HTTP status, or null for no connection.
   final int? status;
+
+  /// Buspilot answered, but not with a check (signed out, not allowed, busy).
+  bool get service => status != null;
 
   @override
   String toString() => 'EngineCheckException($status)';
@@ -175,6 +187,11 @@ enum CheckRunState {
 /// Below this, not charging, the battery row warns.
 const lowBatteryPercent = 20;
 
+/// Crew mode: a position that arrived this recently counts. A bus standing
+/// still sends no new fixes (stop detection), but the tracker's heartbeat
+/// still arrives every 15 minutes.
+const crewPositionMaxAgeS = 20 * 60;
+
 /// Runs the check once: phone rows first, then the engine (connection, test
 /// position, trip, riders). Rows change one by one; nothing to type. Done in
 /// under about 30 seconds.
@@ -189,6 +206,7 @@ class SystemCheckRunner extends ChangeNotifier {
     DateTime Function()? clock,
     this.pollInterval = const Duration(seconds: 3),
     this.receiveTimeout = const Duration(seconds: 20),
+    this.overallTimeout = const Duration(seconds: 25),
   }) : _clock = clock ?? DateTime.now {
     rows = _initialRows();
   }
@@ -205,6 +223,11 @@ class SystemCheckRunner extends ChangeNotifier {
   final DateTime Function() _clock;
   final Duration pollInterval;
   final Duration receiveTimeout;
+
+  /// The whole run ends by then (the crew should not wait long).
+  final Duration overallTimeout;
+  DateTime _deadline = DateTime(0);
+  EngineCheckException? _lastError;
 
   late List<CheckRow> rows;
   CheckRunState state = CheckRunState.idle;
@@ -239,12 +262,24 @@ class SystemCheckRunner extends ChangeNotifier {
   }
 
   Future<void> run() async {
-    if (state == CheckRunState.running) return;
-    final started = _clock();
+    if (state == CheckRunState.running || _disposed) return;
     rows = _initialRows();
     saved = false;
     state = CheckRunState.running;
+    _deadline = _clock().add(overallTimeout);
+    _lastError = null;
     _notify();
+    try {
+      await _run();
+    } on Object {
+      // Never leave rows spinning: whatever did not finish cannot be told.
+      rows = [for (final r in rows) r.state == CheckState.running || r.state == CheckState.waiting ? CheckRow(r.item, CheckState.skipped) : r];
+      if (state == CheckRunState.running) state = CheckRunState.done;
+      _notify();
+    }
+  }
+
+  Future<void> _run() async {
 
     PhoneStatus? ps;
     if (tracksShift) {
@@ -256,7 +291,7 @@ class SystemCheckRunner extends ChangeNotifier {
     _set(CheckItem.connection, CheckState.running);
     EngineCheck? engine = await _ask();
     if (engine == null) {
-      _set(CheckItem.connection, CheckState.warn, problem: CheckProblem.connection);
+      _set(CheckItem.connection, CheckState.warn, problem: _lastError?.service == true ? CheckProblem.service : CheckProblem.connection);
     } else {
       // Never while driving: the crew should not look at the phone then.
       if (engine.tripStatus == 'running' && engine.positionStatus == 'received') {
@@ -285,11 +320,12 @@ class SystemCheckRunner extends ChangeNotifier {
     if (engine == null) {
       _set(CheckItem.received, CheckState.warn, problem: tracksShift ? CheckProblem.notReceived : CheckProblem.busPhoneNotSending);
     } else if (tracksShift) {
-      final arrived = await _testPosition(started);
+      final arrived = await _testPosition();
       if (arrived != null) engine = arrived;
       _set(CheckItem.received, arrived != null ? CheckState.ok : CheckState.warn, problem: arrived != null ? null : CheckProblem.notReceived);
     } else {
-      final ok = engine.positionStatus == 'received' && engine.positionFrom != 'other_shift';
+      final ok = engine.positionFrom != null && engine.positionFrom != 'other_shift'
+          && (engine.positionStatus == 'received' || (engine.ageS != null && engine.ageS! <= crewPositionMaxAgeS));
       _set(CheckItem.received, ok ? CheckState.ok : CheckState.warn, problem: ok ? null : CheckProblem.busPhoneNotSending);
     }
 
@@ -318,6 +354,7 @@ class SystemCheckRunner extends ChangeNotifier {
       }
     }
 
+    if (_disposed) return;
     state = CheckRunState.done;
     _notify();
     await _save();
@@ -331,40 +368,54 @@ class SystemCheckRunner extends ChangeNotifier {
     }
   }
 
+  /// Remaining time of the run (at least a moment, so the first ask can answer).
+  Duration get _left {
+    final left = _deadline.difference(_clock());
+    return left < const Duration(seconds: 1) ? const Duration(seconds: 1) : left;
+  }
+
   Future<EngineCheck?> _ask() async {
+    if (_disposed) return null;
     try {
-      return await api.engineCheck(vehicleId, language);
-    } on EngineCheckException {
+      return await api.engineCheck(vehicleId, language).timeout(_left);
+    } on EngineCheckException catch (e) {
+      _lastError = e;
       return null;
     } on TimeoutException {
+      _lastError = const EngineCheckException(null);
       return null;
     }
   }
 
   /// Sends a test position and waits until the engine has it from this
-  /// shift's phone. Returns the engine's answer then, or null.
-  Future<EngineCheck?> _testPosition(DateTime started) async {
+  /// shift's phone. Returns the engine's answer then, or null. "Recent" is
+  /// measured with the engine's clock (ageS), not the phone's.
+  Future<EngineCheck?> _testPosition() async {
+    final sentAt = _clock();
     bool sent;
     try {
-      sent = await phone.sendTestPosition();
-    } on Exception {
+      sent = await phone.sendTestPosition().timeout(_left);
+    } on Object {
       sent = false;
     }
-    final deadline = _clock().add(receiveTimeout);
-    // A position the tracker sent on its own also shows that it arrives.
-    final since = started.subtract(const Duration(seconds: 5));
-    while (true) {
+    final receiveBy = _clock().add(receiveTimeout);
+    final deadline = receiveBy.isBefore(_deadline) ? receiveBy : _deadline;
+    while (!_disposed) {
       final e = await _ask();
-      if (e != null && e.positionStatus == 'received' && e.positionFrom == 'this_shift' && (e.receivedAt == null || !e.receivedAt!.isBefore(since))) {
+      // Arrived since the test position was sent (a position the tracker sent
+      // on its own counts too), with a little slack.
+      final maxAge = _clock().difference(sentAt).inSeconds + 5;
+      if (e != null && e.positionStatus == 'received' && e.positionFrom == 'this_shift' && (e.ageS == null || e.ageS! <= maxAge)) {
         return e;
       }
       if (!sent && e != null && e.positionStatus != 'received') {
         // The upload failed on the phone and nothing arrived: no need to wait.
         return null;
       }
-      if (!_clock().isBefore(deadline) || _disposed) return null;
+      if (!_clock().isBefore(deadline)) return null;
       await Future<void>.delayed(pollInterval);
     }
+    return null;
   }
 
   /// The result as saved with the shift: status codes only.
@@ -384,7 +435,8 @@ class SystemCheckRunner extends ChangeNotifier {
 
   Future<void> _save() async {
     final id = shiftId;
-    if (id == null) return;
+    // Closed mid-run: what it showed was not finished, so nothing is saved.
+    if (id == null || _disposed) return;
     try {
       await api.recordResult(id, result());
       saved = true;

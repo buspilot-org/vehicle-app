@@ -2345,7 +2345,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkFixBatteryBackground.
   ///
   /// In en, this message translates to:
-  /// **'Let Buspilot run in the background.'**
+  /// **'Let Buspilot keep running when the screen is closed.'**
   String get checkFixBatteryBackground;
 
   /// No description provided for @checkFixNotReceived.
@@ -2357,7 +2357,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkFixBusPhone.
   ///
   /// In en, this message translates to:
-  /// **'The bus\'s position isn\'t arriving yet. Ask the driver to open Buspilot.'**
+  /// **'The bus\'s position isn\'t arriving yet. Please tell the driver or the office.'**
   String get checkFixBusPhone;
 
   /// No description provided for @checkFixNoTrip.
@@ -2473,6 +2473,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Location, connection and whether riders can see your bus'**
   String get checkRowHint;
+
+  /// No description provided for @checkFixService.
+  ///
+  /// In en, this message translates to:
+  /// **'Buspilot can\'t check right now. Try again in a moment, or tell the office.'**
+  String get checkFixService;
 }
 
 class _AppLocalizationsDelegate

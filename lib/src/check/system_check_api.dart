@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -23,24 +22,46 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
 
   @override
   Future<EngineCheck> engineCheck(String vehicleId, String language) async {
-    final token = _client.auth.currentSession?.accessToken;
-    if (_engine.isEmpty || token == null) throw const EngineCheckException(null);
-    final http.Response res;
+    if (_engine.isEmpty) throw const EngineCheckException(null);
+    var res = await _get(vehicleId, await _token(refresh: false));
+    // An access token that expired while the app was in the background.
+    if (res.statusCode == 401) res = await _get(vehicleId, await _token(refresh: true));
+    if (res.statusCode != 200) throw EngineCheckException(res.statusCode);
     try {
-      res = await _http
-          .get(Uri.parse('$_engine/v1/staff/vehicles/${Uri.encodeComponent(vehicleId)}/check'), headers: {'Authorization': 'Bearer $token'})
-          .timeout(const Duration(seconds: 8));
-    } on SocketException {
-      throw const EngineCheckException(null);
-    } on http.ClientException {
-      throw const EngineCheckException(null);
-    } on TimeoutException {
+      final body = jsonDecode(utf8.decode(res.bodyBytes));
+      if (body is! Map) throw const FormatException('not an object');
+      return EngineCheck.fromJson(body.cast<String, Object?>(), language);
+    } on Object {
+      // Not the engine's answer (for example a Wi-Fi login page): no connection.
       throw const EngineCheckException(null);
     }
-    if (res.statusCode != 200) throw EngineCheckException(res.statusCode);
-    final body = jsonDecode(utf8.decode(res.bodyBytes));
-    if (body is! Map) throw EngineCheckException(res.statusCode);
-    return EngineCheck.fromJson(body.cast<String, Object?>(), language);
+  }
+
+  Future<String?> _token({required bool refresh}) async {
+    final session = _client.auth.currentSession;
+    if (session == null) return null;
+    if (refresh || session.isExpired) {
+      try {
+        return (await _client.auth.refreshSession()).session?.accessToken;
+      } on Object {
+        return refresh ? null : session.accessToken;
+      }
+    }
+    return session.accessToken;
+  }
+
+  Future<http.Response> _get(String vehicleId, String? token) async {
+    if (token == null) throw const EngineCheckException(401);
+    try {
+      return await _http
+          .get(Uri.parse('$_engine/v1/staff/vehicles/${Uri.encodeComponent(vehicleId)}/check'), headers: {'Authorization': 'Bearer $token'})
+          .timeout(const Duration(seconds: 8));
+    } on EngineCheckException {
+      rethrow;
+    } on Object {
+      // Offline, TLS failure (captive portals), timeout.
+      throw const EngineCheckException(null);
+    }
   }
 
   @override

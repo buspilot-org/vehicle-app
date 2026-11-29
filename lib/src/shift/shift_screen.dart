@@ -47,7 +47,7 @@ class ShiftScreen extends StatelessWidget {
       tracksShift: controller.tracksShift,
       language: Localizations.localeOf(context).languageCode,
     );
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SystemCheckScreen(runner: runner, permissions: permissions)));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SystemCheckScreen(runner: runner, permissions: permissions, onPermissionsFixed: controller.retryTracking)));
     if (runner.state == CheckRunState.done) controller.checkFinished(runner.problems.isEmpty);
     runner.dispose();
   }
@@ -93,10 +93,11 @@ class ShiftScreen extends StatelessWidget {
           final s = c.shift;
           if (s == null) return const SizedBox.shrink();
           final checkOffered = checkApi != null && phoneChecks != null && s.vehicleId != null;
-          if (c.checkPending) {
-            c.checkPending = false;
-            // Right after check-in (the bus stands): once, without a tap.
-            if (checkOffered) WidgetsBinding.instance.addPostFrameCallback((_) { if (context.mounted) _openCheck(context); });
+          // Right after check-in (the bus stands): once, without a tap.
+          if (checkOffered && c.checkPending) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted && c.takeCheckPending()) _openCheck(context);
+            });
           }
           final driver = c.crewRole == CrewRole.driver;
           final tracking = c.tracksShift;

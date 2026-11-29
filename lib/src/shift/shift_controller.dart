@@ -401,6 +401,13 @@ class ShiftController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the phone check should open now; true only once per shift start.
+  bool takeCheckPending() {
+    final pending = checkPending;
+    checkPending = false;
+    return pending;
+  }
+
   /// The phone check finished (true: all set).
   void checkFinished(bool ok) {
     lastCheckOk = ok;

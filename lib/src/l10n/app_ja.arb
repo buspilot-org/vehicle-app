@@ -391,9 +391,9 @@
   "checkFixLocation": "Buspilot が位置情報を「常に」使えるように許可してください。",
   "checkFixConnection": "通信できません。電波の届く場所に移動するか、モバイルデータをオンにしてください。",
   "checkFixBatteryLow": "スマホを充電してください。",
-  "checkFixBatteryBackground": "Buspilot がバックグラウンドで動けるように許可してください。",
+  "checkFixBatteryBackground": "画面を閉じても Buspilot が動き続けるように許可してください。",
   "checkFixNotReceived": "バスの位置が届いていません。もう一度確認するか、事務所に電話してください。",
-  "checkFixBusPhone": "バスの位置がまだ届いていません。運転手に Buspilot を開いてもらってください。",
+  "checkFixBusPhone": "バスの位置がまだ届いていません。運転手か事務所に伝えてください。",
   "checkFixNoTrip": "今はこのバスの便が予定されていません。利用者にお知らせは届きません。",
   "checkFixNoTripLeft": "今日のこのバスの便は終わっています。利用者にお知らせは届きません。",
   "checkFixOtherVehicles": "今日の便はほかのバスに割り当てられています。違う場合は事務所に伝えてください。",
@@ -412,5 +412,6 @@
   "checkRowTitle": "スマホの確認",
   "checkRowOk": "問題なし",
   "checkRowWarn": "確認することがあります",
-  "checkRowHint": "位置情報、通信、利用者からバスが見えるか"
+  "checkRowHint": "位置情報、通信、利用者からバスが見えるか",
+  "checkFixService": "今は Buspilot で確認できません。少し待ってもう一度確認するか、事務所に伝えてください。"
 }

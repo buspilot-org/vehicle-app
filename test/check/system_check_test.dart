@@ -6,11 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/localized_app.dart';
 
-/// Engine answers in order; the last one repeats. `null` = no connection.
+/// Engine answers in order; the last one repeats. `null` = no connection;
+/// an [Object] is thrown as it is.
 class FakeCheckApi implements SystemCheckApi {
   FakeCheckApi(this.answers);
 
-  List<EngineCheck?> answers;
+  List<Object?> answers;
   int asked = 0;
   final List<(String, Map<String, Object?>)> saved = [];
   bool failSave = false;
@@ -20,7 +21,8 @@ class FakeCheckApi implements SystemCheckApi {
     final a = answers[asked < answers.length ? asked : answers.length - 1];
     asked++;
     if (a == null) throw const EngineCheckException(null);
-    return a;
+    if (a is EngineCheck) return a;
+    throw a;
   }
 
   @override
@@ -53,6 +55,7 @@ EngineCheck engine({
   String position = 'received',
   String? from = 'this_shift',
   DateTime? receivedAt,
+  int? ageS = 0,
   String trip = 'due',
   String? reason,
   String riders = 'visible',
@@ -61,6 +64,7 @@ EngineCheck engine({
   positionStatus: position,
   positionFrom: from,
   receivedAt: receivedAt ?? _t0,
+  ageS: ageS,
   tripStatus: trip,
   tripReason: reason,
   tripName: '朝便A',
@@ -198,6 +202,46 @@ void main() {
       await r.run();
       expect(r.state, CheckRunState.onTrip);
       expect(phone.sent, 0);
+      expect(api.saved, isEmpty);
+    });
+
+    test('an unexpected error never leaves rows spinning', () async {
+      final r = runner(FakeCheckApi([const FormatException('<html>')]), FakePhone());
+      await r.run();
+      expect(r.state, CheckRunState.done);
+      expect(r.rows.where((x) => x.state == CheckState.running || x.state == CheckState.waiting), isEmpty);
+    });
+
+    test('Buspilot answers but cannot check: tell the office, not "move to signal"', () async {
+      final r = runner(FakeCheckApi([const EngineCheckException(503)]), FakePhone());
+      await r.run();
+      expect(r.row(CheckItem.connection).problem, CheckProblem.service);
+    });
+
+    test('the test position counts by the engine\'s clock, not the phone\'s', () async {
+      // receivedAt far from the phone's time, but the engine says 2 s ago.
+      final r = runner(FakeCheckApi([engine(receivedAt: DateTime.utc(2030), ageS: 2)]), FakePhone());
+      await r.run();
+      expect(r.row(CheckItem.received).state, CheckState.ok);
+      // An hour-old position is not the test position.
+      final old = runner(FakeCheckApi([engine(ageS: 3600)]), FakePhone());
+      await old.run();
+      expect(old.row(CheckItem.received).state, CheckState.warn);
+    });
+
+    test('crew mode: a bus standing still (heartbeat only) is fine', () async {
+      final r = runner(FakeCheckApi([engine(position: 'old', ageS: 600)]), FakePhone(), tracks: false);
+      await r.run();
+      expect(r.row(CheckItem.received).state, CheckState.ok);
+    });
+
+    test('closed mid-run: nothing saved', () async {
+      final api = FakeCheckApi([engine(position: 'none', from: null)]);
+      final r = SystemCheckRunner(api: api, phone: FakePhone(), vehicleId: 'v1', shiftId: 's1', tracksShift: true, language: 'ja', clock: () => _t0, pollInterval: const Duration(milliseconds: 10), receiveTimeout: const Duration(seconds: 5));
+      final done = r.run();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      r.dispose();
+      await done;
       expect(api.saved, isEmpty);
     });
 

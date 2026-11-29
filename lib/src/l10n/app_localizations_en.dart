@@ -1336,7 +1336,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkFixBatteryLow => 'Charge the phone.';
 
   @override
-  String get checkFixBatteryBackground => 'Let Buspilot run in the background.';
+  String get checkFixBatteryBackground =>
+      'Let Buspilot keep running when the screen is closed.';
 
   @override
   String get checkFixNotReceived =>
@@ -1344,7 +1345,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkFixBusPhone =>
-      'The bus\'s position isn\'t arriving yet. Ask the driver to open Buspilot.';
+      'The bus\'s position isn\'t arriving yet. Please tell the driver or the office.';
 
   @override
   String get checkFixNoTrip =>
@@ -1416,4 +1417,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get checkRowHint =>
       'Location, connection and whether riders can see your bus';
+
+  @override
+  String get checkFixService =>
+      'Buspilot can\'t check right now. Try again in a moment, or tell the office.';
 }

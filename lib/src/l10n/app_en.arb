@@ -470,9 +470,9 @@
   "checkFixLocation": "Allow Buspilot to use your location all the time.",
   "checkFixConnection": "No connection. Move to a place with signal, or turn on mobile data.",
   "checkFixBatteryLow": "Charge the phone.",
-  "checkFixBatteryBackground": "Let Buspilot run in the background.",
+  "checkFixBatteryBackground": "Let Buspilot keep running when the screen is closed.",
   "checkFixNotReceived": "Your position does not arrive. Try again, or call the office.",
-  "checkFixBusPhone": "The bus's position isn't arriving yet. Ask the driver to open Buspilot.",
+  "checkFixBusPhone": "The bus's position isn't arriving yet. Please tell the driver or the office.",
   "checkFixNoTrip": "No trip planned for this bus right now. Riders won't get alerts.",
   "checkFixNoTripLeft": "This bus's trips are done for today. Riders won't get alerts.",
   "checkFixOtherVehicles": "Today's trips are set for other buses. If that's not right, please tell the office.",
@@ -492,5 +492,6 @@
   "checkRowTitle": "Phone check",
   "checkRowOk": "All set",
   "checkRowWarn": "Something to fix",
-  "checkRowHint": "Location, connection and whether riders can see your bus"
+  "checkRowHint": "Location, connection and whether riders can see your bus",
+  "checkFixService": "Buspilot can't check right now. Try again in a moment, or tell the office."
 }

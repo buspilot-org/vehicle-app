@@ -1263,13 +1263,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checkFixBatteryLow => 'スマホを充電してください。';
 
   @override
-  String get checkFixBatteryBackground => 'Buspilot がバックグラウンドで動けるように許可してください。';
+  String get checkFixBatteryBackground => '画面を閉じても Buspilot が動き続けるように許可してください。';
 
   @override
   String get checkFixNotReceived => 'バスの位置が届いていません。もう一度確認するか、事務所に電話してください。';
 
   @override
-  String get checkFixBusPhone => 'バスの位置がまだ届いていません。運転手に Buspilot を開いてもらってください。';
+  String get checkFixBusPhone => 'バスの位置がまだ届いていません。運転手か事務所に伝えてください。';
 
   @override
   String get checkFixNoTrip => '今はこのバスの便が予定されていません。利用者にお知らせは届きません。';
@@ -1334,4 +1334,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get checkRowHint => '位置情報、通信、利用者からバスが見えるか';
+
+  @override
+  String get checkFixService =>
+      '今は Buspilot で確認できません。少し待ってもう一度確認するか、事務所に伝えてください。';
 }

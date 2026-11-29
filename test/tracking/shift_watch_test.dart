@@ -61,6 +61,15 @@ void main() {
     expect(await ShiftWatch(client: client()).check(), ShiftWatchResult.ended);
   });
 
+  test('a new shift started while asking: the old "ended" is ignored', () async {
+    await trackingShiftPhone();
+    final watch = ShiftWatch(client: MockClient((req) async {
+      await SetupStore().setCurrentShiftId('s2', userId: 'u1');
+      return http.Response('false', 200);
+    }));
+    expect(await watch.check(), ShiftWatchResult.unknown);
+  });
+
   test('offline or an unclear answer keeps the current state', () async {
     await trackingShiftPhone();
     answer = Exception('offline');

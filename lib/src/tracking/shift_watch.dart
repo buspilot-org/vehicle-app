@@ -70,7 +70,8 @@ class ShiftWatch {
   Future<ShiftWatchResult> check() async {
     if (await _setup.mode() != AppMode.shifts) return ShiftWatchResult.notWatching;
     final setup = await _setup.load();
-    if (setup == null || await _setup.currentShiftId() == null) return ShiftWatchResult.notWatching;
+    final shiftId = await _setup.currentShiftId();
+    if (setup == null || shiftId == null) return ShiftWatchResult.notWatching;
     final deviceId = await _setup.deviceId();
     // The SDK must be sending as this phone's shift ID (not some other ID
     // typed into the settings).
@@ -88,7 +89,11 @@ class ShiftWatch {
       if (res.statusCode != 200) return ShiftWatchResult.unknown;
       final body = jsonDecode(res.body);
       if (body == true) return ShiftWatchResult.open;
-      if (body == false) return ShiftWatchResult.ended;
+      if (body == false) {
+        // A new shift started here meanwhile: the answer was about the old one.
+        if (await _setup.currentShiftId() != shiftId) return ShiftWatchResult.unknown;
+        return ShiftWatchResult.ended;
+      }
       return ShiftWatchResult.unknown;
     } on Exception {
       return ShiftWatchResult.unknown;
