@@ -936,11 +936,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinScanHint =>
-      'Scan the “Code for assistants” on the driver\'s phone.';
+      'On the driver\'s phone, open “Add an assistant” and scan the code shown there.';
 
   @override
   String get joinNotJoinCode =>
-      'This is not the code for assistants. Please ask the driver to show it.';
+      'This code doesn\'t work here. Ask the driver to open “Add an assistant”.';
 
   @override
   String get permissionsNeededForShift =>
@@ -1046,17 +1046,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'No checks before trips for this vehicle.';
 
   @override
-  String get joinCodeButton => 'Code for assistants';
+  String get joinCodeButton => 'Add an assistant';
 
   @override
-  String get joinCodeHint => 'An assistant scans it to join you.';
+  String get joinCodeHint => 'Show this code to your assistant.';
 
   @override
-  String get joinCodeTitle => 'Code for assistants';
+  String get joinCodeTitle => 'Add an assistant';
 
   @override
   String get joinCodeBody =>
-      'On the assistant\'s phone: “Join a driver”, then scan this code.';
+      'Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.';
 
   @override
   String get endShiftButton => 'End the drive';
