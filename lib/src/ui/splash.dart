@@ -10,8 +10,8 @@ import 'brand/buspilot_tokens.dart';
 /// open the app to start work, a logo should not stand in the way. The start
 /// delay, the animation and the fade fit in splashMax with a few frames to
 /// spare (630 + 100 ms, the cap starts the fade at 700 ms), so the dot
-/// normally settles before the fade; after a long stall the cap wins and it
-/// settles during the fade.
+/// normally settles before the fade; after a long stall the cap wins and
+/// the symbol may still be moving as it fades out.
 const splashAnimation = Duration(milliseconds: 380);
 
 /// The wait before it starts: the system launch screen (Android 12+) is
