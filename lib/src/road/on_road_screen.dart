@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -31,42 +32,61 @@ class OnRoadScreen extends StatefulWidget {
 }
 
 class _OnRoadScreenState extends State<OnRoadScreen> {
+  /// Redraws every few seconds so that the ring moves with the time; only
+  /// while this screen is shown.
+  Timer? _tick;
+
   @override
   void initState() {
     super.initState();
     widget.keepScreenOn?.call(true).catchError((_) {});
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) => setState(() {}));
   }
 
   @override
   void dispose() {
+    _tick?.cancel();
     widget.keepScreenOn?.call(false).catchError((_) {});
     super.dispose();
+  }
+
+  /// No buttons while the bus moves (ながら運転): the shift details are
+  /// offered at stops, and whenever the screen cannot tell (position
+  /// missing, off route, no connection).
+  bool get _detailsOffered {
+    final c = widget.controller;
+    final v = c.view;
+    if (widget.onShiftDetails == null) return false;
+    if (v == null || c.offline || v.trip.stale || v.trip.offRoute) return true;
+    return !(v.ring == RingMode.driving && v.trip.active);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        title: BrandTitle(l.roadTitle),
-        actions: [
-          if (widget.onShiftDetails != null)
-            IconButton(
-              key: const Key('road-shift-details'),
-              tooltip: l.roadShiftDetails,
-              icon: const Icon(Icons.badge_outlined),
-              onPressed: widget.onShiftDetails,
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: widget.controller,
-          builder: (context, _) {
-            final view = widget.controller.view;
-            if (view == null) return const Center(child: CircularProgressIndicator());
-            return _RoadBody(view: view, controller: widget.controller);
-          },
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(
+          title: BrandTitle(l.roadTitle),
+          actions: [
+            if (_detailsOffered)
+              IconButton(
+                key: const Key('road-shift-details'),
+                tooltip: l.roadShiftDetails,
+                icon: const Icon(Icons.badge_outlined),
+                onPressed: widget.onShiftDetails,
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: Builder(
+            builder: (context) {
+              final view = widget.controller.view;
+              if (view == null) return const Center(child: CircularProgressIndicator());
+              return _RoadBody(view: view, controller: widget.controller);
+            },
+          ),
         ),
       ),
     );
@@ -103,7 +123,12 @@ class _RoadBody extends StatelessWidget {
 
     final top = <Widget>[
       if (heading.isNotEmpty)
-        Text(heading, style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(
+          heading,
+          style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       if (view.timing != RoadTiming.none) ...[const SizedBox(height: 8), TimingPill(timing: view.timing)],
     ];
     final bottom = <Widget>[
@@ -121,7 +146,9 @@ class _RoadBody extends StatelessWidget {
           children: [
             Icon(Icons.check_circle_outline, size: 20, color: bp.onTimeText),
             const SizedBox(width: 6),
-            Flexible(child: Text(l.roadRiders, style: theme.textTheme.bodyMedium?.copyWith(color: bp.onTimeText))),
+            Flexible(
+              child: Text(l.roadRiders, style: theme.textTheme.bodyMedium?.copyWith(color: bp.onTimeText)),
+            ),
           ],
         ),
       ],
@@ -136,7 +163,9 @@ class _RoadBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Row(
               children: [
-                Expanded(child: Center(child: NextStopRing(view: view))),
+                Expanded(
+                  child: Center(child: NextStopRing(view: view)),
+                ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: SingleChildScrollView(
@@ -153,7 +182,9 @@ class _RoadBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ...top,
-              Expanded(child: Center(child: NextStopRing(view: view))),
+              Expanded(
+                child: Center(child: NextStopRing(view: view)),
+              ),
               ...bottom,
             ],
           ),
@@ -183,7 +214,9 @@ class TimingPill extends StatelessWidget {
     final (bg, fg, icon, text) = switch (timing) {
       RoadTiming.onTime => (bp.onTimeTint, bp.onTimeText, Icons.check_circle_outline, l.roadOnTime),
       RoadTiming.early => (bp.primaryTint, bp.onPrimaryTint, Icons.schedule, l.roadEarly),
-      RoadTiming.late || RoadTiming.none => (bp.arrivingTint, bp.arrivingText, Icons.info_outline, l.roadLate),
+      RoadTiming.late => (bp.arrivingTint, bp.arrivingText, Icons.info_outline, l.roadLate),
+      // Not shown (the screen leaves the pill out); neutral just in case.
+      RoadTiming.none => (bp.unknownTint, bp.unknownText, Icons.schedule, ''),
     };
     return DecoratedBox(
       key: Key('timing-${timing.name}'),
@@ -268,7 +301,11 @@ class NextStopRing extends StatelessWidget {
                     if (below != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text(below, textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted)),
+                        child: Text(
+                          below,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted),
+                        ),
                       ),
                   ],
                 ),
@@ -369,7 +406,11 @@ class StopStrip extends StatelessWidget {
                       width: _bus,
                       height: _bus,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(color: bp.primary, shape: BoxShape.circle, border: Border.all(color: bp.surface, width: 3)),
+                        decoration: BoxDecoration(
+                          color: bp.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: bp.surface, width: 3),
+                        ),
                         child: Icon(Icons.directions_bus, color: bp.onPrimary, size: 22),
                       ),
                     ),
@@ -380,9 +421,13 @@ class StopStrip extends StatelessWidget {
           ),
           Row(
             children: [
-              Expanded(child: Text(first, style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                child: Text(first, style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
               const SizedBox(width: 12),
-              Expanded(child: Text(last, style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end)),
+              Expanded(
+                child: Text(last, style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+              ),
             ],
           ),
         ],

@@ -72,10 +72,40 @@ void main() {
       await c.refresh();
       expect(c.offline, isTrue);
       expect(c.trip, isNotNull);
+      // The engine restarting behind the tunnel: keep the screen.
+      for (final status in [500, 502, 504, 530]) {
+        api.fail = EngineCheckException(status);
+        await c.refresh();
+        expect(c.offline, isTrue, reason: '$status');
+        expect(c.trip, isNotNull, reason: '$status');
+      }
       api.fail = const EngineCheckException(404);
       await c.refresh();
       expect(c.offline, isFalse);
       expect(c.trip, isNull);
+    });
+
+    test('signed out clears the trip', () async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      api.fail = const EngineCheckException(401);
+      await c.refresh();
+      expect(c.trip, isNull);
+    });
+
+    test('start polls once at a time; pause stops it', () async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      c.start();
+      c.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(api.calls.where((x) => x.startsWith('check')), hasLength(1));
+      expect(c.polling, isTrue);
+      c.pause();
+      expect(c.polling, isFalse);
     });
   });
 
@@ -174,6 +204,16 @@ void main() {
       expect(find.text('Stop 3'), findsOneWidget);
     });
 
+    testWidgets('no button while the bus moves; shift details at a stop', (tester) async {
+      await pumpRoad(tester, demoTrip(), onDetails: () {});
+      expect(find.byKey(const Key('road-shift-details')), findsNothing);
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true), onDetails: () {});
+      expect(find.byKey(const Key('road-shift-details')), findsOneWidget);
+      // Whenever the screen cannot tell where the bus is.
+      await pumpRoad(tester, demoTrip(stale: true), onDetails: () {});
+      expect(find.byKey(const Key('road-shift-details')), findsOneWidget);
+    });
+
     testWidgets('keeps the screen on while shown', (tester) async {
       final awake = <bool>[];
       await pumpRoad(tester, demoTrip(), awake: awake);
@@ -224,10 +264,10 @@ void main() {
     });
 
     testWidgets('a running trip shows the on-the-road screen; shift details and back', (tester) async {
-      roadApi.tripNow = demoTrip();
+      roadApi.tripNow = demoTrip(reached: 3, standing: true);
       await startShift(tester);
       expect(find.byKey(const Key('on-road')), findsOneWidget);
-      expect(find.text('Next stop'), findsOneWidget);
+      expect(find.text('Wait here'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('road-shift-details')));
       await tester.pumpAndSettle();
@@ -235,6 +275,23 @@ void main() {
       expect(find.text('This phone shares the bus location.'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('open-road')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('on-road')), findsOneWidget);
+    });
+
+    testWidgets('shift details for one trip; the next trip shows the road screen again', (tester) async {
+      roadApi.tripNow = demoTrip(reached: 5, standing: true);
+      await startShift(tester);
+      await tester.tap(find.byKey(const Key('road-shift-details')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('on-road')), findsNothing);
+      // Still the same trip on the next poll: the details stay.
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('on-road')), findsNothing);
+      final next = demoTrip();
+      roadApi.tripNow = RoadTrip(id: 'next-trip', status: next.status, stops: next.stops, delayS: 0, startedAt: next.startedAt);
+      await tester.pump(const Duration(seconds: 16));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('on-road')), findsOneWidget);
     });

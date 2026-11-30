@@ -222,7 +222,7 @@ class RoadView {
         fill: 0,
         busAt: 0,
         timing: RoadTiming.none,
-        stopsLeft: last,
+        stopsLeft: stops.length,
         leaveAt: stops.first.scheduledDeparture ?? trip.scheduledStart,
       );
     }

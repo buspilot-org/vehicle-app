@@ -454,7 +454,7 @@ void main() {
       });
 
       testWidgets('67 shift with the on-the-road row', skip: skip, (tester) async {
-        final roadApi = FakeRoadApi(tripNow: demoTrip(names: stopNames));
+        final roadApi = FakeRoadApi(tripNow: demoTrip(names: stopNames, reached: 3, standing: true));
         controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => t0.add(const Duration(minutes: 3)));
         addTearDown(controller.dispose);
         await pump(tester, ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi));

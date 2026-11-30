@@ -83,22 +83,25 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   /// show it by itself (due, the bus not at the first stop yet).
   bool _roadOpened = false;
 
-  void _syncRoad() {
+  void _syncRoad() => _sync(rebuild: true);
+
+  void _sync({required bool rebuild}) {
     final api = widget.roadApi;
     final vehicleId = _c.phase == ShiftPhase.inShift ? _c.shift?.vehicleId : null;
-    if (_road?.vehicleId == vehicleId) return;
+    if (_road?.vehicleId == vehicleId && _road?.api == api) return;
     _road?.removeListener(_roadChanged);
     _road?.dispose();
     _road = null;
     _detailsFor = null;
     _roadOpened = false;
     if (api != null && vehicleId != null) {
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now)
-        ..addListener(_roadChanged)
-        ..start();
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now)..addListener(_roadChanged);
+      // Not in the background (a shift check may notify there).
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state == null || state == AppLifecycleState.resumed) _road!.start();
     }
     // The builder listens to the new controller from the next build on.
-    if (mounted) setState(() {});
+    if (rebuild && mounted) setState(() {});
   }
 
   void _roadChanged() {
@@ -154,7 +157,18 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_syncRoad);
+    _sync(rebuild: false);
     _c.init();
+  }
+
+  @override
+  void didUpdateWidget(ShiftHome old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_syncRoad);
+      widget.controller.addListener(_syncRoad);
+    }
+    if (old.controller != widget.controller || old.roadApi != widget.roadApi) _syncRoad();
   }
 
   @override

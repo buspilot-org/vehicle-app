@@ -7,8 +7,8 @@ import 'road_api.dart';
 import 'road_trip.dart';
 
 /// Follows the trip of the shift's vehicle for the on-the-road screen: asks
-/// the engine every [pollInterval] while the app is in front, and redraws
-/// every [tickInterval] so that the ring moves with the time.
+/// the engine every [pollInterval] while the app is in front. The screen
+/// redraws itself so that the ring moves with the time.
 class RoadController extends ChangeNotifier {
   RoadController({
     required this.api,
@@ -16,7 +16,6 @@ class RoadController extends ChangeNotifier {
     this.language = 'ja',
     DateTime Function()? clock,
     this.pollInterval = const Duration(seconds: 15),
-    this.tickInterval = const Duration(seconds: 5),
   }) : _clock = clock ?? DateTime.now;
 
   final RoadApi api;
@@ -26,7 +25,6 @@ class RoadController extends ChangeNotifier {
   String language;
   final DateTime Function() _clock;
   final Duration pollInterval;
-  final Duration tickInterval;
 
   DateTime get now => _clock();
 
@@ -41,7 +39,6 @@ class RoadController extends ChangeNotifier {
   bool offline = false;
 
   Timer? _poll;
-  Timer? _tick;
   bool _refreshing = false;
   bool _disposed = false;
 
@@ -59,23 +56,19 @@ class RoadController extends ChangeNotifier {
     return t == null ? null : RoadView.of(t, now);
   }
 
-  /// Starts (or restarts) polling, with one call now.
+  bool get polling => _poll != null;
+
+  /// Starts polling, with one call now; nothing when it already polls.
   void start() {
-    _poll?.cancel();
-    _tick?.cancel();
+    if (_poll != null || _disposed) return;
     _poll = Timer.periodic(pollInterval, (_) => refresh());
-    _tick = Timer.periodic(tickInterval, (_) {
-      if (trip != null) _notify();
-    });
     refresh();
   }
 
   /// Stops polling (the app went to the background).
   void pause() {
     _poll?.cancel();
-    _tick?.cancel();
     _poll = null;
-    _tick = null;
   }
 
   Future<void> refresh() async {
@@ -90,9 +83,9 @@ class RoadController extends ChangeNotifier {
       trip = t == null || t.over ? null : t;
       offline = false;
     } on EngineCheckException catch (e) {
-      // Signed out or not allowed (any answer of the engine but a busy one):
-      // nothing to show. No connection: keep the last trip.
-      if (e.service && e.status != 429 && e.status != 503) {
+      // Signed out or not allowed: nothing to show. Anything else (no
+      // connection, the engine busy, restarting or down): keep the last trip.
+      if (e.status == 401 || e.status == 403 || e.status == 404) {
         trip = null;
         offline = false;
       } else {

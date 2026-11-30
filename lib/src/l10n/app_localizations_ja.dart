@@ -1637,21 +1637,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadEarly => '少し早め';
 
   @override
-  String get roadLate => '少し遅れています。利用者には伝わっています。';
+  String get roadLate => '少し遅れています。利用者にはお知らせしています。';
 
   @override
   String get roadNextStop => '次の停留所';
 
   @override
-  String get roadWait => '待ちます';
+  String get roadWait => '発車まで待機';
 
   @override
   String roadLeaveAt(String time) {
-    return '$time に出発';
+    return '$time 発車';
   }
 
   @override
-  String get roadGo => '出発できます';
+  String get roadGo => '発車できます';
 
   @override
   String get roadLastStop => '終点';
@@ -1661,7 +1661,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String roadStartsAt(String time) {
-    return '$time 発';
+    return '$time 発車';
   }
 
   @override
@@ -1670,7 +1670,7 @@ class AppLocalizationsJa extends AppLocalizations {
       count,
       locale: localeName,
       other: 'あと $count 停留所',
-      zero: 'あと停留所はありません',
+      zero: '残りの停留所はありません',
     );
     return '$_temp0';
   }
@@ -1689,13 +1689,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadRiders => '利用者からバスが見えています';
 
   @override
-  String get roadPositionMissing => '位置が届いていません。止まったときに事務所へ伝えてください。';
+  String get roadPositionMissing => '位置情報が届いていません。\n停車中に事務所へ連絡してください。';
 
   @override
   String get roadOffRoute => 'いつもの道から外れています。利用者には最後の予想時刻が見えています。';
 
   @override
-  String get roadOffline => '通信がありません。つながると自動で更新されます。';
+  String get roadOffline => '通信できません。つながると自動で更新されます。';
 
   @override
   String roadStripLabel(int passed, int total) {
