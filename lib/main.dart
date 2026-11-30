@@ -64,14 +64,8 @@ class _BuspilotVehicleAppState extends State<BuspilotVehicleApp> {
       localizationsDelegates: appLocalizationsDelegates,
       // All preferred locales, as appL10n() for the background texts.
       localeListResolutionCallback: (locales, _) => resolveAppLocales(locales),
-      builder: (context, child) => Stack(
-        fit: StackFit.expand,
-        children: [
-          // Screen readers see only the splash while it shows.
-          if (child != null) ExcludeSemantics(excluding: _splash, child: child),
-          if (_splash) SplashOverlay(ready: _loaded, onDone: () => setState(() => _splash = false)),
-        ],
-      ),
+      builder: (context, child) =>
+          SplashFrame(splash: _splash, ready: _loaded, onDone: () => setState(() => _splash = false), child: child),
       home: AppHome(
         trackingController: widget.trackingController,
         onLoaded: () {

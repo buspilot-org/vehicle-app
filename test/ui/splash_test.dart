@@ -1,7 +1,9 @@
+import 'package:buspilot_vehicle/main.dart';
 import 'package:buspilot_vehicle/src/app_home.dart';
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
 import 'package:buspilot_vehicle/src/ui/splash.dart';
+import 'package:buspilot_vehicle/src/ui/theme_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -21,8 +23,8 @@ Future<void> _frames(WidgetTester tester, int ms) async {
   }
 }
 
-/// The app's frame as in main.dart: the screen underneath, the splash on top
-/// until it is done. [ready] says whether the first screen has loaded.
+/// The app's frame as in main.dart (SplashFrame): the screen underneath, the
+/// splash on top until it is done. [ready] says whether the first screen has loaded.
 class _Host extends StatefulWidget {
   const _Host({required this.ready});
 
@@ -38,16 +40,9 @@ class _HostState extends State<_Host> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    builder: (context, child) => Stack(
-      fit: StackFit.expand,
-      children: [
-        if (child != null) ExcludeSemantics(excluding: _splash, child: child),
-        if (_splash)
-          ValueListenableBuilder(
-            valueListenable: widget.ready,
-            builder: (_, ready, _) => SplashOverlay(ready: ready, onDone: () => setState(() => _splash = false)),
-          ),
-      ],
+    builder: (context, child) => ValueListenableBuilder(
+      valueListenable: widget.ready,
+      builder: (_, ready, _) => SplashFrame(splash: _splash, ready: ready, onDone: () => setState(() => _splash = false), child: child),
     ),
     home: ValueListenableBuilder(
       valueListenable: widget.ready,
@@ -112,7 +107,7 @@ void main() {
     await _pump(tester);
 
     await _frames(tester, 650);
-    expect(_splash, findsOneWidget, reason: 'the animation runs about 0.6 s');
+    expect(_splash, findsOneWidget, reason: 'the animation runs about 0.55 s');
     await _frames(tester, 80);
     expect(_symbol(tester).arc, 1);
     expect(_symbol(tester).dotScale, closeTo(1, 0.001), reason: 'the dot has settled');
@@ -173,12 +168,36 @@ void main() {
     expect(find.byType(LoadingSymbol), findsOneWidget, reason: 'the same symbol as the launch screen');
 
     // A new phone: loading ends on the welcome pages.
-    for (var i = 0; i < 5 && find.byType(WelcomeFlow).evaluate().isEmpty; i++) {
+    for (var i = 0; i < 50 && find.byType(WelcomeFlow).evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
     expect(loaded, 1);
     expect(find.byType(LoadingSymbol), findsNothing);
     expect(find.byType(WelcomeFlow), findsOneWidget);
+  });
+
+  testWidgets('the app: splash over the first screen, then the screen, reachable', (tester) async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    final semantics = tester.ensureSemantics();
+    final theme = ThemeController();
+    await tester.runAsync(theme.load);
+    await tester.pumpWidget(BuspilotVehicleApp(trackingController: TrackingController(), theme: theme, splash: true));
+    // The splash's timers start here, on the test clock (not in runAsync).
+    await tester.pump();
+    for (var i = 0; i < 50 && find.byType(WelcomeFlow).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(find.byType(WelcomeFlow), findsOneWidget, reason: 'loaded underneath');
+    expect(_splash, findsOneWidget);
+    final welcome = find.semantics.byPredicate((n) => n.label.isNotEmpty && n.label != 'Buspilot');
+    expect(welcome, findsNothing, reason: 'screen readers see only the splash');
+
+    // Loaded: ends after the short animation, within 0.8 s.
+    await _frames(tester, 800);
+    expect(_splash, findsNothing);
+    expect(welcome, findsWidgets);
+    semantics.dispose();
   });
 }

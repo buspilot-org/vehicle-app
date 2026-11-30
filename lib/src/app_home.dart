@@ -243,7 +243,8 @@ class _AppHomeState extends State<AppHome> {
   Widget build(BuildContext context) {
     switch (_mode) {
       case null:
-        // The first load: the launch screen's still symbol, under the splash.
+        // The first load: the launch screen's still symbol (the splash is over
+        // it at first). Later spinners, while setting up again, are plain.
         if (!_loaded) return const LoadingSymbol();
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case AppMode.none:

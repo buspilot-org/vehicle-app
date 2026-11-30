@@ -8,7 +8,9 @@ import 'brand/buspilot_tokens.dart';
 
 /// How long the symbol animation runs. Shorter than in the rider app: crew
 /// open the app to start work, a logo should not stand in the way.
-const splashAnimation = Duration(milliseconds: 600);
+// With the start delay and the fade it fits in splashMax (660 + 120 ms),
+// so the dot always settles before the fade.
+const splashAnimation = Duration(milliseconds: 540);
 
 /// The wait before it starts: the system launch screen fades out over the
 /// first frames (Android 12+), the animation should not run under it.
@@ -26,7 +28,7 @@ const splashFade = Duration(milliseconds: 120);
 const splashSymbolSize = 96.0;
 
 /// Whether the system asks for no motion: Android's animator scale set to
-/// off, or iOS Reduce Motion.
+/// off (or the platform's reduce-motion flag).
 bool reduceMotion(BuildContext context) =>
     MediaQuery.maybeDisableAnimationsOf(context) == true || View.of(context).platformDispatcher.accessibilityFeatures.reduceMotion;
 
@@ -75,8 +77,10 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
     }
     // Times count from the first frame on screen, not from the first build:
     // on a slow phone the system launch screen stays up a while longer.
-    // (Not long, should the engine never report it.)
-    SplashOverlay.firstFrameShown().timeout(const Duration(milliseconds: 600), onTimeout: () {}).then((_) {
+    // (Not for ever, should the engine never report it: a slow first frame
+    // on a cheap phone can take over a second, then the timers would run
+    // under the launch screen and the animation would not be seen.)
+    SplashOverlay.firstFrameShown().timeout(const Duration(seconds: 2), onTimeout: () {}).then((_) {
       if (!mounted || _done) return;
       // The fade counts: gone after splashMax.
       _cap = Timer(splashMax - splashFade, () => _end(instant: false));
@@ -159,8 +163,30 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
   }
 }
 
+/// The app's screens with the splash over them while [splash] is true (the
+/// MaterialApp builder). Screen readers see only the splash then.
+class SplashFrame extends StatelessWidget {
+  const SplashFrame({super.key, required this.splash, required this.ready, required this.onDone, this.child});
+
+  final bool splash;
+  final bool ready;
+  final VoidCallback onDone;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      // The screens stay first, so removing the splash does not rebuild them.
+      if (child != null) ExcludeSemantics(excluding: splash, child: child),
+      if (splash) SplashOverlay(ready: ready, onDone: onDone),
+    ],
+  );
+}
+
 /// While the app first loads: the native launch screen's still symbol and a
-/// small spinner (under the animated splash on a cold start).
+/// small spinner (under the animated splash at first, alone if loading takes
+/// longer).
 class LoadingSymbol extends StatelessWidget {
   const LoadingSymbol({super.key});
 
