@@ -189,6 +189,19 @@ passes the password from 1Password to Gradle only, and fails (renaming the
 bundle) unless it is signed with the upload key. The bundle is
 `build/app/outputs/bundle/release/app-release.aab`.
 
+**Play Console declarations.** Unlike the rider app, the crew app asks for
+permissions that Play reviews: location in the background
+(`ACCESS_BACKGROUND_LOCATION`, with the declaration form and a short video of
+the drive flow), a foreground service of type location
+(`FOREGROUND_SERVICE_LOCATION`), the battery optimisation exemption
+(`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), physical activity
+(`ACTIVITY_RECOGNITION`) and start after reboot (`RECEIVE_BOOT_COMPLETED`).
+The maintainer answers these in Play Console ("App content"). The reason is
+always the same: the phone shares the bus location only during a drive, also
+with the screen off, so riders see when the bus comes. The home-screen name is
+"Buspilot Crew" (`android:label`), so it is not confused with the rider app
+"Buspilot" on the same phone.
+
 **Upload.** The maintainer uploads the `.aab` by hand in Play Console.
 
 ## Contributing

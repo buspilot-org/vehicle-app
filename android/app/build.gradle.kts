@@ -6,7 +6,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing with the Play upload key (see README, "Release").
+// Release signing with the Play upload key (see README, "Release (Android)").
 // Values come from environment variables first, then from the git-ignored
 // android/key.properties. Without a keystore, release builds are signed with
 // the debug key, so contributors' builds keep working (Play rejects those).
