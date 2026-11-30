@@ -1765,7 +1765,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get changeBusTitle => '車両を変える';
 
   @override
-  String get changeBusBody => 'これから運転する車両を選んでください。運行はそのまま続きます。済ませた点検もそのまま有効です。';
+  String get changeBusBody =>
+      'これから運転する車両を選んでください。運行はそのまま続き、アルコールチェックもそのまま有効です。この車両の点検があるときは、このあと聞きます。';
 
   @override
   String get changeBusTodayTrips => '今日の便';
@@ -1777,4 +1778,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String changeBusDone(String vehicle) {
     return '$vehicleに変えました。';
   }
+
+  @override
+  String get permissionsNeededForChange =>
+      'この車両の位置を共有するには、位置情報の許可が必要です。運行は今のまま続きます。';
+
+  @override
+  String get changeBlockedBody =>
+      '点検ありがとうございます。車両を変える前に、事務所が内容を一緒に確認します。事務所に電話してください。このあとのことを案内します。';
 }

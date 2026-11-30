@@ -1869,7 +1869,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changeBusBody =>
-      'Choose the bus you drive now. The drive goes on, and the checks you already did still count.';
+      'Choose the bus you drive now. The drive goes on, and your alcohol check still counts. If this bus has its own check, it comes next.';
 
   @override
   String get changeBusTodayTrips => 'Today\'s trips';
@@ -1881,4 +1881,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String changeBusDone(String vehicle) {
     return 'You are on $vehicle now.';
   }
+
+  @override
+  String get permissionsNeededForChange =>
+      'To share this bus\'s location, the phone needs the location permission. The drive goes on as it was.';
+
+  @override
+  String get changeBlockedBody =>
+      'Thank you for doing the check. Before you change the bus, the office will go through it with you. Please give them a call; they will tell you what happens next.';
 }

@@ -77,12 +77,12 @@ Future<ChecklistsOutcome> runChecklists(
 
 /// Says that the start is held. With [offerAnswerAgain], also offers to
 /// answer the short alcohol check again (true when chosen).
-Future<bool> _showBlocked(BuildContext context, {bool offerAnswerAgain = false}) async =>
+Future<bool> _showBlocked(BuildContext context, {bool offerAnswerAgain = false, bool change = false}) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(c.l10n.startBlockedTitle),
-        content: Text(c.l10n.startBlockedBody),
+        content: Text(change ? c.l10n.changeBlockedBody : c.l10n.startBlockedBody),
         actions: [
           if (offerAnswerAgain)
             TextButton(
@@ -138,7 +138,7 @@ Future<bool> startShiftFlow(
   try {
     // Before the checks: a gentle question when today's plan or trips are on
     // another bus (vehicle-app#43). Keeping the chosen bus is always fine.
-    final picked = await askOtherBus(context, controller: controller, chosen: vehicle);
+    final picked = await askOtherBus(context, controller: controller, chosen: vehicle, chosenPlanId: plannedShiftId);
     if (picked == null || !context.mounted) return false;
     final (bus, plan) = picked;
     return await _shiftRequestFlow(
@@ -155,13 +155,22 @@ Future<bool> startShiftFlow(
 
 /// Asks "Today's trips are on Bus 1. Drive Bus 1?" when the person's plan
 /// or today's trips point to another bus than [chosen] ([suggestBus]).
-/// Returns the bus to drive and the plan that names it (null: none known,
+/// Returns the bus to drive and the plan the shift follows (null: none known,
 /// keep the caller's), or null when the person went back.
-Future<(Vehicle, String?)?> askOtherBus(BuildContext context, {required ShiftController controller, required Vehicle chosen}) async {
+Future<(Vehicle, String?)?> askOtherBus(
+  BuildContext context, {
+  required ShiftController controller,
+  required Vehicle chosen,
+  String? chosenPlanId,
+}) async {
+  // The plan the person tapped: no question.
+  if (chosenPlanId != null) return (chosen, null);
   final now = controller.now;
-  final planned = controller.plans.where((p) => p.vehicle != null && p.endsAt.isAfter(now)).firstOrNull;
-  // The plan alone decides when there is one: no need to ask the server.
-  final today = planned == null ? await controller.tripsToday() : null;
+  final planned = currentPlan(controller.plans, now);
+  // A plan on a bus the person can pick decides alone: no need to ask the
+  // server.
+  final planDecides = planned != null && (planned.vehicle!.id == chosen.id || controller.vehicles.any((v) => v.id == planned.vehicle!.id));
+  final today = planDecides ? null : await controller.tripsToday();
   if (!context.mounted) return null;
   final suggestion = suggestBus(chosen: chosen, pickable: controller.vehicles, plans: controller.plans, today: today, now: now);
   if (suggestion == null) return (chosen, null);
@@ -199,7 +208,9 @@ Future<(Vehicle, String?)?> askOtherBus(BuildContext context, {required ShiftCon
     ),
   );
   if (drive == null) return null;
-  return drive ? (other, suggestion.plannedShiftId) : (chosen, null);
+  if (drive) return (other, suggestion.plannedShiftId);
+  // Keeping the bus still follows the plan (Office sees which one).
+  return (chosen, suggestion.reason == BusSuggestionReason.plan ? suggestion.plannedShiftId : null);
 }
 
 /// "Change bus" during the drive (vehicle-app#43): `change_shift_vehicle`
@@ -222,6 +233,7 @@ Future<bool> changeBusFlow(
       permissions: permissions,
       // Permissions matter only when this phone will send the positions.
       needsPermissions: vehicle.signInRequired && (controller.tracksShift || controller.shift?.trackingDeviceId == null),
+      change: true,
       request: (takeover) => controller.requestChange(vehicle, takeover: takeover),
     );
     if (ok && context.mounted) showError(context, context.l10n.changeBusDone(vehicle.name));
@@ -241,10 +253,11 @@ Future<bool> _shiftRequestFlow(
   required TrackingPermissions permissions,
   required Future<StartShiftResult> Function(bool takeover) request,
   bool? needsPermissions,
+  bool change = false,
 }) async {
   final l = context.l10n;
   if ((needsPermissions ?? vehicle.signInRequired) && !await ensureTrackingPermissions(context, permissions)) {
-    if (context.mounted) showError(context, l.permissionsNeededForShift);
+    if (context.mounted) showError(context, change ? l.permissionsNeededForChange : l.permissionsNeededForShift);
     return false;
   }
   var takeover = false;
@@ -313,7 +326,7 @@ Future<bool> _shiftRequestFlow(
         );
         if (outcome == ChecklistsOutcome.cancelled || outcome == ChecklistsOutcome.blockedNoted || !context.mounted) return false;
         if (outcome == ChecklistsOutcome.blocked) {
-          await _showBlocked(context);
+          await _showBlocked(context, change: change);
           return false;
         }
       case StartBlocked(:final recordIds):
@@ -326,7 +339,7 @@ Future<bool> _shiftRequestFlow(
             ? null
             : await _shortAlcoholCheck(controller, vehicle.id);
         if (!context.mounted) return false;
-        if (!await _showBlocked(context, offerAnswerAgain: short != null) || short == null || !context.mounted) return false;
+        if (!await _showBlocked(context, offerAnswerAgain: short != null, change: change) || short == null || !context.mounted) return false;
         answeredAgain = true;
         final device = vehicle.signInRequired ? await controller.deviceId() : null;
         if (!context.mounted) return false;

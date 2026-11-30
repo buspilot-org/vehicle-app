@@ -268,13 +268,14 @@ class ShiftController extends ChangeNotifier {
   /// Today's trips per vehicle for the question before the checks
   /// (vehicle-app#43); null when they cannot be loaded quickly (the question
   /// is a help and never holds up the start).
-  Future<TripsToday?> tripsToday({Duration timeout = const Duration(seconds: 5)}) async {
+  /// Shows as busy meanwhile (a spinner on the check-in screen).
+  Future<TripsToday?> tripsToday({Duration timeout = const Duration(seconds: 5)}) => _guarded(() async {
     try {
       return await api.tripsToday(setup.operatorId).timeout(timeout);
     } on Exception {
       return null;
     }
-  }
+  });
 
   /// The vehicles the person may drive, for "Change bus" (also after an app
   /// restart during a shift, when the check-in list was never loaded).
@@ -301,7 +302,9 @@ class ShiftController extends ChangeNotifier {
     if (r is ShiftConflict && r.openShift == null) {
       r = await api.changeShiftVehicle(shiftId: s.id, vehicleId: vehicle.id, deviceId: device, takeover: takeover);
     }
-    if (r is ShiftStarted && shift?.id == r.shift.id) {
+    if (r is ShiftStarted) {
+      // The drive ended meanwhile (the shift poll, Office): nothing to show.
+      if (shift?.id != r.shift.id) throw const ShiftApiException(ShiftApiError.refused);
       lastVehicleId = vehicle.id;
       await store.setLastVehicleId(vehicle.id);
       await _enterShift(r.shift, r0, resume: true);

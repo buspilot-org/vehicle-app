@@ -48,6 +48,19 @@ void main() {
       expect((s?.vehicle.id, s?.reason, s?.plannedShiftId), ('v1', BusSuggestionReason.plan, 'p1'));
       expect(suggest(chosen: bus1, plans: [planOn(bus1)], today: tripsOn('v2', 'Bus 2')), isNull);
     });
+    test('several buses with trips: the app cannot know which one, so no question', () {
+      final today = TripsToday(vehicles: [
+        VehicleTrips(vehicleId: 'v1', vehicleName: 'Bus 1', trips: 2, nextStart: DateTime(2026, 11, 30, 7)),
+        VehicleTrips(vehicleId: 'v3', vehicleName: 'Bus 3', trips: 2, nextStart: DateTime(2026, 11, 30, 9)),
+      ]);
+      expect(suggest(today: today), isNull);
+    });
+    test('the plan the person tapped: no question', () {
+      expect(
+        suggestBus(chosen: bus2, pickable: const [bus1, bus2], plans: [planOn(bus1)], today: null, now: now, chosenPlanId: 'p2'),
+        isNull,
+      );
+    });
     test('a plan that is over does not count', () {
       expect(suggest(plans: [planOn(bus1, endsAt: DateTime(2026, 11, 30, 6))]), isNull);
     });
@@ -123,6 +136,26 @@ void main() {
       expect((api.startCalls.single.vehicleId, api.startCalls.single.plannedShiftId), ('v2', 'p1'));
     });
 
+    testWidgets('keeping the bus still follows the plan', (tester) async {
+      api.plans = [planOn(bus2)];
+      await pumpHome(tester);
+      await tester.tap(find.text('Bus 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep Bus 1'));
+      await tester.pumpAndSettle();
+      expect((api.startCalls.single.vehicleId, api.startCalls.single.plannedShiftId), ('v1', 'p1'));
+    });
+
+    testWidgets('the Start button of the plan card never asks', (tester) async {
+      api.plans = [planOn(bus2)];
+      api.today = tripsOn('v1', 'Bus 1');
+      await pumpHome(tester);
+      await tester.tap(find.text('Start the drive on Bus 2'));
+      await tester.pumpAndSettle();
+      expect(api.tripsTodayCalls, 0);
+      expect((api.startCalls.single.vehicleId, api.startCalls.single.plannedShiftId), ('v2', 'p1'));
+    });
+
     testWidgets('no question when the trips cannot be loaded', (tester) async {
       api.today = null;
       await pumpHome(tester);
@@ -158,7 +191,7 @@ void main() {
       api.today = tripsOn('v1', 'Bus 1');
       await tester.tap(find.text('Change bus'));
       await tester.pumpAndSettle();
-      expect(find.text('Choose the bus you drive now. The drive goes on, and the checks you already did still count.'), findsOneWidget);
+      expect(find.text('Choose the bus you drive now. The drive goes on, and your alcohol check still counts. If this bus has its own check, it comes next.'), findsOneWidget);
       expect(find.byKey(const Key('change-to-v2')), findsNothing, reason: 'not the bus it is on');
       expect(find.text("Today's trips"), findsOneWidget);
       await tester.tap(find.byKey(const Key('change-to-v1')));
@@ -184,6 +217,48 @@ void main() {
       expect(api.changeCalls.single.deviceId, isNull);
       expect(tracking.running, isFalse);
       expect(find.text('This bus shares its location with its own device. This phone does not.'), findsOneWidget);
+    });
+
+    testWidgets('from a bus with its own tracker to one without: this phone starts sharing', (tester) async {
+      api.vehicleList = [bus1, bus2, trackerBus];
+      await pumpHome(tester);
+      await tester.tap(find.text('Bus 3'));
+      await tester.pumpAndSettle();
+      controller.takeCheckPending();
+      expect(tracking.running, isFalse);
+      await tester.tap(find.text('Change bus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('change-to-v1')));
+      await tester.pumpAndSettle();
+      expect(api.changeCalls.single.deviceId, isNotNull);
+      expect(controller.shift?.trackingDeviceId, api.changeCalls.single.deviceId);
+      expect(tracking.running, isTrue);
+    });
+
+    testWidgets('a lost race is tried once more', (tester) async {
+      await startOnBus2(tester);
+      api.changeAnswers = [
+        (_) => const ShiftConflict(deviceInShift: false),
+        (c) => ShiftStarted(testShift(vehicleId: c.vehicleId, name: 'Bus 1', device: c.deviceId)),
+      ];
+      await tester.tap(find.text('Change bus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('change-to-v1')));
+      await tester.pumpAndSettle();
+      expect(api.changeCalls, hasLength(2));
+      expect(controller.shift?.vehicleName, 'Bus 1');
+    });
+
+    testWidgets('the screen closes when the drive ended meanwhile', (tester) async {
+      await startOnBus2(tester);
+      await tester.tap(find.text('Change bus'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('change-to-v1')), findsOneWidget);
+      await api.endShift(shiftId);
+      await controller.checkShift();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('change-to-v1')), findsNothing);
+      expect(find.text('Join a driver'), findsOneWidget);
     });
 
     testWidgets('a bus in another shift: asks before taking it over', (tester) async {

@@ -536,8 +536,10 @@
   "changeBusButton": "車両を変える",
   "changeBusHint": "別の車両で運転するとき",
   "changeBusTitle": "車両を変える",
-  "changeBusBody": "これから運転する車両を選んでください。運行はそのまま続きます。済ませた点検もそのまま有効です。",
+  "changeBusBody": "これから運転する車両を選んでください。運行はそのまま続き、アルコールチェックもそのまま有効です。この車両の点検があるときは、このあと聞きます。",
   "changeBusTodayTrips": "今日の便",
   "changeBusNoOther": "ほかに選べる車両がありません。",
-  "changeBusDone": "{vehicle}に変えました。"
+  "changeBusDone": "{vehicle}に変えました。",
+  "permissionsNeededForChange": "この車両の位置を共有するには、位置情報の許可が必要です。運行は今のまま続きます。",
+  "changeBlockedBody": "点検ありがとうございます。車両を変える前に、事務所が内容を一緒に確認します。事務所に電話してください。このあとのことを案内します。"
 }

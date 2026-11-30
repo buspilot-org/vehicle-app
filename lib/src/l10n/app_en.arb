@@ -640,9 +640,11 @@
   "changeBusButton": "Change bus",
   "changeBusHint": "When you drive another bus",
   "changeBusTitle": "Change bus",
-  "changeBusBody": "Choose the bus you drive now. The drive goes on, and the checks you already did still count.",
+  "changeBusBody": "Choose the bus you drive now. The drive goes on, and your alcohol check still counts. If this bus has its own check, it comes next.",
   "changeBusTodayTrips": "Today's trips",
   "changeBusNoOther": "There is no other bus you can choose.",
   "changeBusDone": "You are on {vehicle} now.",
-  "@changeBusDone": {"placeholders": {"vehicle": {"type": "String"}}}
+  "@changeBusDone": {"placeholders": {"vehicle": {"type": "String"}}},
+  "permissionsNeededForChange": "To share this bus's location, the phone needs the location permission. The drive goes on as it was.",
+  "changeBlockedBody": "Thank you for doing the check. Before you change the bus, the office will go through it with you. Please give them a call; they will tell you what happens next."
 }

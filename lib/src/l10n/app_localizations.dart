@@ -3215,7 +3215,7 @@ abstract class AppLocalizations {
   /// No description provided for @changeBusBody.
   ///
   /// In en, this message translates to:
-  /// **'Choose the bus you drive now. The drive goes on, and the checks you already did still count.'**
+  /// **'Choose the bus you drive now. The drive goes on, and your alcohol check still counts. If this bus has its own check, it comes next.'**
   String get changeBusBody;
 
   /// No description provided for @changeBusTodayTrips.
@@ -3235,6 +3235,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You are on {vehicle} now.'**
   String changeBusDone(String vehicle);
+
+  /// No description provided for @permissionsNeededForChange.
+  ///
+  /// In en, this message translates to:
+  /// **'To share this bus\'s location, the phone needs the location permission. The drive goes on as it was.'**
+  String get permissionsNeededForChange;
+
+  /// No description provided for @changeBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for doing the check. Before you change the bus, the office will go through it with you. Please give them a call; they will tell you what happens next.'**
+  String get changeBlockedBody;
 }
 
 class _AppLocalizationsDelegate

@@ -29,10 +29,28 @@ class _ChangeBusScreenState extends State<ChangeBusScreen> {
 
   ShiftController get _c => widget.controller;
 
+  String? _shiftId;
+
   @override
   void initState() {
     super.initState();
+    _shiftId = _c.shift?.id;
+    _c.addListener(_shiftChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _c.removeListener(_shiftChanged);
+    super.dispose();
+  }
+
+  /// The drive ended meanwhile (the shift poll, Office): nothing to change.
+  void _shiftChanged() {
+    if (_c.shift?.id != _shiftId && mounted) {
+      _c.removeListener(_shiftChanged);
+      Navigator.of(context).pop(false);
+    }
   }
 
   Future<void> _load() async {
