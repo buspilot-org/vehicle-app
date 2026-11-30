@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/check/system_check_screen.dart';
 import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
@@ -129,7 +131,7 @@ void main() {
       DateTime? at,
       List<bool>? awake,
       VoidCallback? onDetails,
-      VoidCallback? onCheck,
+      Future<void> Function()? onCheck,
       String position = 'received',
       String riders = 'visible',
     }) async {
@@ -294,10 +296,12 @@ void main() {
           expect(find.byKey(Key('dash-$item')), findsOneWidget);
           expect(mark(item), findsNothing, reason: item);
         }
-        expect(find.bySemanticsLabel('Location: arriving'), findsOneWidget);
+        expect(find.bySemanticsLabel('Location: OK'), findsOneWidget);
         expect(find.bySemanticsLabel('Connection: OK'), findsOneWidget);
         expect(find.bySemanticsLabel('Riders can see your bus'), findsOneWidget);
-        expect(find.text('Location: arriving'), findsNothing);
+        expect(find.text('Location: OK'), findsNothing);
+        // One screen-reader node per icon.
+        expect(tester.getSemantics(find.byKey(const Key('dash-riders'))), matchesSemantics(label: 'Riders can see your bus'));
       });
 
       testWidgets('waiting: outlined with a pause mark, calm grey, never red', (tester) async {
@@ -326,14 +330,41 @@ void main() {
 
       testWidgets('opens the phone check only while the bus is stopped', (tester) async {
         var opened = 0;
-        await pumpRoad(tester, demoTrip(), onCheck: () => opened++);
+        await pumpRoad(tester, demoTrip(), onCheck: () async => opened++);
         expect(find.byKey(const Key('dash-open-check')), findsNothing);
         await tester.tap(find.byKey(const Key('dash-location')));
         expect(opened, 0);
 
-        await pumpRoad(tester, demoTrip(reached: 3, standing: true), onCheck: () => opened++);
+        await pumpRoad(tester, demoTrip(reached: 3, standing: true), onCheck: () async => opened++);
         await tester.tap(find.byKey(const Key('dash-open-check')));
         expect(opened, 1);
+      });
+
+      testWidgets('a quick double tap opens the check once', (tester) async {
+        var opened = 0;
+        final done = Completer<void>();
+        await pumpRoad(
+          tester,
+          demoTrip(reached: 3, standing: true),
+          onCheck: () {
+            opened++;
+            return done.future;
+          },
+        );
+        await tester.tap(find.byKey(const Key('dash-open-check')));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(find.byKey(const Key('dash-open-check')));
+        expect(opened, 1);
+        done.complete();
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('dash-open-check')));
+        expect(opened, 2);
+      });
+
+      testWidgets('riders not known yet: "checking", not "can\'t see"', (tester) async {
+        await pumpRoad(tester, demoTrip(), riders: 'unknown');
+        expect(find.bySemanticsLabel('Riders: checking'), findsOneWidget);
+        expect(find.bySemanticsLabel("Riders can't see the bus yet"), findsNothing);
       });
     });
 
@@ -422,16 +453,23 @@ void main() {
       expect(find.byKey(const Key('on-road')), findsOneWidget);
     });
 
-    testWidgets('at a stop, the status dash opens the phone check', (tester) async {
+    testWidgets('at a stop, the status dash opens the phone check, which runs although the trip runs', (tester) async {
       roadApi.tripNow = demoTrip(reached: 3, standing: true);
-      final check = FakeCheckApi([const EngineCheck(followed: true, positionStatus: 'received', positionFrom: 'this_shift', ridersStatus: 'visible')]);
+      final check = FakeCheckApi([
+        const EngineCheck(followed: true, tripStatus: 'running', positionStatus: 'received', positionFrom: 'this_shift', ridersStatus: 'visible'),
+      ]);
       await startShift(tester, checkApi: check, phone: FakePhone());
       // Right after the start the check opens once by itself on the shift
       // screen; here the road screen is shown instead, so it waits.
       expect(find.byKey(const Key('on-road')), findsOneWidget);
+      expect(controller.checkPending, isTrue);
       await tester.tap(find.byKey(const Key('dash-open-check')));
       await tester.pumpAndSettle();
       expect(find.byType(SystemCheckScreen), findsOneWidget);
+      expect(find.text('The bus is on a trip. Check again when it has stopped.'), findsNothing);
+      expect(find.text('Riders can see your bus'), findsWidgets);
+      // The automatic check after the start does not come again.
+      expect(controller.checkPending, isFalse);
     });
 
     testWidgets('after the trip ends, the shift screen comes back by itself', (tester) async {

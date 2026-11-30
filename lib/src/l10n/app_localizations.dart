@@ -3131,7 +3131,7 @@ abstract class AppLocalizations {
   /// No description provided for @roadDashLocationOk.
   ///
   /// In en, this message translates to:
-  /// **'Location: arriving'**
+  /// **'Location: OK'**
   String get roadDashLocationOk;
 
   /// No description provided for @roadDashLocationWaiting.
@@ -3163,6 +3163,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the phone check'**
   String get roadDashOpenCheck;
+
+  /// No description provided for @roadDashRidersUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders: checking'**
+  String get roadDashRidersUnknown;
 }
 
 class _AppLocalizationsDelegate

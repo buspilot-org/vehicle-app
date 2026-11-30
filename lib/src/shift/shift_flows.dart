@@ -340,10 +340,14 @@ Future<void> openPhoneCheck(
   required SystemCheckApi? api,
   required PhoneChecks? phone,
   TrackingPermissions permissions = const TrackingPermissions(),
+  bool atStop = false,
 }) async {
   final s = controller.shift;
   if (api == null || phone == null || s == null || s.vehicleId == null) return;
+  // Run now: the automatic check after the start is not needed any more.
+  controller.takeCheckPending();
   final runner = SystemCheckRunner(
+    atStop: atStop,
     api: api,
     phone: phone,
     vehicleId: s.vehicleId!,

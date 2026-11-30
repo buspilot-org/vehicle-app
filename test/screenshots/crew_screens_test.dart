@@ -43,9 +43,9 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
 import '../helpers/localized_app.dart';
 import '../helpers/road_fakes.dart';
-import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
 import '../helpers/shift_fakes.dart';
 
 final _outDir = Platform.environment['SCREENSHOTS_DIR'];
@@ -466,7 +466,7 @@ void main() {
         await road(
           tester,
           '74-road-dash-waiting',
-          demoTrip(names: stopNames, reached: 3, standing: true),
+          demoTrip(names: stopNames, reached: 3, standing: true, stale: true),
           t0.add(const Duration(minutes: 4, seconds: 12)),
           position: 'old',
           riders: 'not_visible',

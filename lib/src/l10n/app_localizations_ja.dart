@@ -1729,4 +1729,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roadDashOpenCheck => 'スマホの確認を開く';
+
+  @override
+  String get roadDashRidersUnknown => '利用者から見えるか: 確認中';
 }

@@ -527,5 +527,6 @@
   "roadDashConnectionOk": "通信: つながっています",
   "roadDashConnectionWaiting": "通信: 待っています",
   "roadDashRidersWaiting": "利用者からはまだ見えていません",
-  "roadDashOpenCheck": "スマホの確認を開く"
+  "roadDashOpenCheck": "スマホの確認を開く",
+  "roadDashRidersUnknown": "利用者から見えるか: 確認中"
 }

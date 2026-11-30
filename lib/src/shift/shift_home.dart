@@ -289,7 +289,14 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             keepScreenOn: widget.keepScreenOn,
             onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null
                 ? null
-                : () => openPhoneCheck(context, controller: _c, api: widget.checkApi, phone: widget.phoneChecks, permissions: widget.permissions),
+                : () => openPhoneCheck(
+                    context,
+                    controller: _c,
+                    api: widget.checkApi,
+                    phone: widget.phoneChecks,
+                    permissions: widget.permissions,
+                    atStop: true,
+                  ),
             onShiftDetails: () => setState(() {
               _detailsFor = _road?.tripId;
               _roadOpened = false;

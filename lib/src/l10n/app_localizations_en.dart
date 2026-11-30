@@ -1816,7 +1816,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get roadDashLocationOk => 'Location: arriving';
+  String get roadDashLocationOk => 'Location: OK';
 
   @override
   String get roadDashLocationWaiting => 'Location: waiting';
@@ -1832,4 +1832,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roadDashOpenCheck => 'Open the phone check';
+
+  @override
+  String get roadDashRidersUnknown => 'Riders: checking';
 }

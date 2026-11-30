@@ -26,7 +26,7 @@ class OnRoadScreen extends StatefulWidget {
 
   /// Opens the phone check from the status dash (only while stopped);
   /// null: the dash only shows.
-  final VoidCallback? onPhoneCheck;
+  final Future<void> Function()? onPhoneCheck;
 
   /// Keeps the screen on while this screen is shown; null in tests.
   final Future<void> Function(bool on)? keepScreenOn;
@@ -66,6 +66,23 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
 
   bool get _detailsOffered => widget.onShiftDetails != null && _stopped;
 
+  /// One phone check at a time (a quick double tap pushes it once).
+  bool _checkOpen = false;
+
+  VoidCallback? get _onDash {
+    final open = widget.onPhoneCheck;
+    if (open == null || !_stopped) return null;
+    return () async {
+      if (_checkOpen) return;
+      _checkOpen = true;
+      try {
+        await open();
+      } finally {
+        if (mounted) _checkOpen = false;
+      }
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -89,7 +106,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
             builder: (context) {
               final view = widget.controller.view;
               if (view == null) return const Center(child: CircularProgressIndicator());
-              return _RoadBody(view: view, controller: widget.controller, onDash: _stopped ? widget.onPhoneCheck : null);
+              return _RoadBody(view: view, controller: widget.controller, onDash: _onDash);
             },
           ),
         ),
@@ -143,7 +160,6 @@ class _RoadBody extends StatelessWidget {
         style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted),
         textAlign: TextAlign.center,
       ),
-
     ];
     final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash);
     final noticeBox = notice == null ? null : Notice(text: notice, tone: NoticeTone.attention, margin: const EdgeInsets.only(top: 12));
@@ -210,7 +226,7 @@ String stopName(BuildContext context, RoadStop stop, int index) {
 /// What the status dash shows, from what the screen already has (the last
 /// engine check and whether the last call went through).
 class RoadStatus {
-  const RoadStatus({required this.location, required this.connection, required this.riders});
+  const RoadStatus({required this.location, required this.connection, required this.riders, this.ridersKnown = true});
 
   factory RoadStatus.of(RoadController c) {
     final check = c.check;
@@ -222,6 +238,7 @@ class RoadStatus {
       // missing or the last call failed.
       location: connection && check.positionStatus == 'received' && trip?.stale != true,
       riders: connection && check.ridersStatus == 'visible' && trip?.stale != true,
+      ridersKnown: connection && check.ridersStatus != 'unknown',
     );
   }
 
@@ -233,6 +250,9 @@ class RoadStatus {
 
   /// Riders can see the bus.
   final bool riders;
+
+  /// The engine could tell whether riders see the bus (else "checking").
+  final bool ridersKnown;
 }
 
 /// Three large icons instead of text: location, connection, and whether
@@ -272,7 +292,7 @@ class StatusDash extends StatelessWidget {
         Icons.directions_bus,
         Icons.directions_bus_outlined,
         Icons.visibility,
-        status.riders ? l.roadRiders : l.roadDashRidersWaiting,
+        status.riders ? l.roadRiders : (status.ridersKnown ? l.roadDashRidersWaiting : l.roadDashRidersUnknown),
       ),
     ];
     final row = Row(
@@ -282,6 +302,7 @@ class StatusDash extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Semantics(
+              container: true,
               label: label,
               child: _DashIcon(key: key, ok: ok, icon: ok ? filled : outlined, mark: mark),
             ),

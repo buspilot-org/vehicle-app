@@ -209,6 +209,7 @@ class SystemCheckRunner extends ChangeNotifier {
     required this.tracksShift,
     required this.language,
     this.shiftId,
+    this.atStop = false,
     DateTime Function()? clock,
     this.pollInterval = const Duration(seconds: 3),
     this.receiveTimeout = const Duration(seconds: 20),
@@ -225,6 +226,10 @@ class SystemCheckRunner extends ChangeNotifier {
   /// This phone sends the bus's positions. Otherwise (crew mode, or the bus
   /// has its own device) only the checks about the bus apply.
   final bool tracksShift;
+
+  /// Opened from the on-the-road screen while the bus stands at a stop of
+  /// its running trip: the check runs although the trip runs.
+  final bool atStop;
   final String language;
   final DateTime Function() _clock;
   final Duration pollInterval;
@@ -300,7 +305,7 @@ class SystemCheckRunner extends ChangeNotifier {
       _set(CheckItem.connection, CheckState.warn, problem: _lastError?.service == true ? CheckProblem.service : CheckProblem.connection);
     } else {
       // Never while driving: the crew should not look at the phone then.
-      if (engine.tripStatus == 'running' && engine.positionStatus == 'received') {
+      if (!atStop && engine.tripStatus == 'running' && engine.positionStatus == 'received') {
         rows = _initialRows();
         state = CheckRunState.onTrip;
         _notify();
