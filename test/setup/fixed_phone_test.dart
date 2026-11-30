@@ -117,6 +117,10 @@ void main() {
       final shifts = <SetupPayload>[];
       final manual = <int>[];
       var i = 0;
+      // Tall enough for the whole setup screen ("Use without sign-in" is last).
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         localizedApp(
           SetupScreen(

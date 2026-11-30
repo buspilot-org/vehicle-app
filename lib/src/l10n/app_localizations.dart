@@ -1184,6 +1184,210 @@ abstract class AppLocalizations {
   /// **'Not started. Other apps can be used on this phone.'**
   String get oneBusInactive;
 
+  /// No description provided for @introStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total}'**
+  String introStepOf(int n, int total);
+
+  /// No description provided for @introStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get introStart;
+
+  /// No description provided for @introNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introNext;
+
+  /// No description provided for @introLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get introLater;
+
+  /// No description provided for @introGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s go'**
+  String get introGo;
+
+  /// No description provided for @introWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Buspilot Crew'**
+  String get introWelcomeTitle;
+
+  /// No description provided for @introWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'While you drive, this app shows riders where the bus is, so they know when it comes. Only while you drive.'**
+  String get introWelcomeBody;
+
+  /// No description provided for @introPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your privacy'**
+  String get introPrivacyTitle;
+
+  /// No description provided for @introPrivacyOnlyDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone shares the bus location only during today\'s drive.'**
+  String get introPrivacyOnlyDrive;
+
+  /// No description provided for @introPrivacyNotHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Never at home, and never after work.'**
+  String get introPrivacyNotHome;
+
+  /// No description provided for @introPrivacyNotYou.
+  ///
+  /// In en, this message translates to:
+  /// **'It follows the bus, not you as a person.'**
+  String get introPrivacyNotYou;
+
+  /// No description provided for @introConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to your bus company or school'**
+  String get introConnectTitle;
+
+  /// No description provided for @introNoCode.
+  ///
+  /// In en, this message translates to:
+  /// **'I don\'t have a code'**
+  String get introNoCode;
+
+  /// No description provided for @introNoCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please ask your office to show you the code for setting up the app. In Buspilot Office it is under “Connect a phone”. You only scan it; there is nothing to type.'**
+  String get introNoCodeBody;
+
+  /// No description provided for @introHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}'**
+  String introHello(String name);
+
+  /// No description provided for @introHelloNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get introHelloNoName;
+
+  /// No description provided for @introLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location “all the time”'**
+  String get introLocationTitle;
+
+  /// No description provided for @introLocationWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'So that riders do not lose the bus when your screen is off. It is used only during the drive.'**
+  String get introLocationWhy;
+
+  /// No description provided for @introLocationOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch location on'**
+  String get introLocationOnTitle;
+
+  /// No description provided for @introLocationOnWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone. Riders can see the bus only when it is on.'**
+  String get introLocationOnWhy;
+
+  /// No description provided for @introMotionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get introMotionTitle;
+
+  /// No description provided for @introMotionWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone notices when the bus is parked and saves battery.'**
+  String get introMotionWhy;
+
+  /// No description provided for @introNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get introNotificationsTitle;
+
+  /// No description provided for @introNotificationsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows that the drive is on, and messages from the office.'**
+  String get introNotificationsWhy;
+
+  /// No description provided for @introBackgroundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running with the screen off'**
+  String get introBackgroundTitle;
+
+  /// No description provided for @introBackgroundWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'So that saving battery does not stop the app during the drive.'**
+  String get introBackgroundWhy;
+
+  /// No description provided for @introAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed. Thank you.'**
+  String get introAllowed;
+
+  /// No description provided for @introMorningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A normal morning'**
+  String get introMorningTitle;
+
+  /// No description provided for @introMorningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Four steps. The app guides you each time.'**
+  String get introMorningBody;
+
+  /// No description provided for @introMorningOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Buspilot Crew.'**
+  String get introMorningOpen;
+
+  /// No description provided for @introMorningStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Press “Start the drive” on your bus.'**
+  String get introMorningStart;
+
+  /// No description provided for @introMorningCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the check before you leave.'**
+  String get introMorningCheck;
+
+  /// No description provided for @introMorningEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive. At the end, press “End the drive”.'**
+  String get introMorningEnd;
+
+  /// No description provided for @howItWorksMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get howItWorksMenu;
+
   /// No description provided for @oneBusStartTitle.
   ///
   /// In en, this message translates to:
@@ -1577,7 +1781,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupIntro.
   ///
   /// In en, this message translates to:
-  /// **'Open Buspilot Office on a computer, go to “Set up a phone”, and scan the QR code shown there.'**
+  /// **'Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.'**
   String get setupIntro;
 
   /// No description provided for @setupScanButton.
@@ -1763,7 +1967,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with the email address you use for Buspilot. We will send you a code.'**
+  /// **'Sign in with the email address you use for Buspilot. We send a code to your email. No password needed.'**
   String get signInIntro;
 
   /// No description provided for @signInCodeIntro.

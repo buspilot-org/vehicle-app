@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
+import 'onboarding/onboarding.dart';
 import 'device/device_status_screen.dart';
 import 'device/sending_info.dart';
 import 'setup/fixed_phone_payload.dart';
@@ -32,6 +33,9 @@ class _AppHomeState extends State<AppHome> {
   late final SetupStore _store = widget.store ?? SetupStore();
   late final ShiftTracking _tracking = TrackingShiftTracking(widget.trackingController);
   AppMode? _mode;
+
+  /// Whether the welcome and privacy pages were shown on this phone.
+  bool _welcomeSeen = true;
   ShiftController? _shift;
 
   /// The bus and operator of a phone set up with the bus's code.
@@ -75,8 +79,12 @@ class _AppHomeState extends State<AppHome> {
         mode = AppMode.none;
       } else {
         await _startShifts(setup);
+        // Phones in use before the guided first start (vehicle-app#28): the
+        // person signed in now does not get the intro after the update.
+        await _store.startIntroList(signedIn: Supabase.instance.client.auth.currentUser?.id);
       }
     }
+    if (mode == AppMode.none) _welcomeSeen = await _store.welcomeSeen();
     if (mounted) setState(() => _mode = mode);
   }
 
@@ -96,6 +104,8 @@ class _AppHomeState extends State<AppHome> {
 
   Future<void> _setUp(SetupPayload setup) async {
     await _store.save(setup);
+    // Nobody has signed in yet: everyone gets the intro.
+    await _store.startIntroList();
     await _startShifts(setup);
     if (mounted) setState(() => _mode = AppMode.shifts);
   }
@@ -208,6 +218,17 @@ class _AppHomeState extends State<AppHome> {
       case null:
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case AppMode.none:
+        // The guided first start (vehicle-app#28): welcome and privacy, then
+        // connecting the phone. A phone that stays in one bus is set up by
+        // the office from the setup screen and gets nothing more.
+        if (!_welcomeSeen) {
+          return WelcomeFlow(
+            onDone: () {
+              _store.setWelcomeSeen();
+              setState(() => _welcomeSeen = true);
+            },
+          );
+        }
         return SetupScreen(allowHttp: TrackingController.allowHttp, onSetUp: _setUp, onFixed: _fixed, onDedicated: _dedicated);
       case AppMode.dedicated:
         return TrackingScreen(
@@ -225,6 +246,7 @@ class _AppHomeState extends State<AppHome> {
           onDeviceStatus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
           onSetUpAgain: _setUpAgain,
           onPhoneKind: _phoneKind,
+          intro: true,
         );
     }
   }

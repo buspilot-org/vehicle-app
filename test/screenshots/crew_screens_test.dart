@@ -18,6 +18,7 @@ import 'package:buspilot_vehicle/src/config/tracking_config.dart';
 import 'package:buspilot_vehicle/src/device/device_status_screen.dart';
 import 'package:buspilot_vehicle/src/device/one_bus_screen.dart';
 import 'package:buspilot_vehicle/src/device/sending_info.dart';
+import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
@@ -383,6 +384,30 @@ void main() {
         await shot(tester, '37-one-bus');
         await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: 'bpv-3f9c2a71d04e4b6c9a1f0e52c7b8d913'), onSave: (_) async {}, allowHttp: false, scanHint: true, onOneBus: () {}));
         await shot(tester, '38-settings-bus-phone');
+      });
+      // Guided first start (vehicle-app#28).
+      testWidgets('50 first start', skip: skip, (tester) async {
+        await pump(tester, WelcomeFlow(onDone: () {}));
+        await tester.runAsync(() => precacheImage(const AssetImage('assets/brand/symbol.png'), tester.element(find.byType(WelcomeFlow))));
+        await tester.pump();
+        await shot(tester, '50-intro-welcome');
+        await tester.tap(find.byKey(const Key('intro-action')));
+        await shot(tester, '51-intro-privacy');
+        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => null));
+        await tester.tap(find.byKey(const Key('setup-no-code')));
+        await shot(tester, '52-intro-no-code');
+        await tester.tap(find.byType(OutlinedButton).last);
+        await tester.pumpAndSettle();
+        await pump(tester, AfterSignInIntro(name: ja ? 'さとう' : 'Sato', permissions: const _MissingPermissions(), onDone: () {}));
+        await shot(tester, '53-intro-hello');
+        await tester.tap(find.byKey(const Key('intro-action')));
+        await shot(tester, '54-intro-location');
+        await tester.tap(find.byKey(const Key('intro-secondary')));
+        await shot(tester, '55-intro-motion');
+        await tester.tap(find.byKey(const Key('intro-secondary')));
+        await shot(tester, '56-intro-background');
+        await tester.tap(find.byKey(const Key('intro-secondary')));
+        await shot(tester, '57-intro-morning');
       });
 
       testWidgets('40 alcohol check, short', skip: skip, (tester) async {
