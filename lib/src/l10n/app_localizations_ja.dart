@@ -1729,4 +1729,52 @@ class AppLocalizationsJa extends AppLocalizations {
   String roadDeparts(String time) {
     return '$time 発';
   }
+
+  @override
+  String otherBusTripsBody(String vehicle) {
+    return '今日の便は$vehicleです。$vehicleで運転しますか？';
+  }
+
+  @override
+  String otherBusPlanBody(String vehicle) {
+    return '今日の予定は$vehicleです。$vehicleで運転しますか？';
+  }
+
+  @override
+  String otherBusKeepNote(String vehicle) {
+    return '予備の車両などで$vehicleを使うときは、そのままで大丈夫です。';
+  }
+
+  @override
+  String otherBusDrive(String vehicle) {
+    return '$vehicleで運転する';
+  }
+
+  @override
+  String otherBusKeep(String vehicle) {
+    return '$vehicleのままにする';
+  }
+
+  @override
+  String get changeBusButton => '車両を変える';
+
+  @override
+  String get changeBusHint => '別の車両で運転するとき';
+
+  @override
+  String get changeBusTitle => '車両を変える';
+
+  @override
+  String get changeBusBody => 'これから運転する車両を選んでください。運行はそのまま続きます。済ませた点検もそのまま有効です。';
+
+  @override
+  String get changeBusTodayTrips => '今日の便';
+
+  @override
+  String get changeBusNoOther => 'ほかに選べる車両がありません。';
+
+  @override
+  String changeBusDone(String vehicle) {
+    return '$vehicleに変えました。';
+  }
 }

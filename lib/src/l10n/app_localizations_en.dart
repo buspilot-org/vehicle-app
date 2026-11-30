@@ -1832,4 +1832,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String roadDeparts(String time) {
     return 'departs $time';
   }
+
+  @override
+  String otherBusTripsBody(String vehicle) {
+    return 'Today\'s trips are on $vehicle. Drive $vehicle?';
+  }
+
+  @override
+  String otherBusPlanBody(String vehicle) {
+    return 'Today\'s plan is $vehicle. Drive $vehicle?';
+  }
+
+  @override
+  String otherBusKeepNote(String vehicle) {
+    return 'Using $vehicle today, for example as a spare bus? Then keep it; that\'s fine.';
+  }
+
+  @override
+  String otherBusDrive(String vehicle) {
+    return 'Drive $vehicle';
+  }
+
+  @override
+  String otherBusKeep(String vehicle) {
+    return 'Keep $vehicle';
+  }
+
+  @override
+  String get changeBusButton => 'Change bus';
+
+  @override
+  String get changeBusHint => 'When you drive another bus';
+
+  @override
+  String get changeBusTitle => 'Change bus';
+
+  @override
+  String get changeBusBody =>
+      'Choose the bus you drive now. The drive goes on, and the checks you already did still count.';
+
+  @override
+  String get changeBusTodayTrips => 'Today\'s trips';
+
+  @override
+  String get changeBusNoOther => 'There is no other bus you can choose.';
+
+  @override
+  String changeBusDone(String vehicle) {
+    return 'You are on $vehicle now.';
+  }
 }

@@ -130,13 +130,18 @@ class OpenShift {
   final String? driverName;
 }
 
-/// The answer of `start_shift`.
+/// The answer of `start_shift` (and of `change_shift_vehicle`, which has the
+/// same answers).
 sealed class StartShiftResult {
   const StartShiftResult();
 
   factory StartShiftResult.fromJson(Map<String, dynamic> j) => switch (j['status']) {
     'started' => ShiftStarted(Shift.fromJson(j['shift'] as Map<String, dynamic>)),
     'already_started' => ShiftStarted(Shift.fromJson(j['shift'] as Map<String, dynamic>)),
+    // change_shift_vehicle (vehicle-app#43): the shift on its new bus, or
+    // on the same bus already (a retry).
+    'changed' => ShiftStarted(Shift.fromJson(j['shift'] as Map<String, dynamic>)),
+    'unchanged' => ShiftStarted(Shift.fromJson(j['shift'] as Map<String, dynamic>)),
     'conflict' => ShiftConflict(
       deviceInShift: j['reason'] == 'device_in_shift',
       openShift: j['open_shift'] is Map<String, dynamic> ? OpenShift.fromJson(j['open_shift'] as Map<String, dynamic>) : null,
@@ -170,6 +175,102 @@ class ChecklistsRequired extends StartShiftResult {
 class StartBlocked extends StartShiftResult {
   const StartBlocked(this.recordIds);
   final List<String> recordIds;
+}
+
+/// A vehicle with trips left today (`vehicle_trips_today`, vehicle-app#43).
+class VehicleTrips {
+  const VehicleTrips({required this.vehicleId, required this.vehicleName, required this.trips, this.nextStart, this.inShift = false, this.canDrive = true});
+
+  factory VehicleTrips.fromJson(Map<String, dynamic> j) => VehicleTrips(
+    vehicleId: j['vehicle_id'] as String,
+    vehicleName: j['vehicle_name'] as String? ?? '',
+    trips: (j['trips'] as num?)?.toInt() ?? 0,
+    nextStart: _time(j['next_start']),
+    inShift: j['in_shift'] as bool? ?? false,
+    canDrive: j['can_drive'] as bool? ?? false,
+  );
+
+  final String vehicleId;
+  final String vehicleName;
+  final int trips;
+  final DateTime? nextStart;
+
+  /// Another person drives it now.
+  final bool inShift;
+
+  /// The person may start a shift on it.
+  final bool canDrive;
+}
+
+/// Today's trips per vehicle (`vehicle_trips_today`): the vehicles with
+/// trips left (today's vehicle of a trip, else its usual vehicle), earliest
+/// first, and how many trips any vehicle may run.
+class TripsToday {
+  const TripsToday({this.vehicles = const [], this.unassignedTrips = 0});
+
+  factory TripsToday.fromJson(Map<String, dynamic> j) => TripsToday(
+    vehicles: [
+      for (final v in (j['vehicles'] as List?) ?? const [])
+        if (v is Map<String, dynamic>) VehicleTrips.fromJson(v),
+    ],
+    unassignedTrips: (j['unassigned_trips'] as num?)?.toInt() ?? 0,
+  );
+
+  final List<VehicleTrips> vehicles;
+  final int unassignedTrips;
+
+  bool hasTrips(String vehicleId) => vehicles.any((v) => v.vehicleId == vehicleId && v.trips > 0);
+}
+
+/// Why the app suggests another bus before the checks.
+enum BusSuggestionReason {
+  /// The person's planned shift is on the other bus.
+  plan,
+
+  /// Today's trips are on the other bus; the chosen one has none left.
+  trips,
+}
+
+class BusSuggestion {
+  const BusSuggestion(this.vehicle, this.reason, {this.plannedShiftId});
+  final Vehicle vehicle;
+  final BusSuggestionReason reason;
+
+  /// The plan that names [vehicle], if any.
+  final String? plannedShiftId;
+}
+
+/// The bus to suggest when the person picked [chosen], or null: no question.
+///
+/// 1. A planned shift that is not over yet decides: on [chosen], no
+///    question; on another bus the person may pick, suggest that bus.
+/// 2. Else today's trips: only when [chosen] has no trips left and no trip
+///    may run on any vehicle, suggest the first bus with trips left that
+///    the person may pick and nobody else drives now.
+/// Unknown trips ([today] null, e.g. offline) never ask.
+BusSuggestion? suggestBus({
+  required Vehicle chosen,
+  required List<Vehicle> pickable,
+  required List<PlannedShift> plans,
+  required TripsToday? today,
+  required DateTime now,
+}) {
+  Vehicle? pick(String id) => pickable.where((v) => v.id == id).firstOrNull;
+  String? planFor(String vehicleId) =>
+      plans.where((p) => p.vehicle?.id == vehicleId && p.endsAt.isAfter(now)).map((p) => p.id).firstOrNull;
+  final plan = plans.where((p) => p.vehicle != null && p.endsAt.isAfter(now)).firstOrNull;
+  if (plan != null) {
+    if (plan.vehicle!.id == chosen.id) return null;
+    final v = pick(plan.vehicle!.id);
+    if (v != null) return BusSuggestion(v, BusSuggestionReason.plan, plannedShiftId: plan.id);
+  }
+  if (today == null || today.hasTrips(chosen.id) || today.unassignedTrips > 0) return null;
+  for (final t in today.vehicles) {
+    if (t.vehicleId == chosen.id || t.trips <= 0 || t.inShift || !t.canDrive) continue;
+    final v = pick(t.vehicleId);
+    if (v != null) return BusSuggestion(v, BusSuggestionReason.trips, plannedShiftId: planFor(v.id));
+  }
+  return null;
 }
 
 enum ChecklistMoment { shiftStart, shiftEnd, beforeTrip }

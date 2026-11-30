@@ -3163,6 +3163,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'departs {time}'**
   String roadDeparts(String time);
+
+  /// No description provided for @otherBusTripsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s trips are on {vehicle}. Drive {vehicle}?'**
+  String otherBusTripsBody(String vehicle);
+
+  /// No description provided for @otherBusPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s plan is {vehicle}. Drive {vehicle}?'**
+  String otherBusPlanBody(String vehicle);
+
+  /// No description provided for @otherBusKeepNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {vehicle} today, for example as a spare bus? Then keep it; that\'s fine.'**
+  String otherBusKeepNote(String vehicle);
+
+  /// No description provided for @otherBusDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive {vehicle}'**
+  String otherBusDrive(String vehicle);
+
+  /// No description provided for @otherBusKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {vehicle}'**
+  String otherBusKeep(String vehicle);
+
+  /// No description provided for @changeBusButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Change bus'**
+  String get changeBusButton;
+
+  /// No description provided for @changeBusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When you drive another bus'**
+  String get changeBusHint;
+
+  /// No description provided for @changeBusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change bus'**
+  String get changeBusTitle;
+
+  /// No description provided for @changeBusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the bus you drive now. The drive goes on, and the checks you already did still count.'**
+  String get changeBusBody;
+
+  /// No description provided for @changeBusTodayTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s trips'**
+  String get changeBusTodayTrips;
+
+  /// No description provided for @changeBusNoOther.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other bus you can choose.'**
+  String get changeBusNoOther;
+
+  /// No description provided for @changeBusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on {vehicle} now.'**
+  String changeBusDone(String vehicle);
 }
 
 class _AppLocalizationsDelegate

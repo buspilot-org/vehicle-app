@@ -119,6 +119,48 @@ class FakeShiftApi implements ShiftApi {
     return r;
   }
 
+  /// Answer of vehicle_trips_today; null throws a network error.
+  TripsToday? today = const TripsToday();
+  int tripsTodayCalls = 0;
+
+  @override
+  Future<TripsToday> tripsToday(String operatorId) async {
+    tripsTodayCalls++;
+    final t = today;
+    if (t == null) throw const ShiftApiException(ShiftApiError.network);
+    return t;
+  }
+
+  /// Answers of change_shift_vehicle in order; the last one repeats. Empty:
+  /// the shift moves to the vehicle.
+  List<StartShiftResult Function(ChangeCall call)> changeAnswers = [];
+  final List<ChangeCall> changeCalls = [];
+
+  @override
+  Future<StartShiftResult> changeShiftVehicle({required String shiftId, required String vehicleId, String? deviceId, bool takeover = false}) async {
+    _maybeFail();
+    final call = ChangeCall(shiftId, vehicleId, deviceId, takeover);
+    changeCalls.add(call);
+    final i = changeCalls.length - 1;
+    final answer = changeAnswers.isEmpty ? null : changeAnswers[i < changeAnswers.length ? i : changeAnswers.length - 1];
+    if (answer != null) {
+      final r = answer(call);
+      if (r is ShiftStarted) shifts[r.shift.id] = r.shift;
+      return r;
+    }
+    final old = shifts[shiftId] ?? testShift(id: shiftId);
+    final v = vehicleList.where((v) => v.id == vehicleId).firstOrNull;
+    final moved = Shift(
+      id: old.id,
+      vehicleId: vehicleId,
+      vehicleName: v?.name ?? vehicleId,
+      trackingDeviceId: v != null && !v.signInRequired ? null : (deviceId ?? old.trackingDeviceId),
+      startedAt: old.startedAt,
+    );
+    shifts[shiftId] = moved;
+    return ShiftStarted(moved);
+  }
+
   @override
   Future<String> endShift(String id) async {
     _maybeFail();
@@ -204,6 +246,14 @@ class FakeShiftApi implements ShiftApi {
     submitted.add((checklistId, answers, shiftId));
     return onSubmit?.call(checklistId, answers) ?? ChecklistResult(id: 'r${submitted.length}', passed: true, blockingFailed: false);
   }
+}
+
+class ChangeCall {
+  const ChangeCall(this.shiftId, this.vehicleId, this.deviceId, this.takeover);
+  final String shiftId;
+  final String vehicleId;
+  final String? deviceId;
+  final bool takeover;
 }
 
 class StartCall {

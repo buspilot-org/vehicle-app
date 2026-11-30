@@ -8,6 +8,7 @@ import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'change_bus_screen.dart';
 import 'shift_controller.dart';
 import 'shift_flows.dart';
 import 'shift_models.dart';
@@ -166,6 +167,18 @@ class ShiftScreen extends StatelessWidget {
                       enabled: !c.busy,
                       onTap: () => beforeTripFlow(context, c),
                     ),
+                    if (driver)
+                      ListTile(
+                        key: const Key('change-bus'),
+                        leading: const TintIcon(Icons.swap_horiz),
+                        title: Text(l.changeBusButton),
+                        subtitle: Text(l.changeBusHint),
+                        trailing: const Icon(Icons.chevron_right),
+                        enabled: !c.busy,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<bool>(builder: (_) => ChangeBusScreen(controller: c, permissions: permissions)),
+                        ),
+                      ),
                     if (driver)
                       ListTile(
                         leading: const TintIcon(Icons.qr_code),

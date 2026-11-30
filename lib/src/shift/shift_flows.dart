@@ -121,9 +121,10 @@ Future<bool> ensureTrackingPermissions(BuildContext context, TrackingPermissions
   return (await permissions.check()).requiredGranted;
 }
 
-/// Check-in on [vehicle]: `start_shift`, the takeover question, the
-/// shift-start checklists, and again until the shift runs or the person
-/// stops. Returns true when the shift started.
+/// Check-in on [vehicle]: the question when today's plan or trips are on
+/// another bus, then `start_shift`, the takeover question, the shift-start
+/// checklists, and again until the shift runs or the person stops. Returns
+/// true when the shift started.
 Future<bool> startShiftFlow(
   BuildContext context, {
   required ShiftController controller,
@@ -135,21 +136,114 @@ Future<bool> startShiftFlow(
   if (controller.startInProgress || controller.busy) return false;
   controller.startInProgress = true;
   try {
-    return await _startShiftFlow(context, controller: controller, vehicle: vehicle, plannedShiftId: plannedShiftId, permissions: permissions);
+    // Before the checks: a gentle question when today's plan or trips are on
+    // another bus (vehicle-app#43). Keeping the chosen bus is always fine.
+    final picked = await askOtherBus(context, controller: controller, chosen: vehicle);
+    if (picked == null || !context.mounted) return false;
+    final (bus, plan) = picked;
+    return await _shiftRequestFlow(
+      context,
+      controller: controller,
+      vehicle: bus,
+      permissions: permissions,
+      request: (takeover) => controller.requestStart(bus, plannedShiftId: plan ?? plannedShiftId, takeover: takeover),
+    );
   } finally {
     controller.startInProgress = false;
   }
 }
 
-Future<bool> _startShiftFlow(
+/// Asks "Today's trips are on Bus 1. Drive Bus 1?" when the person's plan
+/// or today's trips point to another bus than [chosen] ([suggestBus]).
+/// Returns the bus to drive and the plan that names it (null: none known,
+/// keep the caller's), or null when the person went back.
+Future<(Vehicle, String?)?> askOtherBus(BuildContext context, {required ShiftController controller, required Vehicle chosen}) async {
+  final now = controller.now;
+  final planned = controller.plans.where((p) => p.vehicle != null && p.endsAt.isAfter(now)).firstOrNull;
+  // The plan alone decides when there is one: no need to ask the server.
+  final today = planned == null ? await controller.tripsToday() : null;
+  if (!context.mounted) return null;
+  final suggestion = suggestBus(chosen: chosen, pickable: controller.vehicles, plans: controller.plans, today: today, now: now);
+  if (suggestion == null) return (chosen, null);
+  final other = suggestion.vehicle;
+  final drive = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            suggestion.reason == BusSuggestionReason.plan ? c.l10n.otherBusPlanBody(other.name) : c.l10n.otherBusTripsBody(other.name),
+            style: Theme.of(c).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Text(c.l10n.otherBusKeepNote(chosen.name), style: Theme.of(c).textTheme.bodyMedium),
+        ],
+      ),
+      actionsOverflowDirection: VerticalDirection.up,
+      actions: [
+        TextButton(
+          key: const Key('keep-bus'),
+          style: TextButton.styleFrom(minimumSize: const Size(64, tapTarget)),
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(c.l10n.otherBusKeep(chosen.name)),
+        ),
+        FilledButton(
+          key: const Key('drive-other-bus'),
+          style: FilledButton.styleFrom(minimumSize: const Size(64, tapTarget)),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(c.l10n.otherBusDrive(other.name)),
+        ),
+      ],
+    ),
+  );
+  if (drive == null) return null;
+  return drive ? (other, suggestion.plannedShiftId) : (chosen, null);
+}
+
+/// "Change bus" during the drive (vehicle-app#43): `change_shift_vehicle`
+/// with the takeover question and the new bus's own shift-start checks,
+/// as at the start. The drive goes on. Returns true when the shift is on
+/// [vehicle] now.
+Future<bool> changeBusFlow(
   BuildContext context, {
   required ShiftController controller,
   required Vehicle vehicle,
-  String? plannedShiftId,
+  TrackingPermissions permissions = const TrackingPermissions(),
+}) async {
+  if (controller.startInProgress || controller.busy) return false;
+  controller.startInProgress = true;
+  try {
+    final ok = await _shiftRequestFlow(
+      context,
+      controller: controller,
+      vehicle: vehicle,
+      permissions: permissions,
+      // Permissions matter only when this phone will send the positions.
+      needsPermissions: vehicle.signInRequired && (controller.tracksShift || controller.shift?.trackingDeviceId == null),
+      request: (takeover) => controller.requestChange(vehicle, takeover: takeover),
+    );
+    if (ok && context.mounted) showError(context, context.l10n.changeBusDone(vehicle.name));
+    return ok;
+  } finally {
+    controller.startInProgress = false;
+  }
+}
+
+/// Calls [request] (start_shift or change_shift_vehicle) until the shift
+/// runs on [vehicle] or the person stops: the takeover question, the
+/// shift-start checklists of [vehicle], a held start.
+Future<bool> _shiftRequestFlow(
+  BuildContext context, {
+  required ShiftController controller,
+  required Vehicle vehicle,
   required TrackingPermissions permissions,
+  required Future<StartShiftResult> Function(bool takeover) request,
+  bool? needsPermissions,
 }) async {
   final l = context.l10n;
-  if (vehicle.signInRequired && !await ensureTrackingPermissions(context, permissions)) {
+  if ((needsPermissions ?? vehicle.signInRequired) && !await ensureTrackingPermissions(context, permissions)) {
     if (context.mounted) showError(context, l.permissionsNeededForShift);
     return false;
   }
@@ -161,7 +255,7 @@ Future<bool> _startShiftFlow(
     if (!context.mounted) return false;
     final StartShiftResult r;
     try {
-      r = await controller.requestStart(vehicle, plannedShiftId: plannedShiftId, takeover: takeover);
+      r = await request(takeover);
     } on ShiftApiException catch (e) {
       if (context.mounted) showError(context, apiErrorText(l, e));
       return false;
