@@ -307,11 +307,13 @@ Checklist shortAlcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart
       expected: true,
       blocksStart: true,
     ),
-    const ChecklistItem(
+    ChecklistItem(
       id: 's2',
       key: 'reading',
-      label: {'ja': '測定値（mg/L）', 'en': 'Reading (mg/L)'},
-      help: {'ja': 'アルコール検知器がある場合だけ。0.00より大きいと乗務を開始できません', 'en': 'Only if you have an alcohol detector. Above 0.00, the drive cannot start'},
+      label: const {'ja': '測定値（mg/L）', 'en': 'Reading (mg/L)'},
+      help: moment == ChecklistMoment.shiftEnd
+          ? const {'ja': 'アルコール検知器がある場合だけ。0.00より大きいときは、事務所に連絡してください', 'en': 'Only if you have an alcohol detector. Above 0.00, please contact the office'}
+          : const {'ja': 'アルコール検知器がある場合だけ。0.00より大きいと乗務を開始できません', 'en': 'Only if you have an alcohol detector. Above 0.00, the drive cannot start'},
       kind: ItemKind.number,
       required: false,
       expected: {'max': 0},
