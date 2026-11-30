@@ -259,10 +259,10 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     final l = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
     final name = i18nText(_list.name, lang);
-    // The alcohol check's own name is long ("Alcohol self-check before
-    // driving") and was cut off in the app bar; the question below says
-    // what it is, so the bar only says when.
-    final title = _list.alcoholKind == null
+    // The short alcohol check's name is long ("Alcohol self-check before
+    // driving") and was cut off in the app bar; its one question says what
+    // it is, so the bar only says when. The full check keeps its name.
+    final title = _list.alcoholKind != AlcoholCheckKind.short
         ? (name.isEmpty ? l.checklistTitle : name)
         : (_list.moment == ChecklistMoment.shiftEnd ? l.alcoholTitleAfter : l.alcoholTitleBefore);
     return PopScope(

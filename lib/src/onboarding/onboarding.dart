@@ -186,8 +186,8 @@ class AfterSignInIntro extends StatefulWidget {
   /// mode, once it exists; null leaves the step out.
   final PracticeStep? practice;
 
-  /// False for the first person on a phone that showed the privacy page
-  /// just before it was set up ([WelcomeFlow]): they saw it a minute ago.
+  /// False for the first sign-in shortly after the privacy page was shown
+  /// before setup ([WelcomeFlow]): that person saw it minutes ago.
   final bool showPrivacy;
 
   @override
@@ -285,7 +285,9 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
   }
 
   void _next() => setState(() => _page++);
-  void _back() => setState(() => _page--);
+  void _back() {
+    if (_page > 0) setState(() => _page--);
+  }
 
   @override
   Widget build(BuildContext context) {

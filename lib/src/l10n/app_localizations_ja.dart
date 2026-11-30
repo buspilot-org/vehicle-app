@@ -377,7 +377,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'この端末は、画面が消えているときもバスの位置を Buspilot に送ります。送るのはバスの位置だけで、運行中だけです。次の項目を許可してください。';
+      'この端末は、画面が消えているときもバスの位置を Buspilot に送ります。送るのは、バスの場所・速度・向きと、端末の電池の残りです。次の項目を許可してください。';
 
   @override
   String get allowButton => '許可する';

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -129,7 +131,7 @@ class IntroPage extends StatelessWidget {
               builder: (context, box) => SingleChildScrollView(
                 padding: padding,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight - padding.vertical),
+                  constraints: BoxConstraints(minHeight: math.max(0, box.maxHeight - padding.vertical)),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
                 ),
               ),

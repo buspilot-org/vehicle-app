@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsIntro.
   ///
   /// In en, this message translates to:
-  /// **'This phone sends the bus location to Buspilot, also when the screen is off. Only the bus location, and only while you drive. Please allow the following.'**
+  /// **'This phone sends the bus location to Buspilot, also when the screen is off: where the bus is, its speed and direction, and the phone\'s battery level. Please allow the following.'**
   String get permissionsIntro;
 
   /// No description provided for @allowButton.

@@ -162,7 +162,7 @@ void main() {
     await tester.pump();
     expect(find.text('許可'), findsOneWidget);
     // Says what is sent, not "no personal data" (vehicle-app#42).
-    expect(find.textContaining('送るのはバスの位置だけで、運行中だけです。'), findsOneWidget);
+    expect(find.textContaining('送るのは、バスの場所・速度・向きと、端末の電池の残りです。'), findsOneWidget);
     expect(find.textContaining('個人情報'), findsNothing);
     expect(find.text('通知'), findsOneWidget);
     expect(find.text('許可する'), findsWidgets);

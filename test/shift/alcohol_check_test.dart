@@ -301,6 +301,8 @@ void main() {
       serverRules();
       await pumpHome(tester, tall: true);
       await startOnBus2(tester);
+      // The full check keeps the office's name.
+      expect(find.widgetWithText(AppBar, 'Alcohol check'), findsOneWidget);
       expect(api.calls, contains('prefill c1'));
       // Driver, vehicle and time as text.
       expect(find.text('Tanaka'), findsOneWidget);

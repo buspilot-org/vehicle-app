@@ -121,7 +121,7 @@
   "errNotEddystone": "Eddystoneネームスペース（16進数20桁）の形式ではありません：{id}",
 
   "permissionsTitle": "許可",
-  "permissionsIntro": "この端末は、画面が消えているときもバスの位置を Buspilot に送ります。送るのはバスの位置だけで、運行中だけです。次の項目を許可してください。",
+  "permissionsIntro": "この端末は、画面が消えているときもバスの位置を Buspilot に送ります。送るのは、バスの場所・速度・向きと、端末の電池の残りです。次の項目を許可してください。",
   "allowButton": "許可する",
   "openSettingsButton": "設定を開く",
   "stepNotificationsTitle": "通知",

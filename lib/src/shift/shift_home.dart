@@ -74,9 +74,10 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     var privacy = true;
     try {
       seen = await _c.store.introSeen(userId);
-      // The person who just went through the welcome pages and set up the
-      // phone saw the privacy page a minute ago.
-      if (!seen && await _c.store.welcomeSeen() && await _c.store.noIntroSeenYet()) privacy = false;
+      // The person who went through the welcome pages and set up the phone
+      // a few minutes ago saw the privacy page then. Once only: anyone
+      // later (or after a long pause, e.g. a phone handed over) sees it.
+      if (!seen && await _c.store.takePrivacyJustShown(_c.now)) privacy = false;
     } catch (_) {
       // Cannot read the store: no intro rather than a spinner forever.
     } finally {

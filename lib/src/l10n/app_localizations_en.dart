@@ -392,7 +392,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'This phone sends the bus location to Buspilot, also when the screen is off. Only the bus location, and only while you drive. Please allow the following.';
+      'This phone sends the bus location to Buspilot, also when the screen is off: where the bus is, its speed and direction, and the phone\'s battery level. Please allow the following.';
 
   @override
   String get allowButton => 'Allow';

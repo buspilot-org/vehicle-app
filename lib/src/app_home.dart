@@ -227,6 +227,7 @@ class _AppHomeState extends State<AppHome> {
           return WelcomeFlow(
             onDone: () {
               _store.setWelcomeSeen();
+              _store.setPrivacyShownAt(DateTime.now());
               setState(() => _welcomeSeen = true);
             },
           );
