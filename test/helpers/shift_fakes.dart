@@ -289,7 +289,10 @@ Checklist alcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart, Str
 /// The short alcohol check (server `private.build_alcohol_check_items`).
 Checklist shortAlcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart, String id = 'c1', int hours = 12}) => Checklist(
   id: id,
-  name: const {'ja': 'アルコールチェック', 'en': 'Alcohol check'},
+  // The server's names, long enough to be cut off in an app bar.
+  name: moment == ChecklistMoment.shiftEnd
+      ? const {'ja': '乗務後の飲酒確認', 'en': 'Alcohol self-check after driving'}
+      : const {'ja': '乗務前の飲酒確認', 'en': 'Alcohol self-check before driving'},
   moment: moment,
   template: 'alcohol_check',
   templateKind: 'short',
@@ -297,16 +300,20 @@ Checklist shortAlcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart
     ChecklistItem(
       id: 's1',
       key: 'no_alcohol',
-      label: {'ja': '$hours時間以内にお酒を飲んでいません', 'en': 'I have not drunk alcohol in the last $hours hours'},
+      label: moment == ChecklistMoment.shiftEnd
+          ? const {'ja': 'この運行中、お酒を飲んでいません', 'en': 'I did not drink alcohol during this drive'}
+          : {'ja': '$hours時間以内にお酒を飲んでいません', 'en': 'I have not drunk alcohol in the last $hours hours'},
       kind: ItemKind.yesNo,
       expected: true,
       blocksStart: true,
     ),
-    const ChecklistItem(
+    ChecklistItem(
       id: 's2',
       key: 'reading',
-      label: {'ja': '測定値（mg/L）', 'en': 'Reading (mg/L)'},
-      help: {'ja': 'アルコール検知器がある場合だけ。', 'en': 'Only if you have an alcohol detector. Above 0.00, the shift cannot start'},
+      label: const {'ja': '測定値（mg/L）', 'en': 'Reading (mg/L)'},
+      help: moment == ChecklistMoment.shiftEnd
+          ? const {'ja': 'アルコール検知器がある場合だけ。0.00より大きいときは、事務所に連絡してください', 'en': 'Only if you have an alcohol detector. Above 0.00, please contact the office'}
+          : const {'ja': 'アルコール検知器がある場合だけ。0.00より大きいと乗務を開始できません', 'en': 'Only if you have an alcohol detector. Above 0.00, the drive cannot start'},
       kind: ItemKind.number,
       required: false,
       expected: {'max': 0},

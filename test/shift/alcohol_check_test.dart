@@ -77,6 +77,9 @@ void main() {
       serverRules();
       await pumpHome(tester);
       await startOnBus2(tester);
+      // A short title instead of the long name, which was cut off.
+      expect(find.widgetWithText(AppBar, 'Before driving'), findsOneWidget);
+      expect(find.text('Alcohol self-check before driving'), findsNothing);
       expect(find.text('I have not drunk alcohol in the last 12 hours'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       // No driver, vehicle or time inputs: the record has them.
@@ -92,6 +95,7 @@ void main() {
       serverRules();
       await pumpHome(tester, locale: const Locale('ja'));
       await startOnBus2(tester);
+      expect(find.widgetWithText(AppBar, '運転前のチェック'), findsOneWidget);
       expect(find.text('8時間以内にお酒を飲んでいません'), findsOneWidget);
       expect(find.text('はい、そのとおりです'), findsOneWidget);
       expect(find.text('いいえ、ちがいます'), findsOneWidget);
@@ -273,6 +277,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'End the drive'));
       await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'After driving'), findsOneWidget);
+      expect(find.text('I did not drink alcohol during this drive'), findsOneWidget);
       await tester.tap(find.text("No, that's not right"));
       await tester.pumpAndSettle();
       // Asked once more: after work it cannot be answered again.
@@ -295,6 +301,8 @@ void main() {
       serverRules();
       await pumpHome(tester, tall: true);
       await startOnBus2(tester);
+      // The full check keeps the office's name.
+      expect(find.widgetWithText(AppBar, 'Alcohol check'), findsOneWidget);
       expect(api.calls, contains('prefill c1'));
       // Driver, vehicle and time as text.
       expect(find.text('Tanaka'), findsOneWidget);

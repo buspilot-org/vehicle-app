@@ -40,6 +40,7 @@ class SetupStore {
   static const _kCurrentShiftUser = 'shift.currentUserId';
   static const _kLastVehicle = 'shift.lastVehicleId';
   static const _kWelcomeSeen = 'intro.welcomeSeen';
+  static const _kPrivacyShownAt = 'intro.privacyShownAt';
   static const _kIntroUsers = 'intro.userIds';
 
   /// The stored mode; null when none was ever stored (a phone from before
@@ -161,6 +162,22 @@ class SetupStore {
   Future<void> startIntroList({String? signedIn}) async {
     if (await _prefs.getStringList(_kIntroUsers) != null) return;
     await _prefs.setStringList(_kIntroUsers, [?signedIn]);
+  }
+
+  /// Notes that the privacy page was just shown before setup, for
+  /// [takePrivacyJustShown].
+  Future<void> setPrivacyShownAt(DateTime at) => _prefs.setInt(_kPrivacyShownAt, at.millisecondsSinceEpoch);
+
+  /// Whether the privacy page was shown before setup less than [within]
+  /// before [now]. Answers once: the note is removed, so only the first
+  /// sign-in after setup can skip the page (vehicle-app#42), even if that
+  /// person does not finish the intro.
+  Future<bool> takePrivacyJustShown(DateTime now, {Duration within = const Duration(minutes: 30)}) async {
+    final ms = await _prefs.getInt(_kPrivacyShownAt);
+    if (ms == null) return false;
+    await _prefs.remove(_kPrivacyShownAt);
+    final age = now.difference(DateTime.fromMillisecondsSinceEpoch(ms));
+    return !age.isNegative && age < within;
   }
 
   Future<void> setIntroSeen(String userId) async {

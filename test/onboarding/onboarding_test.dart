@@ -1,3 +1,4 @@
+import 'package:buspilot_vehicle/src/onboarding/intro_pages.dart';
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
@@ -142,6 +143,26 @@ void main() {
     expect(find.text('A normal morning'), findsOneWidget);
   });
 
+  testWidgets('without the privacy page (seen just before setup): the morning only', (tester) async {
+    var done = false;
+    await tester.pumpWidget(
+      localizedApp(
+        AfterSignInIntro(name: 'Sato', showPrivacy: false, permissions: _StepPermissions(all: true), onDone: () => done = true),
+        branded: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome, Sato'), findsNothing);
+    expect(find.text('Your privacy'), findsNothing);
+    expect(find.text('A normal morning'), findsOneWidget);
+    // One page: no step dots.
+    expect(find.byType(StepDots), findsNothing);
+    // The first page has no back arrow.
+    expect(find.byType(BackButton), findsNothing);
+    await tapAction(tester);
+    expect(done, isTrue);
+  });
+
   testWidgets('the practice step goes between permissions and the morning', (tester) async {
     await tester.pumpWidget(
       localizedApp(
@@ -217,6 +238,79 @@ void main() {
       expect(find.text('Welcome, Tanaka'), findsOneWidget);
     });
 
+    testWidgets('the person who just set up the phone skips the privacy page; the next person sees it', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await SetupStore().setWelcomeSeen();
+      await SetupStore().setPrivacyShownAt(DateTime(2026, 11, 30, 6, 50)); // ten minutes before the clock
+      final api = FakeShiftApi()..displayName = 'Sato';
+      Future<void> pumpHome() async {
+        final c = ShiftController(api: api, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: () => DateTime(2026, 11, 30, 7));
+        addTearDown(c.dispose);
+        await tester.pumpWidget(localizedApp(ShiftHome(key: UniqueKey(), controller: c, permissions: const GrantedPermissions(), intro: true), branded: true));
+        await tester.pumpAndSettle();
+      }
+
+      await pumpHome();
+      expect(find.text('Welcome, Sato'), findsNothing);
+      expect(find.text('A normal morning'), findsOneWidget);
+      await tapAction(tester);
+      expect(find.text('Join a driver'), findsOneWidget);
+
+      api
+        ..user = 'other-user'
+        ..displayName = 'Tanaka';
+      await pumpHome();
+      expect(find.text('Welcome, Tanaka'), findsOneWidget);
+      expect(find.text('Your privacy'), findsNothing);
+      expect(find.textContaining('only during today'), findsOneWidget);
+    });
+
+    testWidgets('a first person who leaves the intro early: the next person still sees the privacy page', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await SetupStore().setWelcomeSeen();
+      await SetupStore().setPrivacyShownAt(DateTime(2026, 11, 30, 6, 50));
+      final api = FakeShiftApi()..displayName = 'Sato';
+      Future<void> pumpHome() async {
+        final c = ShiftController(api: api, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: () => DateTime(2026, 11, 30, 7));
+        addTearDown(c.dispose);
+        await tester.pumpWidget(localizedApp(ShiftHome(key: UniqueKey(), controller: c, permissions: const GrantedPermissions(), intro: true), branded: true));
+        await tester.pumpAndSettle();
+      }
+
+      await pumpHome();
+      expect(find.text('A normal morning'), findsOneWidget);
+      // Sato closes the app without finishing; Tanaka signs in.
+      api
+        ..user = 'other-user'
+        ..displayName = 'Tanaka';
+      await pumpHome();
+      expect(find.text('Welcome, Tanaka'), findsOneWidget);
+      // Sato again: the intro is not finished, so it shows, with the privacy page this time.
+      api
+        ..user = FakeShiftApi().user
+        ..displayName = 'Sato';
+      await pumpHome();
+      expect(find.text('Welcome, Sato'), findsOneWidget);
+    });
+
+    testWidgets('sign-in long after the welcome pages (a phone handed over): the privacy page shows', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await SetupStore().setWelcomeSeen();
+      await SetupStore().setPrivacyShownAt(DateTime(2026, 11, 29, 16));
+      final api = FakeShiftApi()..displayName = 'Sato';
+      final c = ShiftController(api: api, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: () => DateTime(2026, 11, 30, 7));
+      addTearDown(c.dispose);
+      await tester.pumpWidget(localizedApp(ShiftHome(controller: c, permissions: const GrantedPermissions(), intro: true), branded: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome, Sato'), findsOneWidget);
+    });
+
     testWidgets('"How it works" in the menu', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
@@ -266,5 +360,18 @@ void main() {
     await store.setIntroSeen('a');
     expect(await store.introSeen('a'), isTrue);
     expect(await store.introSeen('b'), isFalse);
+  });
+
+  test('store: "privacy just shown" answers once, and only within 30 minutes', () async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    final store = SetupStore();
+    final at = DateTime(2026, 11, 30, 7);
+    expect(await store.takePrivacyJustShown(at), isFalse);
+    await store.setPrivacyShownAt(at);
+    expect(await store.takePrivacyJustShown(at.add(const Duration(minutes: 29))), isTrue);
+    expect(await store.takePrivacyJustShown(at.add(const Duration(minutes: 29))), isFalse); // taken
+    await store.setPrivacyShownAt(at);
+    expect(await store.takePrivacyJustShown(at.add(const Duration(minutes: 31))), isFalse); // too long ago
+    expect(await store.takePrivacyJustShown(at), isFalse); // and gone
   });
 }

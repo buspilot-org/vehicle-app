@@ -2,6 +2,7 @@ import 'package:buspilot_vehicle/src/config/config_store.dart';
 import 'package:buspilot_vehicle/src/config/settings_screen.dart';
 import 'package:buspilot_vehicle/src/config/tracking_config.dart';
 import 'package:buspilot_vehicle/src/l10n/l10n.dart';
+import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/tracking/permission_screen.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
@@ -160,11 +161,26 @@ void main() {
     );
     await tester.pump();
     expect(find.text('許可'), findsOneWidget);
+    // Says what is sent, not "no personal data" (vehicle-app#42).
+    expect(find.textContaining('送るのは、バスの場所・速度・向きと、端末の電池の残りです。'), findsOneWidget);
+    expect(find.textContaining('個人情報'), findsNothing);
     expect(find.text('通知'), findsOneWidget);
     expect(find.text('許可する'), findsWidgets);
     await tester.scrollUntilVisible(find.text('手順1〜6が必要です'), 300);
     expect(find.text('手順1〜6が必要です'), findsOneWidget);
   });
+
+  for (final (locale, signIn, position) in const [
+    (Locale('ja'), 'ログイン用のアドレス', 'バスの位置の送り先アドレス'),
+    (Locale('en'), 'Address for sign-in', 'Address for the bus location'),
+  ]) {
+    testWidgets('setting up by hand: the two addresses say what they are for (${locale.languageCode})', (tester) async {
+      await tester.pumpWidget(localizedApp(ManualSetupScreen(allowHttp: false, onSetUp: (_) async {}), locale: locale, branded: true));
+      await tester.pump();
+      expect(find.text(signIn), findsOneWidget);
+      expect(find.text(position), findsOneWidget);
+    });
+  }
 
   test('the phone language decides texts made without a BuildContext', () {
     final binding = TestWidgetsFlutterBinding.ensureInitialized();

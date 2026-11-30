@@ -567,6 +567,10 @@ void main() {
         await shot(tester, '56-intro-background');
         await tester.tap(find.byKey(const Key('intro-secondary')));
         await shot(tester, '57-intro-morning');
+        // The person who just set up the phone saw the privacy page a
+        // minute ago (vehicle-app#42); this phone allows everything.
+        await pump(tester, AfterSignInIntro(key: const Key('first-person'), name: ja ? 'さとう' : 'Sato', showPrivacy: false, permissions: const GrantedPermissions(), onDone: () {}));
+        await shot(tester, '58-intro-first-person');
       });
 
       testWidgets('40 alcohol check, short', skip: skip, (tester) async {
@@ -580,6 +584,17 @@ void main() {
         await shot(tester, '41-alcohol-short-reading');
         await tester.tap(find.text(ja ? 'いいえ、ちがいます' : "No, that's not right"));
         await shot(tester, '42-alcohol-short-noted');
+      });
+
+      testWidgets('47 alcohol check, short, after the drive', skip: skip, (tester) async {
+        api.checklists = [shortAlcoholCheck(moment: ChecklistMoment.shiftEnd, id: 'c2')];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await tester.scrollUntilVisible(find.byType(OutlinedButton).last, 100);
+        await tester.tap(find.byType(OutlinedButton).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(FilledButton).last);
+        await shot(tester, '47-alcohol-short-after');
       });
 
       testWidgets('43 alcohol check, full', skip: skip, (tester) async {

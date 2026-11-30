@@ -392,7 +392,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'This phone sends the bus location to Buspilot, also when the screen is off. Please allow the following. The app collects no personal data.';
+      'This phone sends the bus location to Buspilot, also when the screen is off: where the bus is, its speed and direction, and the phone\'s battery level. Please allow the following.';
 
   @override
   String get allowButton => 'Allow';
@@ -1023,13 +1023,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The same values as in the setup code. Your office can tell you what to enter.';
 
   @override
-  String get setupSupabaseUrl => 'Buspilot address';
+  String get setupSupabaseUrl => 'Address for sign-in';
 
   @override
   String get setupSupabaseKey => 'Access code for phones';
 
   @override
-  String get setupTraccarUrl => 'Buspilot address';
+  String get setupTraccarUrl => 'Address for the bus location';
 
   @override
   String get setupOperatorId => 'Company number';
@@ -1228,6 +1228,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checklistTitle => 'Check';
+
+  @override
+  String get alcoholTitleBefore => 'Before driving';
+
+  @override
+  String get alcoholTitleAfter => 'After driving';
 
   @override
   String get checklistSend => 'Send';

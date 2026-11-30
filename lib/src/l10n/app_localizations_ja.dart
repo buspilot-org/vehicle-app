@@ -377,7 +377,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'この端末は、画面が消えているときもバスの位置を Buspilot に送ります。次の項目を許可してください。アプリは個人情報を集めません。';
+      'この端末は、画面が消えているときもバスの位置を Buspilot に送ります。送るのは、バスの場所・速度・向きと、端末の電池の残りです。次の項目を許可してください。';
 
   @override
   String get allowButton => '許可する';
@@ -977,13 +977,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupManualIntro => '設定用 QR コードと同じ内容を入力します。何を入れるかは事務所に確認してください。';
 
   @override
-  String get setupSupabaseUrl => 'Buspilot のアドレス';
+  String get setupSupabaseUrl => 'ログイン用のアドレス';
 
   @override
   String get setupSupabaseKey => '端末用のアクセスコード';
 
   @override
-  String get setupTraccarUrl => 'Buspilotのアドレス';
+  String get setupTraccarUrl => 'バスの位置の送り先アドレス';
 
   @override
   String get setupOperatorId => '事業者番号';
@@ -1172,6 +1172,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get checklistTitle => '点検';
+
+  @override
+  String get alcoholTitleBefore => '運転前のチェック';
+
+  @override
+  String get alcoholTitleAfter => '運転後のチェック';
 
   @override
   String get checklistSend => '送信';
