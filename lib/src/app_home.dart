@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
 import 'device/device_status_screen.dart';
+import 'device/sending_info.dart';
 import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
 import 'setup/setup_payload.dart';
@@ -221,7 +222,7 @@ class _AppHomeState extends State<AppHome> {
           key: ObjectKey(_shift),
           controller: _shift!,
           onSettings: _openSettings,
-          onDeviceStatus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceStatusScreen())),
+          onDeviceStatus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
           onSetUpAgain: _setUpAgain,
           onPhoneKind: _phoneKind,
         );

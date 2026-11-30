@@ -15,6 +15,9 @@ import 'dart:ui' as ui;
 
 import 'package:buspilot_vehicle/src/config/settings_screen.dart';
 import 'package:buspilot_vehicle/src/config/tracking_config.dart';
+import 'package:buspilot_vehicle/src/device/device_status_screen.dart';
+import 'package:buspilot_vehicle/src/device/one_bus_screen.dart';
+import 'package:buspilot_vehicle/src/device/sending_info.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
@@ -60,18 +63,30 @@ Future<void> _loadFonts() async {
 }
 
 class _MissingPermissions extends TrackingPermissions {
-  const _MissingPermissions();
+  const _MissingPermissions({this.locationAlways = PermissionStatus.denied});
+
+  final PermissionStatus locationAlways;
 
   @override
-  Future<PermissionState> check() async => const PermissionState(
+  Future<PermissionState> check() async => PermissionState(
     notifications: PermissionStatus.granted,
     location: PermissionStatus.granted,
-    locationAlways: PermissionStatus.denied,
+    locationAlways: locationAlways,
     activityRecognition: PermissionStatus.denied,
     locationServiceOn: true,
     batteryOptimizationOff: false,
     bluetooth: PermissionStatus.granted,
   );
+}
+
+class _FixedSending extends ChangeNotifier implements SendingSource {
+  _FixedSending(this.info);
+
+  @override
+  final SendingInfo info;
+
+  @override
+  Future<void> refresh() async {}
 }
 
 void main() {
@@ -339,6 +354,35 @@ void main() {
         await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: '', deviceId: ''), onSave: (_) async {}, allowHttp: false));
         await tester.tap(find.byKey(const Key('settings-save')));
         await shot(tester, '34-settings-missing');
+      });
+      // Device status (vehicle-app#33): the channels of DeviceChannel.kt and
+      // buspilot_battery, answered here.
+      testWidgets('35 device status', skip: skip, (tester) async {
+        final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        Future<Object?> answer(MethodCall call) async => switch (call.method) {
+          'getBattery' => {'available': true, 'level': 82, 'status': 'charging', 'plugged': 'usb', 'health': 'good', 'temperatureC': 31.5, 'voltageMv': 4100},
+          'getDeviceState' => {'deviceOwner': false, 'lockTaskState': 'none', 'ignoringBatteryOptimizations': false, 'online': true, 'appVersion': '1.0.0'},
+          _ => null,
+        };
+        for (final name in ['org.buspilot.vehicle/device', 'org.buspilot.vehicle/battery']) {
+          messenger.setMockMethodCallHandler(MethodChannel(name), answer);
+          addTearDown(() => messenger.setMockMethodCallHandler(MethodChannel(name), null));
+        }
+        final now = DateTime(2026, 11, 30, 7, 42, 30);
+        await pump(tester, DeviceStatusScreen(
+          permissions: const _MissingPermissions(locationAlways: PermissionStatus.granted),
+          sending: _FixedSending(SendingInfo(sharing: true, lastSent: now.subtract(const Duration(seconds: 12)), waiting: 0, phoneCode: 'bpv-3f9c2a71d04e4b6c9a1f0e52c7b8d913')),
+          clock: () => now,
+        ));
+        await shot(tester, '35-device-status');
+        await tester.tap(find.text(ja ? '止まることがあります' : 'May stop'));
+        await shot(tester, '36-device-status-fix');
+        await tester.tap(find.byType(OutlinedButton).last);
+        await tester.pumpAndSettle();
+        await pump(tester, const OneBusScreen());
+        await shot(tester, '37-one-bus');
+        await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: 'bpv-3f9c2a71d04e4b6c9a1f0e52c7b8d913'), onSave: (_) async {}, allowHttp: false, scanHint: true, onOneBus: () {}));
+        await shot(tester, '38-settings-bus-phone');
       });
 
       testWidgets('40 alcohol check, short', skip: skip, (tester) async {

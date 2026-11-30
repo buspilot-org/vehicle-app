@@ -18,6 +18,7 @@ class SettingsScreen extends StatefulWidget {
     required this.onSave,
     required this.allowHttp,
     this.scanHint = false,
+    this.onOneBus,
   });
 
   final TrackingConfig initial;
@@ -27,6 +28,10 @@ class SettingsScreen extends StatefulWidget {
   /// A phone that stays in one bus: an empty address or ID says to scan the
   /// bus's code from the office again (elsewhere it just asks to enter it).
   final bool scanHint;
+
+  /// Opens "This phone for one bus" (only Buspilot Crew on the screen).
+  /// Set on a phone that stays in one bus; shift phones do not get it.
+  final VoidCallback? onOneBus;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -208,6 +213,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.onOneBus != null) ...[
+                Card(
+                  key: const Key('settings-one-bus'),
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.lock_outline),
+                    title: Text(l.oneBusTitle),
+                    subtitle: Text(l.oneBusSubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: widget.onOneBus,
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               Text(l.sectionSending, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               TextFormField(

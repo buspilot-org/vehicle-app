@@ -13,9 +13,10 @@ import android.util.Log
  * - Device owner: the app allow-lists itself for lock task, so startLockTask()
  *   locks the phone to the app without a prompt. Kiosk is on by default and is
  *   re-entered on every resume (also after a reboot) until someone turns it off
- *   on the status screen.
+ *   in Settings › "This phone for one bus" (OneBusScreen); the status screen
+ *   links there while the phone is locked.
  * - Not device owner: startLockTask() falls back to screen pinning, which the
- *   user has to confirm. It is only started from the status screen.
+ *   user has to confirm. It is only started from OneBusScreen.
  */
 object KioskController {
     private const val TAG = "BuspilotKiosk"

@@ -12,6 +12,8 @@ class DeviceState {
     this.lockTaskState = LockTaskState.none,
     this.kioskEnabled = false,
     this.ignoringBatteryOptimizations = false,
+    this.online,
+    this.appVersion,
   });
 
   factory DeviceState.fromMap(Map<Object?, Object?> map) => DeviceState(
@@ -22,6 +24,8 @@ class DeviceState {
     ),
     kioskEnabled: map['kioskEnabled'] == true,
     ignoringBatteryOptimizations: map['ignoringBatteryOptimizations'] == true,
+    online: map['online'] as bool?,
+    appVersion: map['appVersion'] as String?,
   );
 
   /// The app is provisioned as device owner (full kiosk, start on boot).
@@ -31,6 +35,12 @@ class DeviceState {
   /// Whether kiosk mode is switched on (re-entered on resume as device owner).
   final bool kioskEnabled;
   final bool ignoringBatteryOptimizations;
+
+  /// Whether a network that reaches the internet is up; null if unknown.
+  final bool? online;
+
+  /// The app's version name, as in the store ("1.0.0").
+  final String? appVersion;
 }
 
 /// Talks to `DeviceChannel.kt` (activity engine only) and to the

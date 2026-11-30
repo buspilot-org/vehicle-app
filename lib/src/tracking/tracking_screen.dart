@@ -7,6 +7,8 @@ import '../ble/ble_debug_screen.dart';
 import '../config/settings_screen.dart';
 import '../config/tracking_config.dart' show isEngineDeviceId, isEnginePositionsUrl;
 import '../device/device_status_screen.dart';
+import '../device/one_bus_screen.dart';
+import '../device/sending_info.dart';
 import '../device/device_warnings.dart';
 import '../ble/tag_scan_service.dart';
 import '../l10n/l10n.dart';
@@ -127,6 +129,8 @@ class _TrackingScreenState extends State<TrackingScreen>
           onSave: _c.saveConfig,
           allowHttp: TrackingController.allowHttp,
           scanHint: widget.onScanCode != null,
+          // A phone that stays in one bus: showing only this app is set up here.
+          onOneBus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OneBusScreen())),
         ),
       ),
     );
@@ -154,7 +158,7 @@ class _TrackingScreenState extends State<TrackingScreen>
             icon: const Icon(Icons.battery_std),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => const DeviceStatusScreen(),
+                builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(_c)),
               ),
             ),
           ),
