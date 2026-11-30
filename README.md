@@ -186,7 +186,7 @@ tool/build_android_release.sh
 
 The script runs `flutter build appbundle --release` under `op run`, which
 passes the password from 1Password to Gradle only, and fails (renaming the
-bundle) unless it is signed with the upload key. The bundle to upload is `dist/buspilot-crew-<version>.aab` (git-ignored); the script opens it in Finder.
+bundle) unless it is signed with the upload key. The bundle to upload is `dist/buspilot-crew-<version>.aab` (git-ignored); the script opens it in Finder on macOS.
 
 **Play Console declarations.** Unlike the rider app, the crew app asks for
 permissions that Play reviews: location in the background
