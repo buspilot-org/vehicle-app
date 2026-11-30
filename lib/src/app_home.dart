@@ -12,6 +12,7 @@ import 'device/sending_info.dart';
 import 'road/road_api.dart';
 import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
+import 'setup/review_setup.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
 import 'setup/setup_store.dart';
@@ -51,6 +52,9 @@ class _AppHomeState extends State<AppHome> {
 
   /// The Supabase project the client was initialised for (one per process).
   static String? _supabaseFor;
+
+  /// The app review setup of this build (server#64), or null.
+  static final SetupPayload? _reviewSetup = buildReviewSetup();
 
   @override
   void initState() {
@@ -241,7 +245,13 @@ class _AppHomeState extends State<AppHome> {
             },
           );
         }
-        return SetupScreen(allowHttp: TrackingController.allowHttp, onSetUp: _setUp, onFixed: _fixed, onDedicated: _dedicated);
+        return SetupScreen(
+          allowHttp: TrackingController.allowHttp,
+          onSetUp: _setUp,
+          onFixed: _fixed,
+          onDedicated: _dedicated,
+          reviewSetup: _reviewSetup,
+        );
       case AppMode.dedicated:
         return TrackingScreen(
           controller: widget.trackingController,
@@ -267,6 +277,7 @@ class _AppHomeState extends State<AppHome> {
           roadApi: _roadApi,
           keepScreenOn: DeviceChannel().keepScreenOn,
           intro: true,
+          reviewSignIn: isReviewSetup(_reviewSetup, _shift!.setup),
         );
     }
   }

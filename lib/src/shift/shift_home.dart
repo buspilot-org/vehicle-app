@@ -15,6 +15,7 @@ import 'shift_flows.dart' show openPhoneCheck, showError;
 import 'shift_texts.dart';
 import 'shift_controller.dart';
 import 'shift_screen.dart';
+import 'review_sign_in_screen.dart';
 import 'sign_in_screen.dart';
 
 /// Shows the screen for the controller's phase and keeps the shift state
@@ -35,6 +36,7 @@ class ShiftHome extends StatefulWidget {
     this.keepScreenOn,
     this.intro = false,
     this.practice,
+    this.reviewSignIn = false,
   });
 
   final ShiftController controller;
@@ -62,11 +64,15 @@ class ShiftHome extends StatefulWidget {
   /// "Try it once" in the intro; see [AfterSignInIntro.practice].
   final PracticeStep? practice;
 
+  /// The phone is set up with the app review setup (server#64): the sign-in
+  /// screen's menu offers "Sign in for app review".
+  final bool reviewSignIn;
+
   @override
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { howItWorks, settings, deviceStatus, shelf, setUpAgain, signOut, licences }
+enum _Menu { howItWorks, settings, deviceStatus, shelf, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
@@ -222,6 +228,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               widget.onSetUpAgain?.call();
             case _Menu.signOut:
               await _signOut();
+            case _Menu.appReview:
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewSignInScreen(controller: _c)));
             case _Menu.licences:
               if (context.mounted) showLicensePage(context: context, applicationName: l.appTitle);
           }
@@ -237,6 +245,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             PopupMenuItem(value: _Menu.setUpAgain, child: Text(l.setUpAgainMenu)),
           if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)
             PopupMenuItem(value: _Menu.signOut, child: Text(l.signOutMenu)),
+          if (widget.reviewSignIn && phase == ShiftPhase.signedOut)
+            PopupMenuItem(value: _Menu.appReview, child: Text(l.appReviewMenu)),
           PopupMenuItem(value: _Menu.licences, child: Text(l.licencesTooltip)),
         ],
       ),

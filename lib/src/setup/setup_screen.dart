@@ -21,6 +21,7 @@ class SetupScreen extends StatelessWidget {
     required this.onFixed,
     required this.onDedicated,
     this.scan,
+    this.reviewSetup,
   });
 
   final bool allowHttp;
@@ -34,6 +35,10 @@ class SetupScreen extends StatelessWidget {
 
   /// Opens the scanner; replaced in tests.
   final ScanCode? scan;
+
+  /// The app review setup of this build (server#64), or null: then the menu
+  /// offers "Sign in for app review", which sets up the demo operator.
+  final SetupPayload? reviewSetup;
 
   Future<void> _scan(BuildContext context) async {
     final l = context.l10n;
@@ -77,7 +82,17 @@ class SetupScreen extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.setupTitle)),
+      appBar: AppBar(
+        title: Text(l.setupTitle),
+        actions: [
+          if (reviewSetup != null)
+            PopupMenuButton<int>(
+              tooltip: l.menuTooltip,
+              onSelected: (_) => confirmSetup(context, reviewSetup!, onSetUp),
+              itemBuilder: (_) => [PopupMenuItem(value: 0, child: Text(l.appReviewMenu))],
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [

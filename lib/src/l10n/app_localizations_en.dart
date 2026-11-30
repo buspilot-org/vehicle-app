@@ -1130,6 +1130,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otherEmailButton => 'Use another email address';
 
   @override
+  String get appReviewMenu => 'Sign in for app review';
+
+  @override
+  String get appReviewIntro =>
+      'Only for app store review, with the demo account from the review instructions. Everyone else signs in with the code sent by email.';
+
+  @override
+  String get appReviewRateLimited => 'Please wait a minute, then try again.';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get appReviewWrong =>
+      'The email address or password is not right. Please check them and try again.';
+
+  @override
   String get signOutMenu => 'Sign out';
 
   @override

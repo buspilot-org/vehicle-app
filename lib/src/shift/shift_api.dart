@@ -72,6 +72,10 @@ abstract class ShiftApi {
 
   Future<void> verifyCode(String email, String code);
 
+  /// Password sign-in, only for app store reviewers (server#64): the server
+  /// refuses it for every other account.
+  Future<void> signInWithPassword(String email, String password);
+
   Future<void> signOut();
 
   /// The user's role at [operatorId], or null when they are not staff there.
@@ -165,6 +169,10 @@ class SupabaseShiftApi implements ShiftApi {
   @override
   Future<void> verifyCode(String email, String code) =>
       _call(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
+
+  @override
+  Future<void> signInWithPassword(String email, String password) =>
+      _call(() => _client.auth.signInWithPassword(email: email.trim(), password: password));
 
   @override
   Future<void> signOut() async {
