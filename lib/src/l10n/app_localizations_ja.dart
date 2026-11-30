@@ -1729,4 +1729,61 @@ class AppLocalizationsJa extends AppLocalizations {
   String roadDeparts(String time) {
     return '$time 発';
   }
+
+  @override
+  String otherBusTripsBody(String vehicle) {
+    return '今日の便は$vehicleです。$vehicleで運転しますか？';
+  }
+
+  @override
+  String otherBusPlanBody(String vehicle) {
+    return '今日の予定は$vehicleです。$vehicleで運転しますか？';
+  }
+
+  @override
+  String otherBusKeepNote(String vehicle) {
+    return '予備の車両などで$vehicleを使うときは、そのままで大丈夫です。';
+  }
+
+  @override
+  String otherBusDrive(String vehicle) {
+    return '$vehicleで運転する';
+  }
+
+  @override
+  String otherBusKeep(String vehicle) {
+    return '$vehicleのままにする';
+  }
+
+  @override
+  String get changeBusButton => '車両を変える';
+
+  @override
+  String get changeBusHint => '別の車両で運転するとき';
+
+  @override
+  String get changeBusTitle => '車両を変える';
+
+  @override
+  String get changeBusBody =>
+      'これから運転する車両を選んでください。運行はそのまま続き、アルコールチェックもそのまま有効です。この車両の点検があるときは、このあと聞きます。';
+
+  @override
+  String get changeBusTodayTrips => '今日の便';
+
+  @override
+  String get changeBusNoOther => 'ほかに選べる車両がありません。';
+
+  @override
+  String changeBusDone(String vehicle) {
+    return '$vehicleに変えました。';
+  }
+
+  @override
+  String get permissionsNeededForChange =>
+      'この車両の位置を共有するには、位置情報の許可が必要です。運行は今のまま続きます。';
+
+  @override
+  String get changeBlockedBody =>
+      '点検ありがとうございます。車両を変える前に、事務所が内容を一緒に確認します。事務所に電話してください。このあとのことを案内します。';
 }

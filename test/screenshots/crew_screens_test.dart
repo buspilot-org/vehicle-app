@@ -510,6 +510,45 @@ void main() {
         await shot(tester, '67-shift-road-row');
       });
 
+      // Wrong bus (vehicle-app#43): the question before the checks, and
+      // "Change bus" during the drive.
+      TripsToday tripsOnBus1() => TripsToday(
+        vehicles: [VehicleTrips(vehicleId: bus1.id, vehicleName: bus1.name, trips: 4, nextStart: DateTime(2026, 11, 30, 7, 30))],
+      );
+
+      testWidgets("75 check-in, today's trips on another bus", skip: skip, (tester) async {
+        api.today = tripsOnBus1();
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '75-other-bus-trips');
+      });
+
+      testWidgets("76 check-in, today's plan on another bus", skip: skip, (tester) async {
+        api.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 7, 40), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1)];
+        await pumpHome(tester);
+        await tester.tap(find.text(bus2.name).last);
+        await shot(tester, '76-other-bus-plan');
+      });
+
+      testWidgets('77 change bus', skip: skip, (tester) async {
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        api.today = tripsOnBus1();
+        await tester.tap(find.byKey(const Key('change-bus')));
+        await shot(tester, '77-change-bus');
+      });
+
+      testWidgets('78 shift after changing bus', skip: skip, (tester) async {
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await tester.tap(find.byKey(const Key('change-bus')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key('change-to-${bus1.id}')));
+        // The note at the bottom, while it is shown.
+        await tester.pump(const Duration(milliseconds: 800));
+        await shot(tester, '78-shift-bus-changed');
+      });
+
       testWidgets('34 settings', skip: skip, (tester) async {
         await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: '', deviceId: ''), onSave: (_) async {}, allowHttp: false));
         await tester.tap(find.byKey(const Key('settings-save')));

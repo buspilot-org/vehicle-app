@@ -86,6 +86,14 @@ abstract class ShiftApi {
 
   Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false});
 
+  /// Today's trips per vehicle of [operatorId] (`vehicle_trips_today`).
+  Future<TripsToday> tripsToday(String operatorId);
+
+  /// Moves the open shift to [vehicleId] without ending it
+  /// (`change_shift_vehicle`): the same answers as [startShift]. [deviceId]
+  /// is the phone that tracks on the new bus; null keeps the shift's phone.
+  Future<StartShiftResult> changeShiftVehicle({required String shiftId, required String vehicleId, String? deviceId, bool takeover = false});
+
   /// Returns the status: `ended`, `left` or `already_ended`.
   Future<String> endShift(String shiftId);
 
@@ -220,6 +228,22 @@ class SupabaseShiftApi implements ShiftApi {
             'p_planned_shift_id': plannedShiftId,
             'p_takeover': takeover,
           },
+        );
+        return StartShiftResult.fromJson(Map<String, dynamic>.from(r as Map));
+      });
+
+  @override
+  Future<TripsToday> tripsToday(String operatorId) => _call(() async {
+    final r = await _client.rpc('vehicle_trips_today', params: {'p_operator_id': operatorId});
+    return TripsToday.fromJson(Map<String, dynamic>.from(r as Map));
+  });
+
+  @override
+  Future<StartShiftResult> changeShiftVehicle({required String shiftId, required String vehicleId, String? deviceId, bool takeover = false}) =>
+      _call(() async {
+        final r = await _client.rpc(
+          'change_shift_vehicle',
+          params: {'p_shift_id': shiftId, 'p_vehicle_id': vehicleId, 'p_device_id': deviceId, 'p_takeover': takeover},
         );
         return StartShiftResult.fromJson(Map<String, dynamic>.from(r as Map));
       });

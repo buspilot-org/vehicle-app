@@ -265,6 +265,53 @@ class ShiftController extends ChangeNotifier {
         return r;
       });
 
+  /// Today's trips per vehicle for the question before the checks
+  /// (vehicle-app#43); null when they cannot be loaded quickly (the question
+  /// is a help and never holds up the start).
+  /// Shows as busy meanwhile (a spinner on the check-in screen).
+  Future<TripsToday?> tripsToday({Duration timeout = const Duration(seconds: 5)}) => _guarded(() async {
+    try {
+      return await api.tripsToday(setup.operatorId).timeout(timeout);
+    } on Exception {
+      return null;
+    }
+  });
+
+  /// The vehicles the person may drive, for "Change bus" (also after an app
+  /// restart during a shift, when the check-in list was never loaded).
+  Future<List<Vehicle>> pickableVehicles() async {
+    final r = role;
+    if (vehicles.isNotEmpty || r == null) return vehicles;
+    return vehicles = sortVehicles(await api.vehicles(setup.operatorId, r), lastVehicleId);
+  }
+
+  /// One `change_shift_vehicle` call ("Change bus", vehicle-app#43). On
+  /// [ShiftStarted] the shift is shown on its new bus; this phone keeps or
+  /// starts sending positions when it tracks there, and stops when the new
+  /// bus has its own tracker. The phone check is not opened again. A lost
+  /// race (`concurrent_start`) is retried once.
+  Future<StartShiftResult> requestChange(Vehicle vehicle, {bool takeover = false}) => _guarded(() async {
+    final s = shift;
+    final r0 = crewRole;
+    if (s == null || r0 == null) throw const ShiftApiException(ShiftApiError.refused);
+    // This phone tracks on the new bus when it tracks now, or when nobody
+    // does (the old bus had its own tracker); otherwise the shift keeps the
+    // other phone.
+    final device = vehicle.signInRequired && (tracksShift || s.trackingDeviceId == null) ? await deviceId() : null;
+    var r = await api.changeShiftVehicle(shiftId: s.id, vehicleId: vehicle.id, deviceId: device, takeover: takeover);
+    if (r is ShiftConflict && r.openShift == null) {
+      r = await api.changeShiftVehicle(shiftId: s.id, vehicleId: vehicle.id, deviceId: device, takeover: takeover);
+    }
+    if (r is ShiftStarted) {
+      // The drive ended meanwhile (the shift poll, Office): nothing to show.
+      if (shift?.id != r.shift.id) throw const ShiftApiException(ShiftApiError.refused);
+      lastVehicleId = vehicle.id;
+      await store.setLastVehicleId(vehicle.id);
+      await _enterShift(r.shift, r0, resume: true);
+    }
+    return r;
+  });
+
   /// Joins a shift as an assistant (scanned from the driver's phone).
   Future<void> join(String shiftId) => _guarded(() async {
     final s = await api.joinShift(shiftId);
