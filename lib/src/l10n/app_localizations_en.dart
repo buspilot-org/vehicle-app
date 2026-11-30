@@ -1717,4 +1717,91 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get checkFixService =>
       'Buspilot can\'t check right now. Try again in a moment, or tell the office.';
+
+  @override
+  String get roadTitle => 'On the road';
+
+  @override
+  String get roadShiftDetails => 'Shift details';
+
+  @override
+  String get roadOpen => 'On-the-road screen';
+
+  @override
+  String get roadOpenHint => 'Next stop and how the trip is going';
+
+  @override
+  String get roadOnTime => 'On time';
+
+  @override
+  String get roadEarly => 'A little early';
+
+  @override
+  String get roadLate => 'A little late. Riders are informed.';
+
+  @override
+  String get roadNextStop => 'Next stop';
+
+  @override
+  String get roadWait => 'Wait here';
+
+  @override
+  String roadLeaveAt(String time) {
+    return 'Leave at $time';
+  }
+
+  @override
+  String get roadGo => 'Go when ready';
+
+  @override
+  String get roadLastStop => 'Last stop';
+
+  @override
+  String get roadToFirstStop => 'First stop';
+
+  @override
+  String roadStartsAt(String time) {
+    return 'Starts at $time';
+  }
+
+  @override
+  String roadStopsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more stops',
+      one: '1 more stop',
+      zero: 'No more stops',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roadTo(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String roadStopNumber(int number) {
+    return 'Stop $number';
+  }
+
+  @override
+  String get roadRiders => 'Riders can see your bus';
+
+  @override
+  String get roadPositionMissing =>
+      'Your position is not arriving. Please tell the office when you stop.';
+
+  @override
+  String get roadOffRoute =>
+      'Off the usual route. Riders see the last expected times.';
+
+  @override
+  String get roadOffline => 'No connection. The screen updates by itself.';
+
+  @override
+  String roadStripLabel(int passed, int total) {
+    return '$passed of $total stops done';
+  }
 }

@@ -78,6 +78,10 @@ class DeviceChannel {
 
   Future<void> exitKiosk() => _channel.invokeMethod<void>('exitKiosk');
 
+  /// Keeps the screen on while [on] (the on-the-road screen); Android only
+  /// keeps it on while this app's window is shown.
+  Future<void> keepScreenOn(bool on) => _channel.invokeMethod<void>('keepScreenOn', {'on': on});
+
   /// Opens the system list of battery optimisation exceptions. Returns false
   /// if it could not be opened (for example while in kiosk mode).
   Future<bool> openBatteryOptimizationSettings() async =>

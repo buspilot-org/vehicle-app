@@ -21,6 +21,9 @@ import 'package:buspilot_vehicle/src/device/device_status_screen.dart';
 import 'package:buspilot_vehicle/src/device/one_bus_screen.dart';
 import 'package:buspilot_vehicle/src/device/sending_info.dart';
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
+import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
+import 'package:buspilot_vehicle/src/road/road_controller.dart';
+import 'package:buspilot_vehicle/src/road/road_trip.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
@@ -41,6 +44,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../helpers/localized_app.dart';
+import '../helpers/road_fakes.dart';
 import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
 import '../helpers/shift_fakes.dart';
 
@@ -392,6 +396,71 @@ void main() {
 
       testWidgets('46 phone check, crew mode', skip: skip, (tester) async {
         await phoneCheck(tester, '46-phone-check-crew', checkAnswer(riders: 'not_visible', from: 'other_shift', position: 'old'), tracks: false);
+      });
+
+      // The on-the-road screen (vehicle-app#19). Stop names in kana (#23).
+      final stopNames = ja ? const ['しんこうべ', 'きたのざか', 'さんのみや', 'もとまち', 'がっこう'] : const ['Shin-Kobe', 'Kitano-zaka', 'Sannomiya', 'Motomachi', 'School'];
+      final t0 = DateTime(2026, 11, 30, 7, 40);
+
+      Future<void> road(WidgetTester tester, String name, RoadTrip trip, DateTime at, {Size size = _size, bool offline = false}) async {
+        final api = FakeRoadApi(tripNow: trip);
+        final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at);
+        addTearDown(c.dispose);
+        await tester.runAsync(c.refresh);
+        if (offline) {
+          api.fail = const EngineCheckException(null);
+          await tester.runAsync(c.refresh);
+        }
+        tester.view.physicalSize = size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true)));
+        // Let the brand mark's image load before the shot.
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await shot(tester, name);
+      }
+
+      testWidgets('60 on the road, on time', skip: skip, (tester) async {
+        await road(tester, '60-road-on-time', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)));
+      });
+
+      testWidgets('61 on the road, waiting at a stop', skip: skip, (tester) async {
+        await road(tester, '61-road-wait', demoTrip(names: stopNames, reached: 3, standing: true, delayS: -200), t0.add(const Duration(minutes: 4, seconds: 12)));
+      });
+
+      testWidgets('62 on the road, go when ready', skip: skip, (tester) async {
+        await road(tester, '62-road-go', demoTrip(names: stopNames, reached: 3, standing: true, delayS: 300), t0.add(const Duration(minutes: 9)));
+      });
+
+      testWidgets('63 on the road, a little late', skip: skip, (tester) async {
+        await road(tester, '63-road-late', demoTrip(names: stopNames, delayS: 420), t0.add(const Duration(minutes: 9)));
+      });
+
+      testWidgets('64 on the road, position missing', skip: skip, (tester) async {
+        await road(tester, '64-road-position-missing', demoTrip(names: stopNames, reached: 1, stale: true), t0.add(const Duration(minutes: 5)));
+      });
+
+      testWidgets('65 on the road, at the first stop', skip: skip, (tester) async {
+        await road(
+          tester,
+          '65-road-first-stop',
+          demoTrip(names: stopNames, reached: 0, status: 'planned', delayS: null, atStartStop: true),
+          t0.subtract(const Duration(minutes: 1)),
+        );
+      });
+
+      testWidgets('66 on the road, landscape, no connection', skip: skip, (tester) async {
+        await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), size: Size(_size.height, _size.width), offline: true);
+      });
+
+      testWidgets('67 shift with the on-the-road row', skip: skip, (tester) async {
+        final roadApi = FakeRoadApi(tripNow: demoTrip(names: stopNames));
+        controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => t0.add(const Duration(minutes: 3)));
+        addTearDown(controller.dispose);
+        await pump(tester, ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi));
+        await startOn(tester, bus2);
+        await tester.tap(find.byKey(const Key('road-shift-details')));
+        await shot(tester, '67-shift-road-row');
       });
 
       testWidgets('34 settings', skip: skip, (tester) async {

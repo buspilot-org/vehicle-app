@@ -1,0 +1,164 @@
+import 'package:buspilot_vehicle/src/road/road_trip.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/road_fakes.dart';
+
+void main() {
+  final t0 = DateTime(2026, 11, 30, 7, 40);
+
+  group('RoadTrip.fromLiveJson', () {
+    test('reads the trip, sorts the stops and names it by the headsign', () {
+      final trip = RoadTrip.fromLiveJson({
+        'v': 1,
+        'route': {'name': {'ja': '朝便A', 'en': 'Morning A'}, 'shortName': 'A'},
+        'trip': {
+          'id': 't1',
+          'status': 'active',
+          'headsign': {'ja': '学校', 'en': 'School'},
+          'delayS': 150,
+          'stale': false,
+          'offRoute': true,
+          'atStartStop': null,
+          'scheduledStart': '2026-11-29T22:40:00.000Z',
+          'stops': [
+            {'sequence': 2, 'stop': null, 'state': 'approaching', 'eta': '2026-11-29T22:43:00.000Z'},
+            {'sequence': 1, 'stop': {'name': {'ja': '新神戸', 'en': 'Shin-Kobe'}}, 'state': 'departed', 'unknown': 1},
+          ],
+        },
+      });
+      expect(trip.id, 't1');
+      expect(trip.active, isTrue);
+      expect(trip.delayS, 150);
+      expect(trip.offRoute, isTrue);
+      expect(trip.atStartStop, isFalse);
+      expect(trip.name, {'ja': '学校', 'en': 'School'});
+      expect([for (final s in trip.stops) s.sequence], [1, 2]);
+      expect(trip.stops.first.label('en'), 'Shin-Kobe');
+      expect(trip.stops.first.reached, isTrue);
+      expect(trip.stops.last.label('en'), '');
+      expect(trip.stops.last.state, StopState.approaching);
+      expect(trip.stops.last.eta, DateTime.utc(2026, 11, 29, 22, 43).toLocal());
+    });
+
+    test('a planned trip at its first stop, named by the route', () {
+      final trip = RoadTrip.fromLiveJson({
+        'route': {'name': {'en': 'Morning A'}, 'shortName': ''},
+        'trip': {
+          'id': 't2',
+          'status': 'planned',
+          'atStartStop': {'sequence': 1, 'since': '2026-11-29T22:35:00.000Z'},
+          'stops': [],
+        },
+      });
+      expect(trip.atStartStop, isTrue);
+      expect(trip.atStartStopSince, DateTime.utc(2026, 11, 29, 22, 35).toLocal());
+      expect(trip.name, {'en': 'Morning A'});
+    });
+
+    test('no trip object is a format error', () {
+      expect(() => RoadTrip.fromLiveJson({'v': 1}), throwsFormatException);
+    });
+  });
+
+  group('RoadView', () {
+    test('driving: the ring fills on the way to the next stop, the bus moves on the strip', () {
+      // Left stop 2 (index 1) at 7:42:30, stop 3 is due at 7:44.
+      final trip = demoTrip(reached: 2);
+      final early = RoadView.of(trip, t0.add(const Duration(minutes: 2, seconds: 30)));
+      final later = RoadView.of(trip, t0.add(const Duration(minutes: 3, seconds: 30)));
+      expect(early.ring, RingMode.driving);
+      expect(early.ringStop, trip.stops[2]);
+      expect(early.fill, 0);
+      expect(later.fill, greaterThan(0.5));
+      expect(later.fill, lessThan(1));
+      expect(early.busAt, greaterThan(1));
+      expect(later.busAt, greaterThan(early.busAt));
+      expect(later.busAt, lessThan(2));
+      expect(later.stopsLeft, 3);
+      expect(later.timing, RoadTiming.onTime);
+    });
+
+    test('approaching the next stop fills most of the ring', () {
+      final base = demoTrip(reached: 2);
+      final trip = RoadTrip(
+        id: base.id,
+        status: base.status,
+        startedAt: base.startedAt,
+        stops: [
+          for (final s in base.stops)
+            s.sequence == 3
+                ? RoadStop(sequence: 3, name: s.name, state: StopState.approaching, scheduledArrival: s.scheduledArrival)
+                : s,
+        ],
+      );
+      expect(RoadView.of(trip, t0.add(const Duration(minutes: 2, seconds: 31))).fill, greaterThanOrEqualTo(0.85));
+    });
+
+    test('at a stop before its departure time: wait, with the time to leave', () {
+      final trip = demoTrip(reached: 3, standing: true, delayS: -200);
+      final v = RoadView.of(trip, t0.add(const Duration(minutes: 4, seconds: 15)));
+      expect(v.ring, RingMode.wait);
+      expect(v.ringStop, trip.stops[2]);
+      expect(v.leaveAt, t0.add(const Duration(minutes: 4, seconds: 30)));
+      expect(v.fill, closeTo(0.5, 0.01));
+      expect(v.busAt, 2);
+      // The ring already says to wait.
+      expect(v.timing, RoadTiming.none);
+    });
+
+    test('at a stop after its departure time: go when ready, full ring, no countdown', () {
+      final trip = demoTrip(reached: 3, standing: true, delayS: 400);
+      final v = RoadView.of(trip, t0.add(const Duration(minutes: 9)));
+      expect(v.ring, RingMode.go);
+      expect(v.fill, 1);
+      expect(v.leaveAt, isNull);
+      expect(v.timing, RoadTiming.late);
+    });
+
+    test('at the last stop', () {
+      final trip = demoTrip(reached: 5, standing: true);
+      final v = RoadView.of(trip, t0.add(const Duration(minutes: 9)));
+      expect(v.ring, RingMode.lastStop);
+      expect(v.stopsLeft, 0);
+      expect(v.busAt, 4);
+    });
+
+    test('a planned trip waiting at its first stop', () {
+      final trip = demoTrip(reached: 0, status: 'planned', atStartStop: true, delayS: null);
+      final v = RoadView.of(trip, t0.subtract(const Duration(minutes: 1)));
+      expect(v.ring, RingMode.wait);
+      expect(v.ringStop, trip.stops.first);
+      expect(v.leaveAt, t0.add(const Duration(seconds: 30)));
+      // Since 7:37, leave at 7:40:30, now 7:39.
+      expect(v.fill, closeTo(2 / 3.5, 0.01));
+    });
+
+    test('a planned trip before the bus reaches its first stop', () {
+      final trip = demoTrip(reached: 0, status: 'planned', delayS: null);
+      final v = RoadView.of(trip, t0.subtract(const Duration(minutes: 10)));
+      expect(v.ring, RingMode.toFirstStop);
+      expect(v.fill, 0);
+      expect(v.leaveAt, t0.add(const Duration(seconds: 30)));
+      expect(v.timing, RoadTiming.none);
+    });
+
+    test('timing: a minute or two either way is on time; nothing while the position is missing', () {
+      RoadTiming timing({int? delay, bool stale = false, bool offRoute = false}) =>
+          RoadView.of(demoTrip(delayS: delay, stale: stale, offRoute: offRoute), t0).timing;
+      expect(timing(delay: 0), RoadTiming.onTime);
+      expect(timing(delay: 90), RoadTiming.onTime);
+      expect(timing(delay: -60), RoadTiming.onTime);
+      expect(timing(delay: 121), RoadTiming.late);
+      expect(timing(delay: -91), RoadTiming.early);
+      expect(timing(delay: null), RoadTiming.none);
+      expect(timing(delay: 600, stale: true), RoadTiming.none);
+      expect(timing(delay: 600, offRoute: true), RoadTiming.none);
+    });
+
+    test('a trip without stops (a tour) still has a view', () {
+      final v = RoadView.of(demoTrip(names: const []), t0);
+      expect(v.ringStop, isNull);
+      expect(v.stopsLeft, 0);
+    });
+  });
+}

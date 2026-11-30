@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../onboarding/onboarding.dart';
+import '../road/on_road_screen.dart';
+import '../road/road_api.dart';
+import '../road/road_controller.dart';
 import '../setup/setup_payload.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/widgets.dart';
@@ -28,6 +31,8 @@ class ShiftHome extends StatefulWidget {
     this.scan,
     this.checkApi,
     this.phoneChecks,
+    this.roadApi,
+    this.keepScreenOn,
     this.intro = false,
     this.practice,
   });
@@ -35,6 +40,13 @@ class ShiftHome extends StatefulWidget {
   final ShiftController controller;
   final SystemCheckApi? checkApi;
   final PhoneChecks? phoneChecks;
+
+  /// The engine calls of the on-the-road screen (vehicle-app#19); null: not
+  /// shown (no engine address).
+  final RoadApi? roadApi;
+
+  /// Keeps the screen on while the on-the-road screen is shown.
+  final Future<void> Function(bool on)? keepScreenOn;
   final VoidCallback? onSettings;
   final VoidCallback? onDeviceStatus;
   final VoidCallback? onSetUpAgain;
@@ -59,6 +71,48 @@ enum _Menu { howItWorks, settings, deviceStatus, shelf, setUpAgain, signOut, lic
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
   bool _signingOut = false;
+
+  /// Follows the trip of the shift's vehicle while a shift is shown.
+  RoadController? _road;
+
+  /// The trip for which the driver opened the shift details: the
+  /// on-the-road screen comes back by itself with the next trip.
+  String? _detailsFor;
+
+  /// The driver opened the on-the-road screen for a trip that would not
+  /// show it by itself (due, the bus not at the first stop yet).
+  bool _roadOpened = false;
+
+  void _syncRoad() {
+    final api = widget.roadApi;
+    final vehicleId = _c.phase == ShiftPhase.inShift ? _c.shift?.vehicleId : null;
+    if (_road?.vehicleId == vehicleId) return;
+    _road?.removeListener(_roadChanged);
+    _road?.dispose();
+    _road = null;
+    _detailsFor = null;
+    _roadOpened = false;
+    if (api != null && vehicleId != null) {
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now)
+        ..addListener(_roadChanged)
+        ..start();
+    }
+    // The builder listens to the new controller from the next build on.
+    if (mounted) setState(() {});
+  }
+
+  void _roadChanged() {
+    if (_road?.trip == null && (_detailsFor != null || _roadOpened)) {
+      _detailsFor = null;
+      _roadOpened = false;
+    }
+  }
+
+  bool get _showRoad {
+    final r = _road;
+    if (r == null || r.trip == null) return false;
+    return (r.autoShow || _roadOpened) && _detailsFor != r.tripId;
+  }
 
   /// The account the intro was checked for, and whether to show it.
   String? _introCheckedFor;
@@ -99,18 +153,24 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _c.addListener(_syncRoad);
     _c.init();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _c.removeListener(_syncRoad);
+    _road?.removeListener(_roadChanged);
+    _road?.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _c.phase == ShiftPhase.inShift) _c.checkShift();
+    if (state == AppLifecycleState.resumed) _road?.start();
+    if (state == AppLifecycleState.paused) _road?.pause();
   }
 
   List<Widget> _menu(BuildContext context) {
@@ -177,8 +237,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    _road?.language = Localizations.localeOf(context).languageCode;
     return ListenableBuilder(
-      listenable: _c,
+      listenable: Listenable.merge([_c, ?_road]),
       builder: (context, _) {
         final menu = _menu(context);
         final intro = _c.phase == ShiftPhase.checkIn ? _intro(context) : null;
@@ -208,12 +269,26 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             ),
           ),
           ShiftPhase.checkIn => CheckInScreen(controller: _c, menu: menu, permissions: widget.permissions, scan: widget.scan),
+          ShiftPhase.inShift when _showRoad => OnRoadScreen(
+            key: const Key('on-road'),
+            controller: _road!,
+            keepScreenOn: widget.keepScreenOn,
+            onShiftDetails: () => setState(() {
+              _detailsFor = _road?.tripId;
+              _roadOpened = false;
+            }),
+          ),
           ShiftPhase.inShift => ShiftScreen(
             controller: _c,
             menu: menu,
             permissions: widget.permissions,
             checkApi: widget.checkApi,
             phoneChecks: widget.phoneChecks,
+            road: _road,
+            onOpenRoad: () => setState(() {
+              _detailsFor = null;
+              _roadOpened = true;
+            }),
           ),
         };
       },

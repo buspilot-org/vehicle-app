@@ -7,7 +7,9 @@ import 'onboarding/onboarding.dart';
 import 'device/device_status_screen.dart';
 import 'check/system_check.dart';
 import 'check/system_check_api.dart';
+import 'device/device_channel.dart';
 import 'device/sending_info.dart';
+import 'road/road_api.dart';
 import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
 import 'setup/setup_payload.dart';
@@ -253,6 +255,11 @@ class _AppHomeState extends State<AppHome> {
               ? null
               : SupabaseSystemCheckApi(Supabase.instance.client, positionsUrl: _shift!.setup.traccarUrl),
           phoneChecks: DevicePhoneChecks(),
+          // The on-the-road screen reads the trip from the engine as well.
+          roadApi: engineBaseFromPositionsUrl(_shift!.setup.traccarUrl).isEmpty
+              ? null
+              : EngineRoadApi(Supabase.instance.client, positionsUrl: _shift!.setup.traccarUrl),
+          keepScreenOn: DeviceChannel().keepScreenOn,
           intro: true,
         );
     }

@@ -1617,4 +1617,88 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get checkFixService =>
       '今は Buspilot で確認できません。少し待ってもう一度確認するか、事務所に伝えてください。';
+
+  @override
+  String get roadTitle => '運行中';
+
+  @override
+  String get roadShiftDetails => 'シフトの詳細';
+
+  @override
+  String get roadOpen => '運行画面';
+
+  @override
+  String get roadOpenHint => '次の停留所と運行のようす';
+
+  @override
+  String get roadOnTime => '時間どおり';
+
+  @override
+  String get roadEarly => '少し早め';
+
+  @override
+  String get roadLate => '少し遅れています。利用者には伝わっています。';
+
+  @override
+  String get roadNextStop => '次の停留所';
+
+  @override
+  String get roadWait => '待ちます';
+
+  @override
+  String roadLeaveAt(String time) {
+    return '$time に出発';
+  }
+
+  @override
+  String get roadGo => '出発できます';
+
+  @override
+  String get roadLastStop => '終点';
+
+  @override
+  String get roadToFirstStop => '始発の停留所';
+
+  @override
+  String roadStartsAt(String time) {
+    return '$time 発';
+  }
+
+  @override
+  String roadStopsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'あと $count 停留所',
+      zero: 'あと停留所はありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roadTo(String name) {
+    return '$name 行き';
+  }
+
+  @override
+  String roadStopNumber(int number) {
+    return '停留所 $number';
+  }
+
+  @override
+  String get roadRiders => '利用者からバスが見えています';
+
+  @override
+  String get roadPositionMissing => '位置が届いていません。止まったときに事務所へ伝えてください。';
+
+  @override
+  String get roadOffRoute => 'いつもの道から外れています。利用者には最後の予想時刻が見えています。';
+
+  @override
+  String get roadOffline => '通信がありません。つながると自動で更新されます。';
+
+  @override
+  String roadStripLabel(int passed, int total) {
+    return '$total 停留所のうち $passed 停留所を通過';
+  }
 }

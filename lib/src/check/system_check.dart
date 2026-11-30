@@ -70,6 +70,7 @@ class EngineCheck {
     this.receivedAt,
     this.ageS,
     this.tripStatus = 'none',
+    this.tripInstanceId,
     this.tripReason,
     this.tripName,
     this.tripStartsAt,
@@ -94,6 +95,7 @@ class EngineCheck {
       receivedAt: DateTime.tryParse(position['receivedAt'] as String? ?? ''),
       ageS: (position['ageS'] as num?)?.round(),
       tripStatus: trip['status'] as String? ?? 'none',
+      tripInstanceId: trip['tripInstanceId'] as String?,
       tripReason: trip['reason'] as String?,
       tripName: name,
       tripStartsAt: DateTime.tryParse(trip['startsAt'] as String? ?? '')?.toLocal(),
@@ -110,6 +112,10 @@ class EngineCheck {
   /// the phone's clock does not matter).
   final int? ageS;
   final String tripStatus;
+
+  /// The running or due trip (the on-the-road screen reads it from the
+  /// live API); null with no trip or a later one.
+  final String? tripInstanceId;
   final String? tripReason;
   final String? tripName;
   final DateTime? tripStartsAt;

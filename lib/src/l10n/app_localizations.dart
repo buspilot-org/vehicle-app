@@ -2983,6 +2983,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Buspilot can\'t check right now. Try again in a moment, or tell the office.'**
   String get checkFixService;
+
+  /// No description provided for @roadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On the road'**
+  String get roadTitle;
+
+  /// No description provided for @roadShiftDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift details'**
+  String get roadShiftDetails;
+
+  /// No description provided for @roadOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'On-the-road screen'**
+  String get roadOpen;
+
+  /// No description provided for @roadOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop and how the trip is going'**
+  String get roadOpenHint;
+
+  /// No description provided for @roadOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get roadOnTime;
+
+  /// No description provided for @roadEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'A little early'**
+  String get roadEarly;
+
+  /// No description provided for @roadLate.
+  ///
+  /// In en, this message translates to:
+  /// **'A little late. Riders are informed.'**
+  String get roadLate;
+
+  /// No description provided for @roadNextStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop'**
+  String get roadNextStop;
+
+  /// No description provided for @roadWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait here'**
+  String get roadWait;
+
+  /// No description provided for @roadLeaveAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave at {time}'**
+  String roadLeaveAt(String time);
+
+  /// No description provided for @roadGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go when ready'**
+  String get roadGo;
+
+  /// No description provided for @roadLastStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Last stop'**
+  String get roadLastStop;
+
+  /// No description provided for @roadToFirstStop.
+  ///
+  /// In en, this message translates to:
+  /// **'First stop'**
+  String get roadToFirstStop;
+
+  /// No description provided for @roadStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {time}'**
+  String roadStartsAt(String time);
+
+  /// No description provided for @roadStopsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No more stops} =1{1 more stop} other{{count} more stops}}'**
+  String roadStopsLeft(int count);
+
+  /// No description provided for @roadTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String roadTo(String name);
+
+  /// No description provided for @roadStopNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop {number}'**
+  String roadStopNumber(int number);
+
+  /// No description provided for @roadRiders.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders can see your bus'**
+  String get roadRiders;
+
+  /// No description provided for @roadPositionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position is not arriving. Please tell the office when you stop.'**
+  String get roadPositionMissing;
+
+  /// No description provided for @roadOffRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the usual route. Riders see the last expected times.'**
+  String get roadOffRoute;
+
+  /// No description provided for @roadOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. The screen updates by itself.'**
+  String get roadOffline;
+
+  /// No description provided for @roadStripLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{passed} of {total} stops done'**
+  String roadStripLabel(int passed, int total);
 }
 
 class _AppLocalizationsDelegate

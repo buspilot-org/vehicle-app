@@ -1,0 +1,266 @@
+import 'package:buspilot_vehicle/src/check/system_check.dart';
+import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
+import 'package:buspilot_vehicle/src/road/road_controller.dart';
+import 'package:buspilot_vehicle/src/road/road_trip.dart';
+import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
+import 'package:buspilot_vehicle/src/shift/shift_home.dart';
+import 'package:buspilot_vehicle/src/ui/theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../helpers/localized_app.dart';
+import '../helpers/road_fakes.dart';
+import '../helpers/shift_fakes.dart';
+
+void main() {
+  final t0 = DateTime(2026, 11, 30, 7, 40);
+
+  group('RoadController', () {
+    test('finds the running trip through the check', () async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(api.calls, ['check v2', 'trip $roadTripId']);
+      expect(c.tripId, roadTripId);
+      expect(c.autoShow, isTrue);
+      expect(c.view?.ring, RingMode.driving);
+    });
+
+    test('a later trip, or none, shows nothing', () async {
+      final api = FakeRoadApi(tripNow: demoTrip(), tripStatus: 'later');
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(api.calls, ['check v2']);
+      expect(c.trip, isNull);
+      expect(c.view, isNull);
+    });
+
+    test('a due trip is offered but not shown by itself until the bus is at its first stop', () async {
+      final api = FakeRoadApi(tripNow: demoTrip(reached: 0, status: 'planned', delayS: null), tripStatus: 'due');
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(c.trip, isNotNull);
+      expect(c.autoShow, isFalse);
+      api.tripNow = demoTrip(reached: 0, status: 'planned', delayS: null, atStartStop: true);
+      await c.refresh();
+      expect(c.autoShow, isTrue);
+    });
+
+    test('a completed trip is not shown', () async {
+      final c = RoadController(api: FakeRoadApi(tripNow: demoTrip(status: 'completed')), vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(c.trip, isNull);
+    });
+
+    test('offline keeps the last trip; a refused answer clears it', () async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      expect(c.offline, isTrue);
+      expect(c.trip, isNotNull);
+      api.fail = const EngineCheckException(503);
+      await c.refresh();
+      expect(c.offline, isTrue);
+      expect(c.trip, isNotNull);
+      api.fail = const EngineCheckException(404);
+      await c.refresh();
+      expect(c.offline, isFalse);
+      expect(c.trip, isNull);
+    });
+  });
+
+  group('OnRoadScreen', () {
+    late FakeRoadApi api;
+    late RoadController road;
+    var now = t0;
+
+    Future<void> pumpRoad(WidgetTester tester, RoadTrip trip, {DateTime? at, List<bool>? awake, VoidCallback? onDetails}) async {
+      now = at ?? t0.add(const Duration(minutes: 3));
+      api = FakeRoadApi(tripNow: trip);
+      road = RoadController(api: api, vehicleId: 'v2', clock: () => now);
+      addTearDown(road.dispose);
+      await road.refresh();
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        localizedApp(
+          OnRoadScreen(controller: road, onShiftDetails: onDetails, keepScreenOn: awake == null ? null : (on) async => awake.add(on)),
+          branded: true,
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('driving on time: next stop in the ring, the bus on the strip', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      expect(find.text('Next stop'), findsOneWidget);
+      // In the ring and under the strip? Only the ring names the next stop.
+      expect(find.text('Sannomiya'), findsOneWidget);
+      expect(find.text('On time'), findsOneWidget);
+      expect(find.text('To School'), findsOneWidget);
+      expect(find.text('2 more stops'), findsNothing);
+      expect(find.text('3 more stops'), findsOneWidget);
+      expect(find.text('Riders can see your bus'), findsOneWidget);
+      expect(find.byKey(const Key('strip-bus')), findsOneWidget);
+      expect(find.bySemanticsLabel('2 of 5 stops done'), findsOneWidget);
+    });
+
+    testWidgets('late: soft amber, says riders are informed, never red or "hurry"', (tester) async {
+      await pumpRoad(tester, demoTrip(delayS: 420));
+      expect(find.text('A little late. Riders are informed.'), findsOneWidget);
+      final pill = tester.widget<DecoratedBox>(find.byKey(const Key('timing-late')));
+      expect((pill.decoration as BoxDecoration).color, BuspilotColors.light.arrivingTint);
+      expect(find.textContaining(RegExp('hurry|catch up', caseSensitive: false)), findsNothing);
+      expect(find.textContaining(RegExp(r'\d+ min')), findsNothing);
+    });
+
+    testWidgets('early while driving', (tester) async {
+      await pumpRoad(tester, demoTrip(delayS: -200));
+      expect(find.text('A little early'), findsOneWidget);
+    });
+
+    testWidgets('at a stop before its time: wait, and the time to leave', (tester) async {
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true, delayS: -200), at: t0.add(const Duration(minutes: 4, seconds: 10)));
+      expect(find.byKey(const Key('ring-wait')), findsOneWidget);
+      expect(find.text('Wait here'), findsOneWidget);
+      expect(find.text('Leave at 7:44 AM'), findsOneWidget);
+      // The ring says it; no "early" on top.
+      expect(find.text('A little early'), findsNothing);
+      // The ring fills with the time, without a countdown.
+      now = t0.add(const Duration(minutes: 4, seconds: 31));
+      await road.refresh();
+      await tester.pump();
+      expect(find.text('Go when ready'), findsOneWidget);
+      expect(find.textContaining('Leave at'), findsNothing);
+    });
+
+    testWidgets('late at a stop: go when ready, no countdown', (tester) async {
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true, delayS: 400), at: t0.add(const Duration(minutes: 10)));
+      expect(find.byKey(const Key('ring-go')), findsOneWidget);
+      expect(find.text('Go when ready'), findsOneWidget);
+      expect(find.text('Kitano-zaka'), findsNothing);
+      expect(find.text('Sannomiya'), findsOneWidget);
+    });
+
+    testWidgets('position missing: one calm notice, no timing', (tester) async {
+      await pumpRoad(tester, demoTrip(stale: true, delayS: 400));
+      expect(find.text('Your position is not arriving. Please tell the office when you stop.'), findsOneWidget);
+      expect(find.byKey(const Key('timing-late')), findsNothing);
+      expect(find.text('Riders can see your bus'), findsNothing);
+    });
+
+    testWidgets('no connection: keeps the screen and says it updates by itself', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      api.fail = const EngineCheckException(null);
+      await road.refresh();
+      await tester.pump();
+      expect(find.text('Sannomiya'), findsOneWidget);
+      expect(find.text('No connection. The screen updates by itself.'), findsOneWidget);
+    });
+
+    testWidgets('unnamed stops are numbered', (tester) async {
+      await pumpRoad(tester, demoTrip(names: const ['', '', '', '', '']));
+      expect(find.text('Stop 3'), findsOneWidget);
+    });
+
+    testWidgets('keeps the screen on while shown', (tester) async {
+      final awake = <bool>[];
+      await pumpRoad(tester, demoTrip(), awake: awake);
+      expect(awake, [true]);
+      await tester.pumpWidget(const SizedBox());
+      expect(awake, [true, false]);
+    });
+
+    testWidgets('landscape: ring and strip side by side, nothing overflows', (tester) async {
+      await pumpRoad(tester, demoTrip(delayS: 420));
+      tester.view.physicalSize = const Size(2400, 1080);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sannomiya'), findsOneWidget);
+    });
+  });
+
+  group('in the shift', () {
+    late FakeShiftApi shiftApi;
+    late FakeRoadApi roadApi;
+    late ShiftController controller;
+
+    setUp(() {
+      SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+      shiftApi = FakeShiftApi();
+      roadApi = FakeRoadApi();
+    });
+
+    Future<void> startShift(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      controller = ShiftController(api: shiftApi, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: () => t0);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        localizedApp(ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi), branded: true),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bus 2'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('no trip: the shift screen, without the on-the-road row', (tester) async {
+      await startShift(tester);
+      expect(find.text('This phone shares the bus location.'), findsOneWidget);
+      expect(find.byKey(const Key('open-road')), findsNothing);
+      expect(roadApi.calls, contains('check v2'));
+    });
+
+    testWidgets('a running trip shows the on-the-road screen; shift details and back', (tester) async {
+      roadApi.tripNow = demoTrip();
+      await startShift(tester);
+      expect(find.byKey(const Key('on-road')), findsOneWidget);
+      expect(find.text('Next stop'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('road-shift-details')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('on-road')), findsNothing);
+      expect(find.text('This phone shares the bus location.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('open-road')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('on-road')), findsOneWidget);
+    });
+
+    testWidgets('after the trip ends, the shift screen comes back by itself', (tester) async {
+      roadApi.tripNow = demoTrip();
+      await startShift(tester);
+      expect(find.byKey(const Key('on-road')), findsOneWidget);
+      roadApi.tripNow = null;
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('on-road')), findsNothing);
+      expect(find.text('This phone shares the bus location.'), findsOneWidget);
+    });
+
+    testWidgets('a due trip is only offered as a row', (tester) async {
+      roadApi
+        ..tripNow = demoTrip(reached: 0, status: 'planned', delayS: null)
+        ..tripStatus = 'due';
+      await startShift(tester);
+      expect(find.byKey(const Key('on-road')), findsNothing);
+      await tester.tap(find.byKey(const Key('open-road')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ring-toFirstStop')), findsOneWidget);
+      expect(find.text('First stop'), findsOneWidget);
+      expect(find.text('Starts at 7:40 AM'), findsOneWidget);
+    });
+  });
+}
