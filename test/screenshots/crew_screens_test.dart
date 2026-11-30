@@ -8,8 +8,9 @@
 // The camera screen (QR scan) needs a real phone and is not rendered here.
 // The scenes tap by text or type at this one size (393 × 873 dp, text scale
 // 1); other sizes need scrolling first. Icons need FLUTTER_ROOT (set by
-// `flutter test`), else they render as boxes. Kanji outside the bundled
-// font subset (vehicle-app#23) render blank: tests have no system font.
+// `flutter test`), else they render as boxes. The bundled font has the JIS
+// level 1 and 2 kanji (vehicle-app#48); a rarer kanji renders blank here
+// (tests have no system font) and in the phone's own font on a phone.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -154,10 +155,9 @@ void main() {
 
       setUp(() {
         SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
-        // In kana: kanji names are outside the font subset in tests (#23).
         api = FakeShiftApi()
           ..vehicleList = [bus1, bus2, tracker]
-          ..displayName = ja ? 'さとう' : 'Sato';
+          ..displayName = ja ? '佐藤' : 'Sato';
         tracking = FakeTracking();
         scanned = null;
       });
@@ -374,14 +374,13 @@ void main() {
         await shot(tester, name);
       }
 
-      // Route names in kana/latin: kanji outside the font subset render blank in tests (#23).
       EngineCheck checkAnswer({String riders = 'visible', String position = 'received', String? from = 'this_shift'}) => EngineCheck(
         followed: true,
         positionStatus: position,
         positionFrom: from,
         receivedAt: DateTime.now(),
         tripStatus: 'due',
-        tripName: ja ? 'あさびん A' : 'Morning A',
+        tripName: ja ? '朝便 A' : 'Morning A',
         tripStartsAt: DateTime(2026, 11, 30, 7, 40),
         ridersStatus: riders,
       );
@@ -398,8 +397,8 @@ void main() {
         await phoneCheck(tester, '46-phone-check-crew', checkAnswer(riders: 'not_visible', from: 'other_shift', position: 'old'), tracks: false);
       });
 
-      // The on-the-road screen (vehicle-app#19). Stop names in kana (#23).
-      final stopNames = ja ? const ['しんこうべ', 'きたのざか', 'さんのみや', 'もとまち', 'がっこう'] : const ['Shin-Kobe', 'Kitano-zaka', 'Sannomiya', 'Motomachi', 'School'];
+      // The on-the-road screen (vehicle-app#19).
+      final stopNames = ja ? const ['新神戸駅', '北野坂', '三宮', '元町', '北野学園前'] : const ['Shin-Kobe', 'Kitano-zaka', 'Sannomiya', 'Motomachi', 'School'];
       final t0 = DateTime(2026, 11, 30, 7, 40);
 
       Future<void> road(
@@ -596,7 +595,7 @@ void main() {
         await shot(tester, '52-intro-no-code');
         await tester.tap(find.byType(OutlinedButton).last);
         await tester.pumpAndSettle();
-        await pump(tester, AfterSignInIntro(name: ja ? 'さとう' : 'Sato', permissions: const _MissingPermissions(), onDone: () {}));
+        await pump(tester, AfterSignInIntro(name: ja ? '佐藤' : 'Sato', permissions: const _MissingPermissions(), onDone: () {}));
         await shot(tester, '53-intro-hello');
         await tester.tap(find.byKey(const Key('intro-action')));
         await shot(tester, '54-intro-location');
@@ -608,7 +607,7 @@ void main() {
         await shot(tester, '57-intro-morning');
         // The person who just set up the phone saw the privacy page a
         // minute ago (vehicle-app#42); this phone allows everything.
-        await pump(tester, AfterSignInIntro(key: const Key('first-person'), name: ja ? 'さとう' : 'Sato', showPrivacy: false, permissions: const GrantedPermissions(), onDone: () {}));
+        await pump(tester, AfterSignInIntro(key: const Key('first-person'), name: ja ? '佐藤' : 'Sato', showPrivacy: false, permissions: const GrantedPermissions(), onDone: () {}));
         await shot(tester, '58-intro-first-person');
       });
 
