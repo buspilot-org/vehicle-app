@@ -7,6 +7,11 @@ export 'brand/buspilot_tokens.dart' show BuspilotColors;
 /// The brand font, bundled in assets/fonts/ (SIL OFL 1.1). Never loaded from
 /// the network.
 const brandFontFamily = 'M PLUS Rounded 1c';
+
+/// For a character the bundled subset does not have (rare kanji in a stop
+/// or operator name, vehicle-app#48): the phone's own font. iOS has the
+/// rounded Hiragino; on Android 'sans-serif' and then the system's Japanese
+/// font (Noto Sans CJK) draw it.
 const _fontFallback = ['Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'sans-serif'];
 
 /// Buspilot app chrome from the brand tokens (asagi), so the app looks the
