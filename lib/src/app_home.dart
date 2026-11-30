@@ -22,13 +22,17 @@ import 'shift/shift_home.dart';
 import 'shift/shift_tracking.dart';
 import 'tracking/tracking_controller.dart';
 import 'tracking/tracking_screen.dart';
+import 'ui/splash.dart';
 
 /// Picks the app's mode: setup, shifts (sign-in), or a dedicated phone.
 class AppHome extends StatefulWidget {
-  const AppHome({super.key, required this.trackingController, this.store});
+  const AppHome({super.key, required this.trackingController, this.store, this.onLoaded});
 
   final TrackingController trackingController;
   final SetupStore? store;
+
+  /// Called once the first screen after loading shows (the splash may end).
+  final VoidCallback? onLoaded;
 
   @override
   State<AppHome> createState() => _AppHomeState();
@@ -38,6 +42,9 @@ class _AppHomeState extends State<AppHome> {
   late final SetupStore _store = widget.store ?? SetupStore();
   late final ShiftTracking _tracking = TrackingShiftTracking(widget.trackingController);
   AppMode? _mode;
+
+  /// The first load is done (later spinners, while setting up again, are plain).
+  bool _loaded = false;
 
   /// Whether the welcome and privacy pages were shown on this phone.
   bool _welcomeSeen = true;
@@ -96,7 +103,12 @@ class _AppHomeState extends State<AppHome> {
       }
     }
     if (mode == AppMode.none) _welcomeSeen = await _store.welcomeSeen();
-    if (mounted) setState(() => _mode = mode);
+    if (!mounted) return;
+    setState(() {
+      _mode = mode;
+      _loaded = true;
+    });
+    widget.onLoaded?.call();
   }
 
   Future<void> _startShifts(SetupPayload setup) async {
@@ -231,6 +243,9 @@ class _AppHomeState extends State<AppHome> {
   Widget build(BuildContext context) {
     switch (_mode) {
       case null:
+        // The first load: the launch screen's still symbol (the splash is over
+        // it at first). Later spinners, while setting up again, are plain.
+        if (!_loaded) return const LoadingSymbol();
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case AppMode.none:
         // The guided first start (vehicle-app#28): welcome and privacy, then
@@ -265,7 +280,8 @@ class _AppHomeState extends State<AppHome> {
           key: ObjectKey(_shift),
           controller: _shift!,
           onSettings: _openSettings,
-          onDeviceStatus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
+          onDeviceStatus: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
           onSetUpAgain: _setUpAgain,
           onPhoneKind: _phoneKind,
           // The phone check needs the engine's address (the setup's position URL).
