@@ -58,7 +58,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get themeAutoHint => 'Auto follows this phone\'s setting.';
+  String get themeAutoHint => 'Auto follows this phone\'s setting';
 
   @override
   String get licencesTooltip => 'Licences';

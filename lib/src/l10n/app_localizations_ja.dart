@@ -58,7 +58,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeDark => 'ダーク';
 
   @override
-  String get themeAutoHint => '自動は端末の設定に合わせます。';
+  String get themeAutoHint => '自動は端末の設定に合わせます';
 
   @override
   String get licencesTooltip => 'ライセンス';

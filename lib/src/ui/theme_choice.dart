@@ -17,9 +17,16 @@ class ThemeController extends ChangeNotifier {
   ThemeMode _mode = ThemeMode.system;
   ThemeMode get mode => _mode;
 
-  /// Reads the stored choice; anything unknown counts as Auto.
+  /// Reads the stored choice; anything unknown, or storage that cannot be
+  /// read (in time), counts as Auto: the app must start whatever happens.
   Future<void> load() async {
-    _mode = switch (await _prefs.getString(_key)) {
+    String? stored;
+    try {
+      stored = await _prefs.getString(_key).timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Screen colours not read: $e');
+    }
+    _mode = switch (stored) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
@@ -27,17 +34,23 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Applies [mode] at once; if it cannot be stored, it still applies until
+  /// the app restarts.
   Future<void> set(ThemeMode mode) async {
     if (mode == _mode) return;
     _mode = mode;
     notifyListeners();
-    switch (mode) {
-      case ThemeMode.light:
-        await _prefs.setString(_key, 'light');
-      case ThemeMode.dark:
-        await _prefs.setString(_key, 'dark');
-      case ThemeMode.system:
-        await _prefs.remove(_key);
+    try {
+      switch (mode) {
+        case ThemeMode.light:
+          await _prefs.setString(_key, 'light');
+        case ThemeMode.dark:
+          await _prefs.setString(_key, 'dark');
+        case ThemeMode.system:
+          await _prefs.remove(_key);
+      }
+    } catch (e) {
+      debugPrint('Screen colours not stored: $e');
     }
   }
 }
@@ -64,7 +77,8 @@ class ThemeChoice extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.settingsTheme, style: theme.textTheme.titleMedium),
+        // Read once, as the label of the buttons below.
+        ExcludeSemantics(child: Text(l.settingsTheme, style: theme.textTheme.titleMedium)),
         const SizedBox(height: 8),
         // Screen readers say what the three buttons choose.
         Semantics(

@@ -21,6 +21,12 @@ double _contrast(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
+/// Storage that fails on every call.
+class _BrokenPrefs implements SharedPreferencesAsync {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<Never>.error(Exception('storage broken'));
+}
+
 void main() {
   setUp(() => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty());
 
@@ -103,6 +109,14 @@ void main() {
     expect(theme.mode, ThemeMode.system);
   });
 
+  testWidgets('broken storage: the app starts on Auto and the choice still applies', (tester) async {
+    final theme = ThemeController(_BrokenPrefs());
+    await tester.runAsync(theme.load);
+    expect(theme.mode, ThemeMode.system);
+    await tester.runAsync(() => theme.set(ThemeMode.dark));
+    expect(theme.mode, ThemeMode.dark);
+  });
+
   group('status colours are readable in both themes (WCAG AA, 4.5:1)', () {
     for (final (name, c) in [('light', BuspilotColors.light), ('dark', BuspilotColors.dark)]) {
       test(name, () {
@@ -110,6 +124,7 @@ void main() {
           'text on background': (c.text, c.background),
           'muted text on background': (c.textMuted, c.background),
           'primary on surface': (c.primary, c.surface),
+          // Also the selected segment of the theme choice.
           'on primary': (c.onPrimary, c.primary),
           'on accent (arriving fill)': (c.onAccent, c.accent),
           for (final (s, text, tint, fill) in [

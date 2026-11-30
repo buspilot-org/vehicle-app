@@ -197,7 +197,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeAutoHint.
   ///
   /// In en, this message translates to:
-  /// **'Auto follows this phone\'s setting.'**
+  /// **'Auto follows this phone\'s setting'**
   String get themeAutoHint;
 
   /// No description provided for @licencesTooltip.

@@ -430,7 +430,9 @@ void main() {
         tester.view.physicalSize = size * 3;
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true, themeMode: _themeMode)));
+        final theme = ThemeController();
+        await tester.runAsync(() => theme.set(_themeMode));
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true, theme: theme)));
         // Let the brand mark's image load before the shot.
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         await shot(tester, name);
