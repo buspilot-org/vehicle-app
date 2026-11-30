@@ -152,18 +152,6 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get doneButton;
 
-  /// No description provided for @yes.
-  ///
-  /// In en, this message translates to:
-  /// **'yes'**
-  String get yes;
-
-  /// No description provided for @no.
-  ///
-  /// In en, this message translates to:
-  /// **'no'**
-  String get no;
-
   /// No description provided for @bleDebugTitle.
   ///
   /// In en, this message translates to:
@@ -899,44 +887,518 @@ abstract class AppLocalizations {
   /// No description provided for @leaveKioskTitle.
   ///
   /// In en, this message translates to:
-  /// **'Leave kiosk mode?'**
+  /// **'End “only Buspilot Crew”?'**
   String get leaveKioskTitle;
 
   /// No description provided for @leaveKioskBody.
   ///
   /// In en, this message translates to:
-  /// **'Other apps and the system settings become usable on this phone. Kiosk mode stays off after a restart until you start it again.'**
+  /// **'Other apps and the phone settings can be used again. It stays off after a restart until it is started again.'**
   String get leaveKioskBody;
 
   /// No description provided for @leaveKioskButton.
   ///
   /// In en, this message translates to:
-  /// **'Leave kiosk mode'**
+  /// **'End'**
   String get leaveKioskButton;
 
   /// No description provided for @kioskProblem.
   ///
   /// In en, this message translates to:
-  /// **'Kiosk mode: {detail}'**
+  /// **'Could not change it: {detail}'**
   String kioskProblem(String detail);
 
   /// No description provided for @kioskAndroidOnly.
   ///
   /// In en, this message translates to:
-  /// **'Kiosk mode is only available on Android.'**
+  /// **'This works on Android phones only.'**
   String get kioskAndroidOnly;
 
   /// No description provided for @settingsNotOpened.
   ///
   /// In en, this message translates to:
-  /// **'Could not open the settings. Leave kiosk mode first.'**
+  /// **'Could not open the settings. Please try again, or ask the office.'**
   String get settingsNotOpened;
 
-  /// No description provided for @noWarnings.
+  /// No description provided for @tileLocation.
   ///
   /// In en, this message translates to:
-  /// **'No warnings'**
-  String get noWarnings;
+  /// **'Location'**
+  String get tileLocation;
+
+  /// No description provided for @valueAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get valueAllowed;
+
+  /// No description provided for @valueNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed'**
+  String get valueNotAllowed;
+
+  /// No description provided for @valueOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get valueOff;
+
+  /// No description provided for @tileConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get tileConnection;
+
+  /// No description provided for @valueOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get valueOnline;
+
+  /// No description provided for @valueOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get valueOffline;
+
+  /// No description provided for @valueCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging'**
+  String get valueCharging;
+
+  /// No description provided for @valueFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get valueFull;
+
+  /// No description provided for @tileBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen off'**
+  String get tileBackground;
+
+  /// No description provided for @valueRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps running'**
+  String get valueRuns;
+
+  /// No description provided for @valueRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'May stop'**
+  String get valueRestricted;
+
+  /// No description provided for @tileLastSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Location last sent'**
+  String get tileLastSent;
+
+  /// No description provided for @valueNotSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sharing now'**
+  String get valueNotSharing;
+
+  /// No description provided for @valueSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last try didn\'t get through'**
+  String get valueSendFailed;
+
+  /// No description provided for @agoSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s ago'**
+  String agoSeconds(int n);
+
+  /// No description provided for @agoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min ago'**
+  String agoMinutes(int n);
+
+  /// No description provided for @agoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String agoHours(int n);
+
+  /// No description provided for @atTime.
+  ///
+  /// In en, this message translates to:
+  /// **'at {time}'**
+  String atTime(String time);
+
+  /// No description provided for @tileWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get tileWaiting;
+
+  /// No description provided for @waitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}'**
+  String waitingCount(int n);
+
+  /// No description provided for @tileNeedsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How to fix'**
+  String get tileNeedsHelp;
+
+  /// No description provided for @tileDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for details'**
+  String get tileDetails;
+
+  /// No description provided for @appVersionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'App version {version}'**
+  String appVersionLine(String version);
+
+  /// No description provided for @phoneCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone code for the office'**
+  String get phoneCodeLabel;
+
+  /// No description provided for @copyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyTooltip;
+
+  /// No description provided for @copiedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied.'**
+  String get copiedMessage;
+
+  /// No description provided for @fixLocationWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Without location, riders cannot see where the bus is. Please allow it “all the time”.'**
+  String get fixLocationWhy;
+
+  /// No description provided for @fixLocationOffWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone. Please switch it on in the settings.'**
+  String get fixLocationOffWhy;
+
+  /// No description provided for @fixOfflineWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is not connected to the internet right now. Please check mobile data or Wi-Fi. The app sends again by itself once it is connected.'**
+  String get fixOfflineWhy;
+
+  /// No description provided for @fixBackgroundWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'To save battery, the phone may stop the app when the screen is off. Please let it keep running, so riders keep seeing the bus.'**
+  String get fixBackgroundWhy;
+
+  /// No description provided for @fixSendFailedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The last location did not get through. When the phone is online, the app tries again by itself.'**
+  String get fixSendFailedWhy;
+
+  /// No description provided for @allowRunningButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allowRunningButton;
+
+  /// No description provided for @oneBusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone shows only Buspilot Crew.'**
+  String get oneBusActive;
+
+  /// No description provided for @oneBusChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get oneBusChange;
+
+  /// No description provided for @oneBusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone for one bus'**
+  String get oneBusTitle;
+
+  /// No description provided for @oneBusSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only Buspilot Crew on a phone that stays in the bus'**
+  String get oneBusSubtitle;
+
+  /// No description provided for @oneBusIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'For a phone that always stays in the same bus. The office sets this up once.'**
+  String get oneBusIntro;
+
+  /// No description provided for @oneBusWhatApps.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone shows only Buspilot Crew. Other apps and the phone settings cannot be opened.'**
+  String get oneBusWhatApps;
+
+  /// No description provided for @oneBusWhatBootOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'When the phone is switched on, Buspilot Crew starts by itself.'**
+  String get oneBusWhatBootOwner;
+
+  /// No description provided for @oneBusWhatBootPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the office\'s full setup, the app is only pinned to the screen: Android\'s own gesture can unpin it, and after switching the phone on, open Buspilot Crew yourself.'**
+  String get oneBusWhatBootPinned;
+
+  /// No description provided for @oneBusWhatLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'To end it, come back here and press and hold the “End” button.'**
+  String get oneBusWhatLeave;
+
+  /// No description provided for @oneBusStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get oneBusStart;
+
+  /// No description provided for @oneBusInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started. Other apps can be used on this phone.'**
+  String get oneBusInactive;
+
+  /// No description provided for @introStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total}'**
+  String introStepOf(int n, int total);
+
+  /// No description provided for @introStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get introStart;
+
+  /// No description provided for @introNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introNext;
+
+  /// No description provided for @introLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get introLater;
+
+  /// No description provided for @introGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s go'**
+  String get introGo;
+
+  /// No description provided for @introWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Buspilot Crew'**
+  String get introWelcomeTitle;
+
+  /// No description provided for @introWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'While you drive, this app shows riders where the bus is, so they know when it comes. Only while you drive.'**
+  String get introWelcomeBody;
+
+  /// No description provided for @introPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your privacy'**
+  String get introPrivacyTitle;
+
+  /// No description provided for @introPrivacyOnlyDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone shares the bus location only during today\'s drive.'**
+  String get introPrivacyOnlyDrive;
+
+  /// No description provided for @introPrivacyNotHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Never at home, and never after work.'**
+  String get introPrivacyNotHome;
+
+  /// No description provided for @introPrivacyNotYou.
+  ///
+  /// In en, this message translates to:
+  /// **'It follows the bus, not you as a person.'**
+  String get introPrivacyNotYou;
+
+  /// No description provided for @introConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to your bus company or school'**
+  String get introConnectTitle;
+
+  /// No description provided for @introNoCode.
+  ///
+  /// In en, this message translates to:
+  /// **'I don\'t have a code'**
+  String get introNoCode;
+
+  /// No description provided for @introNoCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please ask your office to show you the code for setting up the app. In Buspilot Office it is under “Connect a phone”. You only scan it; there is nothing to type.'**
+  String get introNoCodeBody;
+
+  /// No description provided for @introHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}'**
+  String introHello(String name);
+
+  /// No description provided for @introHelloNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get introHelloNoName;
+
+  /// No description provided for @introLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location “all the time”'**
+  String get introLocationTitle;
+
+  /// No description provided for @introLocationWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'So that riders do not lose the bus when your screen is off. It is used only during the drive.'**
+  String get introLocationWhy;
+
+  /// No description provided for @introLocationOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch location on'**
+  String get introLocationOnTitle;
+
+  /// No description provided for @introLocationOnWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone. Riders can see the bus only when it is on.'**
+  String get introLocationOnWhy;
+
+  /// No description provided for @introMotionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get introMotionTitle;
+
+  /// No description provided for @introMotionWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone notices when the bus is parked and saves battery.'**
+  String get introMotionWhy;
+
+  /// No description provided for @introNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get introNotificationsTitle;
+
+  /// No description provided for @introNotificationsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows that the drive is on, and messages from the office.'**
+  String get introNotificationsWhy;
+
+  /// No description provided for @introBackgroundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running with the screen off'**
+  String get introBackgroundTitle;
+
+  /// No description provided for @introBackgroundWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'So that saving battery does not stop the app during the drive.'**
+  String get introBackgroundWhy;
+
+  /// No description provided for @introAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed. Thank you.'**
+  String get introAllowed;
+
+  /// No description provided for @introMorningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A normal morning'**
+  String get introMorningTitle;
+
+  /// No description provided for @introMorningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Four steps. The app guides you each time.'**
+  String get introMorningBody;
+
+  /// No description provided for @introMorningOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Buspilot Crew.'**
+  String get introMorningOpen;
+
+  /// No description provided for @introMorningStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Press “Start the drive” on your bus.'**
+  String get introMorningStart;
+
+  /// No description provided for @introMorningCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the check before you leave.'**
+  String get introMorningCheck;
+
+  /// No description provided for @introMorningEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive. At the end, press “End the drive”.'**
+  String get introMorningEnd;
+
+  /// No description provided for @howItWorksMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get howItWorksMenu;
+
+  /// No description provided for @oneBusStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only Buspilot Crew on this phone?'**
+  String get oneBusStartTitle;
+
+  /// No description provided for @oneBusStartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes the phone for everyone who uses it. You can end it again on this screen.'**
+  String get oneBusStartBody;
 
   /// No description provided for @noReadingYet.
   ///
@@ -1082,83 +1544,17 @@ abstract class AppLocalizations {
   /// **'cold'**
   String get healthCold;
 
-  /// No description provided for @dedicatedPhoneTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Dedicated phone'**
-  String get dedicatedPhoneTitle;
-
-  /// No description provided for @deviceOwnerLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Device owner'**
-  String get deviceOwnerLabel;
-
-  /// No description provided for @kioskLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Kiosk'**
-  String get kioskLabel;
-
-  /// No description provided for @kioskLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'locked (device owner)'**
-  String get kioskLocked;
-
-  /// No description provided for @kioskPinned.
-  ///
-  /// In en, this message translates to:
-  /// **'screen pinned'**
-  String get kioskPinned;
-
-  /// No description provided for @kioskOff.
-  ///
-  /// In en, this message translates to:
-  /// **'off'**
-  String get kioskOff;
-
-  /// No description provided for @batteryOptimisationLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Battery optimisation'**
-  String get batteryOptimisationLabel;
-
-  /// No description provided for @batteryOptimisationDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'disabled for this app'**
-  String get batteryOptimisationDisabled;
-
-  /// No description provided for @batteryOptimisationActive.
-  ///
-  /// In en, this message translates to:
-  /// **'active'**
-  String get batteryOptimisationActive;
-
-  /// No description provided for @startKioskButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Start kiosk mode'**
-  String get startKioskButton;
-
   /// No description provided for @longPressToLeaveKiosk.
   ///
   /// In en, this message translates to:
-  /// **'Long-press to leave kiosk mode.'**
+  /// **'Press and hold to end.'**
   String get longPressToLeaveKiosk;
 
   /// No description provided for @leaveKioskLongPressButton.
   ///
   /// In en, this message translates to:
-  /// **'Leave kiosk mode (long-press)'**
+  /// **'End (press and hold)'**
   String get leaveKioskLongPressButton;
-
-  /// No description provided for @batteryOptimisationSettingsButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Battery optimisation settings'**
-  String get batteryOptimisationSettingsButton;
 
   /// No description provided for @warnBatteryHot.
   ///
@@ -1385,7 +1781,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupIntro.
   ///
   /// In en, this message translates to:
-  /// **'Open Buspilot Office on a computer, go to “Set up a phone”, and scan the QR code shown there.'**
+  /// **'Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.'**
   String get setupIntro;
 
   /// No description provided for @setupScanButton.
@@ -1571,7 +1967,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with the email address you use for Buspilot. We will send you a code.'**
+  /// **'Sign in with the email address you use for Buspilot. We send a code to your email. No password needed.'**
   String get signInIntro;
 
   /// No description provided for @signInCodeIntro.
@@ -2065,6 +2461,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photos can be added in a later version.'**
   String get checklistPhotoLater;
+
+  /// No description provided for @checklistChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The office has just changed this check. Please answer it again.'**
+  String get checklistChanged;
+
+  /// No description provided for @alcoholYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, that\'s right'**
+  String get alcoholYes;
+
+  /// No description provided for @alcoholNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No, that\'s not right'**
+  String get alcoholNo;
+
+  /// No description provided for @alcoholAddReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a detector reading (optional)'**
+  String get alcoholAddReading;
+
+  /// No description provided for @alcoholNotedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Noted. Thank you.'**
+  String get alcoholNotedTitle;
+
+  /// No description provided for @alcoholNotedNo.
+  ///
+  /// In en, this message translates to:
+  /// **'The drive cannot start right now. Please contact the office; they will tell you what happens next.'**
+  String get alcoholNotedNo;
+
+  /// No description provided for @alcoholNotedReading.
+  ///
+  /// In en, this message translates to:
+  /// **'The reading is above 0.00, so the drive cannot start right now. Please contact the office; they will tell you what happens next.'**
+  String get alcoholNotedReading;
+
+  /// No description provided for @alcoholNotedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'With these answers, the drive cannot start right now. Please contact the office; they will tell you what happens next.'**
+  String get alcoholNotedFull;
+
+  /// No description provided for @alcoholAnswerAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'If this was a mistake, answer again'**
+  String get alcoholAnswerAgain;
+
+  /// No description provided for @alcoholRecordDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get alcoholRecordDriver;
+
+  /// No description provided for @alcoholRecordVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get alcoholRecordVehicle;
+
+  /// No description provided for @alcoholRecordTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get alcoholRecordTime;
+
+  /// No description provided for @checklistCheckNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the number (for example 0.00).'**
+  String get checklistCheckNumber;
+
+  /// No description provided for @alcoholNoConfirmSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send “No”'**
+  String get alcoholNoConfirmSend;
+
+  /// No description provided for @alcoholNoConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This answer is kept in the record, and the office will look at it.'**
+  String get alcoholNoConfirmBody;
+
+  /// No description provided for @alcoholNoConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send “No”?'**
+  String get alcoholNoConfirmTitle;
+
+  /// No description provided for @alcoholPrefilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last time. Change it if it is different.'**
+  String get alcoholPrefilled;
+
+  /// No description provided for @startBlockedAnswerAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'If you answered “No” by mistake, answer again'**
+  String get startBlockedAnswerAgain;
 
   /// A person's display name in a sentence (Japanese adds さん).
   ///

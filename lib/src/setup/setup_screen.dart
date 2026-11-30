@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../onboarding/onboarding.dart' show showNoCodeHelp;
 import '../shift/shift_texts.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -82,6 +83,8 @@ class SetupScreen extends StatelessWidget {
         children: [
           const Align(alignment: AlignmentDirectional.centerStart, child: BrandMark(size: 64)),
           const SizedBox(height: 16),
+          Semantics(header: true, child: Text(l.introConnectTitle, style: theme.textTheme.headlineSmall)),
+          const SizedBox(height: 8),
           Text(l.setupIntro, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 24),
           FilledButton.icon(
@@ -89,7 +92,9 @@ class SetupScreen extends StatelessWidget {
             label: Text(l.setupScanButton),
             onPressed: () => _scan(context),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          TextButton(key: const Key('setup-no-code'), onPressed: () => showNoCodeHelp(context), child: Text(l.introNoCode)),
+          const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => ManualSetupScreen(allowHttp: allowHttp, onSetUp: onSetUp)),

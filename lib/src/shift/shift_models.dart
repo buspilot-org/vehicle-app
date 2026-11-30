@@ -198,10 +198,14 @@ class ChecklistItem {
     this.expected,
     this.options = const [],
     this.blocksStart = false,
+    this.key,
+    this.prefill = false,
   });
 
   factory ChecklistItem.fromJson(Map<String, dynamic> j) => ChecklistItem(
     id: j['id'] as String,
+    key: j['key'] as String?,
+    prefill: j['prefill'] == 'last_answer',
     label: j['label'],
     help: j['help'],
     kind: switch (j['kind']) {
@@ -222,6 +226,15 @@ class ChecklistItem {
   );
 
   final String id;
+
+  /// The item's key in its checklist (`no_alcohol`, `reading`, …): templates
+  /// are rendered by key, never by item ID (IDs change when the office
+  /// switches the alcohol check kind).
+  final String? key;
+
+  /// True when the app fills in the person's last answer
+  /// (`prefill = 'last_answer'`, see [ShiftApi.checklistPrefill]).
+  final bool prefill;
   final Object? label;
   final Object? help;
   final ItemKind kind;
@@ -248,8 +261,17 @@ class ChecklistItem {
   }
 }
 
+/// Which alcohol check the office chose (`checklist.template_kind`).
+enum AlcoholCheckKind {
+  /// Self-declaration: "I have not drunk alcohol in the last N hours".
+  short,
+
+  /// The legal record, with method and detector filled in from last time.
+  full,
+}
+
 class Checklist {
-  const Checklist({required this.id, required this.name, required this.moment, required this.items});
+  const Checklist({required this.id, required this.name, required this.moment, required this.items, this.template, this.templateKind});
 
   factory Checklist.fromJson(Map<String, dynamic> j) {
     final items = [for (final i in (j['checklist_item'] as List?) ?? const []) i as Map<String, dynamic>]
@@ -263,6 +285,8 @@ class Checklist {
         _ => ChecklistMoment.shiftStart,
       },
       items: [for (final i in items) ChecklistItem.fromJson(i)],
+      template: j['template'] as String?,
+      templateKind: j['template_kind'] as String?,
     );
   }
 
@@ -270,6 +294,27 @@ class Checklist {
   final Object? name;
   final ChecklistMoment moment;
   final List<ChecklistItem> items;
+
+  /// `alcohol_check` for the alcohol check, else null (an own checklist).
+  final String? template;
+
+  /// `short` or `full` for the alcohol check.
+  final String? templateKind;
+
+  ChecklistItem? itemByKey(String key) => items.where((i) => i.key == key).firstOrNull;
+
+  /// The alcohol check's kind, or null for any other checklist. The short
+  /// screen is used only when the items are the short ones (an office
+  /// switch in the middle must not hide a question).
+  AlcoholCheckKind? get alcoholKind {
+    if (template != 'alcohol_check') return null;
+    if (templateKind == 'short' &&
+        itemByKey('no_alcohol')?.kind == ItemKind.yesNo &&
+        items.every((i) => i.key == 'no_alcohol' || (i.key == 'reading' && i.kind == ItemKind.number))) {
+      return AlcoholCheckKind.short;
+    }
+    return AlcoholCheckKind.full;
+  }
 }
 
 /// The answer of `submit_checklist`.

@@ -113,11 +113,11 @@ ThemeData buildTheme(Brightness brightness) {
       focusedErrorBorder: _field(bp.arrivingText, 2),
     ),
     listTileTheme: ListTileThemeData(
-      minTileHeight: tapTarget + 8,
+      minTileHeight: tapTarget,
       iconColor: bp.primary,
       titleTextStyle: text.titleMedium?.copyWith(color: bp.text),
       subtitleTextStyle: text.bodyMedium?.copyWith(color: bp.textMuted),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: bp.surface,

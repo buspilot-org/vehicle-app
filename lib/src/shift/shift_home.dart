@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
+import '../onboarding/onboarding.dart';
 import '../setup/setup_payload.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/widgets.dart';
@@ -27,6 +28,8 @@ class ShiftHome extends StatefulWidget {
     this.scan,
     this.checkApi,
     this.phoneChecks,
+    this.intro = false,
+    this.practice,
   });
 
   final ShiftController controller;
@@ -39,15 +42,44 @@ class ShiftHome extends StatefulWidget {
   final TrackingPermissions permissions;
   final Future<String?> Function(BuildContext context)? scan;
 
+  /// Shows the intro (vehicle-app#28) after a person's first sign-in on
+  /// this phone: greeting, missing permissions, a normal morning. Off in
+  /// tests of the other screens.
+  final bool intro;
+
+  /// "Try it once" in the intro; see [AfterSignInIntro.practice].
+  final PracticeStep? practice;
+
   @override
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { settings, deviceStatus, shelf, setUpAgain, signOut, licences }
+enum _Menu { howItWorks, settings, deviceStatus, shelf, setUpAgain, signOut, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
   bool _signingOut = false;
+
+  /// The account the intro was checked for, and whether to show it.
+  String? _introCheckedFor;
+  bool _introPending = false;
+
+  Future<void> _checkIntro(String userId) async {
+    _introCheckedFor = userId;
+    var seen = true;
+    try {
+      seen = await _c.store.introSeen(userId);
+    } catch (_) {
+      // Cannot read the store: no intro rather than a spinner forever.
+    } finally {
+      if (mounted && _introCheckedFor == userId) setState(() => _introPending = !seen);
+    }
+  }
+
+  void _introDone(String userId) {
+    setState(() => _introPending = false);
+    _c.store.setIntroSeen(userId).catchError((_) {});
+  }
 
   /// Sign-out from the menu or the not-staff screen: once at a time, and a
   /// failure (offline) is said calmly instead of being lost.
@@ -89,6 +121,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
         tooltip: l.menuTooltip,
         onSelected: (m) async {
           switch (m) {
+            case _Menu.howItWorks:
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowItWorksScreen()));
             case _Menu.settings:
               widget.onSettings?.call();
             case _Menu.deviceStatus:
@@ -105,6 +139,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
           }
         },
         itemBuilder: (_) => [
+          PopupMenuItem(value: _Menu.howItWorks, child: Text(l.howItWorksMenu)),
           // Not during a shift: the settings hold the phone's tracking ID.
           if (widget.onSettings != null && phase != ShiftPhase.inShift) PopupMenuItem(value: _Menu.settings, child: Text(l.settingsTitle)),
           if (widget.onDeviceStatus != null) PopupMenuItem(value: _Menu.deviceStatus, child: Text(l.deviceStatusTitle)),
@@ -120,12 +155,34 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     ];
   }
 
+  /// The intro instead of the check-in screen while it is pending, or a
+  /// short spinner while the store is read; null for the check-in screen.
+  Widget? _intro(BuildContext context) {
+    final userId = _c.api.userId;
+    if (!widget.intro || userId == null) return null;
+    if (_introCheckedFor != userId) {
+      _introPending = false;
+      _checkIntro(userId);
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!_introPending) return null;
+    return AfterSignInIntro(
+      key: ValueKey('intro-$userId'),
+      name: _c.api.userDisplayName,
+      permissions: widget.permissions,
+      practice: widget.practice,
+      onDone: () => _introDone(userId),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: _c,
       builder: (context, _) {
         final menu = _menu(context);
+        final intro = _c.phase == ShiftPhase.checkIn ? _intro(context) : null;
+        if (intro != null) return intro;
         return switch (_c.phase) {
           ShiftPhase.loading => Scaffold(
             appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu),

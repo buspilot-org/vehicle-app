@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
@@ -171,6 +173,25 @@ class FakeShiftApi implements ShiftApi {
   Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment) async =>
       checklists.where((c) => c.moment == moment).toList();
 
+  /// When set, checklist_prefill answers only once it completes (slow net).
+  Completer<void>? prefillGate;
+
+  /// Answers of checklist_prefill, by checklist ID.
+  final Map<String, Map<String, Object?>> prefill = {};
+
+  @override
+  Future<Map<String, Object?>> checklistPrefill(String checklistId) async {
+    calls.add('prefill $checklistId');
+    await prefillGate?.future;
+    return prefill[checklistId] ?? const {};
+  }
+
+  /// Answer of canAnswerAgain (held records are a mistaken short "No").
+  bool answerAgain = false;
+
+  @override
+  Future<bool> canAnswerAgain(List<String> recordIds) async => answerAgain;
+
   @override
   Future<ChecklistResult> submitChecklist({
     required String checklistId,
@@ -262,5 +283,77 @@ Checklist alcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart, Str
       blocksStart: true,
     ),
     ChecklistItem(id: 'i2', label: {'en': 'Reading (mg/L)'}, kind: ItemKind.number),
+  ],
+);
+
+/// The short alcohol check (server `private.build_alcohol_check_items`).
+Checklist shortAlcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart, String id = 'c1', int hours = 12}) => Checklist(
+  id: id,
+  name: const {'ja': 'アルコールチェック', 'en': 'Alcohol check'},
+  moment: moment,
+  template: 'alcohol_check',
+  templateKind: 'short',
+  items: [
+    ChecklistItem(
+      id: 's1',
+      key: 'no_alcohol',
+      label: {'ja': '$hours時間以内にお酒を飲んでいません', 'en': 'I have not drunk alcohol in the last $hours hours'},
+      kind: ItemKind.yesNo,
+      expected: true,
+      blocksStart: true,
+    ),
+    const ChecklistItem(
+      id: 's2',
+      key: 'reading',
+      label: {'ja': '測定値（mg/L）', 'en': 'Reading (mg/L)'},
+      help: {'ja': 'アルコール検知器がある場合だけ。', 'en': 'Only if you have an alcohol detector. Above 0.00, the shift cannot start'},
+      kind: ItemKind.number,
+      required: false,
+      expected: {'max': 0},
+      blocksStart: true,
+    ),
+  ],
+);
+
+/// The full alcohol check, the legal record.
+Checklist fullAlcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart, String id = 'c1'}) => Checklist(
+  id: id,
+  name: const {'ja': 'アルコールチェック', 'en': 'Alcohol check'},
+  moment: moment,
+  template: 'alcohol_check',
+  templateKind: 'full',
+  items: const [
+    ChecklistItem(id: 'f1', key: 'checked_by', label: {'ja': '確認者', 'en': 'Checked by'}, kind: ItemKind.text),
+    ChecklistItem(
+      id: 'f2',
+      key: 'method',
+      label: {'ja': '確認方法', 'en': 'Method'},
+      kind: ItemKind.choice,
+      prefill: true,
+      options: [
+        ChoiceOption('face_to_face', {'ja': '対面', 'en': 'Face to face'}),
+        ChoiceOption('video', {'ja': 'ビデオ通話', 'en': 'Video call'}),
+        ChoiceOption('phone', {'ja': '電話', 'en': 'Phone'}),
+      ],
+    ),
+    ChecklistItem(id: 'f3', key: 'detector', label: {'ja': '使用したアルコール検知器', 'en': 'Alcohol detector used'}, kind: ItemKind.text, prefill: true),
+    ChecklistItem(
+      id: 'f4',
+      key: 'reading',
+      label: {'ja': '測定値（mg/L）', 'en': 'Reading (mg/L)'},
+      kind: ItemKind.number,
+      required: false,
+      expected: {'max': 0},
+      blocksStart: true,
+    ),
+    ChecklistItem(
+      id: 'f5',
+      key: 'alcohol_detected',
+      label: {'ja': '酒気帯びの有無', 'en': 'Alcohol detected'},
+      kind: ItemKind.yesNo,
+      expected: false,
+      blocksStart: true,
+    ),
+    ChecklistItem(id: 'f6', key: 'instructions', label: {'ja': '指示事項', 'en': 'Instructions given'}, kind: ItemKind.text, required: false),
   ],
 );

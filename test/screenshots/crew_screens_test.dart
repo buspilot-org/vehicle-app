@@ -17,6 +17,10 @@ import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/check/system_check_screen.dart';
 import 'package:buspilot_vehicle/src/config/settings_screen.dart';
 import 'package:buspilot_vehicle/src/config/tracking_config.dart';
+import 'package:buspilot_vehicle/src/device/device_status_screen.dart';
+import 'package:buspilot_vehicle/src/device/one_bus_screen.dart';
+import 'package:buspilot_vehicle/src/device/sending_info.dart';
+import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
@@ -63,18 +67,30 @@ Future<void> _loadFonts() async {
 }
 
 class _MissingPermissions extends TrackingPermissions {
-  const _MissingPermissions();
+  const _MissingPermissions({this.locationAlways = PermissionStatus.denied});
+
+  final PermissionStatus locationAlways;
 
   @override
-  Future<PermissionState> check() async => const PermissionState(
+  Future<PermissionState> check() async => PermissionState(
     notifications: PermissionStatus.granted,
     location: PermissionStatus.granted,
-    locationAlways: PermissionStatus.denied,
+    locationAlways: locationAlways,
     activityRecognition: PermissionStatus.denied,
     locationServiceOn: true,
     batteryOptimizationOff: false,
     bluetooth: PermissionStatus.granted,
   );
+}
+
+class _FixedSending extends ChangeNotifier implements SendingSource {
+  _FixedSending(this.info);
+
+  @override
+  final SendingInfo info;
+
+  @override
+  Future<void> refresh() async {}
 }
 
 void main() {
@@ -366,22 +382,97 @@ void main() {
         ridersStatus: riders,
       );
 
-      testWidgets('40 phone check, all set', skip: skip, (tester) async {
-        await phoneCheck(tester, '40-phone-check-all-set', checkAnswer());
+      testWidgets('44 phone check, all set', skip: skip, (tester) async {
+        await phoneCheck(tester, '44-phone-check-all-set', checkAnswer());
       });
 
-      testWidgets('41 phone check, one thing to fix', skip: skip, (tester) async {
-        await phoneCheck(tester, '41-phone-check-fix', checkAnswer(), phone: const PhoneStatus(locationOk: false, backgroundOk: true, batteryLevel: 80));
+      testWidgets('45 phone check, one thing to fix', skip: skip, (tester) async {
+        await phoneCheck(tester, '45-phone-check-fix', checkAnswer(), phone: const PhoneStatus(locationOk: false, backgroundOk: true, batteryLevel: 80));
       });
 
-      testWidgets('42 phone check, crew mode', skip: skip, (tester) async {
-        await phoneCheck(tester, '42-phone-check-crew', checkAnswer(riders: 'not_visible', from: 'other_shift', position: 'old'), tracks: false);
+      testWidgets('46 phone check, crew mode', skip: skip, (tester) async {
+        await phoneCheck(tester, '46-phone-check-crew', checkAnswer(riders: 'not_visible', from: 'other_shift', position: 'old'), tracks: false);
       });
 
       testWidgets('34 settings', skip: skip, (tester) async {
         await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: '', deviceId: ''), onSave: (_) async {}, allowHttp: false));
         await tester.tap(find.byKey(const Key('settings-save')));
         await shot(tester, '34-settings-missing');
+      });
+      // Device status (vehicle-app#33): the channels of DeviceChannel.kt and
+      // buspilot_battery, answered here.
+      testWidgets('35 device status', skip: skip, (tester) async {
+        final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        Future<Object?> answer(MethodCall call) async => switch (call.method) {
+          'getBattery' => {'available': true, 'level': 82, 'status': 'charging', 'plugged': 'usb', 'health': 'good', 'temperatureC': 31.5, 'voltageMv': 4100},
+          'getDeviceState' => {'deviceOwner': false, 'lockTaskState': 'none', 'ignoringBatteryOptimizations': false, 'online': true, 'appVersion': '1.0.0'},
+          _ => null,
+        };
+        for (final name in ['org.buspilot.vehicle/device', 'org.buspilot.vehicle/battery']) {
+          messenger.setMockMethodCallHandler(MethodChannel(name), answer);
+          addTearDown(() => messenger.setMockMethodCallHandler(MethodChannel(name), null));
+        }
+        final now = DateTime(2026, 11, 30, 7, 42, 30);
+        await pump(tester, DeviceStatusScreen(
+          permissions: const _MissingPermissions(locationAlways: PermissionStatus.granted),
+          sending: _FixedSending(SendingInfo(sharing: true, lastSent: now.subtract(const Duration(seconds: 12)), waiting: 0, phoneCode: 'bpv-3f9c2a71d04e4b6c9a1f0e52c7b8d913')),
+          clock: () => now,
+        ));
+        await shot(tester, '35-device-status');
+        await tester.tap(find.text(ja ? '止まることがあります' : 'May stop'));
+        await shot(tester, '36-device-status-fix');
+        await tester.tap(find.byType(OutlinedButton).last);
+        await tester.pumpAndSettle();
+        await pump(tester, const OneBusScreen());
+        await shot(tester, '37-one-bus');
+        await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: 'bpv-3f9c2a71d04e4b6c9a1f0e52c7b8d913'), onSave: (_) async {}, allowHttp: false, scanHint: true, onOneBus: () {}));
+        await shot(tester, '38-settings-bus-phone');
+      });
+      // Guided first start (vehicle-app#28).
+      testWidgets('50 first start', skip: skip, (tester) async {
+        await pump(tester, WelcomeFlow(onDone: () {}));
+        await tester.runAsync(() => precacheImage(const AssetImage('assets/brand/symbol.png'), tester.element(find.byType(WelcomeFlow))));
+        await tester.pump();
+        await shot(tester, '50-intro-welcome');
+        await tester.tap(find.byKey(const Key('intro-action')));
+        await shot(tester, '51-intro-privacy');
+        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => null));
+        await tester.tap(find.byKey(const Key('setup-no-code')));
+        await shot(tester, '52-intro-no-code');
+        await tester.tap(find.byType(OutlinedButton).last);
+        await tester.pumpAndSettle();
+        await pump(tester, AfterSignInIntro(name: ja ? 'さとう' : 'Sato', permissions: const _MissingPermissions(), onDone: () {}));
+        await shot(tester, '53-intro-hello');
+        await tester.tap(find.byKey(const Key('intro-action')));
+        await shot(tester, '54-intro-location');
+        await tester.tap(find.byKey(const Key('intro-secondary')));
+        await shot(tester, '55-intro-motion');
+        await tester.tap(find.byKey(const Key('intro-secondary')));
+        await shot(tester, '56-intro-background');
+        await tester.tap(find.byKey(const Key('intro-secondary')));
+        await shot(tester, '57-intro-morning');
+      });
+
+      testWidgets('40 alcohol check, short', skip: skip, (tester) async {
+        api.checklists = [shortAlcoholCheck()];
+        api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
+        api.onSubmit = (_, a) => ChecklistResult(id: 'r1', passed: a['s1'] == true, blockingFailed: a['s1'] != true);
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '40-alcohol-short');
+        await tester.tap(find.text(ja ? '検知器の測定値を入れる（任意）' : 'Add a detector reading (optional)'));
+        await shot(tester, '41-alcohol-short-reading');
+        await tester.tap(find.text(ja ? 'いいえ、ちがいます' : "No, that's not right"));
+        await shot(tester, '42-alcohol-short-noted');
+      });
+
+      testWidgets('43 alcohol check, full', skip: skip, (tester) async {
+        api.checklists = [fullAlcoholCheck()];
+        api.prefill['c1'] = {'f2': 'face_to_face', 'f3': 'AL-100'};
+        api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '43-alcohol-full');
       });
     });
   }
