@@ -617,5 +617,11 @@
   "roadStopsDone": "{count} done",
   "@roadStopsDone": {"placeholders": {"count": {"type": "int"}}},
   "roadMoreStops": "…+{count}",
-  "@roadMoreStops": {"placeholders": {"count": {"type": "int"}}}
+  "@roadMoreStops": {"placeholders": {"count": {"type": "int"}}},
+  "roadDashLocationOk": "Location: arriving",
+  "roadDashLocationWaiting": "Location: waiting",
+  "roadDashConnectionOk": "Connection: OK",
+  "roadDashConnectionWaiting": "Connection: waiting",
+  "roadDashRidersWaiting": "Riders can't see the bus yet",
+  "roadDashOpenCheck": "Open the phone check"
 }

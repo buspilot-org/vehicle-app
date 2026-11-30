@@ -1695,7 +1695,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadOffRoute => 'いつもの道から外れています。利用者には最後の予想時刻が見えています。';
 
   @override
-  String get roadOffline => '通信できません。つながると自動で更新されます。';
+  String get roadOffline => '通信できません。\nつながると自動で更新されます。';
 
   @override
   String roadStripLabel(int passed, int total) {
@@ -1711,4 +1711,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String roadMoreStops(int count) {
     return '…+$count';
   }
+
+  @override
+  String get roadDashLocationOk => '位置情報: 届いています';
+
+  @override
+  String get roadDashLocationWaiting => '位置情報: 待っています';
+
+  @override
+  String get roadDashConnectionOk => '通信: つながっています';
+
+  @override
+  String get roadDashConnectionWaiting => '通信: 待っています';
+
+  @override
+  String get roadDashRidersWaiting => '利用者からはまだ見えていません';
+
+  @override
+  String get roadDashOpenCheck => 'スマホの確認を開く';
 }

@@ -1814,4 +1814,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String roadMoreStops(int count) {
     return '…+$count';
   }
+
+  @override
+  String get roadDashLocationOk => 'Location: arriving';
+
+  @override
+  String get roadDashLocationWaiting => 'Location: waiting';
+
+  @override
+  String get roadDashConnectionOk => 'Connection: OK';
+
+  @override
+  String get roadDashConnectionWaiting => 'Connection: waiting';
+
+  @override
+  String get roadDashRidersWaiting => 'Riders can\'t see the bus yet';
+
+  @override
+  String get roadDashOpenCheck => 'Open the phone check';
 }

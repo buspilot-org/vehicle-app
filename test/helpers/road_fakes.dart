@@ -6,11 +6,12 @@ const roadTripId = '33333333-3333-4333-8333-333333333333';
 
 /// A scripted engine for the on-the-road screen.
 class FakeRoadApi implements RoadApi {
-  FakeRoadApi({this.tripNow, this.tripStatus = 'running', this.riders = 'visible'});
+  FakeRoadApi({this.tripNow, this.tripStatus = 'running', this.riders = 'visible', this.position = 'received'});
 
   RoadTrip? tripNow;
   String tripStatus;
   String riders;
+  String position;
 
   /// Thrown by the next calls while set.
   EngineCheckException? fail;
@@ -26,6 +27,7 @@ class FakeRoadApi implements RoadApi {
       tripStatus: t == null ? 'none' : tripStatus,
       tripInstanceId: t?.id,
       ridersStatus: riders,
+      positionStatus: position,
     );
   }
 

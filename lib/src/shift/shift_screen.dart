@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../check/system_check.dart';
-import '../check/system_check_screen.dart';
 import '../l10n/l10n.dart';
 import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
@@ -42,23 +41,8 @@ class ShiftScreen extends StatelessWidget {
   final VoidCallback? onOpenRoad;
 
   /// Opens the phone check for the current shift.
-  Future<void> _openCheck(BuildContext context) async {
-    final api = checkApi;
-    final phone = phoneChecks;
-    final s = controller.shift;
-    if (api == null || phone == null || s == null || s.vehicleId == null) return;
-    final runner = SystemCheckRunner(
-      api: api,
-      phone: phone,
-      vehicleId: s.vehicleId!,
-      shiftId: s.id,
-      tracksShift: controller.tracksShift,
-      language: Localizations.localeOf(context).languageCode,
-    );
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SystemCheckScreen(runner: runner, permissions: permissions, onPermissionsFixed: controller.retryTracking)));
-    if (runner.state == CheckRunState.done) controller.checkFinished(runner.problems.isEmpty);
-    runner.dispose();
-  }
+  Future<void> _openCheck(BuildContext context) =>
+      openPhoneCheck(context, controller: controller, api: checkApi, phone: phoneChecks, permissions: permissions);
 
   Future<void> _fixTracking(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));

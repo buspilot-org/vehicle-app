@@ -3127,6 +3127,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'…+{count}'**
   String roadMoreStops(int count);
+
+  /// No description provided for @roadDashLocationOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: arriving'**
+  String get roadDashLocationOk;
+
+  /// No description provided for @roadDashLocationWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: waiting'**
+  String get roadDashLocationWaiting;
+
+  /// No description provided for @roadDashConnectionOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection: OK'**
+  String get roadDashConnectionOk;
+
+  /// No description provided for @roadDashConnectionWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection: waiting'**
+  String get roadDashConnectionWaiting;
+
+  /// No description provided for @roadDashRidersWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders can\'t see the bus yet'**
+  String get roadDashRidersWaiting;
+
+  /// No description provided for @roadDashOpenCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the phone check'**
+  String get roadDashOpenCheck;
 }
 
 class _AppLocalizationsDelegate

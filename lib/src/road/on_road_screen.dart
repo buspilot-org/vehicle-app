@@ -17,12 +17,16 @@ import 'road_trip.dart';
 /// only, readable at a glance, and calm: no red, no blinking, no countdown
 /// against a late bus, no push to hurry.
 class OnRoadScreen extends StatefulWidget {
-  const OnRoadScreen({super.key, required this.controller, this.onShiftDetails, this.keepScreenOn});
+  const OnRoadScreen({super.key, required this.controller, this.onShiftDetails, this.onPhoneCheck, this.keepScreenOn});
 
   final RoadController controller;
 
   /// Opens the shift screen (checklists, join code, end of shift).
   final VoidCallback? onShiftDetails;
+
+  /// Opens the phone check from the status dash (only while stopped);
+  /// null: the dash only shows.
+  final VoidCallback? onPhoneCheck;
 
   /// Keeps the screen on while this screen is shown; null in tests.
   final Future<void> Function(bool on)? keepScreenOn;
@@ -53,13 +57,14 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   /// No buttons while the bus moves (ながら運転): the shift details are
   /// offered at stops, and whenever the screen cannot tell (position
   /// missing, off route, no connection).
-  bool get _detailsOffered {
+  bool get _stopped {
     final c = widget.controller;
     final v = c.view;
-    if (widget.onShiftDetails == null) return false;
     if (v == null || c.offline || v.trip.stale || v.trip.offRoute) return true;
     return !(v.ring == RingMode.driving && v.trip.active);
   }
+
+  bool get _detailsOffered => widget.onShiftDetails != null && _stopped;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +89,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
             builder: (context) {
               final view = widget.controller.view;
               if (view == null) return const Center(child: CircularProgressIndicator());
-              return _RoadBody(view: view, controller: widget.controller);
+              return _RoadBody(view: view, controller: widget.controller, onDash: _stopped ? widget.onPhoneCheck : null);
             },
           ),
         ),
@@ -94,10 +99,11 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
 }
 
 class _RoadBody extends StatelessWidget {
-  const _RoadBody({required this.view, required this.controller});
+  const _RoadBody({required this.view, required this.controller, this.onDash});
 
   final RoadView view;
   final RoadController controller;
+  final VoidCallback? onDash;
 
   @override
   Widget build(BuildContext context) {
@@ -117,9 +123,6 @@ class _RoadBody extends StatelessWidget {
         : controller.offline
         ? l.roadOffline
         : null;
-    // Only what the engine said just now: not while the position is missing or
-    // the last call failed.
-    final riders = controller.check?.ridersStatus == 'visible' && !trip.stale && !controller.offline;
 
     final top = <Widget>[
       if (heading.isNotEmpty)
@@ -129,7 +132,8 @@ class _RoadBody extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-      if (view.timing != RoadTiming.none) ...[const SizedBox(height: 8), TimingPill(timing: view.timing)],
+      // Not while offline: the timing would be old.
+      if (view.timing != RoadTiming.none && !controller.offline) ...[const SizedBox(height: 8), TimingPill(timing: view.timing)],
     ];
     final bottom = <Widget>[
       StopStrip(view: view),
@@ -139,21 +143,10 @@ class _RoadBody extends StatelessWidget {
         style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted),
         textAlign: TextAlign.center,
       ),
-      if (riders) ...[
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.check_circle_outline, size: 20, color: bp.onTimeText),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(l.roadRiders, style: theme.textTheme.bodyMedium?.copyWith(color: bp.onTimeText)),
-            ),
-          ],
-        ),
-      ],
-      if (notice != null) Notice(text: notice, tone: NoticeTone.attention, margin: const EdgeInsets.only(top: 12)),
+
     ];
+    final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash);
+    final noticeBox = notice == null ? null : Notice(text: notice, tone: NoticeTone.attention, margin: const EdgeInsets.only(top: 12));
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -163,13 +156,24 @@ class _RoadBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Row(
               children: [
+                // The dash under the ring, so that the right side keeps room
+                // for a notice.
                 Expanded(
-                  child: Center(child: NextStopRing(view: view)),
+                  child: Column(
+                    children: [
+                      Expanded(child: Center(child: NextStopRing(view: view))),
+                      const SizedBox(height: 8),
+                      dash,
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: SingleChildScrollView(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...top, const SizedBox(height: 12), ...bottom]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [...top, const SizedBox(height: 12), ...bottom, ?noticeBox],
+                    ),
                   ),
                 ),
               ],
@@ -186,6 +190,9 @@ class _RoadBody extends StatelessWidget {
                 child: Center(child: NextStopRing(view: view)),
               ),
               ...bottom,
+              const SizedBox(height: 8),
+              dash,
+              ?noticeBox,
             ],
           ),
         );
@@ -198,6 +205,175 @@ class _RoadBody extends StatelessWidget {
 String stopName(BuildContext context, RoadStop stop, int index) {
   final name = stop.label(Localizations.localeOf(context).languageCode);
   return name.isNotEmpty ? name : context.l10n.roadStopNumber(index + 1);
+}
+
+/// What the status dash shows, from what the screen already has (the last
+/// engine check and whether the last call went through).
+class RoadStatus {
+  const RoadStatus({required this.location, required this.connection, required this.riders});
+
+  factory RoadStatus.of(RoadController c) {
+    final check = c.check;
+    final trip = c.trip;
+    final connection = check != null && !c.offline;
+    return RoadStatus(
+      connection: connection,
+      // Only what the engine said just now: not while the position is
+      // missing or the last call failed.
+      location: connection && check.positionStatus == 'received' && trip?.stale != true,
+      riders: connection && check.ridersStatus == 'visible' && trip?.stale != true,
+    );
+  }
+
+  /// The engine receives this bus's position.
+  final bool location;
+
+  /// The last call to Buspilot went through.
+  final bool connection;
+
+  /// Riders can see the bus.
+  final bool riders;
+}
+
+/// Three large icons instead of text: location, connection, and whether
+/// riders can see the bus. Fine is a filled teal circle; waiting is an
+/// outlined grey circle with a small pause mark, so that the state shows
+/// by shape as well as colour. Never red. The words are for screen
+/// readers only. [onTap] (the phone check) is null while the bus moves.
+class StatusDash extends StatelessWidget {
+  const StatusDash({super.key, required this.status, this.onTap});
+
+  final RoadStatus status;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final items = [
+      (
+        const Key('dash-location'),
+        status.location,
+        Icons.location_on,
+        Icons.location_on_outlined,
+        null,
+        status.location ? l.roadDashLocationOk : l.roadDashLocationWaiting,
+      ),
+      (
+        const Key('dash-connection'),
+        status.connection,
+        Icons.signal_cellular_alt,
+        Icons.signal_cellular_alt,
+        null,
+        status.connection ? l.roadDashConnectionOk : l.roadDashConnectionWaiting,
+      ),
+      (
+        const Key('dash-riders'),
+        status.riders,
+        Icons.directions_bus,
+        Icons.directions_bus_outlined,
+        Icons.visibility,
+        status.riders ? l.roadRiders : l.roadDashRidersWaiting,
+      ),
+    ];
+    final row = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final (key, ok, filled, outlined, mark, label) in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Semantics(
+              label: label,
+              child: _DashIcon(key: key, ok: ok, icon: ok ? filled : outlined, mark: mark),
+            ),
+          ),
+      ],
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      button: true,
+      onTapHint: l.roadDashOpenCheck,
+      child: InkWell(
+        key: const Key('dash-open-check'),
+        borderRadius: BorderRadius.circular(cardRadius),
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: row),
+      ),
+    );
+  }
+}
+
+class _DashIcon extends StatelessWidget {
+  const _DashIcon({super.key, required this.ok, required this.icon, this.mark});
+
+  final bool ok;
+  final IconData icon;
+
+  /// A small sign on the icon (the "visible" eye on the riders' bus).
+  final IconData? mark;
+
+  static const double size = 52;
+
+  @override
+  Widget build(BuildContext context) {
+    final bp = context.brand;
+    final fg = ok ? bp.onPrimary : bp.unknown;
+    return SizedBox.square(
+      dimension: size + 8,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 4,
+            top: 4,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: ok ? bp.primary : bp.surface,
+                shape: BoxShape.circle,
+                border: ok ? null : Border.all(color: bp.unknown, width: 2),
+              ),
+              child: Icon(icon, color: fg, size: 28),
+            ),
+          ),
+          if (mark != null)
+            Positioned(
+              right: 0,
+              top: 0,
+              child: _Badge(icon: mark!, filled: ok, bp: bp),
+            ),
+          // Waiting: a small pause mark, the shape tells it without colour.
+          if (!ok)
+            Positioned(
+              key: const Key('dash-waiting-mark'),
+              right: 0,
+              bottom: 0,
+              child: _Badge(icon: Icons.pause, filled: false, bp: bp),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon, required this.filled, required this.bp});
+
+  final IconData icon;
+  final bool filled;
+  final BuspilotColors bp;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 22,
+    height: 22,
+    decoration: BoxDecoration(
+      color: filled ? bp.primaryStrong : bp.surface,
+      shape: BoxShape.circle,
+      border: Border.all(color: filled ? bp.surface : bp.unknown, width: 1.5),
+    ),
+    child: Icon(icon, size: 14, color: filled ? bp.onPrimary : bp.unknown),
+  );
 }
 
 /// On time, a little early or a little late: a word with an icon on a soft

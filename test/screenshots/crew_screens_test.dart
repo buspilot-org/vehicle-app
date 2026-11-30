@@ -402,8 +402,17 @@ void main() {
       final stopNames = ja ? const ['しんこうべ', 'きたのざか', 'さんのみや', 'もとまち', 'がっこう'] : const ['Shin-Kobe', 'Kitano-zaka', 'Sannomiya', 'Motomachi', 'School'];
       final t0 = DateTime(2026, 11, 30, 7, 40);
 
-      Future<void> road(WidgetTester tester, String name, RoadTrip trip, DateTime at, {Size size = _size, bool offline = false}) async {
-        final api = FakeRoadApi(tripNow: trip);
+      Future<void> road(
+        WidgetTester tester,
+        String name,
+        RoadTrip trip,
+        DateTime at, {
+        Size size = _size,
+        bool offline = false,
+        String position = 'received',
+        String riders = 'visible',
+      }) async {
+        final api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
         final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at);
         addTearDown(c.dispose);
         await tester.runAsync(c.refresh);
@@ -451,6 +460,17 @@ void main() {
 
       testWidgets('66 on the road, landscape, no connection', skip: skip, (tester) async {
         await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), size: Size(_size.height, _size.width), offline: true);
+      });
+
+      testWidgets('74 on the road, status dash waiting', skip: skip, (tester) async {
+        await road(
+          tester,
+          '74-road-dash-waiting',
+          demoTrip(names: stopNames, reached: 3, standing: true),
+          t0.add(const Duration(minutes: 4, seconds: 12)),
+          position: 'old',
+          riders: 'not_visible',
+        );
       });
 
       // Long routes: the strip as a moving window.

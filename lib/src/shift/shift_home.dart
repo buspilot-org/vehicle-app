@@ -11,7 +11,7 @@ import '../tracking/tracking_permissions.dart';
 import '../ui/widgets.dart';
 import 'check_in_screen.dart';
 import 'shift_api.dart';
-import 'shift_flows.dart' show showError;
+import 'shift_flows.dart' show openPhoneCheck, showError;
 import 'shift_texts.dart';
 import 'shift_controller.dart';
 import 'shift_screen.dart';
@@ -287,6 +287,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             key: const Key('on-road'),
             controller: _road!,
             keepScreenOn: widget.keepScreenOn,
+            onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null
+                ? null
+                : () => openPhoneCheck(context, controller: _c, api: widget.checkApi, phone: widget.phoneChecks, permissions: widget.permissions),
             onShiftDetails: () => setState(() {
               _detailsFor = _road?.tripId;
               _roadOpened = false;
