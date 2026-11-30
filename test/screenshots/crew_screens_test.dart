@@ -5,6 +5,8 @@
 //
 //     SCREENSHOTS_DIR=docs/screenshots/after flutter test test/screenshots
 //
+// With SCREENSHOTS_THEME=dark every scene is rendered in the dark theme.
+//
 // The camera screen (QR scan) needs a real phone and is not rendered here.
 // The scenes tap by text or type at this one size (393 × 873 dp, text scale
 // 1); other sizes need scrolling first. Icons need FLUTTER_ROOT (set by
@@ -36,6 +38,7 @@ import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:buspilot_vehicle/src/tracking/permission_screen.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
+import 'package:buspilot_vehicle/src/ui/theme_choice.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +53,9 @@ import '../helpers/road_fakes.dart';
 import '../helpers/shift_fakes.dart';
 
 final _outDir = Platform.environment['SCREENSHOTS_DIR'];
+
+/// SCREENSHOTS_THEME=dark renders every scene in the dark theme.
+final _themeMode = Platform.environment['SCREENSHOTS_THEME'] == 'dark' ? ThemeMode.dark : ThemeMode.light;
 const _boundary = Key('screenshot');
 
 /// A phone of 393 × 873 dp (Pixel 7 class), saved at 1.5× to keep the files small.
@@ -166,7 +172,9 @@ void main() {
         tester.view.physicalSize = _size * 3;
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(home, locale: locale, branded: true)));
+        final theme = ThemeController();
+        await tester.runAsync(() => theme.set(_themeMode));
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(home, locale: locale, branded: true, theme: theme)));
         await tester.pumpAndSettle();
       }
 
@@ -422,7 +430,9 @@ void main() {
         tester.view.physicalSize = size * 3;
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true)));
+        final theme = ThemeController();
+        await tester.runAsync(() => theme.set(_themeMode));
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true, theme: theme)));
         // Let the brand mark's image load before the shot.
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         await shot(tester, name);
