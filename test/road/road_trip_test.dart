@@ -10,7 +10,10 @@ void main() {
     test('reads the trip, sorts the stops and names it by the headsign', () {
       final trip = RoadTrip.fromLiveJson({
         'v': 1,
-        'route': {'name': {'ja': '朝便A', 'en': 'Morning A'}, 'shortName': 'A'},
+        'route': {
+          'name': {'ja': '朝便A', 'en': 'Morning A'},
+          'shortName': 'A',
+        },
         'trip': {
           'id': 't1',
           'status': 'active',
@@ -22,7 +25,14 @@ void main() {
           'scheduledStart': '2026-11-29T22:40:00.000Z',
           'stops': [
             {'sequence': 2, 'stop': null, 'state': 'approaching', 'eta': '2026-11-29T22:43:00.000Z'},
-            {'sequence': 1, 'stop': {'name': {'ja': '新神戸', 'en': 'Shin-Kobe'}}, 'state': 'departed', 'unknown': 1},
+            {
+              'sequence': 1,
+              'stop': {
+                'name': {'ja': '新神戸', 'en': 'Shin-Kobe'},
+              },
+              'state': 'departed',
+              'unknown': 1,
+            },
           ],
         },
       });
@@ -42,7 +52,10 @@ void main() {
 
     test('a planned trip at its first stop, named by the route', () {
       final trip = RoadTrip.fromLiveJson({
-        'route': {'name': {'en': 'Morning A'}, 'shortName': ''},
+        'route': {
+          'name': {'en': 'Morning A'},
+          'shortName': '',
+        },
         'trip': {
           'id': 't2',
           'status': 'planned',
@@ -86,9 +99,7 @@ void main() {
         startedAt: base.startedAt,
         stops: [
           for (final s in base.stops)
-            s.sequence == 3
-                ? RoadStop(sequence: 3, name: s.name, state: StopState.approaching, scheduledArrival: s.scheduledArrival)
-                : s,
+            s.sequence == 3 ? RoadStop(sequence: 3, name: s.name, state: StopState.approaching, scheduledArrival: s.scheduledArrival) : s,
         ],
       );
       expect(RoadView.of(trip, t0.add(const Duration(minutes: 2, seconds: 31))).fill, greaterThanOrEqualTo(0.85));
@@ -168,7 +179,6 @@ void main() {
 
     test('six stops or fewer: every stop as a dot', () {
       final l = StripLayout.of(RoadView.of(demoTrip(names: names(6), reached: 3), t0.add(const Duration(minutes: 5))));
-      expect(l.windowed, isFalse);
       expect(l.slots, [for (var i = 0; i < 6; i++) StripSlot(stop, index: i)]);
       expect(l.nextSlot, 3);
       expect(l.doneCount, 0);
@@ -210,10 +220,7 @@ void main() {
 
     test('near the end: no gap; the final stop is one of the four ahead', () {
       final l = StripLayout.of(RoadView.of(demoTrip(names: names(20), reached: 16), t0.add(const Duration(minutes: 31))));
-      expect(l.slots, [
-        const StripSlot(StripSlotKind.done, count: 16),
-        for (var i = 16; i < 20; i++) StripSlot(stop, index: i),
-      ]);
+      expect(l.slots, [const StripSlot(StripSlotKind.done, count: 16), for (var i = 16; i < 20; i++) StripSlot(stop, index: i)]);
     });
 
     test('one stop between the window and the final stop: no gap marker', () {
@@ -226,6 +233,47 @@ void main() {
       final l = StripLayout.of(RoadView.of(demoTrip(names: names(40), reached: 40, standing: true), t0.add(const Duration(minutes: 79))));
       expect(l.slots, [const StripSlot(StripSlotKind.done, count: 39), const StripSlot(stop, index: 39)]);
       expect(l.busSlot, 1);
+    });
+
+    test('seven stops: the first windowed size', () {
+      final l = StripLayout.of(RoadView.of(demoTrip(names: names(7), reached: 1), t0.add(const Duration(minutes: 1))));
+      expect(l.slots, [
+        const StripSlot(StripSlotKind.done, count: 1),
+        for (var i = 1; i < 5; i++) StripSlot(stop, index: i),
+        const StripSlot(StripSlotKind.gap, count: 1),
+        const StripSlot(StripSlotKind.finalStop, index: 6),
+      ]);
+    });
+
+    test('before the first stop on a long route', () {
+      final l = StripLayout.of(RoadView.of(demoTrip(names: names(20), reached: 0, status: 'planned', delayS: null), t0.subtract(const Duration(minutes: 10))));
+      expect(l.slots.first, const StripSlot(stop, index: 0));
+      expect(l.doneCount, 0);
+      expect(l.busSlot, 0);
+    });
+
+    test('past the final stop while driving (departed, not arrived): the last stop', () {
+      final trip = demoTrip(names: names(20), reached: 20);
+      final v = RoadView.of(trip, t0.add(const Duration(minutes: 45)));
+      expect(v.ring, RingMode.lastStop);
+      final l = StripLayout.of(v);
+      expect(l.slots, [const StripSlot(StripSlotKind.done, count: 19), const StripSlot(stop, index: 19)]);
+      expect(l.busSlot, 1);
+    });
+
+    test('a ring stop that is not one of the trip\'s stops: placed by the bus position', () {
+      final trip = demoTrip(names: names(20), reached: 12);
+      final v = RoadView.of(trip, t0.add(const Duration(minutes: 23, seconds: 30)));
+      final copy = RoadView(
+        trip: v.trip,
+        ring: v.ring,
+        ringStop: const RoadStop(sequence: 99),
+        fill: v.fill,
+        busAt: v.busAt,
+        timing: v.timing,
+        stopsLeft: v.stopsLeft,
+      );
+      expect(StripLayout.of(copy).slots, StripLayout.of(v).slots);
     });
   });
 }

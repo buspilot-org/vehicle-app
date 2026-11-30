@@ -356,6 +356,7 @@ class StopStrip extends StatelessWidget {
   final RoadView view;
 
   static const double height = 64;
+  static const double dotRadius = 9;
   static const double _bus = 40;
 
   /// Below the bus, so that the bus never hides a stop's dot.
@@ -368,6 +369,9 @@ class StopStrip extends StatelessWidget {
     final stops = view.trip.stops;
     final layout = StripLayout.of(view);
     final slots = layout.slots;
+    // The screen reader counts every stop reached (the one the bus stands at
+    // too); the "12 done" label counts the stops before the current one, as
+    // the current stop has its own dot.
     final passed = stops.where((s) => s.reached).length;
     final theme = Theme.of(context);
     final labelStyle = theme.textTheme.bodyMedium?.copyWith(color: bp.textMuted);
@@ -394,6 +398,10 @@ class StopStrip extends StatelessWidget {
                 }
 
                 final busX = at(layout.busSlot);
+                // The gap chip fits between its neighbours' dots on narrow
+                // phones; its text shrinks to fit at large text sizes.
+                final step = xs.length > 1 ? xs.last - xs[xs.length - 2] : 56.0;
+                final chipW = (2 * step - 2 * dotRadius - 6).clamp(30.0, 56.0);
                 final lineY = height - _lineFromBottom;
                 return Stack(
                   clipBehavior: Clip.none,
@@ -419,8 +427,8 @@ class StopStrip extends StatelessWidget {
                       if (slots[i].kind == StripSlotKind.gap)
                         Positioned(
                           key: const Key('strip-gap'),
-                          left: xs[i] - 28,
-                          width: 56,
+                          left: xs[i] - chipW / 2,
+                          width: chipW,
                           top: lineY - 14,
                           height: 28,
                           child: DecoratedBox(
@@ -429,8 +437,12 @@ class StopStrip extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: bp.border, width: 1.5),
                             ),
-                            child: Center(
-                              child: Text(l.roadMoreStops(slots[i].count), style: theme.textTheme.labelLarge?.copyWith(color: bp.textMuted), maxLines: 1),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(l.roadMoreStops(slots[i].count), style: theme.textTheme.labelLarge?.copyWith(color: bp.textMuted), maxLines: 1),
+                              ),
                             ),
                           ),
                         ),
@@ -531,8 +543,7 @@ class _StripPainter extends CustomPainter {
     }
     // A small pointer from the bus down to the line.
     canvas.drawCircle(Offset(busX, y), 7, Paint()..color = done);
-    final dots = kinds.where((k) => k == StripSlotKind.stop || k == StripSlotKind.finalStop).length;
-    final r = dots > 16 ? 6.0 : 9.0;
+    const r = StopStrip.dotRadius;
     for (var i = 0; i < xs.length; i++) {
       if (kinds[i] != StripSlotKind.stop && kinds[i] != StripSlotKind.finalStop) continue;
       final c = Offset(xs[i], y);

@@ -41,7 +41,10 @@ void main() {
     });
 
     test('a due trip is offered but not shown by itself until the bus is at its first stop', () async {
-      final api = FakeRoadApi(tripNow: demoTrip(reached: 0, status: 'planned', delayS: null), tripStatus: 'due');
+      final api = FakeRoadApi(
+        tripNow: demoTrip(reached: 0, status: 'planned', delayS: null),
+        tripStatus: 'due',
+      );
       final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
       addTearDown(c.dispose);
       await c.refresh();
@@ -53,7 +56,11 @@ void main() {
     });
 
     test('a completed trip is not shown', () async {
-      final c = RoadController(api: FakeRoadApi(tripNow: demoTrip(status: 'completed')), vehicleId: 'v2', clock: () => t0);
+      final c = RoadController(
+        api: FakeRoadApi(tripNow: demoTrip(status: 'completed')),
+        vehicleId: 'v2',
+        clock: () => t0,
+      );
       addTearDown(c.dispose);
       await c.refresh();
       expect(c.trip, isNull);
@@ -214,6 +221,37 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a narrow phone with large text: the gap chip stays between its dots', (tester) async {
+      await pumpRoad(
+        tester,
+        demoTrip(names: [for (var i = 0; i < 40; i++) 'Stop ${i + 1}'], reached: 0, status: 'planned', delayS: null, atStartStop: true),
+        at: t0,
+      );
+      await tester.pumpWidget(
+        localizedApp(
+          MediaQuery(
+            data: const MediaQueryData(size: Size(320, 873), textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+              body: Center(
+                child: SizedBox(width: 288, child: StopStrip(view: road.view!)),
+              ),
+            ),
+          ),
+          branded: true,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final chip = tester.getRect(find.byKey(const Key('strip-gap')));
+      final strip = tester.getRect(find.byType(StopStrip));
+      // Six slots from the left edge (+20) to the right edge (−20): 4 stops, gap, final.
+      final step = (strip.width - 40) / 5;
+      final gapX = strip.left + 20 + 4 * step;
+      expect(chip.center.dx, closeTo(gapX, 0.5));
+      expect(chip.left, greaterThan(gapX - step + StopStrip.dotRadius));
+      expect(chip.right, lessThan(gapX + step - StopStrip.dotRadius));
+      expect(find.text('…+35'), findsOneWidget);
+    });
+
     testWidgets('a short route keeps the first stop name, no gap', (tester) async {
       await pumpRoad(tester, demoTrip());
       expect(find.byKey(const Key('strip-gap')), findsNothing);
@@ -269,9 +307,7 @@ void main() {
       addTearDown(tester.view.reset);
       controller = ShiftController(api: shiftApi, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: () => t0);
       addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        localizedApp(ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi), branded: true),
-      );
+      await tester.pumpWidget(localizedApp(ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi), branded: true));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bus 2'));
       await tester.pumpAndSettle();

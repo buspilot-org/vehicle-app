@@ -333,7 +333,9 @@ class StripLayout {
 
   factory StripLayout.of(RoadView view) {
     final n = view.trip.stops.length;
-    final current = view.ringStop == null ? 0 : math.max(0, view.trip.stops.indexOf(view.ringStop!));
+    final found = view.ringStop == null ? -1 : view.trip.stops.indexOf(view.ringStop!);
+    // The ring's stop; else the stop the bus is at or heads to.
+    final current = found >= 0 ? found : view.busAt.ceil().clamp(0, math.max(0, n - 1)).toInt();
     if (n <= fullUpTo) {
       return StripLayout(
         slots: [for (var i = 0; i < n; i++) StripSlot(StripSlotKind.stop, index: i)],
@@ -341,6 +343,9 @@ class StripLayout {
         nextSlot: n == 0 ? -1 : current,
       );
     }
+    // Every stop before the current one counts as done (a stop the engine
+    // left `upcoming` because the bus skipped it included): the strip shows
+    // where the bus is on the route, not a record of served stops.
     final end = math.min(current + ahead, n - 1);
     final slots = <StripSlot>[
       if (current > 0) StripSlot(StripSlotKind.done, count: current),
@@ -365,8 +370,6 @@ class StripLayout {
 
   /// The slot of the stop the ring is about.
   final int nextSlot;
-
-  bool get windowed => slots.any((s) => s.kind != StripSlotKind.stop);
 
   int get doneCount => slots.firstOrNull?.kind == StripSlotKind.done ? slots.first.count : 0;
 }
