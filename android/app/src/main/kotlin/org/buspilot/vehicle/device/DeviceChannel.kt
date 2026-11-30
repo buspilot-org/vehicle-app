@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -30,6 +31,12 @@ object DeviceChannel {
                 }
                 "exitKiosk" -> {
                     KioskController.exit(activity)
+                    result.success(null)
+                }
+                "keepScreenOn" -> {
+                    // The on-the-road screen stays readable on the dashboard.
+                    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                    if (call.argument<Boolean>("on") == true) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
                     result.success(null)
                 }
                 "openBatteryOptimizationSettings" -> {

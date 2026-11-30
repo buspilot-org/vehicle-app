@@ -70,6 +70,7 @@ class EngineCheck {
     this.receivedAt,
     this.ageS,
     this.tripStatus = 'none',
+    this.tripInstanceId,
     this.tripReason,
     this.tripName,
     this.tripStartsAt,
@@ -94,6 +95,7 @@ class EngineCheck {
       receivedAt: DateTime.tryParse(position['receivedAt'] as String? ?? ''),
       ageS: (position['ageS'] as num?)?.round(),
       tripStatus: trip['status'] as String? ?? 'none',
+      tripInstanceId: trip['tripInstanceId'] as String?,
       tripReason: trip['reason'] as String?,
       tripName: name,
       tripStartsAt: DateTime.tryParse(trip['startsAt'] as String? ?? '')?.toLocal(),
@@ -110,6 +112,10 @@ class EngineCheck {
   /// the phone's clock does not matter).
   final int? ageS;
   final String tripStatus;
+
+  /// The running or due trip (the on-the-road screen reads it from the
+  /// live API); null with no trip or a later one.
+  final String? tripInstanceId;
   final String? tripReason;
   final String? tripName;
   final DateTime? tripStartsAt;
@@ -203,6 +209,7 @@ class SystemCheckRunner extends ChangeNotifier {
     required this.tracksShift,
     required this.language,
     this.shiftId,
+    this.atStop = false,
     DateTime Function()? clock,
     this.pollInterval = const Duration(seconds: 3),
     this.receiveTimeout = const Duration(seconds: 20),
@@ -219,6 +226,10 @@ class SystemCheckRunner extends ChangeNotifier {
   /// This phone sends the bus's positions. Otherwise (crew mode, or the bus
   /// has its own device) only the checks about the bus apply.
   final bool tracksShift;
+
+  /// Opened from the on-the-road screen while the bus stands at a stop of
+  /// its running trip: the check runs although the trip runs.
+  final bool atStop;
   final String language;
   final DateTime Function() _clock;
   final Duration pollInterval;
@@ -294,7 +305,7 @@ class SystemCheckRunner extends ChangeNotifier {
       _set(CheckItem.connection, CheckState.warn, problem: _lastError?.service == true ? CheckProblem.service : CheckProblem.connection);
     } else {
       // Never while driving: the crew should not look at the phone then.
-      if (engine.tripStatus == 'running' && engine.positionStatus == 'received') {
+      if (!atStop && engine.tripStatus == 'running' && engine.positionStatus == 'received') {
         rows = _initialRows();
         state = CheckRunState.onTrip;
         _notify();

@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../check/system_check.dart';
-import '../check/system_check_screen.dart';
 import '../l10n/l10n.dart';
+import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
@@ -23,6 +23,8 @@ class ShiftScreen extends StatelessWidget {
     this.permissions = const TrackingPermissions(),
     this.checkApi,
     this.phoneChecks,
+    this.road,
+    this.onOpenRoad,
   });
 
   final ShiftController controller;
@@ -33,24 +35,14 @@ class ShiftScreen extends StatelessWidget {
   final SystemCheckApi? checkApi;
   final PhoneChecks? phoneChecks;
 
+  /// The vehicle's trip (vehicle-app#19): while one runs or is due, a row
+  /// opens the on-the-road screen with [onOpenRoad].
+  final RoadController? road;
+  final VoidCallback? onOpenRoad;
+
   /// Opens the phone check for the current shift.
-  Future<void> _openCheck(BuildContext context) async {
-    final api = checkApi;
-    final phone = phoneChecks;
-    final s = controller.shift;
-    if (api == null || phone == null || s == null || s.vehicleId == null) return;
-    final runner = SystemCheckRunner(
-      api: api,
-      phone: phone,
-      vehicleId: s.vehicleId!,
-      shiftId: s.id,
-      tracksShift: controller.tracksShift,
-      language: Localizations.localeOf(context).languageCode,
-    );
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SystemCheckScreen(runner: runner, permissions: permissions, onPermissionsFixed: controller.retryTracking)));
-    if (runner.state == CheckRunState.done) controller.checkFinished(runner.problems.isEmpty);
-    runner.dispose();
-  }
+  Future<void> _openCheck(BuildContext context) =>
+      openPhoneCheck(context, controller: controller, api: checkApi, phone: phoneChecks, permissions: permissions);
 
   Future<void> _fixTracking(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));
@@ -87,7 +79,7 @@ class ShiftScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: BrandTitle(l.shiftTitle), actions: menu),
       body: ListenableBuilder(
-        listenable: Listenable.merge([controller, controller.tracking.changes]),
+        listenable: Listenable.merge([controller, controller.tracking.changes, ?road]),
         builder: (context, _) {
           final c = controller;
           final s = c.shift;
@@ -117,9 +109,21 @@ class ShiftScreen extends StatelessWidget {
               : trackingOk
               ? NoticeTone.ok
               : NoticeTone.attention;
+          final roadOffered = road?.trip != null && onOpenRoad != null;
           return ListView(
             padding: pagePadding,
             children: [
+              if (roadOffered)
+                Card(
+                  child: ListTile(
+                    key: const Key('open-road'),
+                    leading: const TintIcon(Icons.route),
+                    title: Text(l.roadOpen),
+                    subtitle: Text(l.roadOpenHint),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: onOpenRoad,
+                  ),
+                ),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),

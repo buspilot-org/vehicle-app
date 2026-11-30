@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../check/system_check.dart';
+import '../check/system_check_screen.dart';
 import '../l10n/l10n.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -328,4 +330,36 @@ Future<void> beforeTripFlow(BuildContext context, ShiftController controller) as
   } on ShiftApiException catch (e) {
     if (context.mounted) showError(context, apiErrorText(l, e));
   }
+}
+
+/// Opens the phone check (vehicle-app#18) for the current shift; nothing
+/// when it is not offered (no engine address, no vehicle).
+Future<void> openPhoneCheck(
+  BuildContext context, {
+  required ShiftController controller,
+  required SystemCheckApi? api,
+  required PhoneChecks? phone,
+  TrackingPermissions permissions = const TrackingPermissions(),
+  bool atStop = false,
+}) async {
+  final s = controller.shift;
+  if (api == null || phone == null || s == null || s.vehicleId == null) return;
+  // Run now: the automatic check after the start is not needed any more.
+  controller.takeCheckPending();
+  final runner = SystemCheckRunner(
+    atStop: atStop,
+    api: api,
+    phone: phone,
+    vehicleId: s.vehicleId!,
+    shiftId: s.id,
+    tracksShift: controller.tracksShift,
+    language: Localizations.localeOf(context).languageCode,
+  );
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SystemCheckScreen(runner: runner, permissions: permissions, onPermissionsFixed: controller.retryTracking),
+    ),
+  );
+  if (runner.state == CheckRunState.done) controller.checkFinished(runner.problems.isEmpty);
+  runner.dispose();
 }

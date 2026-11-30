@@ -2983,6 +2983,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Buspilot can\'t check right now. Try again in a moment, or tell the office.'**
   String get checkFixService;
+
+  /// No description provided for @roadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On the road'**
+  String get roadTitle;
+
+  /// No description provided for @roadShiftDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift details'**
+  String get roadShiftDetails;
+
+  /// No description provided for @roadOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'On-the-road screen'**
+  String get roadOpen;
+
+  /// No description provided for @roadOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop and the plan'**
+  String get roadOpenHint;
+
+  /// No description provided for @roadNextStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop'**
+  String get roadNextStop;
+
+  /// No description provided for @roadWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait here'**
+  String get roadWait;
+
+  /// No description provided for @roadGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go when ready'**
+  String get roadGo;
+
+  /// No description provided for @roadLastStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Last stop'**
+  String get roadLastStop;
+
+  /// No description provided for @roadToFirstStop.
+  ///
+  /// In en, this message translates to:
+  /// **'First stop'**
+  String get roadToFirstStop;
+
+  /// No description provided for @roadStopsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No more stops} =1{1 more stop} other{{count} more stops}}'**
+  String roadStopsLeft(int count);
+
+  /// No description provided for @roadTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String roadTo(String name);
+
+  /// No description provided for @roadStopNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop {number}'**
+  String roadStopNumber(int number);
+
+  /// No description provided for @roadRiders.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders can see your bus'**
+  String get roadRiders;
+
+  /// No description provided for @roadPositionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position is not arriving. Please tell the office when you stop.'**
+  String get roadPositionMissing;
+
+  /// No description provided for @roadOffRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the usual route. Riders see the last expected times.'**
+  String get roadOffRoute;
+
+  /// No description provided for @roadOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. The screen updates by itself.'**
+  String get roadOffline;
+
+  /// No description provided for @roadStripLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{passed} of {total} stops done'**
+  String roadStripLabel(int passed, int total);
+
+  /// No description provided for @roadStopsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} done'**
+  String roadStopsDone(int count);
+
+  /// No description provided for @roadMoreStops.
+  ///
+  /// In en, this message translates to:
+  /// **'…+{count}'**
+  String roadMoreStops(int count);
+
+  /// No description provided for @roadDashLocationOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: OK'**
+  String get roadDashLocationOk;
+
+  /// No description provided for @roadDashLocationWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: waiting'**
+  String get roadDashLocationWaiting;
+
+  /// No description provided for @roadDashConnectionOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection: OK'**
+  String get roadDashConnectionOk;
+
+  /// No description provided for @roadDashConnectionWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection: waiting'**
+  String get roadDashConnectionWaiting;
+
+  /// No description provided for @roadDashRidersWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders can\'t see the bus yet'**
+  String get roadDashRidersWaiting;
+
+  /// No description provided for @roadDashOpenCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the phone check'**
+  String get roadDashOpenCheck;
+
+  /// No description provided for @roadDashRidersUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders: checking'**
+  String get roadDashRidersUnknown;
+
+  /// No description provided for @roadPlannedArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'planned {time}'**
+  String roadPlannedArrival(String time);
+
+  /// No description provided for @roadDeparts.
+  ///
+  /// In en, this message translates to:
+  /// **'departs {time}'**
+  String roadDeparts(String time);
 }
 
 class _AppLocalizationsDelegate

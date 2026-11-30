@@ -1717,4 +1717,113 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get checkFixService =>
       'Buspilot can\'t check right now. Try again in a moment, or tell the office.';
+
+  @override
+  String get roadTitle => 'On the road';
+
+  @override
+  String get roadShiftDetails => 'Shift details';
+
+  @override
+  String get roadOpen => 'On-the-road screen';
+
+  @override
+  String get roadOpenHint => 'Next stop and the plan';
+
+  @override
+  String get roadNextStop => 'Next stop';
+
+  @override
+  String get roadWait => 'Wait here';
+
+  @override
+  String get roadGo => 'Go when ready';
+
+  @override
+  String get roadLastStop => 'Last stop';
+
+  @override
+  String get roadToFirstStop => 'First stop';
+
+  @override
+  String roadStopsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more stops',
+      one: '1 more stop',
+      zero: 'No more stops',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roadTo(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String roadStopNumber(int number) {
+    return 'Stop $number';
+  }
+
+  @override
+  String get roadRiders => 'Riders can see your bus';
+
+  @override
+  String get roadPositionMissing =>
+      'Your position is not arriving. Please tell the office when you stop.';
+
+  @override
+  String get roadOffRoute =>
+      'Off the usual route. Riders see the last expected times.';
+
+  @override
+  String get roadOffline => 'No connection. The screen updates by itself.';
+
+  @override
+  String roadStripLabel(int passed, int total) {
+    return '$passed of $total stops done';
+  }
+
+  @override
+  String roadStopsDone(int count) {
+    return '$count done';
+  }
+
+  @override
+  String roadMoreStops(int count) {
+    return '…+$count';
+  }
+
+  @override
+  String get roadDashLocationOk => 'Location: OK';
+
+  @override
+  String get roadDashLocationWaiting => 'Location: waiting';
+
+  @override
+  String get roadDashConnectionOk => 'Connection: OK';
+
+  @override
+  String get roadDashConnectionWaiting => 'Connection: waiting';
+
+  @override
+  String get roadDashRidersWaiting => 'Riders can\'t see the bus yet';
+
+  @override
+  String get roadDashOpenCheck => 'Open the phone check';
+
+  @override
+  String get roadDashRidersUnknown => 'Riders: checking';
+
+  @override
+  String roadPlannedArrival(String time) {
+    return 'planned $time';
+  }
+
+  @override
+  String roadDeparts(String time) {
+    return 'departs $time';
+  }
 }

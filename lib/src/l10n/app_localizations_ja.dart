@@ -1617,4 +1617,110 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get checkFixService =>
       '今は Buspilot で確認できません。少し待ってもう一度確認するか、事務所に伝えてください。';
+
+  @override
+  String get roadTitle => '運行中';
+
+  @override
+  String get roadShiftDetails => 'シフトの詳細';
+
+  @override
+  String get roadOpen => '運行画面';
+
+  @override
+  String get roadOpenHint => '次の停留所と予定';
+
+  @override
+  String get roadNextStop => '次の停留所';
+
+  @override
+  String get roadWait => '発車まで待機';
+
+  @override
+  String get roadGo => '発車できます';
+
+  @override
+  String get roadLastStop => '終点';
+
+  @override
+  String get roadToFirstStop => '始発の停留所';
+
+  @override
+  String roadStopsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'あと $count 停留所',
+      zero: '残りの停留所はありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roadTo(String name) {
+    return '$name 行き';
+  }
+
+  @override
+  String roadStopNumber(int number) {
+    return '停留所 $number';
+  }
+
+  @override
+  String get roadRiders => '利用者からバスが見えています';
+
+  @override
+  String get roadPositionMissing => '位置情報が届いていません。\n停車中に事務所へ連絡してください。';
+
+  @override
+  String get roadOffRoute => 'いつもの道から外れています。利用者には最後の予想時刻が見えています。';
+
+  @override
+  String get roadOffline => '通信できません。\nつながると自動で更新されます。';
+
+  @override
+  String roadStripLabel(int passed, int total) {
+    return '$total 停留所のうち $passed 停留所を通過';
+  }
+
+  @override
+  String roadStopsDone(int count) {
+    return '$count 停留所 済み';
+  }
+
+  @override
+  String roadMoreStops(int count) {
+    return '…+$count';
+  }
+
+  @override
+  String get roadDashLocationOk => '位置情報: 届いています';
+
+  @override
+  String get roadDashLocationWaiting => '位置情報: 待っています';
+
+  @override
+  String get roadDashConnectionOk => '通信: つながっています';
+
+  @override
+  String get roadDashConnectionWaiting => '通信: 待っています';
+
+  @override
+  String get roadDashRidersWaiting => '利用者からはまだ見えていません';
+
+  @override
+  String get roadDashOpenCheck => 'スマホの確認を開く';
+
+  @override
+  String get roadDashRidersUnknown => '利用者から見えるか: 確認中';
+
+  @override
+  String roadPlannedArrival(String time) {
+    return '$time 着予定';
+  }
+
+  @override
+  String roadDeparts(String time) {
+    return '$time 発';
+  }
 }

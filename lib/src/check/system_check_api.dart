@@ -37,18 +37,7 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
     }
   }
 
-  Future<String?> _token({required bool refresh}) async {
-    final session = _client.auth.currentSession;
-    if (session == null) return null;
-    if (refresh || session.isExpired) {
-      try {
-        return (await _client.auth.refreshSession()).session?.accessToken;
-      } on Object {
-        return refresh ? null : session.accessToken;
-      }
-    }
-    return session.accessToken;
-  }
+  Future<String?> _token({required bool refresh}) => engineAccessToken(_client, refresh: refresh);
 
   Future<http.Response> _get(String vehicleId, String? token) async {
     if (token == null) throw const EngineCheckException(401);
@@ -68,6 +57,21 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
   Future<void> recordResult(String shiftId, Map<String, Object?> result) async {
     await _client.rpc<dynamic>('record_shift_check', params: {'p_shift_id': shiftId, 'p_result': result});
   }
+}
+
+/// The signed-in person's access token for the engine; [refresh] gets a new
+/// one (after a `401`). Null when signed out.
+Future<String?> engineAccessToken(SupabaseClient client, {required bool refresh}) async {
+  final session = client.auth.currentSession;
+  if (session == null) return null;
+  if (refresh || session.isExpired) {
+    try {
+      return (await client.auth.refreshSession()).session?.accessToken;
+    } on Object {
+      return refresh ? null : session.accessToken;
+    }
+  }
+  return session.accessToken;
 }
 
 /// Permissions and battery from Android; the test position from the SDK.

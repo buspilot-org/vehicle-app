@@ -7,7 +7,9 @@ import 'onboarding/onboarding.dart';
 import 'device/device_status_screen.dart';
 import 'check/system_check.dart';
 import 'check/system_check_api.dart';
+import 'device/device_channel.dart';
 import 'device/sending_info.dart';
+import 'road/road_api.dart';
 import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
 import 'setup/setup_payload.dart';
@@ -39,6 +41,9 @@ class _AppHomeState extends State<AppHome> {
   /// Whether the welcome and privacy pages were shown on this phone.
   bool _welcomeSeen = true;
   ShiftController? _shift;
+
+  /// The on-the-road screen's engine calls, made once per setup (not per build).
+  RoadApi? _roadApi;
 
   /// The bus and operator of a phone set up with the bus's code.
   String? _fixedVehicleName;
@@ -102,6 +107,9 @@ class _AppHomeState extends State<AppHome> {
     }
     _shift?.dispose();
     _shift = ShiftController(api: SupabaseShiftApi(Supabase.instance.client), store: _store, setup: setup, tracking: _tracking);
+    _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
+        ? null
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl);
   }
 
   Future<void> _setUp(SetupPayload setup) async {
@@ -185,6 +193,7 @@ class _AppHomeState extends State<AppHome> {
       await c.api.signOut();
       c.dispose();
       _shift = null;
+      _roadApi = null;
     }
     await _tracking.stop();
     await _store.setCurrentShiftId(null);
@@ -253,6 +262,9 @@ class _AppHomeState extends State<AppHome> {
               ? null
               : SupabaseSystemCheckApi(Supabase.instance.client, positionsUrl: _shift!.setup.traccarUrl),
           phoneChecks: DevicePhoneChecks(),
+          // The on-the-road screen reads the trip from the engine as well.
+          roadApi: _roadApi,
+          keepScreenOn: DeviceChannel().keepScreenOn,
           intro: true,
         );
     }
