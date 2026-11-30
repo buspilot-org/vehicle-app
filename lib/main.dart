@@ -6,6 +6,7 @@ import 'src/app_home.dart';
 import 'src/l10n/l10n.dart';
 
 import 'src/tracking/tracking_controller.dart';
+import 'src/ui/splash.dart';
 import 'src/ui/theme.dart';
 import 'src/ui/theme_choice.dart';
 
@@ -19,25 +20,35 @@ Future<void> main() async {
   // Read before the first frame, so a chosen theme does not flash.
   final theme = ThemeController();
   await theme.load();
-  runApp(BuspilotVehicleApp(trackingController: TrackingController(), theme: theme));
+  runApp(BuspilotVehicleApp(trackingController: TrackingController(), theme: theme, splash: true));
 }
 
-class BuspilotVehicleApp extends StatelessWidget {
-  const BuspilotVehicleApp({super.key, required this.trackingController, required this.theme});
+class BuspilotVehicleApp extends StatefulWidget {
+  const BuspilotVehicleApp({super.key, required this.trackingController, required this.theme, this.splash = false});
 
   final TrackingController trackingController;
 
   /// Screen colours chosen in settings: Auto (the phone's), Light or Dark.
   final ThemeController theme;
 
+  /// Show the short symbol animation over the app (cold start only).
+  final bool splash;
+
+  @override
+  State<BuspilotVehicleApp> createState() => _BuspilotVehicleAppState();
+}
+
+class _BuspilotVehicleAppState extends State<BuspilotVehicleApp> {
+  late bool _splash = widget.splash;
+
+  /// The first screen after loading is ready (the splash may end).
+  bool _loaded = false;
+
   @override
   Widget build(BuildContext context) {
     return ThemeScope(
-      controller: theme,
-      child: ListenableBuilder(
-        listenable: theme,
-        builder: (context, _) => _app(),
-      ),
+      controller: widget.theme,
+      child: ListenableBuilder(listenable: widget.theme, builder: (context, _) => _app()),
     );
   }
 
@@ -47,13 +58,20 @@ class BuspilotVehicleApp extends StatelessWidget {
       // Auto follows the phone; settings can fix it to light or dark.
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
-      themeMode: theme.mode,
+      themeMode: widget.theme.mode,
       // Follows the phone language; English for languages without texts.
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
       // All preferred locales, as appL10n() for the background texts.
       localeListResolutionCallback: (locales, _) => resolveAppLocales(locales),
-      home: AppHome(trackingController: trackingController),
+      builder: (context, child) =>
+          SplashFrame(splash: _splash, ready: _loaded, onDone: () => setState(() => _splash = false), child: child),
+      home: AppHome(
+        trackingController: widget.trackingController,
+        onLoaded: () {
+          if (!_loaded && mounted) setState(() => _loaded = true);
+        },
+      ),
     );
   }
 }
