@@ -1289,6 +1289,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checklistPhotoLater => 'Photos can be added in a later version.';
 
   @override
+  String get checklistChanged =>
+      'The office has just changed this check. Please answer it again.';
+
+  @override
+  String get alcoholYes => 'Yes, that\'s right';
+
+  @override
+  String get alcoholNo => 'No, that\'s not right';
+
+  @override
+  String get alcoholAddReading => 'Add a detector reading (optional)';
+
+  @override
+  String get alcoholNotedTitle => 'Noted. Thank you.';
+
+  @override
+  String get alcoholNotedNo =>
+      'The drive cannot start right now. Please contact the office; they will tell you what happens next.';
+
+  @override
+  String get alcoholNotedReading =>
+      'The reading is above 0.00, so the drive cannot start right now. Please contact the office; they will tell you what happens next.';
+
+  @override
+  String get alcoholNotedFull =>
+      'With these answers, the drive cannot start right now. Please contact the office; they will tell you what happens next.';
+
+  @override
+  String get alcoholAnswerAgain => 'If this was a mistake, answer again';
+
+  @override
+  String get alcoholRecordDriver => 'Driver';
+
+  @override
+  String get alcoholRecordVehicle => 'Vehicle';
+
+  @override
+  String get alcoholRecordTime => 'Date and time';
+
+  @override
+  String get checklistCheckNumber =>
+      'Please check the number (for example 0.00).';
+
+  @override
+  String get alcoholNoConfirmSend => 'Send “No”';
+
+  @override
+  String get alcoholNoConfirmBody =>
+      'This answer is kept in the record, and the office will look at it.';
+
+  @override
+  String get alcoholNoConfirmTitle => 'Send “No”?';
+
+  @override
+  String get alcoholPrefilled =>
+      'Same as last time. Change it if it is different.';
+
+  @override
+  String get startBlockedAnswerAgain =>
+      'If you answered “No” by mistake, answer again';
+
+  @override
   String personName(String name) {
     return '$name';
   }

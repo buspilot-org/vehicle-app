@@ -384,6 +384,28 @@ void main() {
         await pump(tester, SettingsScreen(initial: const TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: 'bpv-3f9c2a71d04e4b6c9a1f0e52c7b8d913'), onSave: (_) async {}, allowHttp: false, scanHint: true, onOneBus: () {}));
         await shot(tester, '38-settings-bus-phone');
       });
+
+      testWidgets('40 alcohol check, short', skip: skip, (tester) async {
+        api.checklists = [shortAlcoholCheck()];
+        api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
+        api.onSubmit = (_, a) => ChecklistResult(id: 'r1', passed: a['s1'] == true, blockingFailed: a['s1'] != true);
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '40-alcohol-short');
+        await tester.tap(find.text(ja ? '検知器の測定値を入れる（任意）' : 'Add a detector reading (optional)'));
+        await shot(tester, '41-alcohol-short-reading');
+        await tester.tap(find.text(ja ? 'いいえ、ちがいます' : "No, that's not right"));
+        await shot(tester, '42-alcohol-short-noted');
+      });
+
+      testWidgets('43 alcohol check, full', skip: skip, (tester) async {
+        api.checklists = [fullAlcoholCheck()];
+        api.prefill['c1'] = {'f2': 'face_to_face', 'f3': 'AL-100'};
+        api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '43-alcohol-full');
+      });
     });
   }
 }
