@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsIntro.
   ///
   /// In en, this message translates to:
-  /// **'This phone sends the bus location to Buspilot, also when the screen is off. Please allow the following. The app collects no personal data.'**
+  /// **'This phone sends the bus location to Buspilot, also when the screen is off. Only the bus location, and only while you drive. Please allow the following.'**
   String get permissionsIntro;
 
   /// No description provided for @allowButton.
@@ -1823,7 +1823,7 @@ abstract class AppLocalizations {
   /// The Supabase project URL.
   ///
   /// In en, this message translates to:
-  /// **'Buspilot address'**
+  /// **'Address for sign-in'**
   String get setupSupabaseUrl;
 
   /// The Supabase publishable key (not secret).
@@ -1832,10 +1832,10 @@ abstract class AppLocalizations {
   /// **'Access code for phones'**
   String get setupSupabaseKey;
 
-  /// No description provided for @setupTraccarUrl.
+  /// Where the phone sends its positions (the engine), not the sign-in address.
   ///
   /// In en, this message translates to:
-  /// **'Buspilot address'**
+  /// **'Address for the bus location'**
   String get setupTraccarUrl;
 
   /// No description provided for @setupOperatorId.
@@ -2173,6 +2173,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check'**
   String get checklistTitle;
+
+  /// App bar title of the alcohol check before the drive; short, so it is not cut off.
+  ///
+  /// In en, this message translates to:
+  /// **'Before driving'**
+  String get alcoholTitleBefore;
+
+  /// App bar title of the alcohol check after the drive.
+  ///
+  /// In en, this message translates to:
+  /// **'After driving'**
+  String get alcoholTitleAfter;
 
   /// No description provided for @checklistSend.
   ///

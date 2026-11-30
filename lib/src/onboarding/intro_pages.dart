@@ -56,6 +56,7 @@ class IntroPage extends StatelessWidget {
     this.step,
     this.steps,
     this.onBack,
+    this.centered = false,
   });
 
   final String title;
@@ -75,14 +76,34 @@ class IntroPage extends StatelessWidget {
   final int? steps;
   final VoidCallback? onBack;
 
+  /// Centres the content in the free space (the welcome page, which has
+  /// little text and would otherwise leave the screen half empty).
+  final bool centered;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final align = centered ? TextAlign.center : null;
+    final children = [
+      Align(
+        alignment: centered ? Alignment.center : AlignmentDirectional.centerStart,
+        child: picture ?? TintIcon(icon ?? Icons.info_outline, size: 72),
+      ),
+      SizedBox(height: centered ? 32 : 20),
+      Semantics(header: true, child: Text(title, style: text.headlineSmall, textAlign: align)),
+      if (body != null) ...[
+        const SizedBox(height: 12),
+        Text(body!, style: text.bodyLarge, textAlign: align),
+      ],
+      ...content,
+    ];
+    const padding = EdgeInsets.fromLTRB(24, 8, 24, 24);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: onBack == null ? null : BackButton(onPressed: onBack),
-        title: steps == null ? null : StepDots(index: step ?? 0, count: steps!),
+        // No dots for a single page.
+        title: steps == null || steps! < 2 ? null : StepDots(index: step ?? 0, count: steps!),
       ),
       // The buttons stay at the bottom, where the thumb is.
       bottomNavigationBar: SafeArea(
@@ -101,19 +122,18 @@ class IntroPage extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        children: [
-          Align(alignment: AlignmentDirectional.centerStart, child: picture ?? TintIcon(icon ?? Icons.info_outline, size: 72)),
-          const SizedBox(height: 20),
-          Semantics(header: true, child: Text(title, style: text.headlineSmall)),
-          if (body != null) ...[
-            const SizedBox(height: 12),
-            Text(body!, style: text.bodyLarge),
-          ],
-          ...content,
-        ],
-      ),
+      body: !centered
+          ? ListView(padding: padding, children: children)
+          // Still scrolls with large text on a small phone.
+          : LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                padding: padding,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight - padding.vertical),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                ),
+              ),
+            ),
     );
   }
 }

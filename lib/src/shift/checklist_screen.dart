@@ -259,6 +259,12 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     final l = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
     final name = i18nText(_list.name, lang);
+    // The alcohol check's own name is long ("Alcohol self-check before
+    // driving") and was cut off in the app bar; the question below says
+    // what it is, so the bar only says when.
+    final title = _list.alcoholKind == null
+        ? (name.isEmpty ? l.checklistTitle : name)
+        : (_list.moment == ChecklistMoment.shiftEnd ? l.alcoholTitleAfter : l.alcoholTitleBefore);
     return PopScope(
       // Once sent, going back still hands over the result.
       canPop: _result == null,
@@ -267,7 +273,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(name.isEmpty ? l.checklistTitle : name),
+          // An office's own long name wraps instead of being cut off.
+          title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
           actions: [
             if (widget.step != null)
               Center(

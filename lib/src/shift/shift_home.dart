@@ -64,15 +64,28 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   String? _introCheckedFor;
   bool _introPending = false;
 
+  /// Whether the intro starts with the privacy page; see
+  /// [AfterSignInIntro.showPrivacy].
+  bool _introPrivacy = true;
+
   Future<void> _checkIntro(String userId) async {
     _introCheckedFor = userId;
     var seen = true;
+    var privacy = true;
     try {
       seen = await _c.store.introSeen(userId);
+      // The person who just went through the welcome pages and set up the
+      // phone saw the privacy page a minute ago.
+      if (!seen && await _c.store.welcomeSeen() && await _c.store.noIntroSeenYet()) privacy = false;
     } catch (_) {
       // Cannot read the store: no intro rather than a spinner forever.
     } finally {
-      if (mounted && _introCheckedFor == userId) setState(() => _introPending = !seen);
+      if (mounted && _introCheckedFor == userId) {
+        setState(() {
+          _introPending = !seen;
+          _introPrivacy = privacy;
+        });
+      }
     }
   }
 
@@ -171,6 +184,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       name: _c.api.userDisplayName,
       permissions: widget.permissions,
       practice: widget.practice,
+      showPrivacy: _introPrivacy,
       onDone: () => _introDone(userId),
     );
   }

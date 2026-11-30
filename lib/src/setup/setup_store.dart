@@ -163,6 +163,11 @@ class SetupStore {
     await _prefs.setStringList(_kIntroUsers, [?signedIn]);
   }
 
+  /// Whether nobody saw the intro after sign-in on this phone yet: the
+  /// first person after the welcome pages ([welcomeSeen]) does not need
+  /// the privacy page again.
+  Future<bool> noIntroSeenYet() async => (await _prefs.getStringList(_kIntroUsers) ?? const []).isEmpty;
+
   Future<void> setIntroSeen(String userId) async {
     final ids = await _prefs.getStringList(_kIntroUsers) ?? const [];
     if (ids.contains(userId)) return;

@@ -11,10 +11,11 @@ import 'intro_pages.dart';
 // - the phone's part, before it is connected: welcome and privacy
 //   ([WelcomeFlow]), then the setup screen (scan the office's code);
 // - each person's part, after their first sign-in on this phone
-//   ([AfterSignInIntro]): a short welcome with the privacy promise, what
-//   the phone still needs to allow (one thing per screen; once per phone,
-//   skipped when everything is allowed), [practice] and how a normal
-//   morning looks.
+//   ([AfterSignInIntro]): a short welcome with the privacy promise (not
+//   for the first person on a phone that just showed it before setup),
+//   what the phone still needs to allow (one thing per screen; once per
+//   phone, skipped when everything is allowed), [practice] and how a
+//   normal morning looks.
 //
 // A phone that stays in one bus is set up by the office and gets none of
 // this. "How it works" in the menu shows the pages again ([HowItWorksScreen]).
@@ -57,7 +58,8 @@ class _WelcomeFlowState extends State<WelcomeFlow> {
 IntroPage welcomePage(AppLocalizations l, {required String action, required VoidCallback onAction, int? step, int? steps, VoidCallback? onBack}) =>
     IntroPage(
       key: const Key('intro-welcome'),
-      picture: const BrandMark(size: 72),
+      picture: const BrandMark(size: 120),
+      centered: true,
       title: l.introWelcomeTitle,
       body: l.introWelcomeBody,
       action: action,
@@ -161,8 +163,8 @@ typedef PracticeStep = Widget Function(BuildContext context, {required int step,
 
 enum _Need { location, motion, notifications, background }
 
-/// After a person's first sign-in on this phone: a short welcome, the
-/// permissions still missing (one per screen), [practice] and a normal
+/// After a person's first sign-in on this phone: a short welcome with the
+/// privacy promise (unless [showPrivacy] is false), the permissions still missing (one per screen), [practice] and a normal
 /// morning. Everything can be left for later: starting a drive asks for
 /// what is still missing.
 class AfterSignInIntro extends StatefulWidget {
@@ -172,6 +174,7 @@ class AfterSignInIntro extends StatefulWidget {
     required this.onDone,
     this.permissions = const TrackingPermissions(),
     this.practice,
+    this.showPrivacy = true,
   });
 
   /// The person's name, for the greeting; null without one.
@@ -182,6 +185,10 @@ class AfterSignInIntro extends StatefulWidget {
   /// Step 6, "Try it once": the system check (vehicle-app#18) in practice
   /// mode, once it exists; null leaves the step out.
   final PracticeStep? practice;
+
+  /// False for the first person on a phone that showed the privacy page
+  /// just before it was set up ([WelcomeFlow]): they saw it a minute ago.
+  final bool showPrivacy;
 
   @override
   State<AfterSignInIntro> createState() => _AfterSignInIntroState();
@@ -286,17 +293,18 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
     if (needs == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final l = context.l10n;
     final pages = <Widget Function(int step, int steps)>[
-      (step, steps) => privacyPage(
-        l,
-        title: widget.name == null ? l.introHelloNoName : l.introHello(widget.name!),
-        action: l.introNext,
-        onAction: _next,
-        step: step,
-        steps: steps,
-      ),
+      if (widget.showPrivacy)
+        (step, steps) => privacyPage(
+          l,
+          title: widget.name == null ? l.introHelloNoName : l.introHello(widget.name!),
+          action: l.introNext,
+          onAction: _next,
+          step: step,
+          steps: steps,
+        ),
       for (final n in needs) (step, steps) => _permissionPage(l, n, step, steps),
       if (widget.practice != null) (step, steps) => widget.practice!(context, step: step, steps: steps, next: _next, back: _back),
-      (step, steps) => morningPage(l, action: l.introGo, onAction: widget.onDone, step: step, steps: steps, onBack: _back),
+      (step, steps) => morningPage(l, action: l.introGo, onAction: widget.onDone, step: step, steps: steps, onBack: step == 0 ? null : _back),
     ];
     final page = _page.clamp(0, pages.length - 1);
     return PopScope(
