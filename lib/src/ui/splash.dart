@@ -7,14 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import 'brand/buspilot_tokens.dart';
 
 /// How long the symbol animation runs. Shorter than in the rider app: crew
-/// open the app to start work, a logo should not stand in the way.
-// With the start delay and the fade it fits in splashMax (660 + 120 ms),
-// so the dot always settles before the fade.
-const splashAnimation = Duration(milliseconds: 540);
+/// open the app to start work, a logo should not stand in the way. With the
+/// start delay and the fade it fits in splashMax (680 + 100 ms), so the dot
+/// always settles before the fade.
+const splashAnimation = Duration(milliseconds: 430);
 
-/// The wait before it starts: the system launch screen fades out over the
-/// first frames (Android 12+), the animation should not run under it.
-const splashStartDelay = Duration(milliseconds: 120);
+/// The wait before it starts: the system launch screen (Android 12+) is
+/// still fading out when Flutter reports its first frame, and the first
+/// frames after start-up are often dropped. Measured on the emulator: with
+/// 120 ms, half of the arc drew unseen.
+const splashStartDelay = Duration(milliseconds: 250);
 
 /// The splash never stays longer than this after its first frame on screen
 /// (fade included), even if loading takes longer (then the loading screen,
@@ -22,7 +24,7 @@ const splashStartDelay = Duration(milliseconds: 120);
 const splashMax = Duration(milliseconds: 800);
 
 /// The fade into the app at the end (not after a tap: that ends it at once).
-const splashFade = Duration(milliseconds: 120);
+const splashFade = Duration(milliseconds: 100);
 
 /// Size of the symbol's tile, the same as the native launch screen (96 dp).
 const splashSymbolSize = 96.0;
