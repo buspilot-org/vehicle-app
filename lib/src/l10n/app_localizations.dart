@@ -3008,24 +3008,6 @@ abstract class AppLocalizations {
   /// **'Next stop and how the trip is going'**
   String get roadOpenHint;
 
-  /// No description provided for @roadOnTime.
-  ///
-  /// In en, this message translates to:
-  /// **'On time'**
-  String get roadOnTime;
-
-  /// No description provided for @roadEarly.
-  ///
-  /// In en, this message translates to:
-  /// **'A little early'**
-  String get roadEarly;
-
-  /// No description provided for @roadLate.
-  ///
-  /// In en, this message translates to:
-  /// **'A little late. Riders are informed.'**
-  String get roadLate;
-
   /// No description provided for @roadNextStop.
   ///
   /// In en, this message translates to:
@@ -3037,12 +3019,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wait here'**
   String get roadWait;
-
-  /// No description provided for @roadLeaveAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave at {time}'**
-  String roadLeaveAt(String time);
 
   /// No description provided for @roadGo.
   ///
@@ -3061,12 +3037,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'First stop'**
   String get roadToFirstStop;
-
-  /// No description provided for @roadStartsAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Starts at {time}'**
-  String roadStartsAt(String time);
 
   /// No description provided for @roadStopsLeft.
   ///
@@ -3169,6 +3139,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Riders: checking'**
   String get roadDashRidersUnknown;
+
+  /// No description provided for @roadPlannedArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'planned {time}'**
+  String roadPlannedArrival(String time);
+
+  /// No description provided for @roadDeparts.
+  ///
+  /// In en, this message translates to:
+  /// **'departs {time}'**
+  String roadDeparts(String time);
 }
 
 class _AppLocalizationsDelegate

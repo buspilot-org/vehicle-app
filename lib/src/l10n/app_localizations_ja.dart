@@ -1631,24 +1631,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadOpenHint => '次の停留所と運行のようす';
 
   @override
-  String get roadOnTime => '時間どおり';
-
-  @override
-  String get roadEarly => '少し早め';
-
-  @override
-  String get roadLate => '少し遅れています。利用者にはお知らせしています。';
-
-  @override
   String get roadNextStop => '次の停留所';
 
   @override
   String get roadWait => '発車まで待機';
-
-  @override
-  String roadLeaveAt(String time) {
-    return '$time 発車';
-  }
 
   @override
   String get roadGo => '発車できます';
@@ -1658,11 +1644,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roadToFirstStop => '始発の停留所';
-
-  @override
-  String roadStartsAt(String time) {
-    return '$time 発車';
-  }
 
   @override
   String roadStopsLeft(int count) {
@@ -1732,4 +1713,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roadDashRidersUnknown => '利用者から見えるか: 確認中';
+
+  @override
+  String roadPlannedArrival(String time) {
+    return '$time 着予定';
+  }
+
+  @override
+  String roadDeparts(String time) {
+    return '$time 発';
+  }
 }

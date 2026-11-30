@@ -1731,24 +1731,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadOpenHint => 'Next stop and how the trip is going';
 
   @override
-  String get roadOnTime => 'On time';
-
-  @override
-  String get roadEarly => 'A little early';
-
-  @override
-  String get roadLate => 'A little late. Riders are informed.';
-
-  @override
   String get roadNextStop => 'Next stop';
 
   @override
   String get roadWait => 'Wait here';
-
-  @override
-  String roadLeaveAt(String time) {
-    return 'Leave at $time';
-  }
 
   @override
   String get roadGo => 'Go when ready';
@@ -1758,11 +1744,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roadToFirstStop => 'First stop';
-
-  @override
-  String roadStartsAt(String time) {
-    return 'Starts at $time';
-  }
 
   @override
   String roadStopsLeft(int count) {
@@ -1835,4 +1816,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roadDashRidersUnknown => 'Riders: checking';
+
+  @override
+  String roadPlannedArrival(String time) {
+    return 'planned $time';
+  }
+
+  @override
+  String roadDeparts(String time) {
+    return 'departs $time';
+  }
 }

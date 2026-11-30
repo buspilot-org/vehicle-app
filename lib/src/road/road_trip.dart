@@ -70,7 +70,6 @@ class RoadTrip {
     required this.status,
     required this.stops,
     this.name,
-    this.delayS,
     this.stale = false,
     this.offRoute = false,
     this.scheduledStart,
@@ -97,7 +96,6 @@ class RoadTrip {
       stops: stops,
       // The headsign (a live trip's title), else the route.
       name: trip['headsign'] ?? (short is String && short.isNotEmpty ? short : route['name']),
-      delayS: (trip['delayS'] as num?)?.toInt(),
       stale: trip['stale'] == true,
       offRoute: trip['offRoute'] == true,
       scheduledStart: _time(trip['scheduledStart']),
@@ -114,9 +112,6 @@ class RoadTrip {
   final List<RoadStop> stops;
   final Object? name;
 
-  /// ETA − scheduled arrival at the next stop, in seconds.
-  final int? delayS;
-
   /// Active, but no position for more than 2 minutes.
   final bool stale;
   final bool offRoute;
@@ -129,17 +124,6 @@ class RoadTrip {
 
   bool get active => status == 'active';
   bool get over => status == 'completed' || status == 'cancelled';
-}
-
-/// How the bus is doing against the plan, in words, never as an alarm.
-enum RoadTiming {
-  /// Nothing to say (not started, position missing, off route).
-  none,
-  early,
-  onTime,
-
-  /// Shown in soft amber with "Riders are informed": never pushes to hurry.
-  late,
 }
 
 /// What the ring for the next stop shows.
@@ -171,17 +155,15 @@ class RoadView {
     required this.ringStop,
     required this.fill,
     required this.busAt,
-    required this.timing,
     required this.stopsLeft,
-    this.leaveAt,
+    this.departsAt,
   });
 
   factory RoadView.of(RoadTrip trip, DateTime now) {
     final stops = trip.stops;
     final last = stops.length - 1;
-    final timing = _timing(trip);
     if (stops.isEmpty) {
-      return RoadView(trip: trip, ring: RingMode.driving, ringStop: null, fill: 0, busAt: 0, timing: timing, stopsLeft: 0);
+      return RoadView(trip: trip, ring: RingMode.driving, ringStop: null, fill: 0, busAt: 0, stopsLeft: 0);
     }
     var reached = -1;
     for (var i = 0; i < stops.length; i++) {
@@ -195,10 +177,12 @@ class RoadView {
     if (atIndex != null) {
       final stop = stops[atIndex];
       if (atIndex == last) {
-        return RoadView(trip: trip, ring: RingMode.lastStop, ringStop: stop, fill: 1, busAt: atIndex.toDouble(), timing: timing, stopsLeft: 0);
+        return RoadView(trip: trip, ring: RingMode.lastStop, ringStop: stop, fill: 1, busAt: atIndex.toDouble(), stopsLeft: 0);
       }
       final since = atIndex == 0 && !trip.active ? (trip.atStartStopSince ?? stop.arrivedAt) : stop.arrivedAt;
-      final leaveAt = stop.scheduledDeparture ?? stop.scheduledArrival ?? (atIndex == 0 ? trip.scheduledStart : null);
+      // The plan only: shown as a time, never compared with the bus's own.
+      final departsAt = stop.scheduledDeparture ?? (atIndex == 0 ? trip.scheduledStart : null);
+      final leaveAt = departsAt ?? stop.scheduledArrival;
       final waiting = leaveAt != null && now.isBefore(leaveAt);
       return RoadView(
         trip: trip,
@@ -206,10 +190,8 @@ class RoadView {
         ringStop: stop,
         fill: waiting ? _share(since, now, leaveAt) : 1,
         busAt: atIndex.toDouble(),
-        // At a stop the ring says whether to wait; "early" would only repeat it.
-        timing: waiting && timing == RoadTiming.early ? RoadTiming.none : timing,
         stopsLeft: left(atIndex),
-        leaveAt: waiting ? leaveAt : null,
+        departsAt: departsAt,
       );
     }
 
@@ -221,16 +203,15 @@ class RoadView {
         ringStop: stops.first,
         fill: 0,
         busAt: 0,
-        timing: RoadTiming.none,
         stopsLeft: stops.length,
-        leaveAt: stops.first.scheduledDeparture ?? trip.scheduledStart,
+        departsAt: stops.first.scheduledDeparture ?? trip.scheduledStart,
       );
     }
 
     // Driving: from the last stop reached to the next one.
     final next = reached + 1;
     if (next > last) {
-      return RoadView(trip: trip, ring: RingMode.lastStop, ringStop: stops[last], fill: 1, busAt: last.toDouble(), timing: timing, stopsLeft: 0);
+      return RoadView(trip: trip, ring: RingMode.lastStop, ringStop: stops[last], fill: 1, busAt: last.toDouble(), stopsLeft: 0);
     }
     final prev = reached >= 0 ? stops[reached] : null;
     final from = prev == null ? trip.startedAt : (prev.departedAt ?? prev.passedAt ?? prev.arrivedAt);
@@ -244,7 +225,6 @@ class RoadView {
       fill: fill,
       // Between the two stops on the strip; before the first stop at its dot.
       busAt: reached < 0 ? 0 : reached + 0.15 + fill * 0.7,
-      timing: timing,
       stopsLeft: left(reached),
     );
   }
@@ -261,25 +241,13 @@ class RoadView {
   /// Where the bus is on the stop strip, in stop indexes (2.5: between the
   /// third and the fourth stop).
   final double busAt;
-  final RoadTiming timing;
 
   /// Stops after the current or the last reached one.
   final int stopsLeft;
 
-  /// The departure time while waiting, or the trip's start before it.
-  final DateTime? leaveAt;
-
-  /// Thresholds in seconds: a minute or two either way is "on time".
-  static const earlyBelowS = -90;
-  static const lateAboveS = 120;
-
-  static RoadTiming _timing(RoadTrip t) {
-    final d = t.delayS;
-    if (!t.active || t.stale || t.offRoute || d == null) return RoadTiming.none;
-    if (d < earlyBelowS) return RoadTiming.early;
-    if (d > lateAboveS) return RoadTiming.late;
-    return RoadTiming.onTime;
-  }
+  /// The planned departure at the stop the bus stands at (or the trip's
+  /// start before it); null when the plan has none.
+  final DateTime? departsAt;
 
   static double _share(DateTime? from, DateTime now, DateTime to) {
     if (from == null || !to.isAfter(from)) return 0;

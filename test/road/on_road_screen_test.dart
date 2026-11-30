@@ -46,7 +46,7 @@ void main() {
 
     test('a due trip is offered but not shown by itself until the bus is at its first stop', () async {
       final api = FakeRoadApi(
-        tripNow: demoTrip(reached: 0, status: 'planned', delayS: null),
+        tripNow: demoTrip(reached: 0, status: 'planned'),
         tripStatus: 'due',
       );
       final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
@@ -54,7 +54,7 @@ void main() {
       await c.refresh();
       expect(c.trip, isNotNull);
       expect(c.autoShow, isFalse);
-      api.tripNow = demoTrip(reached: 0, status: 'planned', delayS: null, atStartStop: true);
+      api.tripNow = demoTrip(reached: 0, status: 'planned', atStartStop: true);
       await c.refresh();
       expect(c.autoShow, isTrue);
     });
@@ -157,7 +157,8 @@ void main() {
       expect(find.text('Next stop'), findsOneWidget);
       // In the ring and under the strip? Only the ring names the next stop.
       expect(find.text('Sannomiya'), findsOneWidget);
-      expect(find.text('On time'), findsOneWidget);
+      expect(find.text('planned 07:44'), findsOneWidget);
+      expect(find.text('07:43'), findsOneWidget); // the clock
       expect(find.text('To School'), findsOneWidget);
       expect(find.text('2 more stops'), findsNothing);
       expect(find.text('3 more stops'), findsOneWidget);
@@ -167,37 +168,32 @@ void main() {
       expect(find.bySemanticsLabel('2 of 5 stops done'), findsOneWidget);
     });
 
-    testWidgets('late: soft amber, says riders are informed, never red or "hurry"', (tester) async {
-      await pumpRoad(tester, demoTrip(delayS: 420));
-      expect(find.text('A little late. Riders are informed.'), findsOneWidget);
-      final pill = tester.widget<DecoratedBox>(find.byKey(const Key('timing-late')));
-      expect((pill.decoration as BoxDecoration).color, BuspilotColors.light.arrivingTint);
-      expect(find.textContaining(RegExp('hurry|catch up', caseSensitive: false)), findsNothing);
-      expect(find.textContaining(RegExp(r'\d+ min')), findsNothing);
-    });
-
-    testWidgets('early while driving', (tester) async {
-      await pumpRoad(tester, demoTrip(delayS: -200));
-      expect(find.text('A little early'), findsOneWidget);
+    testWidgets('only the plan and the clock: no delay, no early or late, no minutes counted', (tester) async {
+      // Even a very late bus shows the same words and colours as an on-time one.
+      final late = demoTrip(reached: 1);
+      await pumpRoad(tester, late, at: t0.add(const Duration(minutes: 20)));
+      expect(find.text('planned 07:42'), findsOneWidget);
+      expect(find.text('08:00'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'late|early|on time|hurry|catch up|[+−-]\s?\d+\s?min', caseSensitive: false)), findsNothing);
+      expect(find.textContaining(RegExp('遅|早|分')), findsNothing);
     });
 
     testWidgets('at a stop before its time: wait, and the time to leave', (tester) async {
-      await pumpRoad(tester, demoTrip(reached: 3, standing: true, delayS: -200), at: t0.add(const Duration(minutes: 4, seconds: 10)));
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true), at: t0.add(const Duration(minutes: 4, seconds: 10)));
       expect(find.byKey(const Key('ring-wait')), findsOneWidget);
       expect(find.text('Wait here'), findsOneWidget);
-      expect(find.text('Leave at 7:44 AM'), findsOneWidget);
-      // The ring says it; no "early" on top.
-      expect(find.text('A little early'), findsNothing);
+      expect(find.text('departs 07:44'), findsOneWidget);
       // The ring fills with the time, without a countdown.
       now = t0.add(const Duration(minutes: 4, seconds: 31));
       await road.refresh();
       await tester.pump();
       expect(find.text('Go when ready'), findsOneWidget);
-      expect(find.textContaining('Leave at'), findsNothing);
+      // The planned departure stays: the timetable's time, not a count.
+      expect(find.text('departs 07:44'), findsOneWidget);
     });
 
     testWidgets('late at a stop: go when ready, no countdown', (tester) async {
-      await pumpRoad(tester, demoTrip(reached: 3, standing: true, delayS: 400), at: t0.add(const Duration(minutes: 10)));
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true), at: t0.add(const Duration(minutes: 10)));
       expect(find.byKey(const Key('ring-go')), findsOneWidget);
       expect(find.text('Go when ready'), findsOneWidget);
       expect(find.text('Kitano-zaka'), findsNothing);
@@ -205,7 +201,7 @@ void main() {
     });
 
     testWidgets('position missing: one calm notice, no timing', (tester) async {
-      await pumpRoad(tester, demoTrip(stale: true, delayS: 400));
+      await pumpRoad(tester, demoTrip(stale: true));
       expect(find.text('Your position is not arriving. Please tell the office when you stop.'), findsOneWidget);
       expect(find.byKey(const Key('timing-late')), findsNothing);
       expect(find.text('Riders can see your bus'), findsNothing);
@@ -238,7 +234,7 @@ void main() {
     testWidgets('a narrow phone with large text: the gap chip stays between its dots', (tester) async {
       await pumpRoad(
         tester,
-        demoTrip(names: [for (var i = 0; i < 40; i++) 'Stop ${i + 1}'], reached: 0, status: 'planned', delayS: null, atStartStop: true),
+        demoTrip(names: [for (var i = 0; i < 40; i++) 'Stop ${i + 1}'], reached: 0, status: 'planned', atStartStop: true),
         at: t0,
       );
       await tester.pumpWidget(
@@ -377,7 +373,7 @@ void main() {
     });
 
     testWidgets('landscape: ring and strip side by side, nothing overflows', (tester) async {
-      await pumpRoad(tester, demoTrip(delayS: 420));
+      await pumpRoad(tester, demoTrip());
       tester.view.physicalSize = const Size(2400, 1080);
       await tester.pump();
       expect(tester.takeException(), isNull);
@@ -447,7 +443,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('on-road')), findsNothing);
       final next = demoTrip();
-      roadApi.tripNow = RoadTrip(id: 'next-trip', status: next.status, stops: next.stops, delayS: 0, startedAt: next.startedAt);
+      roadApi.tripNow = RoadTrip(id: 'next-trip', status: next.status, stops: next.stops, startedAt: next.startedAt);
       await tester.pump(const Duration(seconds: 16));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('on-road')), findsOneWidget);
@@ -485,7 +481,7 @@ void main() {
 
     testWidgets('a due trip is only offered as a row', (tester) async {
       roadApi
-        ..tripNow = demoTrip(reached: 0, status: 'planned', delayS: null)
+        ..tripNow = demoTrip(reached: 0, status: 'planned')
         ..tripStatus = 'due';
       await startShift(tester);
       expect(find.byKey(const Key('on-road')), findsNothing);
@@ -493,7 +489,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ring-toFirstStop')), findsOneWidget);
       expect(find.text('First stop'), findsOneWidget);
-      expect(find.text('Starts at 7:40 AM'), findsOneWidget);
+      expect(find.text('departs 07:40'), findsOneWidget);
     });
   });
 }

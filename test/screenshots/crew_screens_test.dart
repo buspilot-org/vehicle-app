@@ -434,15 +434,15 @@ void main() {
       });
 
       testWidgets('61 on the road, waiting at a stop', skip: skip, (tester) async {
-        await road(tester, '61-road-wait', demoTrip(names: stopNames, reached: 3, standing: true, delayS: -200), t0.add(const Duration(minutes: 4, seconds: 12)));
+        await road(tester, '61-road-wait', demoTrip(names: stopNames, reached: 3, standing: true), t0.add(const Duration(minutes: 4, seconds: 12)));
       });
 
       testWidgets('62 on the road, go when ready', skip: skip, (tester) async {
-        await road(tester, '62-road-go', demoTrip(names: stopNames, reached: 3, standing: true, delayS: 300), t0.add(const Duration(minutes: 9)));
+        await road(tester, '62-road-go', demoTrip(names: stopNames, reached: 3, standing: true), t0.add(const Duration(minutes: 9)));
       });
 
-      testWidgets('63 on the road, a little late', skip: skip, (tester) async {
-        await road(tester, '63-road-late', demoTrip(names: stopNames, delayS: 420), t0.add(const Duration(minutes: 9)));
+      testWidgets('63 on the road, behind the plan (looks the same: no delay shown)', skip: skip, (tester) async {
+        await road(tester, '63-road-behind-plan', demoTrip(names: stopNames), t0.add(const Duration(minutes: 9)));
       });
 
       testWidgets('64 on the road, position missing', skip: skip, (tester) async {
@@ -453,7 +453,7 @@ void main() {
         await road(
           tester,
           '65-road-first-stop',
-          demoTrip(names: stopNames, reached: 0, status: 'planned', delayS: null, atStartStop: true),
+          demoTrip(names: stopNames, reached: 0, status: 'planned', atStartStop: true),
           t0.subtract(const Duration(minutes: 1)),
         );
       });
@@ -485,7 +485,7 @@ void main() {
           await road(
             tester,
             '$first-road-$n-stops-first',
-            demoTrip(names: longNames(n), reached: 0, status: 'planned', delayS: null, atStartStop: true),
+            demoTrip(names: longNames(n), reached: 0, status: 'planned', atStartStop: true),
             t0.subtract(const Duration(minutes: 1)),
           );
         });

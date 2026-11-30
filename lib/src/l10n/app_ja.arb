@@ -502,16 +502,11 @@
   "roadShiftDetails": "シフトの詳細",
   "roadOpen": "運行画面",
   "roadOpenHint": "次の停留所と運行のようす",
-  "roadOnTime": "時間どおり",
-  "roadEarly": "少し早め",
-  "roadLate": "少し遅れています。利用者にはお知らせしています。",
   "roadNextStop": "次の停留所",
   "roadWait": "発車まで待機",
-  "roadLeaveAt": "{time} 発車",
   "roadGo": "発車できます",
   "roadLastStop": "終点",
   "roadToFirstStop": "始発の停留所",
-  "roadStartsAt": "{time} 発車",
   "roadStopsLeft": "{count, plural, =0{残りの停留所はありません} other{あと {count} 停留所}}",
   "roadTo": "{name} 行き",
   "roadStopNumber": "停留所 {number}",
@@ -528,5 +523,7 @@
   "roadDashConnectionWaiting": "通信: 待っています",
   "roadDashRidersWaiting": "利用者からはまだ見えていません",
   "roadDashOpenCheck": "スマホの確認を開く",
-  "roadDashRidersUnknown": "利用者から見えるか: 確認中"
+  "roadDashRidersUnknown": "利用者から見えるか: 確認中",
+  "roadPlannedArrival": "{time} 着予定",
+  "roadDeparts": "{time} 発"
 }

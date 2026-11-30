@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../shift/shift_models.dart' show i18nText;
-import '../shift/shift_texts.dart' show clockTime;
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'road_controller.dart';
@@ -92,6 +92,17 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
         appBar: AppBar(
           title: BrandTitle(l.roadTitle),
           actions: [
+            // A dashboard clock, 24 h: the time of day only, nothing counted.
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  planTime(widget.controller.now),
+                  key: const Key('road-clock'),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: context.brand.textMuted),
+                ),
+              ),
+            ),
             if (_detailsOffered)
               IconButton(
                 key: const Key('road-shift-details'),
@@ -149,8 +160,6 @@ class _RoadBody extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-      // Not while offline: the timing would be old.
-      if (view.timing != RoadTiming.none && !controller.offline) ...[const SizedBox(height: 8), TimingPill(timing: view.timing)],
     ];
     final bottom = <Widget>[
       StopStrip(view: view),
@@ -216,6 +225,9 @@ class _RoadBody extends StatelessWidget {
     );
   }
 }
+
+/// A time of day as on a dashboard clock or a timetable: 24 h, `08:35`.
+String planTime(DateTime t) => DateFormat('HH:mm').format(t.toLocal());
 
 /// The stop's name, or "Stop 3" when the viewer may not see it.
 String stopName(BuildContext context, RoadStop stop, int index) {
@@ -397,46 +409,6 @@ class _Badge extends StatelessWidget {
   );
 }
 
-/// On time, a little early or a little late: a word with an icon on a soft
-/// tint. Late is soft amber and says that riders are informed.
-class TimingPill extends StatelessWidget {
-  const TimingPill({super.key, required this.timing});
-
-  final RoadTiming timing;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final bp = context.brand;
-    final (bg, fg, icon, text) = switch (timing) {
-      RoadTiming.onTime => (bp.onTimeTint, bp.onTimeText, Icons.check_circle_outline, l.roadOnTime),
-      RoadTiming.early => (bp.primaryTint, bp.onPrimaryTint, Icons.schedule, l.roadEarly),
-      RoadTiming.late => (bp.arrivingTint, bp.arrivingText, Icons.info_outline, l.roadLate),
-      // Not shown (the screen leaves the pill out); neutral just in case.
-      RoadTiming.none => (bp.unknownTint, bp.unknownText, Icons.schedule, ''),
-    };
-    return DecoratedBox(
-      key: Key('timing-${timing.name}'),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(cardRadius)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(icon, color: fg, size: 32),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                text,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: fg, fontSize: timing == RoadTiming.late ? 20 : 26),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// The ring for the next stop: it fills on the way there, and while the bus
 /// waits at a stop until its departure time. Full means "go when ready";
 /// it never counts down against the driver.
@@ -454,12 +426,14 @@ class NextStopRing extends StatelessWidget {
     final stop = view.ringStop;
     final index = stop == null ? 0 : view.trip.stops.indexOf(stop);
     final name = stop == null ? '' : stopName(context, stop, index);
-    final leave = view.leaveAt == null ? null : clockTime(context, view.leaveAt!);
+    // Planned times only, as the timetable says; never compared with now.
+    final departs = view.departsAt == null ? null : l.roadDeparts(planTime(view.departsAt!));
+    final arrival = stop?.scheduledArrival;
     final (String small, String big, String? below, Color color) = switch (view.ring) {
-      RingMode.driving => (l.roadNextStop, name, null, bp.primary),
-      RingMode.toFirstStop => (l.roadToFirstStop, name, leave == null ? null : l.roadStartsAt(leave), bp.unknown),
-      RingMode.wait => (name, l.roadWait, leave == null ? null : l.roadLeaveAt(leave), bp.primary),
-      RingMode.go => (name, l.roadGo, null, bp.onTime),
+      RingMode.driving => (l.roadNextStop, name, arrival == null ? null : l.roadPlannedArrival(planTime(arrival)), bp.primary),
+      RingMode.toFirstStop => (l.roadToFirstStop, name, departs, bp.unknown),
+      RingMode.wait => (name, l.roadWait, departs, bp.primary),
+      RingMode.go => (name, l.roadGo, departs, bp.onTime),
       RingMode.lastStop => (name, l.roadLastStop, null, bp.onTime),
     };
     return LayoutBuilder(
