@@ -1628,7 +1628,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadOpen => '運行画面';
 
   @override
-  String get roadOpenHint => '次の停留所と運行のようす';
+  String get roadOpenHint => '次の停留所と予定';
 
   @override
   String get roadNextStop => '次の停留所';

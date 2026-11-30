@@ -182,7 +182,8 @@ class RoadView {
       final since = atIndex == 0 && !trip.active ? (trip.atStartStopSince ?? stop.arrivedAt) : stop.arrivedAt;
       // The plan only: shown as a time, never compared with the bus's own.
       final departsAt = stop.scheduledDeparture ?? (atIndex == 0 ? trip.scheduledStart : null);
-      final leaveAt = departsAt ?? stop.scheduledArrival;
+      // No planned departure: nothing to wait for ("Go when ready").
+      final leaveAt = departsAt;
       final waiting = leaveAt != null && now.isBefore(leaveAt);
       return RoadView(
         trip: trip,

@@ -501,7 +501,7 @@
   "roadTitle": "運行中",
   "roadShiftDetails": "シフトの詳細",
   "roadOpen": "運行画面",
-  "roadOpenHint": "次の停留所と運行のようす",
+  "roadOpenHint": "次の停留所と予定",
   "roadNextStop": "次の停留所",
   "roadWait": "発車まで待機",
   "roadGo": "発車できます",

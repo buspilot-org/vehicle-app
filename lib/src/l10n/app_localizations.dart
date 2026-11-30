@@ -3005,7 +3005,7 @@ abstract class AppLocalizations {
   /// No description provided for @roadOpenHint.
   ///
   /// In en, this message translates to:
-  /// **'Next stop and how the trip is going'**
+  /// **'Next stop and the plan'**
   String get roadOpenHint;
 
   /// No description provided for @roadNextStop.

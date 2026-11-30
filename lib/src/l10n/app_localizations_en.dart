@@ -1728,7 +1728,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadOpen => 'On-the-road screen';
 
   @override
-  String get roadOpenHint => 'Next stop and how the trip is going';
+  String get roadOpenHint => 'Next stop and the plan';
 
   @override
   String get roadNextStop => 'Next stop';

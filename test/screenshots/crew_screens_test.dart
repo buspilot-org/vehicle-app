@@ -429,8 +429,8 @@ void main() {
         await shot(tester, name);
       }
 
-      testWidgets('60 on the road, on time', skip: skip, (tester) async {
-        await road(tester, '60-road-on-time', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)));
+      testWidgets('60 on the road, driving', skip: skip, (tester) async {
+        await road(tester, '60-road-driving', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)));
       });
 
       testWidgets('61 on the road, waiting at a stop', skip: skip, (tester) async {

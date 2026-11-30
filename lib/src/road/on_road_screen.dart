@@ -428,7 +428,7 @@ class NextStopRing extends StatelessWidget {
     final name = stop == null ? '' : stopName(context, stop, index);
     // Planned times only, as the timetable says; never compared with now.
     final departs = view.departsAt == null ? null : l.roadDeparts(planTime(view.departsAt!));
-    final arrival = stop?.scheduledArrival;
+    final arrival = stop?.scheduledArrival ?? stop?.scheduledDeparture;
     final (String small, String big, String? below, Color color) = switch (view.ring) {
       RingMode.driving => (l.roadNextStop, name, arrival == null ? null : l.roadPlannedArrival(planTime(arrival)), bp.primary),
       RingMode.toFirstStop => (l.roadToFirstStop, name, departs, bp.unknown),
