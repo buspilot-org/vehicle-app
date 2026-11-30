@@ -17,7 +17,7 @@
          permission_handler can request it. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <application
-        android:label="Buspilot"
+        android:label="Buspilot Crew"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Status bar icon of the tracking notification: the brand mark in

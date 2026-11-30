@@ -131,6 +131,79 @@ Both post the same notification ID, so the phone shows one notification. The
 SDK holds a wake lock only while the bus moves; the app's service holds none,
 so the phone can sleep while parked.
 
+## Release (Android)
+
+The app is "Buspilot Crew" (`org.buspilot.vehicle`) in Google Play, in the
+Karida developer account. Google keeps the app signing key (Play App Signing);
+we sign uploads with an **upload key**.
+
+**Upload key.** A PKCS12 keystore (alias `upload`, one password for store and
+key, valid about 28 years). It lives outside the repository:
+
+- 1Password, vault "Private", item **"Buspilot crew upload key"**: the
+  password, the keystore file as an attachment and its certificate SHA-256;
+- the maintainer's machine: `~/.buspilot/keys/buspilot-crew-upload.jks`.
+
+Certificate SHA-256 (public): `92:BD:D9:E1:54:59:32:90:A2:97:2F:CA:4A:19:83:39:F5:57:B0:94:C6:D7:22:A4:A4:9B:33:19:8E:FB:BC:A4`
+
+The keystore and its password never go into the repository, chat or web forms.
+If the upload key is lost or leaked, the Play Console account owner asks Google
+for an upload key reset (Play Console, "App integrity").
+
+**Signing config.** `android/app/build.gradle.kts` reads, environment first:
+
+| Environment variable | `android/key.properties` | Meaning |
+|---|---|---|
+| `BUSPILOT_UPLOAD_STORE_FILE` | `storeFile` | path to the keystore (absolute, `~/…`, or relative to `android/`) |
+| `BUSPILOT_UPLOAD_STORE_PASSWORD` | `storePassword` | keystore password |
+| `BUSPILOT_UPLOAD_KEY_ALIAS` | `keyAlias` | default `upload` |
+| `BUSPILOT_UPLOAD_KEY_PASSWORD` | `keyPassword` | default: the store password |
+
+`android/key.properties` is git-ignored. Put only the path in it and leave the
+password in 1Password:
+
+```properties
+storeFile=/Users/<you>/.buspilot/keys/buspilot-crew-upload.jks
+keyAlias=upload
+```
+
+Without a keystore and password, release builds are signed with the debug key
+(with a Gradle warning), so contributors can build; Play rejects such bundles.
+A release build with only one of path and password, or a path to a missing
+file, fails. Debug builds ignore all of this.
+
+**Version.** `version: x.y.z+N` in `pubspec.yaml`: `x.y.z` is the `versionName`
+crews see, `N` the `versionCode`. Every upload to Play, to any track, needs a
+higher `N` than all earlier uploads. Bump the version in a pull request and
+build from `main` after it is merged, so each uploaded bundle matches a commit.
+
+**Build** (needs the 1Password CLI signed in; no build-time config, phones are
+set up by QR code):
+
+```bash
+tool/build_android_release.sh
+```
+
+The script runs `flutter build appbundle --release` under `op run`, which
+passes the password from 1Password to Gradle only, and fails (renaming the
+bundle) unless it is signed with the upload key. The bundle is
+`build/app/outputs/bundle/release/app-release.aab`.
+
+**Play Console declarations.** Unlike the rider app, the crew app asks for
+permissions that Play reviews: location in the background
+(`ACCESS_BACKGROUND_LOCATION`, with the declaration form and a short video of
+the drive flow), a foreground service of type location
+(`FOREGROUND_SERVICE_LOCATION`), the battery optimisation exemption
+(`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), physical activity
+(`ACTIVITY_RECOGNITION`) and start after reboot (`RECEIVE_BOOT_COMPLETED`).
+The maintainer answers these in Play Console ("App content"). The reason is
+always the same: the phone shares the bus location only during a drive, also
+with the screen off, so riders see when the bus comes. The home-screen name is
+"Buspilot Crew" (`android:label`), so it is not confused with the rider app
+"Buspilot" on the same phone.
+
+**Upload.** The maintainer uploads the `.aab` by hand in Play Console.
+
 ## Contributing
 
 Every pull request gets at least one thorough self-review before merge. The organisation has no automatic review bot.
