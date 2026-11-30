@@ -97,4 +97,44 @@ void main() {
     expect(sortVehicles([c, a, b], 'c').map((v) => v.id), ['c', 'a', 'b']);
     expect(sortVehicles([c, a, b], null).map((v) => v.id), ['a', 'b', 'c']);
   });
+
+  group('alcohol check kind', () {
+    Map<String, dynamic> item(String id, String key, String kind, {String? prefill}) => {
+      'id': id,
+      'key': key,
+      'kind': kind,
+      'label': {'en': key},
+      'position': 10,
+      'prefill': prefill,
+    };
+    Checklist list(String? template, String? kind, List<Map<String, dynamic>> items) => Checklist.fromJson({
+      'id': 'c1',
+      'name': {'en': 'Alcohol check'},
+      'moment': 'shift_start',
+      'template': template,
+      'template_kind': kind,
+      'checklist_item': items,
+    });
+
+    test('short: the self-declaration items', () {
+      final c = list('alcohol_check', 'short', [item('a', 'no_alcohol', 'yes_no'), item('b', 'reading', 'number')]);
+      expect(c.alcoholKind, AlcoholCheckKind.short);
+      expect(c.itemByKey('reading')!.id, 'b');
+    });
+
+    test('full: prefilled items are marked', () {
+      final c = list('alcohol_check', 'full', [item('m', 'method', 'choice', prefill: 'last_answer'), item('r', 'checked_by', 'text')]);
+      expect(c.alcoholKind, AlcoholCheckKind.full);
+      expect(c.items.map((i) => i.prefill), [true, false]);
+    });
+
+    test('short kind with other items is shown as a full list', () {
+      final c = list('alcohol_check', 'short', [item('a', 'no_alcohol', 'yes_no'), item('x', 'note', 'text')]);
+      expect(c.alcoholKind, AlcoholCheckKind.full);
+    });
+
+    test('an own checklist has no kind', () {
+      expect(list(null, null, [item('a', 'no_alcohol', 'yes_no')]).alcoholKind, isNull);
+    });
+  });
 }

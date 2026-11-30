@@ -2462,6 +2462,114 @@ abstract class AppLocalizations {
   /// **'Photos can be added in a later version.'**
   String get checklistPhotoLater;
 
+  /// No description provided for @checklistChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The office has just changed this check. Please answer it again.'**
+  String get checklistChanged;
+
+  /// No description provided for @alcoholYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, that\'s right'**
+  String get alcoholYes;
+
+  /// No description provided for @alcoholNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No, that\'s not right'**
+  String get alcoholNo;
+
+  /// No description provided for @alcoholAddReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a detector reading (optional)'**
+  String get alcoholAddReading;
+
+  /// No description provided for @alcoholNotedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Noted. Thank you.'**
+  String get alcoholNotedTitle;
+
+  /// No description provided for @alcoholNotedNo.
+  ///
+  /// In en, this message translates to:
+  /// **'The drive cannot start right now. Please contact the office; they will tell you what happens next.'**
+  String get alcoholNotedNo;
+
+  /// No description provided for @alcoholNotedReading.
+  ///
+  /// In en, this message translates to:
+  /// **'The reading is above 0.00, so the drive cannot start right now. Please contact the office; they will tell you what happens next.'**
+  String get alcoholNotedReading;
+
+  /// No description provided for @alcoholNotedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'With these answers, the drive cannot start right now. Please contact the office; they will tell you what happens next.'**
+  String get alcoholNotedFull;
+
+  /// No description provided for @alcoholAnswerAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'If this was a mistake, answer again'**
+  String get alcoholAnswerAgain;
+
+  /// No description provided for @alcoholRecordDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get alcoholRecordDriver;
+
+  /// No description provided for @alcoholRecordVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get alcoholRecordVehicle;
+
+  /// No description provided for @alcoholRecordTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get alcoholRecordTime;
+
+  /// No description provided for @checklistCheckNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the number (for example 0.00).'**
+  String get checklistCheckNumber;
+
+  /// No description provided for @alcoholNoConfirmSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send “No”'**
+  String get alcoholNoConfirmSend;
+
+  /// No description provided for @alcoholNoConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This answer is kept in the record, and the office will look at it.'**
+  String get alcoholNoConfirmBody;
+
+  /// No description provided for @alcoholNoConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send “No”?'**
+  String get alcoholNoConfirmTitle;
+
+  /// No description provided for @alcoholPrefilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last time. Change it if it is different.'**
+  String get alcoholPrefilled;
+
+  /// No description provided for @startBlockedAnswerAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'If you answered “No” by mistake, answer again'**
+  String get startBlockedAnswerAgain;
+
   /// A person's display name in a sentence (Japanese adds さん).
   ///
   /// In en, this message translates to:

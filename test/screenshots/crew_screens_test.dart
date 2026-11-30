@@ -386,28 +386,50 @@ void main() {
         await shot(tester, '38-settings-bus-phone');
       });
       // Guided first start (vehicle-app#28).
-      testWidgets('40 first start', skip: skip, (tester) async {
+      testWidgets('50 first start', skip: skip, (tester) async {
         await pump(tester, WelcomeFlow(onDone: () {}));
         await tester.runAsync(() => precacheImage(const AssetImage('assets/brand/symbol.png'), tester.element(find.byType(WelcomeFlow))));
         await tester.pump();
-        await shot(tester, '40-intro-welcome');
+        await shot(tester, '50-intro-welcome');
         await tester.tap(find.byKey(const Key('intro-action')));
-        await shot(tester, '41-intro-privacy');
+        await shot(tester, '51-intro-privacy');
         await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => null));
         await tester.tap(find.byKey(const Key('setup-no-code')));
-        await shot(tester, '42-intro-no-code');
+        await shot(tester, '52-intro-no-code');
         await tester.tap(find.byType(OutlinedButton).last);
         await tester.pumpAndSettle();
         await pump(tester, AfterSignInIntro(name: ja ? 'さとう' : 'Sato', permissions: const _MissingPermissions(), onDone: () {}));
-        await shot(tester, '43-intro-hello');
+        await shot(tester, '53-intro-hello');
         await tester.tap(find.byKey(const Key('intro-action')));
-        await shot(tester, '44-intro-location');
+        await shot(tester, '54-intro-location');
         await tester.tap(find.byKey(const Key('intro-secondary')));
-        await shot(tester, '45-intro-motion');
+        await shot(tester, '55-intro-motion');
         await tester.tap(find.byKey(const Key('intro-secondary')));
-        await shot(tester, '46-intro-background');
+        await shot(tester, '56-intro-background');
         await tester.tap(find.byKey(const Key('intro-secondary')));
-        await shot(tester, '47-intro-morning');
+        await shot(tester, '57-intro-morning');
+      });
+
+      testWidgets('40 alcohol check, short', skip: skip, (tester) async {
+        api.checklists = [shortAlcoholCheck()];
+        api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
+        api.onSubmit = (_, a) => ChecklistResult(id: 'r1', passed: a['s1'] == true, blockingFailed: a['s1'] != true);
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '40-alcohol-short');
+        await tester.tap(find.text(ja ? '検知器の測定値を入れる（任意）' : 'Add a detector reading (optional)'));
+        await shot(tester, '41-alcohol-short-reading');
+        await tester.tap(find.text(ja ? 'いいえ、ちがいます' : "No, that's not right"));
+        await shot(tester, '42-alcohol-short-noted');
+      });
+
+      testWidgets('43 alcohol check, full', skip: skip, (tester) async {
+        api.checklists = [fullAlcoholCheck()];
+        api.prefill['c1'] = {'f2': 'face_to_face', 'f3': 'AL-100'};
+        api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await shot(tester, '43-alcohol-full');
       });
     });
   }
