@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'brand/buspilot_tokens.dart';
 
 /// How long the symbol animation runs. Shorter than in the rider app: crew
-/// open the app to start work, a logo should not stand in the way. With the
-/// start delay and the fade it fits in splashMax (680 + 100 ms), so the dot
-/// always settles before the fade.
-const splashAnimation = Duration(milliseconds: 430);
+/// open the app to start work, a logo should not stand in the way. The start
+/// delay, the animation and the fade fit in splashMax with a few frames to
+/// spare (630 + 100 ms, the cap starts the fade at 700 ms), so the dot
+/// normally settles before the fade; after a long stall the cap wins and it
+/// settles during the fade.
+const splashAnimation = Duration(milliseconds: 380);
 
 /// The wait before it starts: the system launch screen (Android 12+) is
 /// still fading out when Flutter reports its first frame, and the first
@@ -81,7 +83,8 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
     // on a slow phone the system launch screen stays up a while longer.
     // (Not for ever, should the engine never report it: a slow first frame
     // on a cheap phone can take over a second, then the timers would run
-    // under the launch screen and the animation would not be seen.)
+    // under the launch screen and the animation would not be seen. The
+    // timeout can only end the splash earlier, never hold it longer.)
     SplashOverlay.firstFrameShown().timeout(const Duration(seconds: 2), onTimeout: () {}).then((_) {
       if (!mounted || _done) return;
       // The fade counts: gone after splashMax.
