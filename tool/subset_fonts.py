@@ -27,11 +27,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEIGHTS = ["Medium", "Bold", "ExtraBold"]
 
-# Latin-1, general punctuation, euro, arrows, CJK punctuation, kana,
+# Latin-1, Latin Extended-A (macrons in romanised names: Kōbe, Ōsaka),
+# general punctuation, euro, arrows, CJK punctuation, kana,
 # full-width forms.
 BASE_RANGES = [
     "U+0020-007E",
     "U+00A0-00FF",
+    "U+0100-017F",
     "U+2000-206F",
     "U+20AC",
     "U+2190-2193",
