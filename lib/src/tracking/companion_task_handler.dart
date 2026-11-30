@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 
 import '../ble/presence_tracker.dart';
 import '../ble/tag_filter.dart';
@@ -16,6 +17,7 @@ import '../device/device_health_monitor.dart';
 import '../events/events.dart';
 import '../l10n/l10n.dart';
 import 'companion_status.dart';
+import 'shift_watch.dart';
 
 /// Entry point of the background service isolate. Also runs after a reboot
 /// or app update (autoRunOnBoot), without the UI.
@@ -56,6 +58,11 @@ class CompanionTaskHandler extends TaskHandler {
   bool _tripEnded = false;
   ReceivePort? _ownerPort;
 
+  /// Whether this phone's shift is still open (server#33); stops sending
+  /// when the server has ended it while the UI was not running.
+  ShiftWatch? _shiftWatch;
+  bool _stoppingForEndedShift = false;
+
   /// Texts for the UI (sent as strings in [CompanionStatus]): this isolate
   /// has no BuildContext, so they are looked up for the phone's language,
   /// which the UI follows too (see appL10n). Read once per service start; a
@@ -64,6 +71,7 @@ class CompanionTaskHandler extends TaskHandler {
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
+    _shiftWatch = ShiftWatch();
     final config = await ConfigStore().load();
     if (!config.isValid(allowHttp: kDebugMode)) {
       _error = _l10n.errServiceSettingsIncomplete;
@@ -186,7 +194,40 @@ class CompanionTaskHandler extends TaskHandler {
   }
 
   @override
-  void onRepeatEvent(DateTime timestamp) => unawaited(_flush());
+  void onRepeatEvent(DateTime timestamp) {
+    unawaited(_flush());
+    unawaited(_watchShift());
+  }
+
+  /// Every few minutes: is this phone's shift still open? When the server
+  /// says no, stop the SDK and this service. Offline keeps the current state.
+  Future<void> _watchShift() async {
+    final watch = _shiftWatch;
+    if (watch == null || _stopping || _stoppingForEndedShift) return;
+    final result = await watch.tick();
+    if (result != ShiftWatchResult.ended || _stopping) return;
+    _stoppingForEndedShift = true;
+    final traccar = sdk.TraccarClientSdk();
+    try {
+      await traccar.stop();
+      if (await traccar.isTracking()) {
+        // Not stopped (no tracker in this process?): try again next time.
+        _stoppingForEndedShift = false;
+        return;
+      }
+      // Like TrackingController.stop: only once the SDK stopped, so it does
+      // not come back after a reboot. The UI shows the ended shift when it
+      // opens (its own check).
+      await ConfigStore().setTrackingEnabled(false);
+    } on Exception catch (e) {
+      _error = _l10n.errStopFailed('$e');
+      _publish();
+      _stoppingForEndedShift = false;
+      return;
+    }
+    await _endTrip();
+    await FlutterForegroundTask.stopService();
+  }
 
   @override
   void onReceiveData(Object data) {
@@ -258,6 +299,7 @@ class CompanionTaskHandler extends TaskHandler {
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
     _stopping = true;
+    _shiftWatch?.close();
     await _presence?.cancel();
     _presence = null;
     _health?.removeListener(_onHealth);

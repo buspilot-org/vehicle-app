@@ -5,6 +5,8 @@ import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
 import 'onboarding/onboarding.dart';
 import 'device/device_status_screen.dart';
+import 'check/system_check.dart';
+import 'check/system_check_api.dart';
 import 'device/sending_info.dart';
 import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
@@ -246,6 +248,11 @@ class _AppHomeState extends State<AppHome> {
           onDeviceStatus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
           onSetUpAgain: _setUpAgain,
           onPhoneKind: _phoneKind,
+          // The phone check needs the engine's address (the setup's position URL).
+          checkApi: engineBaseFromPositionsUrl(_shift!.setup.traccarUrl).isEmpty
+              ? null
+              : SupabaseSystemCheckApi(Supabase.instance.client, positionsUrl: _shift!.setup.traccarUrl),
+          phoneChecks: DevicePhoneChecks(),
           intro: true,
         );
     }

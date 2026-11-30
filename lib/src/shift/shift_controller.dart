@@ -57,6 +57,14 @@ class ShiftController extends ChangeNotifier {
   /// Tracking should run but did not start (permissions, settings).
   String? trackingError;
 
+  /// The phone check (vehicle-app#18) should open once: set when a shift
+  /// starts or is joined on this phone, cleared by the screen that opens it.
+  bool checkPending = false;
+
+  /// The last phone check of the current shift on this phone: true all set,
+  /// false something to fix, null not run yet.
+  bool? lastCheckOk;
+
   bool _busy = false;
 
   /// A check-in flow (permissions, dialogs, checklists) is open; a second
@@ -206,6 +214,8 @@ class ShiftController extends ChangeNotifier {
   /// Forgets the shift in memory and stops its poll (not the tracking).
   void _dropShift() {
     stopPolling();
+    checkPending = false;
+    lastCheckOk = null;
     shift = null;
     crewRole = null;
     trackingError = null;
@@ -270,6 +280,9 @@ class ShiftController extends ChangeNotifier {
   });
 
   Future<void> _enterShift(Shift s, CrewRole r, {required bool resume}) async {
+    if (shift?.id != s.id) lastCheckOk = null;
+    // A shift started or joined here, not one restored after an app restart.
+    if (!resume) checkPending = true;
     shift = s;
     crewRole = r;
     phase = ShiftPhase.inShift;
@@ -371,6 +384,8 @@ class ShiftController extends ChangeNotifier {
     shift = null;
     crewRole = null;
     trackingError = null;
+    checkPending = false;
+    lastCheckOk = null;
     await store.setCurrentShiftId(null);
     endedElsewhere = byMe ? null : s;
     if (setup.phone == PhoneKind.shelf) {
@@ -383,6 +398,19 @@ class ShiftController extends ChangeNotifier {
     } on ShiftApiException catch (e) {
       _onError(e);
     }
+    notifyListeners();
+  }
+
+  /// Whether the phone check should open now; true only once per shift start.
+  bool takeCheckPending() {
+    final pending = checkPending;
+    checkPending = false;
+    return pending;
+  }
+
+  /// The phone check finished (true: all set).
+  void checkFinished(bool ok) {
+    lastCheckOk = ok;
     notifyListeners();
   }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../onboarding/onboarding.dart';
 import '../setup/setup_payload.dart';
@@ -25,11 +26,15 @@ class ShiftHome extends StatefulWidget {
     this.onPhoneKind,
     this.permissions = const TrackingPermissions(),
     this.scan,
+    this.checkApi,
+    this.phoneChecks,
     this.intro = false,
     this.practice,
   });
 
   final ShiftController controller;
+  final SystemCheckApi? checkApi;
+  final PhoneChecks? phoneChecks;
   final VoidCallback? onSettings;
   final VoidCallback? onDeviceStatus;
   final VoidCallback? onSetUpAgain;
@@ -203,7 +208,13 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             ),
           ),
           ShiftPhase.checkIn => CheckInScreen(controller: _c, menu: menu, permissions: widget.permissions, scan: widget.scan),
-          ShiftPhase.inShift => ShiftScreen(controller: _c, menu: menu, permissions: widget.permissions),
+          ShiftPhase.inShift => ShiftScreen(
+            controller: _c,
+            menu: menu,
+            permissions: widget.permissions,
+            checkApi: widget.checkApi,
+            phoneChecks: widget.phoneChecks,
+          ),
         };
       },
     );
