@@ -2015,8 +2015,14 @@ abstract class AppLocalizations {
   /// No description provided for @appReviewIntro.
   ///
   /// In en, this message translates to:
-  /// **'Only for app store review, with the demo account from the review instructions. Crews sign in with the code sent by email.'**
+  /// **'Only for app store review, with the demo account from the review instructions. Everyone else signs in with the code sent by email.'**
   String get appReviewIntro;
+
+  /// No description provided for @appReviewRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a minute, then try again.'**
+  String get appReviewRateLimited;
 
   /// No description provided for @passwordLabel.
   ///
@@ -2027,7 +2033,7 @@ abstract class AppLocalizations {
   /// No description provided for @appReviewWrong.
   ///
   /// In en, this message translates to:
-  /// **'The address or password is not right. Please check them and try again.'**
+  /// **'The email address or password is not right. Please check them and try again.'**
   String get appReviewWrong;
 
   /// No description provided for @signOutMenu.

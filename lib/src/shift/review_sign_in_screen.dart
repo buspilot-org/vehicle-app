@@ -40,14 +40,20 @@ class _ReviewSignInScreenState extends State<ReviewSignInScreen> {
       _busy = true;
       _error = null;
     });
-    final nav = Navigator.of(context);
     try {
       await widget.controller.signInWithPassword(_email.text, _password.text);
-      if (nav.mounted) nav.pop();
+      // Only this screen, and only while it is still shown.
+      if (mounted) Navigator.of(context).pop();
     } on ShiftApiException catch (e) {
       if (!mounted) return;
       final l = context.l10n;
-      setState(() => _error = e.error == ShiftApiError.invalidCode ? l.appReviewWrong : apiErrorText(l, e));
+      setState(
+        () => _error = switch (e.error) {
+          ShiftApiError.invalidCode => l.appReviewWrong,
+          ShiftApiError.rateLimited => l.appReviewRateLimited,
+          _ => apiErrorText(l, e),
+        },
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -57,42 +63,47 @@ class _ReviewSignInScreenState extends State<ReviewSignInScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.appReviewMenu)),
-      body: AutofillGroup(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
-            Text(l.appReviewIntro, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 20),
-            TextField(
-              key: const Key('review-email'),
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              autofillHints: const [AutofillHints.email],
-              decoration: InputDecoration(labelText: l.emailLabel),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('review-password'),
-              controller: _password,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              autofillHints: const [AutofillHints.password],
-              decoration: InputDecoration(labelText: l.passwordLabel),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _signIn(),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _ready ? _signIn : null, child: Text(l.signInButton)),
-            if (_error != null) ...[
+    // No way back while signing in: the sign-in continues either way.
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: AppBar(title: Text(l.appReviewMenu)),
+        body: AutofillGroup(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              Text(l.appReviewIntro, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 20),
+              TextField(
+                key: const Key('review-email'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: l.emailLabel),
+                onChanged: (_) => setState(() {}),
+              ),
               const SizedBox(height: 12),
-              Notice(text: _error!, tone: NoticeTone.attention, margin: EdgeInsets.zero),
+              TextField(
+                key: const Key('review-password'),
+                controller: _password,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: const [AutofillHints.password],
+                decoration: InputDecoration(labelText: l.passwordLabel),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _signIn(),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _ready ? _signIn : null, child: Text(l.signInButton)),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Notice(text: _error!, tone: NoticeTone.attention, margin: EdgeInsets.zero),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

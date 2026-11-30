@@ -48,5 +48,4 @@ app.*.map.json
 .widget_preview/
 
 # App review setup for the Play build (README, "Sign-in for app review")
-/config/*.json
-!/config/review.example.json
+/config/review.json

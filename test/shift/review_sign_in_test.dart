@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/setup/review_setup.dart';
@@ -5,6 +6,8 @@ import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
+import 'package:buspilot_vehicle/src/shift/review_sign_in_screen.dart';
+import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,7 +158,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await tester.pumpAndSettle();
       expect(api.calls, ['password play-review@example.org']);
-      expect(find.text('The address or password is not right. Please check them and try again.'), findsOneWidget);
+      expect(find.text('The email address or password is not right. Please check them and try again.'), findsOneWidget);
       expect(api.user, isNull);
     });
 
@@ -167,11 +170,43 @@ void main() {
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await tester.pumpAndSettle();
+      expect(find.byType(ReviewSignInScreen), findsNothing);
       expect(find.text('Join a driver'), findsOneWidget);
       // Signed in: the review entry is gone from the menu.
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();
       expect(find.text('Sign in for app review'), findsNothing);
+    });
+
+    Future<void> fillAndSubmit(WidgetTester tester) async {
+      await tester.enterText(find.byKey(const Key('review-email')), 'play-review@example.org');
+      await tester.enterText(find.byKey(const Key('review-password')), 'review-secret');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pump();
+    }
+
+    testWidgets('too many tries: wait, without talk of a code', (tester) async {
+      await pumpHome(tester, review: true);
+      await openReview(tester);
+      api.failNext = const ShiftApiException(ShiftApiError.rateLimited);
+      await fillAndSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Please wait a minute, then try again.'), findsOneWidget);
+    });
+
+    testWidgets('no going back while signing in; the screen closes when done', (tester) async {
+      await pumpHome(tester, review: true);
+      await openReview(tester);
+      api.passwordGate = Completer<void>();
+      await fillAndSubmit(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewSignInScreen), findsOneWidget);
+      api.passwordGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewSignInScreen), findsNothing);
+      expect(find.text('Join a driver'), findsOneWidget);
     });
   });
 }

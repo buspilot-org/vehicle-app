@@ -216,11 +216,15 @@ password; the server refuses passwords for every other account
   `config/review.example.json`) sets `REVIEW_SETUP` to the demo operator's
   setup QR code text (Office → the demo operator's phone setup code, or the
   same JSON by hand). It holds no secrets. `tool/build_android_release.sh`
-  passes it when it exists. Without it the app shows no review entry, so
-  other builds (self-hosted, debug) have none.
+  checks it with the app's own parser (`tool/check_review_setup.dart`, which
+  prints the operator) and passes it; without the file it warns. Without it
+  the app shows no review entry, so other builds (self-hosted, debug) have
+  none.
 - **In the app.** The setup screen's menu (⋮) offers "Sign in for app review"
   (アプリ審査用のログイン), which sets up the phone for the demo operator after
-  asking. On a phone set up that way, the sign-in screen's menu offers the
+  asking. In the Play build everyone on the setup screen can see this menu;
+  the confirmation names the demo operator, and the server lets only the
+  review account sign in with a password. On a phone set up that way, the sign-in screen's menu offers the
   same entry: address and password of the review account. It is never shown
   for an operator's own setup.
 - **The account and its password** are set on the server side (server

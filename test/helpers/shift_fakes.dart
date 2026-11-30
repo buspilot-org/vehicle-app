@@ -85,6 +85,9 @@ class FakeShiftApi implements ShiftApi {
     user = 'u1';
   }
 
+  /// Holds [signInWithPassword] until completed (tests of a slow sign-in).
+  Completer<void>? passwordGate;
+
   /// The only password [signInWithPassword] accepts.
   String reviewPassword = 'review-secret';
 
@@ -92,6 +95,7 @@ class FakeShiftApi implements ShiftApi {
   Future<void> signInWithPassword(String email, String password) async {
     calls.add('password $email');
     _maybeFail();
+    await passwordGate?.future;
     if (password != reviewPassword) throw const ShiftApiException(ShiftApiError.invalidCode, 'Invalid login credentials');
     user = 'u1';
   }

@@ -29,6 +29,7 @@ export BUSPILOT_UPLOAD_STORE_PASSWORD="${BUSPILOT_UPLOAD_STORE_PASSWORD:-op://Pr
 
 review_args=()
 if [ -f config/review.json ]; then
+  dart run tool/check_review_setup.dart config/review.json
   review_args=(--dart-define-from-file=config/review.json)
 else
   echo "Note: no config/review.json, so this bundle has no sign-in for app review (Play's App access needs it)." >&2
