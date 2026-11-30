@@ -199,6 +199,27 @@ void main() {
       expect(find.text('No connection. The screen updates by itself.'), findsOneWidget);
     });
 
+    testWidgets('a long route: done count, the stops ahead, a gap and the final stop', (tester) async {
+      await pumpRoad(
+        tester,
+        demoTrip(names: [for (var i = 0; i < 20; i++) i == 19 ? 'School' : 'Stop ${i + 1}'], reached: 12),
+        at: t0.add(const Duration(minutes: 23, seconds: 30)),
+      );
+      expect(find.text('12 done'), findsOneWidget);
+      expect(find.text('…+3'), findsOneWidget);
+      expect(find.text('School'), findsOneWidget);
+      expect(find.text('Stop 13'), findsOneWidget); // the ring's next stop
+      expect(find.text('8 more stops'), findsOneWidget);
+      expect(find.bySemanticsLabel('12 of 20 stops done'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a short route keeps the first stop name, no gap', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      expect(find.byKey(const Key('strip-gap')), findsNothing);
+      expect(tester.widget<Text>(find.byKey(const Key('strip-left'))).data, 'Shin-Kobe');
+    });
+
     testWidgets('unnamed stops are numbered', (tester) async {
       await pumpRoad(tester, demoTrip(names: const ['', '', '', '', '']));
       expect(find.text('Stop 3'), findsOneWidget);

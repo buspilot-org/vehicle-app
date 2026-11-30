@@ -1804,4 +1804,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String roadStripLabel(int passed, int total) {
     return '$passed of $total stops done';
   }
+
+  @override
+  String roadStopsDone(int count) {
+    return '$count done';
+  }
+
+  @override
+  String roadMoreStops(int count) {
+    return '…+$count';
+  }
 }

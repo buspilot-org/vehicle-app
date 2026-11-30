@@ -3115,6 +3115,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{passed} of {total} stops done'**
   String roadStripLabel(int passed, int total);
+
+  /// No description provided for @roadStopsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} done'**
+  String roadStopsDone(int count);
+
+  /// No description provided for @roadMoreStops.
+  ///
+  /// In en, this message translates to:
+  /// **'…+{count}'**
+  String roadMoreStops(int count);
 }
 
 class _AppLocalizationsDelegate

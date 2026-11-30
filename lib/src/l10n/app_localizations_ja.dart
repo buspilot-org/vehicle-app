@@ -1701,4 +1701,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String roadStripLabel(int passed, int total) {
     return '$total 停留所のうち $passed 停留所を通過';
   }
+
+  @override
+  String roadStopsDone(int count) {
+    return '$count 停留所 済み';
+  }
+
+  @override
+  String roadMoreStops(int count) {
+    return '…+$count';
+  }
 }

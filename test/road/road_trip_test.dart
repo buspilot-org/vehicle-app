@@ -161,4 +161,71 @@ void main() {
       expect(v.stopsLeft, 0);
     });
   });
+
+  group('StripLayout', () {
+    List<String> names(int n) => [for (var i = 0; i < n; i++) 'Stop ${i + 1}'];
+    const stop = StripSlotKind.stop;
+
+    test('six stops or fewer: every stop as a dot', () {
+      final l = StripLayout.of(RoadView.of(demoTrip(names: names(6), reached: 3), t0.add(const Duration(minutes: 5))));
+      expect(l.windowed, isFalse);
+      expect(l.slots, [for (var i = 0; i < 6; i++) StripSlot(stop, index: i)]);
+      expect(l.nextSlot, 3);
+      expect(l.doneCount, 0);
+    });
+
+    test('20 stops at the first stop: no done segment, four ahead, a gap and the final stop', () {
+      final trip = demoTrip(names: names(20), reached: 0, status: 'planned', delayS: null, atStartStop: true);
+      final l = StripLayout.of(RoadView.of(trip, t0));
+      expect(l.slots, [
+        for (var i = 0; i < 4; i++) StripSlot(stop, index: i),
+        const StripSlot(StripSlotKind.gap, count: 15),
+        const StripSlot(StripSlotKind.finalStop, index: 19),
+      ]);
+      expect(l.nextSlot, 0);
+      expect(l.busSlot, 0);
+    });
+
+    test('20 stops, driving in the middle: the done stops collapse, the bus between them and the next stop', () {
+      final trip = demoTrip(names: names(20), reached: 12);
+      final l = StripLayout.of(RoadView.of(trip, t0.add(const Duration(minutes: 23, seconds: 30))));
+      expect(l.slots, [
+        const StripSlot(StripSlotKind.done, count: 12),
+        for (var i = 12; i < 16; i++) StripSlot(stop, index: i),
+        const StripSlot(StripSlotKind.gap, count: 3),
+        const StripSlot(StripSlotKind.finalStop, index: 19),
+      ]);
+      expect(l.doneCount, 12);
+      expect(l.nextSlot, 1);
+      expect(l.busSlot, greaterThan(0));
+      expect(l.busSlot, lessThan(1));
+    });
+
+    test('standing at a stop: the bus on its dot', () {
+      final l = StripLayout.of(RoadView.of(demoTrip(names: names(20), reached: 9, standing: true), t0.add(const Duration(minutes: 16, seconds: 10))));
+      expect(l.slots.first, const StripSlot(StripSlotKind.done, count: 8));
+      expect(l.slots[1], const StripSlot(stop, index: 8));
+      expect(l.busSlot, 1);
+    });
+
+    test('near the end: no gap; the final stop is one of the four ahead', () {
+      final l = StripLayout.of(RoadView.of(demoTrip(names: names(20), reached: 16), t0.add(const Duration(minutes: 31))));
+      expect(l.slots, [
+        const StripSlot(StripSlotKind.done, count: 16),
+        for (var i = 16; i < 20; i++) StripSlot(stop, index: i),
+      ]);
+    });
+
+    test('one stop between the window and the final stop: no gap marker', () {
+      final l = StripLayout.of(RoadView.of(demoTrip(names: names(20), reached: 15), t0.add(const Duration(minutes: 29))));
+      expect(l.slots.last, const StripSlot(StripSlotKind.finalStop, index: 19));
+      expect(l.slots.where((s) => s.kind == StripSlotKind.gap), isEmpty);
+    });
+
+    test('40 stops at the last stop', () {
+      final l = StripLayout.of(RoadView.of(demoTrip(names: names(40), reached: 40, standing: true), t0.add(const Duration(minutes: 79))));
+      expect(l.slots, [const StripSlot(StripSlotKind.done, count: 39), const StripSlot(stop, index: 39)]);
+      expect(l.busSlot, 1);
+    });
+  });
 }

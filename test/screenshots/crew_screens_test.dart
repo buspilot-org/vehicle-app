@@ -453,6 +453,33 @@ void main() {
         await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), size: Size(_size.height, _size.width), offline: true);
       });
 
+      // Long routes: the strip as a moving window.
+      List<String> longNames(int n) => [
+        for (var i = 0; i < n; i++)
+          i == n - 1
+              ? (ja ? 'がっこう' : 'School')
+              : (ja ? 'さくら ${i + 1}' : 'Sakura ${i + 1}'),
+      ];
+      for (final (n, first) in [(20, 68), (40, 71)]) {
+        testWidgets('$first on the road, $n stops, first stop', skip: skip, (tester) async {
+          await road(
+            tester,
+            '$first-road-$n-stops-first',
+            demoTrip(names: longNames(n), reached: 0, status: 'planned', delayS: null, atStartStop: true),
+            t0.subtract(const Duration(minutes: 1)),
+          );
+        });
+
+        testWidgets('${first + 1} on the road, $n stops, middle', skip: skip, (tester) async {
+          final reached = n ~/ 2;
+          await road(tester, '${first + 1}-road-$n-stops-middle', demoTrip(names: longNames(n), reached: reached), t0.add(Duration(minutes: 2 * reached - 1, seconds: 10)));
+        });
+
+        testWidgets('${first + 2} on the road, $n stops, last stop', skip: skip, (tester) async {
+          await road(tester, '${first + 2}-road-$n-stops-last', demoTrip(names: longNames(n), reached: n, standing: true), t0.add(Duration(minutes: 2 * n)));
+        });
+      }
+
       testWidgets('67 shift with the on-the-road row', skip: skip, (tester) async {
         final roadApi = FakeRoadApi(tripNow: demoTrip(names: stopNames, reached: 3, standing: true));
         controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => t0.add(const Duration(minutes: 3)));

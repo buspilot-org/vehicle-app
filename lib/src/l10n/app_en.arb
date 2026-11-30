@@ -613,5 +613,9 @@
   "roadOffRoute": "Off the usual route. Riders see the last expected times.",
   "roadOffline": "No connection. The screen updates by itself.",
   "roadStripLabel": "{passed} of {total} stops done",
-  "@roadStripLabel": {"placeholders": {"passed": {"type": "int"}, "total": {"type": "int"}}}
+  "@roadStripLabel": {"placeholders": {"passed": {"type": "int"}, "total": {"type": "int"}}},
+  "roadStopsDone": "{count} done",
+  "@roadStopsDone": {"placeholders": {"count": {"type": "int"}}},
+  "roadMoreStops": "…+{count}",
+  "@roadMoreStops": {"placeholders": {"count": {"type": "int"}}}
 }

@@ -347,8 +347,9 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.fill != fill || old.color != color || old.track != track || old.stroke != stroke;
 }
 
-/// The trip's stops as dots on a line, the part behind the bus filled, the
-/// next stop marked, and the bus between the stops where it is.
+/// The trip's stops on a line with the bus where it is. Long routes show a
+/// moving window ([StripLayout]): the done stops as one filled segment, the
+/// next stop (marked) and the three after it, a gap, and the final stop.
 class StopStrip extends StatelessWidget {
   const StopStrip({super.key, required this.view});
 
@@ -357,18 +358,24 @@ class StopStrip extends StatelessWidget {
   static const double height = 64;
   static const double _bus = 40;
 
+  /// Below the bus, so that the bus never hides a stop's dot.
+  static const double _lineFromBottom = 14;
+
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final bp = context.brand;
     final stops = view.trip.stops;
+    final layout = StripLayout.of(view);
+    final slots = layout.slots;
     final passed = stops.where((s) => s.reached).length;
-    final next = view.ringStop == null ? -1 : stops.indexOf(view.ringStop!);
     final theme = Theme.of(context);
-    final first = stops.isEmpty ? '' : stopName(context, stops.first, 0);
-    final last = stops.isEmpty ? '' : stopName(context, stops.last, stops.length - 1);
     final labelStyle = theme.textTheme.bodyMedium?.copyWith(color: bp.textMuted);
+    final done = layout.doneCount;
+    final left = done > 0 ? l.roadStopsDone(done) : (stops.isEmpty ? '' : stopName(context, stops.first, 0));
+    final right = stops.length < 2 ? '' : stopName(context, stops.last, stops.length - 1);
     return Semantics(
-      label: context.l10n.roadStripLabel(passed, stops.length),
+      label: l.roadStripLabel(passed, stops.length),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,20 +385,29 @@ class StopStrip extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, box) {
                 const pad = _bus / 2;
-                final w = box.maxWidth - 2 * pad;
-                final step = stops.length > 1 ? w / (stops.length - 1) : 0.0;
-                final busX = pad + (stops.length > 1 ? view.busAt.clamp(0.0, stops.length - 1.0) * step : w / 2);
+                final xs = _positions(slots, box.maxWidth, pad);
+                double at(double slot) {
+                  if (xs.isEmpty) return box.maxWidth / 2;
+                  final s = slot.clamp(0.0, xs.length - 1.0);
+                  final i = s.floor();
+                  return i >= xs.length - 1 ? xs.last : xs[i] + (xs[i + 1] - xs[i]) * (s - i);
+                }
+
+                final busX = at(layout.busSlot);
+                final lineY = height - _lineFromBottom;
                 return Stack(
                   clipBehavior: Clip.none,
                   children: [
                     Positioned.fill(
                       child: CustomPaint(
                         painter: _StripPainter(
-                          count: stops.length,
-                          reached: [for (final s in stops) s.reached],
-                          next: next,
-                          busAt: view.busAt,
+                          kinds: [for (final s in slots) s.kind],
+                          reached: [for (final s in slots) s.index != null && stops[s.index!].reached],
+                          xs: xs,
+                          next: layout.nextSlot,
+                          busX: busX,
                           pad: pad,
+                          lineY: lineY,
                           done: bp.primary,
                           ahead: bp.border,
                           dotAhead: bp.unknown,
@@ -399,6 +415,25 @@ class StopStrip extends StatelessWidget {
                         ),
                       ),
                     ),
+                    for (var i = 0; i < slots.length; i++)
+                      if (slots[i].kind == StripSlotKind.gap)
+                        Positioned(
+                          key: const Key('strip-gap'),
+                          left: xs[i] - 28,
+                          width: 56,
+                          top: lineY - 14,
+                          height: 28,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: bp.background,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: bp.border, width: 1.5),
+                            ),
+                            child: Center(
+                              child: Text(l.roadMoreStops(slots[i].count), style: theme.textTheme.labelLarge?.copyWith(color: bp.textMuted), maxLines: 1),
+                            ),
+                          ),
+                        ),
                     Positioned(
                       key: const Key('strip-bus'),
                       left: busX - _bus / 2,
@@ -422,11 +457,11 @@ class StopStrip extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(first, style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(left, key: const Key('strip-left'), style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(last, style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+                child: Text(right, key: const Key('strip-right'), style: labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
               ),
             ],
           ),
@@ -434,26 +469,46 @@ class StopStrip extends StatelessWidget {
       ),
     );
   }
+
+  /// The x of each slot. The done segment takes a fixed share at the left;
+  /// the other slots are spread evenly after it.
+  static List<double> _positions(List<StripSlot> slots, double width, double pad) {
+    final n = slots.length;
+    if (n == 0) return const [];
+    final w = width - 2 * pad;
+    if (n == 1) return [pad + w / 2];
+    if (slots.first.kind != StripSlotKind.done) {
+      final step = w / (n - 1);
+      return [for (var i = 0; i < n; i++) pad + i * step];
+    }
+    final doneEnd = pad + math.max(40.0, w * 0.18);
+    final step = (width - pad - doneEnd) / (n - 1);
+    return [for (var i = 0; i < n; i++) doneEnd + i * step];
+  }
 }
 
 class _StripPainter extends CustomPainter {
   _StripPainter({
-    required this.count,
+    required this.kinds,
     required this.reached,
+    required this.xs,
     required this.next,
-    required this.busAt,
+    required this.busX,
     required this.pad,
+    required this.lineY,
     required this.done,
     required this.ahead,
     required this.dotAhead,
     required this.surface,
   });
 
-  final int count;
+  final List<StripSlotKind> kinds;
   final List<bool> reached;
+  final List<double> xs;
   final int next;
-  final double busAt;
+  final double busX;
   final double pad;
+  final double lineY;
   final Color done;
   final Color ahead;
   final Color dotAhead;
@@ -461,23 +516,26 @@ class _StripPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (count == 0) return;
-    // The line runs below the bus, so the bus never hides a stop's dot.
-    final y = size.height - 14;
-    final w = size.width - 2 * pad;
-    final step = count > 1 ? w / (count - 1) : 0.0;
-    double x(double i) => pad + (count > 1 ? i * step : w / 2);
+    if (xs.isEmpty) return;
+    final y = lineY;
+    final hasDone = kinds.first == StripSlotKind.done;
+    final start = hasDone ? pad : xs.first;
     final line = Paint()
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(x(0), y), Offset(x(count - 1.0), y), line..color = ahead);
-    final busX = x(busAt.clamp(0.0, math.max(0, count - 1.0)));
-    if (busX > x(0)) canvas.drawLine(Offset(x(0), y), Offset(busX, y), line..color = done);
+    canvas.drawLine(Offset(start, y), Offset(xs.last, y), line..color = ahead);
+    if (busX > start) canvas.drawLine(Offset(start, y), Offset(busX, y), line..color = done);
+    // The done stops: one wide filled segment.
+    if (hasDone) {
+      canvas.drawRRect(RRect.fromLTRBR(pad - 4, y - 8, xs.first, y + 8, const Radius.circular(8)), Paint()..color = done);
+    }
     // A small pointer from the bus down to the line.
     canvas.drawCircle(Offset(busX, y), 7, Paint()..color = done);
-    final r = count > 16 ? 6.0 : 9.0;
-    for (var i = 0; i < count; i++) {
-      final c = Offset(x(i.toDouble()), y);
+    final dots = kinds.where((k) => k == StripSlotKind.stop || k == StripSlotKind.finalStop).length;
+    final r = dots > 16 ? 6.0 : 9.0;
+    for (var i = 0; i < xs.length; i++) {
+      if (kinds[i] != StripSlotKind.stop && kinds[i] != StripSlotKind.finalStop) continue;
+      final c = Offset(xs[i], y);
       if (reached[i]) {
         canvas.drawCircle(c, r, Paint()..color = done);
       } else {
@@ -496,12 +554,15 @@ class _StripPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StripPainter old) =>
-      old.count != count ||
       old.next != next ||
-      old.busAt != busAt ||
+      old.busX != busX ||
+      old.pad != pad ||
+      old.lineY != lineY ||
       old.done != done ||
       old.ahead != ahead ||
       old.dotAhead != dotAhead ||
       old.surface != surface ||
-      !listEquals(old.reached, reached);
+      !listEquals(old.kinds, kinds) ||
+      !listEquals(old.reached, reached) ||
+      !listEquals(old.xs, xs);
 }

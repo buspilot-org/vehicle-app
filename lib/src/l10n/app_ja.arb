@@ -519,5 +519,7 @@
   "roadPositionMissing": "位置情報が届いていません。\n停車中に事務所へ連絡してください。",
   "roadOffRoute": "いつもの道から外れています。利用者には最後の予想時刻が見えています。",
   "roadOffline": "通信できません。つながると自動で更新されます。",
-  "roadStripLabel": "{total} 停留所のうち {passed} 停留所を通過"
+  "roadStripLabel": "{total} 停留所のうち {passed} 停留所を通過",
+  "roadStopsDone": "{count} 停留所 済み",
+  "roadMoreStops": "…+{count}"
 }

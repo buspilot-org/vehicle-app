@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../shift/shift_models.dart' show i18nText;
 
 /// One trip as the engine's live API shows it (`GET /v1/live/trips/:id`,
@@ -189,9 +191,7 @@ class RoadView {
 
     // Standing at a stop: the last one reached and not left, or the first
     // stop of a planned trip.
-    final atIndex = reached >= 0 && stops[reached].state == StopState.arrived
-        ? reached
-        : (!trip.active && !trip.over && trip.atStartStop ? 0 : null);
+    final atIndex = reached >= 0 && stops[reached].state == StopState.arrived ? reached : (!trip.active && !trip.over && trip.atStartStop ? 0 : null);
     if (atIndex != null) {
       final stop = stops[atIndex];
       if (atIndex == last) {
@@ -286,4 +286,87 @@ class RoadView {
     final total = to.difference(from).inMilliseconds;
     return (now.difference(from).inMilliseconds / total).clamp(0.0, 1.0);
   }
+}
+
+/// What one place on the stop strip shows.
+enum StripSlotKind {
+  /// The stops already done, collapsed into one filled segment ("12 done").
+  done,
+
+  /// One stop as a dot.
+  stop,
+
+  /// Stops left out between the window and the final stop ("…+6").
+  gap,
+
+  /// The trip's final stop, after a gap.
+  finalStop,
+}
+
+class StripSlot {
+  const StripSlot(this.kind, {this.index, this.count = 0});
+
+  final StripSlotKind kind;
+
+  /// The stop's index in the trip ([StripSlotKind.stop], [StripSlotKind.finalStop]).
+  final int? index;
+
+  /// How many stops a [StripSlotKind.done] or [StripSlotKind.gap] slot stands for.
+  final int count;
+
+  @override
+  bool operator ==(Object other) => other is StripSlot && other.kind == kind && other.index == index && other.count == count;
+
+  @override
+  int get hashCode => Object.hash(kind, index, count);
+
+  @override
+  String toString() => 'StripSlot(${kind.name}, index: $index, count: $count)';
+}
+
+/// The stop strip as a moving window, so that it stays readable on routes
+/// with 20 or 40 stops: the done stops as one segment, the next stop and
+/// the [ahead] after it, a gap, and the final stop. Routes of [fullUpTo]
+/// stops or fewer show every stop.
+class StripLayout {
+  const StripLayout({required this.slots, required this.busSlot, required this.nextSlot});
+
+  factory StripLayout.of(RoadView view) {
+    final n = view.trip.stops.length;
+    final current = view.ringStop == null ? 0 : math.max(0, view.trip.stops.indexOf(view.ringStop!));
+    if (n <= fullUpTo) {
+      return StripLayout(
+        slots: [for (var i = 0; i < n; i++) StripSlot(StripSlotKind.stop, index: i)],
+        busSlot: view.busAt,
+        nextSlot: n == 0 ? -1 : current,
+      );
+    }
+    final end = math.min(current + ahead, n - 1);
+    final slots = <StripSlot>[
+      if (current > 0) StripSlot(StripSlotKind.done, count: current),
+      for (var i = current; i <= end; i++) StripSlot(StripSlotKind.stop, index: i),
+      if (end < n - 2) StripSlot(StripSlotKind.gap, count: n - 2 - end),
+      if (end < n - 1) StripSlot(StripSlotKind.finalStop, index: n - 1),
+    ];
+    final at = current > 0 ? 1 : 0;
+    // On the way to the current stop the bus sits between the done segment
+    // and its dot; at the stop on the dot.
+    return StripLayout(slots: slots, busSlot: math.max(0.0, at + (view.busAt - current)), nextSlot: at);
+  }
+
+  static const fullUpTo = 6;
+  static const ahead = 3;
+
+  final List<StripSlot> slots;
+
+  /// Where the bus is, in slot positions (1.5: between the second and the
+  /// third slot).
+  final double busSlot;
+
+  /// The slot of the stop the ring is about.
+  final int nextSlot;
+
+  bool get windowed => slots.any((s) => s.kind != StripSlotKind.stop);
+
+  int get doneCount => slots.firstOrNull?.kind == StripSlotKind.done ? slots.first.count : 0;
 }
