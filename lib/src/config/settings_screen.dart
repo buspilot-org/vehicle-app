@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/theme_choice.dart';
 import 'tracking_config.dart';
 
 /// Edits [TrackingConfig]. [onSave] stores the settings (and applies them if
@@ -213,6 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const ThemeChoice(),
               if (widget.onOneBus != null) ...[
                 Card(
                   key: const Key('settings-one-bus'),
