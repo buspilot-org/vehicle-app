@@ -227,6 +227,16 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> verifyCode(String email, String code) async {
     await api.verifyCode(email, code);
+    await _signedIn();
+  }
+
+  /// The app review sign-in (server#64); see [ShiftApi.signInWithPassword].
+  Future<void> signInWithPassword(String email, String password) async {
+    await api.signInWithPassword(email, password);
+    await _signedIn();
+  }
+
+  Future<void> _signedIn() async {
     // A shared phone may still show the previous person's notice, and hold
     // their shift in memory (their session was lost mid-shift).
     endedElsewhere = null;

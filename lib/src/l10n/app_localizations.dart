@@ -2006,6 +2006,30 @@ abstract class AppLocalizations {
   /// **'Use another email address'**
   String get otherEmailButton;
 
+  /// No description provided for @appReviewMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in for app review'**
+  String get appReviewMenu;
+
+  /// No description provided for @appReviewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for app store review, with the demo account from the review instructions. Crews sign in with the code sent by email.'**
+  String get appReviewIntro;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @appReviewWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The address or password is not right. Please check them and try again.'**
+  String get appReviewWrong;
+
   /// No description provided for @signOutMenu.
   ///
   /// In en, this message translates to:

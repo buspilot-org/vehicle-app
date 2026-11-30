@@ -1078,6 +1078,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get otherEmailButton => '別のメールアドレスを使う';
 
   @override
+  String get appReviewMenu => 'アプリ審査用のログイン';
+
+  @override
+  String get appReviewIntro =>
+      'アプリストアの審査専用です。審査の説明にあるデモ用アカウントでログインします。乗務員は、メールで届くコードでログインしてください。';
+
+  @override
+  String get passwordLabel => 'パスワード';
+
+  @override
+  String get appReviewWrong => 'メールアドレスかパスワードが違います。確かめて、もう一度お試しください。';
+
+  @override
   String get signOutMenu => 'ログアウト';
 
   @override

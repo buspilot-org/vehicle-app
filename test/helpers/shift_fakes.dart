@@ -85,6 +85,17 @@ class FakeShiftApi implements ShiftApi {
     user = 'u1';
   }
 
+  /// The only password [signInWithPassword] accepts.
+  String reviewPassword = 'review-secret';
+
+  @override
+  Future<void> signInWithPassword(String email, String password) async {
+    calls.add('password $email');
+    _maybeFail();
+    if (password != reviewPassword) throw const ShiftApiException(ShiftApiError.invalidCode, 'Invalid login credentials');
+    user = 'u1';
+  }
+
   @override
   Future<void> signOut() async {
     calls.add('signOut');
