@@ -107,23 +107,44 @@ void main() {
     await _pump(tester);
 
     await _frames(tester, 650);
-    expect(_splash, findsOneWidget, reason: 'the animation runs about 0.45 s, after a short wait');
-    await _frames(tester, 80);
+    expect(_splash, findsOneWidget, reason: 'a short wait, then the animation (about 0.4 s), then the fade');
     expect(_symbol(tester).arc, 1);
     expect(_symbol(tester).dotScale, closeTo(1, 0.001), reason: 'the dot has settled');
 
     // Then the short fade into the app, done within 0.8 s.
-    await _frames(tester, 70);
+    await _frames(tester, 144);
     expect(_splash, findsNothing);
     expect(find.text('Start shift'), findsOneWidget);
   });
 
+  testWidgets('nothing moves before the system splash has faded', (tester) async {
+    await _pump(tester);
+    // The system splash fades over about the first 250 ms (measured): the
+    // empty ring on every frame until then.
+    for (var t = 16; t <= 256; t += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect((_symbol(tester).arc, _symbol(tester).dotScale), (0, 0), reason: 'still at $t ms, under the fading system splash');
+    }
+    await _frames(tester, 64);
+    expect(_symbol(tester).arc, greaterThan(0));
+  });
+
+  test('delay, animation and fade fit in the cap with frames to spare', () {
+    // Four frames: the ticker starts on the vsync after the timer, and the end
+    // is seen on a frame, so about one is used up by that.
+    expect(splashStartDelay + splashAnimation + splashFade + const Duration(milliseconds: 64), lessThanOrEqualTo(splashMax));
+  });
+
   testWidgets('loaded just after the animation: fades out, still within 0.8 s', (tester) async {
     final ready = await _pump(tester, ready: false);
-    await _frames(tester, 740);
+    // The animation is done at about 640 ms, the cap fires at 700 ms.
+    await _frames(tester, 672);
     expect(_splash, findsOneWidget, reason: 'animation done, still loading');
+    expect(_symbol(tester).arc, 1);
     ready.value = true;
-    await _frames(tester, 60);
+    // The fade starts on the next frames and takes 100 ms: gone by 0.8 s
+    // plus a frame of rounding.
+    await _frames(tester, 144);
     expect(_splash, findsNothing);
     expect(find.text('Start shift'), findsOneWidget);
   });
