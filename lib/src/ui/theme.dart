@@ -12,7 +12,7 @@ const brandFontFamily = 'M PLUS Rounded 1c';
 /// or operator name, vehicle-app#48): the phone's own font. iOS has the
 /// rounded Hiragino; on Android 'sans-serif' and then the system's Japanese
 /// font (Noto Sans CJK) draw it.
-const _fontFallback = ['Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'sans-serif'];
+const brandFontFallback = ['Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'sans-serif'];
 
 /// Buspilot app chrome from the brand tokens (asagi), so the app looks the
 /// same as the rider app and the admin console.
@@ -39,7 +39,7 @@ ThemeData buildTheme(Brightness brightness) {
     errorContainer: bp.errorTint,
     onErrorContainer: bp.errorText,
   );
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: brandFontFamily, fontFamilyFallback: _fontFallback);
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: brandFontFamily, fontFamilyFallback: brandFontFallback);
   final text = _brandText(base.textTheme);
   return base.copyWith(
     scaffoldBackgroundColor: bp.background,

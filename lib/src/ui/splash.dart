@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'brand/buspilot_tokens.dart';
-import 'theme.dart' show brandFontFamily;
+import 'theme.dart' show brandFontFallback, brandFontFamily;
 
 /// One cycle of the loop: the arc draws in and the dot settles at its end
 /// (the bus arriving), a short hold, then the arc and dot fade back to the
@@ -40,9 +40,9 @@ const splashLoadingTextAfter = Duration(seconds: 1);
 /// then also says so in words, for screen readers too.
 const splashLoadingTextAfterMotion = Duration(seconds: 3);
 
-/// The splash ends after this even if the first screen has not loaded (a
-/// stuck load), so its menu (settings, set up again) can be reached. That
-/// screen says it is loading, calmly, without a spinner.
+/// The splash ends after this (when the symbol is next complete) even if the
+/// first screen has not loaded: a slow or stuck shift load, whose screen has
+/// the menu (settings, set up again) and a calm loading line.
 const splashGiveUp = Duration(seconds: 8);
 
 /// Size of the symbol's tile, the same as the native launch screen (96 dp).
@@ -92,12 +92,30 @@ class _SplashOverlayState extends State<SplashOverlay> {
   bool _done = false;
   Timer? _giveUp;
 
+  /// Waited [splashGiveUp]: ends as if loaded (after the current draw).
+  bool _givenUp = false;
+  bool _precached = false;
+
   @override
   void initState() {
     super.initState();
     _shown.then((_) {
-      if (mounted && !_done) _giveUp = Timer(splashGiveUp, _settled);
+      if (mounted && !_done) {
+        _giveUp = Timer(splashGiveUp, () {
+          if (mounted && !_done) setState(() => _givenUp = true);
+        });
+      }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // With the real screen density (prepareSplash may run before it is known).
+    if (!_precached) {
+      _precached = true;
+      precacheImage(const AssetImage(splashWordmarkAsset), context);
+    }
   }
 
   @override
@@ -143,7 +161,7 @@ class _SplashOverlayState extends State<SplashOverlay> {
             },
             child: ColoredBox(
               color: splashBackground,
-              child: SplashLockup(ready: widget.ready, start: _shown, onSettled: _settled, onTap: _finish),
+              child: SplashLockup(ready: widget.ready || _givenUp, start: _shown, onSettled: _settled, onTap: _finish, announce: true),
             ),
           ),
       ),
@@ -201,7 +219,7 @@ enum _Phase { waiting, drawing, holding, clearing, returning, settled }
 /// the loop goes on from the hold. Once [ready], the loop stops when the
 /// symbol is complete next and calls [onSettled] once.
 class SplashLockup extends StatefulWidget {
-  const SplashLockup({super.key, this.ready = false, this.start, this.onSettled, this.onTap});
+  const SplashLockup({super.key, this.ready = false, this.start, this.onSettled, this.onTap, this.announce = false});
 
   final bool ready;
   final Future<void>? start;
@@ -209,6 +227,10 @@ class SplashLockup extends StatefulWidget {
 
   /// The screen reader's double tap on the app's name (the splash: ends it).
   final VoidCallback? onTap;
+
+  /// The loading line is announced by screen readers (the splash; not the
+  /// loading screen under it, else it is read twice when the splash ends).
+  final bool announce;
 
   @override
   State<SplashLockup> createState() => _SplashLockupState();
@@ -230,14 +252,16 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
     super.didChangeDependencies();
     final still = reduceMotion(context);
     if (_still != null) {
-      // Motion turned off while loading: stop where it is, complete.
-      if (still && _still == false) _goStill();
+      // Motion turned off while loading: stop where it is, complete, and
+      // the line after the shorter wait.
+      if (still && _still == false) {
+        _goStill();
+        if (!_showText) _startTextTimer(splashLoadingTextAfter);
+      }
       return;
     }
     _still = still;
-    _textTimer = Timer(still ? splashLoadingTextAfter : splashLoadingTextAfterMotion, () {
-      if (mounted && !widget.ready) setState(() => _showText = true);
-    });
+    _startTextTimer(still ? splashLoadingTextAfter : splashLoadingTextAfterMotion);
     if (still) {
       _goStill();
       return;
@@ -248,7 +272,7 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
       _hold();
     } else {
       start.then((_) {
-        if (!mounted) return;
+        if (!mounted || _still == true) return;
         _timer = Timer(splashStartDelay, _drawIn);
       });
     }
@@ -280,8 +304,15 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
     if (widget.ready) _notifySettled();
   }
 
+  void _startTextTimer(Duration after) {
+    _textTimer?.cancel();
+    _textTimer = Timer(after, () {
+      if (mounted && !widget.ready) setState(() => _showText = true);
+    });
+  }
+
   void _drawIn() {
-    if (!mounted) return;
+    if (!mounted || _still == true) return;
     _phase = _Phase.drawing;
     _clear.value = 0;
     _draw.forward(from: 0).whenCompleteOrCancel(() {
@@ -293,7 +324,7 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
   void _hold() {
     _phase = _Phase.holding;
     _timer = Timer(splashHold, () {
-      if (!mounted || _phase != _Phase.holding) return;
+      if (!mounted || _still == true || _phase != _Phase.holding) return;
       _phase = _Phase.clearing;
       _clear.forward(from: 0).whenCompleteOrCancel(() {
         if (!mounted || _phase != _Phase.clearing) return;
@@ -351,6 +382,7 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
             // A single image for screen readers: the app's name; a double
             // tap on it ends the splash.
             child: Semantics(
+              container: true,
               image: true,
               label: text?.appTitle ?? 'Buspilot Crew',
               onTap: widget.onTap,
@@ -374,7 +406,8 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
                   Padding(
                     padding: const EdgeInsets.only(top: 20),
                     child: Semantics(
-                      liveRegion: true,
+                      container: true,
+                      liveRegion: widget.announce,
                       child: Text(
                         text?.loadingText ?? 'Loading…',
                         textAlign: TextAlign.center,
@@ -382,7 +415,7 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
                         // there is no Material text style (else the debug underline).
                         style: const TextStyle(
                           fontFamily: brandFontFamily,
-                          fontFamilyFallback: ['Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'sans-serif'],
+                          fontFamilyFallback: brandFontFallback,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: Color(0xFFFFFFFF),
@@ -406,7 +439,10 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
 /// symbol. Keeps it in the image cache for the splash.
 void prepareSplash() {
   final view = WidgetsBinding.instance.platformDispatcher.implicitView;
-  final stream = const AssetImage(splashWordmarkAsset).resolve(ImageConfiguration(devicePixelRatio: view?.devicePixelRatio ?? 1));
+  // Not before the screen's density is known: the wrong variant would be
+  // decoded (the splash precaches it again then, see SplashOverlay).
+  if (view == null || view.physicalSize.isEmpty) return;
+  final stream = const AssetImage(splashWordmarkAsset).resolve(ImageConfiguration(devicePixelRatio: view.devicePixelRatio));
   late final ImageStreamListener listener;
   listener = ImageStreamListener(
     (_, _) => stream.removeListener(listener),

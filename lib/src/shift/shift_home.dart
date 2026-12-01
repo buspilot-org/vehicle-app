@@ -271,14 +271,15 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   /// The intro instead of the check-in screen while it is pending, or a
   /// short spinner while the store is read; null for the check-in screen.
-  Widget? _intro(BuildContext context) {
+  Widget? _intro(BuildContext context, List<Widget> menu) {
     final userId = _c.api.userId;
     if (!widget.intro || userId == null) return null;
     if (_introCheckedFor != userId) {
       _introPending = false;
       _checkIntro(userId);
-      // A quick read of the phone's store: an empty page, no spinner.
-      return const Scaffold(body: SizedBox.expand());
+      // A quick read of the phone's store: the page with its menu, no
+      // spinner.
+      return Scaffold(appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu));
     }
     if (!_introPending) return null;
     return AfterSignInIntro(
@@ -298,7 +299,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       listenable: Listenable.merge([_c, ?_road]),
       builder: (context, _) {
         final menu = _menu(context);
-        final intro = _c.phase == ShiftPhase.checkIn ? _intro(context) : null;
+        final intro = _c.phase == ShiftPhase.checkIn ? _intro(context, menu) : null;
         if (_c.phase != ShiftPhase.loading && (intro == null || intro is AfterSignInIntro)) _tellReady();
         if (intro != null) return intro;
         return switch (_c.phase) {

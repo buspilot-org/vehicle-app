@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/main.dart';
 import 'package:buspilot_vehicle/src/app_home.dart';
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
 import 'package:buspilot_vehicle/src/ui/splash.dart';
 import 'package:buspilot_vehicle/src/ui/theme_choice.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -186,8 +189,9 @@ void main() {
 
     await _frames(tester, _ms(splashGiveUp) - _ms(splashLoadingTextAfterMotion) - 200);
     expect(_splash, findsOneWidget, reason: 'still waiting at almost 8 s');
-    // Then it ends after the current draw at most, and fades.
-    await _frames(tester, _ms(splashDraw) + _ms(splashClear) + _ms(splashFade) + 300);
+    // Then it ends as if loaded: when the symbol is next complete (at most
+    // the rest of a clear turned back, or of a draw), then the fade.
+    await _frames(tester, 100 + _ms(splashDraw) + _ms(splashFade) + 64);
     expect(_splash, findsNothing);
     expect(find.byType(LoadingSymbol), findsOneWidget, reason: 'the loading screen underneath, still loading');
   });
@@ -247,6 +251,36 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('screen readers: the name and the loading line are two nodes', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, ready: false);
+    await _frames(tester, _ms(splashLoadingTextAfterMotion) + 100);
+    expect(find.semantics.byLabel('Buspilot Crew'), findsOne);
+    final line = tester.getSemantics(find.descendant(of: _splash, matching: find.text('Loading…')));
+    expect(line.label, 'Loading…');
+    expect(line.flagsCollection.isLiveRegion, isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('motion turned off before the first frame: still, no flashing', (tester) async {
+    final shown = Completer<void>();
+    SplashOverlay.firstFrameShown = () => shown.future;
+    await _pump(tester, ready: false);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    shown.complete();
+    for (var t = 0; t < 1200; t += 100) {
+      await _frames(tester, 100);
+      expect((_symbol(tester).arc, _symbol(tester).fade), (1, 1), reason: 'still at $t ms');
+    }
+    expect(find.descendant(of: _splash, matching: find.text('Loading…')), findsOneWidget, reason: 'the line after the shorter wait');
+    for (var t = 0; t < 2000; t += 100) {
+      await _frames(tester, 100);
+      expect((_symbol(tester).arc, _symbol(tester).fade), (1, 1), reason: 'still at ${1200 + t} ms');
+    }
+  });
+
   testWidgets('motion turned off while loading: stops, complete, no flashing', (tester) async {
     await _pump(tester, ready: false);
     await _frames(tester, _ms(splashStartDelay) + 100); // drawing
@@ -295,8 +329,8 @@ void main() {
       expect(find.text('Loading…'), findsNothing, reason: 'nothing more within the first second');
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.descendant(of: _splash, matching: find.text('Loading…')), findsOneWidget);
-      final line = tester.widget<Text>(find.descendant(of: _splash, matching: find.text('Loading…')));
-      expect(line.style?.decoration, TextDecoration.none, reason: 'no debug underline above the navigator');
+      final line = tester.renderObject<RenderParagraph>(find.descendant(of: _splash, matching: find.text('Loading…')));
+      expect(line.text.style?.decoration, TextDecoration.none, reason: 'no debug underline above the navigator');
       await tester.pump(const Duration(seconds: 3));
       expect((_symbol(tester).arc, _symbol(tester).fade), (1, 1), reason: 'no loop');
 

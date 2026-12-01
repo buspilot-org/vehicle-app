@@ -116,7 +116,7 @@ abstract class AppLocalizations {
   /// **'Location tracking'**
   String get notificationChannelName;
 
-  /// Under the splash symbol when motion is off and loading takes over a second. Calm, no hurry.
+  /// Under the splash symbol when loading takes a while (after 1 s with motion off, else 3 s), and on the shift screen while it loads. Calm, no hurry.
   ///
   /// In en, this message translates to:
   /// **'Loading…'**
