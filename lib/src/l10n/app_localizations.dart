@@ -116,6 +116,12 @@ abstract class AppLocalizations {
   /// **'Location tracking'**
   String get notificationChannelName;
 
+  /// Under the splash symbol when motion is off and loading takes over a second. Calm, no hurry.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loadingText;
+
   /// No description provided for @openButton.
   ///
   /// In en, this message translates to:

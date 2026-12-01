@@ -19,6 +19,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationChannelName => 'Location tracking';
 
   @override
+  String get loadingText => 'Loading…';
+
+  @override
   String get openButton => 'Open';
 
   @override

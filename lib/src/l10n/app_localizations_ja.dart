@@ -19,6 +19,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notificationChannelName => '位置情報の送信';
 
   @override
+  String get loadingText => '読み込み中…';
+
+  @override
   String get openButton => '開く';
 
   @override

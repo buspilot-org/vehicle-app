@@ -91,27 +91,45 @@ void main() {
   testWidgets('the tap goes no further, and screen readers see only the splash', (tester) async {
     final semantics = tester.ensureSemantics();
     await _pump(tester);
-    expect(find.bySemanticsLabel('Buspilot'), findsOneWidget);
+    expect(find.bySemanticsLabel('Buspilot Crew'), findsOneWidget, reason: 'symbol and wordmark are one image');
     expect(find.text('Start shift'), findsOneWidget, reason: 'the screen is built underneath');
     expect(find.semantics.byLabel('Start shift'), findsNothing, reason: 'but not reachable by a screen reader');
 
     await tester.tap(find.text('Start shift'), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await _frames(tester, 200);
     expect(_splash, findsNothing);
     expect(tester.state<_HostState>(find.byType(_Host)).taps, 0, reason: 'the tap only ended the splash');
     expect(find.semantics.byLabel('Start shift'), findsOneWidget);
     semantics.dispose();
   });
 
-  testWidgets('ends on its own after the animation, within 0.8 s', (tester) async {
+  testWidgets('the wordmark with Crew under the symbol, no spinner', (tester) async {
+    await _pump(tester, ready: false);
+    for (final text in ['Buspilot', 'バスパイロット', 'クルー  Crew']) {
+      expect(find.descendant(of: _splash, matching: find.text(text)), findsOneWidget);
+    }
+    expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'neither on the splash nor on the loading screen');
+  });
+
+  testWidgets('the symbol in the middle of the screen, as on the launch screen', (tester) async {
+    await _pump(tester, ready: false);
+    final screen = tester.getRect(_splash);
+    expect(tester.getCenter(find.descendant(of: _splash, matching: find.byType(SplashSymbol))), screen.center);
+    expect(
+      tester.getTopLeft(find.descendant(of: _splash, matching: find.text('Buspilot'))).dy,
+      greaterThan(screen.center.dy + splashSymbolSize / 2),
+      reason: 'the wordmark under it',
+    );
+  });
+
+  testWidgets('loaded from the start: one draw, then the fade, within 0.8 s', (tester) async {
     await _pump(tester);
 
     await _frames(tester, 650);
-    expect(_splash, findsOneWidget, reason: 'a short wait, then the animation (about 0.4 s), then the fade');
+    expect(_splash, findsOneWidget, reason: 'a short wait, then the draw (about 0.4 s), then the fade');
     expect(_symbol(tester).arc, 1);
     expect(_symbol(tester).dotScale, closeTo(1, 0.001), reason: 'the dot has settled');
 
-    // Then the short fade into the app, done within 0.8 s.
     await _frames(tester, 144);
     expect(_splash, findsNothing);
     expect(find.text('Start shift'), findsOneWidget);
@@ -129,50 +147,90 @@ void main() {
     expect(_symbol(tester).arc, greaterThan(0));
   });
 
-  test('delay, animation and fade fit in the cap with frames to spare', () {
-    // Four frames: the ticker starts on the vsync after the timer, and the end
-    // is seen on a frame, so about one is used up by that.
-    expect(splashStartDelay + splashAnimation + splashFade + const Duration(milliseconds: 64), lessThanOrEqualTo(splashMax));
+  testWidgets('loops while loading: draws, holds, clears, draws again', (tester) async {
+    await _pump(tester, ready: false);
+    // First draw done at about 650 ms: complete, held.
+    await _frames(tester, 700);
+    expect((_symbol(tester).arc, _symbol(tester).fade), (1, 1));
+    // Then, after a short hold, it clears back to the faint ring, without
+    // blinking...
+    await _frames(tester, 550);
+    expect(_symbol(tester).fade, inExclusiveRange(0, 1));
+    // ... and draws again.
+    await _frames(tester, 350);
+    expect(_symbol(tester).arc, inExclusiveRange(0, 1));
+    expect(_symbol(tester).fade, 1);
+
+    // Still there after a long load (no cap any more), still moving.
+    await _frames(tester, 6000);
+    expect(_splash, findsOneWidget);
+    final a = _symbol(tester);
+    await _frames(tester, 400);
+    final b = _symbol(tester);
+    expect((a.arc, a.fade) == (b.arc, b.fade), isFalse, reason: 'the loop goes on');
   });
 
-  testWidgets('loaded just after the animation: fades out, still within 0.8 s', (tester) async {
+  testWidgets('ready while held: the fade starts at once', (tester) async {
     final ready = await _pump(tester, ready: false);
-    // The animation is done at about 640 ms, the cap fires at 700 ms.
-    await _frames(tester, 672);
-    expect(_splash, findsOneWidget, reason: 'animation done, still loading');
-    expect(_symbol(tester).arc, 1);
+    await _frames(tester, 2000); // the second hold: from about 1.87 s
+    expect((_symbol(tester).arc, _symbol(tester).fade), (1, 1));
     ready.value = true;
-    // The fade starts on the next frames and takes 100 ms: gone by 0.8 s
-    // plus a frame of rounding.
     await _frames(tester, 144);
+    expect(_splash, findsNothing);
+  });
+
+  testWidgets('ready while it clears: turns back, then fades', (tester) async {
+    final ready = await _pump(tester, ready: false);
+    await _frames(tester, 1300); // the first clear runs from about 1.15 s
+    final clearing = _symbol(tester).fade;
+    expect(clearing, inExclusiveRange(0, 1));
+    ready.value = true;
+    await _frames(tester, 48);
+    expect(_symbol(tester).fade, greaterThan(clearing), reason: 'turning back, not drawing anew');
+    // Back within the time it had cleared (at most 0.32 s), then the fade.
+    await _frames(tester, 400);
+    expect(_splash, findsNothing);
+  });
+
+  testWidgets('ready while it draws: ends once the dot has settled', (tester) async {
+    final ready = await _pump(tester, ready: false);
+    await _frames(tester, 1550); // the second draw runs from about 1.47 s
+    expect(_symbol(tester).arc, inExclusiveRange(0, 1));
+    ready.value = true;
+    await _frames(tester, 32);
+    expect(_splash, findsOneWidget, reason: 'the draw finishes first');
+    // The rest of the draw (under 0.38 s) and the fade.
+    await _frames(tester, 500);
     expect(_splash, findsNothing);
     expect(find.text('Start shift'), findsOneWidget);
   });
 
-  testWidgets('holds no longer than 0.8 s while loading takes longer', (tester) async {
-    await _pump(tester, ready: false);
-
-    await _frames(tester, 640);
-    expect(_splash, findsOneWidget);
-    await _frames(tester, 170);
-    expect(_splash, findsNothing, reason: 'gone after 0.8 s, fade included');
-    // The loading screen underneath: the same still symbol.
-    final still = tester.widget<SplashSymbol>(find.byType(SplashSymbol));
-    expect((still.arc, still.dotScale), (1, 1));
+  testWidgets('the loading screen under the splash loops too', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LoadingSymbol()));
+    SplashSymbol symbol() => tester.widget(find.byType(SplashSymbol));
+    expect((symbol().arc, symbol().fade), (1, 1), reason: 'starts complete, as the launch screen');
+    await _frames(tester, 700);
+    expect(symbol().fade, lessThan(1), reason: 'clears and draws again');
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   for (final (name, features) in [
     ('Android animator scale off', const FakeAccessibilityFeatures(disableAnimations: true)),
     ('Reduce motion', const FakeAccessibilityFeatures(reduceMotion: true)),
   ]) {
-    testWidgets('$name: the still symbol, no animation, gone once loaded', (tester) async {
+    testWidgets('$name: the still symbol, a calm line after a second, gone once loaded', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue = features;
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
       final ready = await _pump(tester, ready: false);
-      expect((_symbol(tester).arc, _symbol(tester).dotScale), (1, 1), reason: 'complete from the first frame');
-      await tester.pump(const Duration(milliseconds: 300));
-      expect((_symbol(tester).arc, _symbol(tester).dotScale), (1, 1));
+      expect((_symbol(tester).arc, _symbol(tester).dotScale, _symbol(tester).fade), (1, 1, 1), reason: 'complete from the first frame');
+      await tester.pump(const Duration(milliseconds: 900));
+      expect((_symbol(tester).arc, _symbol(tester).fade), (1, 1));
+      expect(find.text('Loading…'), findsNothing, reason: 'nothing more within the first second');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.descendant(of: _splash, matching: find.text('Loading…')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect((_symbol(tester).arc, _symbol(tester).fade), (1, 1), reason: 'no loop');
 
       // Loaded: gone at once, no fade.
       ready.value = true;
@@ -182,7 +240,16 @@ void main() {
     });
   }
 
-  testWidgets('the first load shows the still symbol, then tells the splash once', (tester) async {
+  testWidgets('reduce motion, loaded at once: gone without the line', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(reduceMotion: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _pump(tester);
+    await tester.pump();
+    expect(_splash, findsNothing);
+    expect(find.text('Loading…'), findsNothing);
+  });
+
+  testWidgets('the first load shows the loading symbol, then tells the splash once', (tester) async {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     var loaded = 0;
     await tester.pumpWidget(localizedApp(AppHome(trackingController: TrackingController(), onLoaded: () => loaded++), branded: true));
@@ -212,10 +279,10 @@ void main() {
     }
     expect(find.byType(WelcomeFlow), findsOneWidget, reason: 'loaded underneath');
     expect(_splash, findsOneWidget);
-    final welcome = find.semantics.byPredicate((n) => n.label.isNotEmpty && n.label != 'Buspilot');
+    final welcome = find.semantics.byPredicate((n) => n.label.isNotEmpty && n.label != 'Buspilot Crew');
     expect(welcome, findsNothing, reason: 'screen readers see only the splash');
 
-    // Loaded: ends after the short animation, within 0.8 s.
+    // Loaded: ends after the first draw, within 0.8 s.
     await _frames(tester, 800);
     expect(_splash, findsNothing);
     expect(welcome, findsWidgets);

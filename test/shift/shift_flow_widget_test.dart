@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
@@ -42,6 +43,27 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('tells the splash once the first screen has loaded, not while loading', (tester) async {
+    final gate = api.staffRoleGate = Completer<void>();
+    controller = ShiftController(api: api, store: SetupStore(), setup: testSetup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7));
+    addTearDown(controller.dispose);
+    var ready = 0;
+    await tester.pumpWidget(
+      localizedApp(ShiftHome(controller: controller, permissions: const GrantedPermissions(), onReady: () => ready++), branded: true),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.phase, ShiftPhase.loading);
+    expect(ready, 0, reason: 'the splash goes on over the loading spinner');
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Join a driver'), findsOneWidget);
+    expect(ready, 1);
+    controller.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(ready, 1, reason: 'only once');
+  });
 
   testWidgets('sign-in with an email code', (tester) async {
     api.user = null;

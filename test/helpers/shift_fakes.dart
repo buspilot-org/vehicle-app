@@ -106,8 +106,13 @@ class FakeShiftApi implements ShiftApi {
     user = null;
   }
 
+  /// Holds [staffRole], the first call of loading, until completed (tests
+  /// of a slow first load).
+  Completer<void>? staffRoleGate;
+
   @override
   Future<StaffRole?> staffRole(String operatorId) async {
+    await staffRoleGate?.future;
     _maybeFail();
     return role;
   }

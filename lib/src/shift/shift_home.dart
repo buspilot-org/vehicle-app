@@ -37,6 +37,7 @@ class ShiftHome extends StatefulWidget {
     this.intro = false,
     this.practice,
     this.reviewSignIn = false,
+    this.onReady,
   });
 
   final ShiftController controller;
@@ -68,6 +69,10 @@ class ShiftHome extends StatefulWidget {
   /// screen's menu offers "Sign in for app review".
   final bool reviewSignIn;
 
+  /// Called once when the first screen with content is shown (not the
+  /// spinner while loading): the cold-start splash loops until then.
+  final VoidCallback? onReady;
+
   @override
   State<ShiftHome> createState() => _ShiftHomeState();
 }
@@ -77,6 +82,7 @@ enum _Menu { howItWorks, settings, deviceStatus, shelf, setUpAgain, signOut, app
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
   bool _signingOut = false;
+  bool _readyTold = false;
 
   /// Follows the trip of the shift's vehicle while a shift is shown.
   RoadController? _road;
@@ -253,6 +259,13 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     ];
   }
 
+  void _tellReady() {
+    if (_readyTold) return;
+    _readyTold = true;
+    // Not during this build: the splash above ends then.
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onReady?.call());
+  }
+
   /// The intro instead of the check-in screen while it is pending, or a
   /// short spinner while the store is read; null for the check-in screen.
   Widget? _intro(BuildContext context) {
@@ -282,6 +295,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       builder: (context, _) {
         final menu = _menu(context);
         final intro = _c.phase == ShiftPhase.checkIn ? _intro(context) : null;
+        if (_c.phase != ShiftPhase.loading && (intro == null || intro is AfterSignInIntro)) _tellReady();
         if (intro != null) return intro;
         return switch (_c.phase) {
           ShiftPhase.loading => Scaffold(
