@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the Android launcher icon PNGs from the brand repo's Crew icon SVGs.
+"""Rebuild the Android launcher icon PNGs from the brand repo's Crew icon files.
 
 Usage: python3 tool/launcher_icons.py <path to buspilot-org/brand clone>
 
@@ -40,13 +40,19 @@ def main() -> None:
         sys.exit(__doc__)
     src = Path(sys.argv[1]) / "icons/android/crew"
     fg, mono = (src / f"ic_launcher_{n}.svg" for n in ("foreground", "monochrome"))
+    legacy = {d: src / f"mipmap-{d}/ic_launcher.png" for d in DENSITIES}
+    missing = [str(f) for f in (fg, mono, *legacy.values()) if not f.is_file()]
+    if missing:
+        sys.exit("missing in the brand clone:\n" + "\n".join(missing))
+    if shutil.which("rsvg-convert") is None:
+        sys.exit("rsvg-convert not found on PATH (brew install librsvg)")
     for layer in (fg, mono):
         check_canvas(layer, "0 0 108 108")
     for density, scale in DENSITIES.items():
         out = RES / f"mipmap-{density}"
         render(fg, round(108 * scale), out / "ic_launcher_foreground.png")
         render(mono, round(108 * scale), out / "ic_launcher_monochrome.png")
-        shutil.copyfile(src / f"mipmap-{density}/ic_launcher.png", out / "ic_launcher.png")
+        shutil.copyfile(legacy[density], out / "ic_launcher.png")
 
 
 if __name__ == "__main__":
