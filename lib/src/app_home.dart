@@ -31,7 +31,9 @@ class AppHome extends StatefulWidget {
   final TrackingController trackingController;
   final SetupStore? store;
 
-  /// Called once the first screen after loading shows (the splash may end).
+  /// Called when the first screen after loading shows (the splash may end);
+  /// with shifts, once the shift screen has loaded. Again after setting up
+  /// again: only the first call counts.
   final VoidCallback? onLoaded;
 
   @override
@@ -42,9 +44,6 @@ class _AppHomeState extends State<AppHome> {
   late final SetupStore _store = widget.store ?? SetupStore();
   late final ShiftTracking _tracking = TrackingShiftTracking(widget.trackingController);
   AppMode? _mode;
-
-  /// The first load is done (later spinners, while setting up again, are plain).
-  bool _loaded = false;
 
   /// Whether the welcome and privacy pages were shown on this phone.
   bool _welcomeSeen = true;
@@ -104,11 +103,10 @@ class _AppHomeState extends State<AppHome> {
     }
     if (mode == AppMode.none) _welcomeSeen = await _store.welcomeSeen();
     if (!mounted) return;
-    setState(() {
-      _mode = mode;
-      _loaded = true;
-    });
-    widget.onLoaded?.call();
+    setState(() => _mode = mode);
+    // With shifts, the splash goes on until the shift screen has loaded
+    // (ShiftHome.onReady), so crew do not see a spinner right after it.
+    if (mode != AppMode.shifts) widget.onLoaded?.call();
   }
 
   Future<void> _startShifts(SetupPayload setup) async {
@@ -201,7 +199,7 @@ class _AppHomeState extends State<AppHome> {
       ),
     );
     if (ok != true || !mounted) return;
-    // The spinner while tearing down: no screen of the old setup stays usable.
+    // The loading screen while tearing down: no screen of the old setup stays usable.
     setState(() => _mode = null);
     final c = _shift;
     if (c != null) {
@@ -243,10 +241,10 @@ class _AppHomeState extends State<AppHome> {
   Widget build(BuildContext context) {
     switch (_mode) {
       case null:
-        // The first load: the launch screen's still symbol (the splash is over
-        // it at first). Later spinners, while setting up again, are plain.
-        if (!_loaded) return const LoadingSymbol();
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        // Loading: the splash's looping symbol and wordmark (under the
+        // splash at first, alone after a tap on it), also while setting up
+        // again. No spinner.
+        return const LoadingSymbol();
       case AppMode.none:
         // The guided first start (vehicle-app#28): welcome and privacy, then
         // connecting the phone. A phone that stays in one bus is set up by
@@ -294,6 +292,7 @@ class _AppHomeState extends State<AppHome> {
           keepScreenOn: DeviceChannel().keepScreenOn,
           intro: true,
           reviewSignIn: isReviewSetup(_reviewSetup, _shift!.setup),
+          onReady: widget.onLoaded,
         );
     }
   }

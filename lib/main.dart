@@ -17,6 +17,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['M PLUS Rounded 1c'], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   initTrackingCommunication();
+  // The splash's wordmark decodes while the theme is read.
+  prepareSplash();
   // Read before the first frame, so a chosen theme does not flash.
   final theme = ThemeController();
   await theme.load();
@@ -31,7 +33,8 @@ class BuspilotVehicleApp extends StatefulWidget {
   /// Screen colours chosen in settings: Auto (the phone's), Light or Dark.
   final ThemeController theme;
 
-  /// Show the short symbol animation over the app (cold start only).
+  /// Show the splash over the app (cold start only): the symbol loops until
+  /// the first screen has loaded.
   final bool splash;
 
   @override

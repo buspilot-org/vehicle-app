@@ -8,6 +8,7 @@ import '../road/road_api.dart';
 import '../road/road_controller.dart';
 import '../setup/setup_payload.dart';
 import '../tracking/tracking_permissions.dart';
+import '../ui/theme.dart' show BuspilotTheme;
 import '../ui/widgets.dart';
 import 'check_in_screen.dart';
 import 'shift_api.dart';
@@ -37,6 +38,7 @@ class ShiftHome extends StatefulWidget {
     this.intro = false,
     this.practice,
     this.reviewSignIn = false,
+    this.onReady,
   });
 
   final ShiftController controller;
@@ -68,6 +70,10 @@ class ShiftHome extends StatefulWidget {
   /// screen's menu offers "Sign in for app review".
   final bool reviewSignIn;
 
+  /// Called once when the first screen with content is shown (not the
+  /// spinner while loading): the cold-start splash loops until then.
+  final VoidCallback? onReady;
+
   @override
   State<ShiftHome> createState() => _ShiftHomeState();
 }
@@ -77,6 +83,7 @@ enum _Menu { howItWorks, settings, deviceStatus, shelf, setUpAgain, signOut, app
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
   bool _signingOut = false;
+  bool _readyTold = false;
 
   /// Follows the trip of the shift's vehicle while a shift is shown.
   RoadController? _road;
@@ -253,15 +260,26 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     ];
   }
 
+  void _tellReady() {
+    if (_readyTold) return;
+    _readyTold = true;
+    // Not during this build: the splash above ends then.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onReady?.call();
+    });
+  }
+
   /// The intro instead of the check-in screen while it is pending, or a
   /// short spinner while the store is read; null for the check-in screen.
-  Widget? _intro(BuildContext context) {
+  Widget? _intro(BuildContext context, List<Widget> menu) {
     final userId = _c.api.userId;
     if (!widget.intro || userId == null) return null;
     if (_introCheckedFor != userId) {
       _introPending = false;
       _checkIntro(userId);
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      // A quick read of the phone's store: the page with its menu, no
+      // spinner.
+      return Scaffold(appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu));
     }
     if (!_introPending) return null;
     return AfterSignInIntro(
@@ -281,12 +299,17 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       listenable: Listenable.merge([_c, ?_road]),
       builder: (context, _) {
         final menu = _menu(context);
-        final intro = _c.phase == ShiftPhase.checkIn ? _intro(context) : null;
+        final intro = _c.phase == ShiftPhase.checkIn ? _intro(context, menu) : null;
+        if (_c.phase != ShiftPhase.loading && (intro == null || intro is AfterSignInIntro)) _tellReady();
         if (intro != null) return intro;
         return switch (_c.phase) {
           ShiftPhase.loading => Scaffold(
             appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu),
-            body: const Center(child: CircularProgressIndicator()),
+            // A calm line instead of a spinner (vehicle-app#71); the menu
+            // above stays usable.
+            body: Center(
+              child: Text(context.l10n.loadingText, style: TextStyle(color: context.brand.textMuted)),
+            ),
           ),
           ShiftPhase.signedOut => SignInScreen(controller: _c, menu: menu),
           ShiftPhase.notStaff => Scaffold(

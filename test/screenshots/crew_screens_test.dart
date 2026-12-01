@@ -38,6 +38,7 @@ import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:buspilot_vehicle/src/tracking/permission_screen.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
+import 'package:buspilot_vehicle/src/ui/splash.dart';
 import 'package:buspilot_vehicle/src/ui/theme_choice.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -184,8 +185,8 @@ void main() {
         await pump(tester, ShiftHome(controller: controller, permissions: permissions, scan: (_) async => scanned));
       }
 
-      Future<void> shot(WidgetTester tester, String name) async {
-        await tester.pumpAndSettle();
+      Future<void> shot(WidgetTester tester, String name, {bool settle = true}) async {
+        if (settle) await tester.pumpAndSettle();
         final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_boundary));
         final bytes = await tester.runAsync(() async {
           final image = await boundary.toImage(pixelRatio: _pixelRatio);
@@ -204,6 +205,47 @@ void main() {
       }
 
       final skip = _outDir == null;
+
+      // The splash's lockup (the loading screen has the same): the symbol
+      // loops, so no pumpAndSettle while it moves.
+      testWidgets('00 splash', skip: skip, (tester) async {
+        tester.view.physicalSize = _size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(const LoadingSymbol(), locale: locale, branded: true)));
+        // The wordmark is an image: decode it before the frames are taken.
+        await tester.runAsync(() => precacheImage(const AssetImage(splashWordmarkAsset), tester.element(find.byType(LoadingSymbol))));
+        await tester.pump();
+        // Frame by frame, as on a phone: the loop's controllers only move
+        // with frames.
+        Future<void> frames(int ms) async {
+          for (var t = 0; t < ms; t += 16) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        }
+
+        // It starts complete: held 0.5 s, cleared over 0.32 s, drawn over 0.38 s.
+        await frames(660);
+        await shot(tester, '00-splash-clearing', settle: false);
+        await frames(380);
+        await shot(tester, '00-splash-drawing', settle: false);
+        await frames(400);
+        await shot(tester, '00-splash', settle: false);
+      });
+
+      testWidgets('00 splash, reduce motion', skip: skip, (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        tester.view.physicalSize = _size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(const LoadingSymbol(), locale: locale, branded: true)));
+        // The wordmark is an image: decode it before the frames are taken.
+        await tester.runAsync(() => precacheImage(const AssetImage(splashWordmarkAsset), tester.element(find.byType(LoadingSymbol))));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1100));
+        await shot(tester, '00-splash-reduce-motion');
+      });
 
       testWidgets('01 setup', skip: skip, (tester) async {
         await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => scanned));

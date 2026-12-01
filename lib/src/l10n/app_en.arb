@@ -8,6 +8,9 @@
   "notificationChannelName": "Location tracking",
   "@notificationChannelName": {"description": "Name of the Android notification channel, shown in the phone's notification settings."},
 
+  "loadingText": "Loading…",
+  "@loadingText": {"description": "Under the splash symbol when loading takes a while (after 1 s with motion off, else 3 s), and on the shift screen while it loads. Calm, no hurry."},
+
   "openButton": "Open",
   "saveButton": "Save",
   "cancelButton": "Cancel",
