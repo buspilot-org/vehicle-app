@@ -36,8 +36,24 @@ const splashFade = Duration(milliseconds: 100);
 /// longer than this (without motion, nothing else says the app is working).
 const splashLoadingTextAfter = Duration(seconds: 1);
 
+/// With motion, the same line shows after this: a long load (a slow network)
+/// then also says so in words, for screen readers too.
+const splashLoadingTextAfterMotion = Duration(seconds: 3);
+
+/// The splash ends after this even if the first screen has not loaded (a
+/// stuck load), so its menu (settings, set up again) can be reached. That
+/// screen says it is loading, calmly, without a spinner.
+const splashGiveUp = Duration(seconds: 8);
+
 /// Size of the symbol's tile, the same as the native launch screen (96 dp).
 const splashSymbolSize = 96.0;
+
+/// The splash background: the logo tile colour (asagi), in light and dark
+/// mode, as the native launch screen.
+const splashBackground = BuspilotColors.brandTile;
+
+/// The wordmark under the symbol (see [CrewWordmark]).
+const splashWordmarkAsset = 'assets/brand/wordmark-crew.png';
 
 /// Whether the system asks for no motion: Android's animator scale set to
 /// off (or the platform's reduce-motion flag).
@@ -74,6 +90,21 @@ class _SplashOverlayState extends State<SplashOverlay> {
   late final Future<void> _shown = SplashOverlay.firstFrameShown().timeout(const Duration(seconds: 2), onTimeout: () {});
   bool _fading = false;
   bool _done = false;
+  Timer? _giveUp;
+
+  @override
+  void initState() {
+    super.initState();
+    _shown.then((_) {
+      if (mounted && !_done) _giveUp = Timer(splashGiveUp, _settled);
+    });
+  }
+
+  @override
+  void dispose() {
+    _giveUp?.cancel();
+    super.dispose();
+  }
 
   void _settled() {
     if (_done || !mounted) return;
@@ -88,6 +119,7 @@ class _SplashOverlayState extends State<SplashOverlay> {
   void _finish() {
     if (_done || !mounted) return;
     _done = true;
+    _giveUp?.cancel();
     widget.onDone();
   }
 
@@ -100,22 +132,20 @@ class _SplashOverlayState extends State<SplashOverlay> {
         behavior: HitTestBehavior.opaque,
         // A tap anywhere ends it at once (and goes no further).
         onTapDown: (_) => _finish(),
-        // Screen readers: a double tap ends it too.
+        // Screen readers: a double tap on the app's name ends it too
+        // (SplashLockup.onTap).
         excludeFromSemantics: true,
-        child: Semantics(
-          onTap: _finish,
-          child: AnimatedOpacity(
+        child: AnimatedOpacity(
             opacity: _fading ? 0 : 1,
             duration: splashFade,
             onEnd: () {
               if (_fading) _finish();
             },
             child: ColoredBox(
-              color: BuspilotColors.brandTile,
-              child: SplashLockup(ready: widget.ready, start: _shown, onSettled: _settled),
+              color: splashBackground,
+              child: SplashLockup(ready: widget.ready, start: _shown, onSettled: _settled, onTap: _finish),
             ),
           ),
-        ),
       ),
     );
   }
@@ -136,7 +166,12 @@ class SplashFrame extends StatelessWidget {
     fit: StackFit.expand,
     children: [
       // The screens stay first, so removing the splash does not rebuild them.
-      if (child != null) ExcludeSemantics(excluding: splash, child: child),
+      // Their animations pause while hidden (the loading screen's loop).
+      if (child != null)
+        TickerMode(
+          enabled: !splash,
+          child: ExcludeSemantics(excluding: splash, child: child),
+        ),
       if (splash) SplashOverlay(ready: ready, onDone: onDone),
     ],
   );
@@ -151,7 +186,7 @@ class LoadingSymbol extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light,
-    child: Scaffold(backgroundColor: BuspilotColors.brandTile, body: SplashLockup()),
+    child: Scaffold(backgroundColor: splashBackground, body: SplashLockup()),
   );
 }
 
@@ -166,11 +201,14 @@ enum _Phase { waiting, drawing, holding, clearing, returning, settled }
 /// the loop goes on from the hold. Once [ready], the loop stops when the
 /// symbol is complete next and calls [onSettled] once.
 class SplashLockup extends StatefulWidget {
-  const SplashLockup({super.key, this.ready = false, this.start, this.onSettled});
+  const SplashLockup({super.key, this.ready = false, this.start, this.onSettled, this.onTap});
 
   final bool ready;
   final Future<void>? start;
   final VoidCallback? onSettled;
+
+  /// The screen reader's double tap on the app's name (the splash: ends it).
+  final VoidCallback? onTap;
 
   @override
   State<SplashLockup> createState() => _SplashLockupState();
@@ -190,16 +228,18 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_still != null) return;
     final still = reduceMotion(context);
+    if (_still != null) {
+      // Motion turned off while loading: stop where it is, complete.
+      if (still && _still == false) _goStill();
+      return;
+    }
     _still = still;
+    _textTimer = Timer(still ? splashLoadingTextAfter : splashLoadingTextAfterMotion, () {
+      if (mounted && !widget.ready) setState(() => _showText = true);
+    });
     if (still) {
-      _draw.value = 1;
-      _phase = _Phase.settled;
-      _textTimer = Timer(splashLoadingTextAfter, () {
-        if (mounted && !widget.ready) setState(() => _showText = true);
-      });
-      if (widget.ready) _notifySettled();
+      _goStill();
       return;
     }
     final start = widget.start;
@@ -227,6 +267,17 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
     _draw.dispose();
     _clear.dispose();
     super.dispose();
+  }
+
+  void _goStill() {
+    _still = true;
+    _timer?.cancel();
+    _draw.stop();
+    _clear.stop();
+    _draw.value = 1;
+    _clear.value = 0;
+    _phase = _Phase.settled;
+    if (widget.ready) _notifySettled();
   }
 
   void _drawIn() {
@@ -292,43 +343,56 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
     // The symbol exactly in the middle of the screen, where the system
     // launch screen has it, so it does not move at the handover; the
     // wordmark and the line hang below it.
-    return Semantics(
-      container: true,
-      child: Stack(
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
         fit: StackFit.expand,
         children: [
           Center(
-            // A single image for screen readers: the app's name.
+            // A single image for screen readers: the app's name; a double
+            // tap on it ends the splash.
             child: Semantics(
               image: true,
               label: text?.appTitle ?? 'Buspilot Crew',
+              onTap: widget.onTap,
               child: AnimatedBuilder(
                 animation: _both,
                 builder: (context, _) => SplashSymbol.at(_draw.value, fade: 1 - _clear.value),
               ),
             ),
           ),
-          LayoutBuilder(
-            builder: (context, box) => Padding(
-              padding: EdgeInsets.only(top: box.maxHeight / 2 + splashSymbolSize / 2 + 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ExcludeSemantics(child: CrewWordmark()),
-                  if (_showText)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          text?.loadingText ?? 'Loading…',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontFamily: brandFontFamily, fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFFFFFFFF)),
+          // Below the symbol, unbounded: on a low landscape screen the line
+          // may run off the bottom, but nothing overflows.
+          Positioned(
+            top: box.maxHeight / 2 + splashSymbolSize / 2 + CrewWordmark.gap,
+            left: 16,
+            right: 16,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ExcludeSemantics(child: CrewWordmark()),
+                if (_showText)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        text?.loadingText ?? 'Loading…',
+                        textAlign: TextAlign.center,
+                        // Its own full style: the splash is above the navigator, where
+                        // there is no Material text style (else the debug underline).
+                        style: const TextStyle(
+                          fontFamily: brandFontFamily,
+                          fontFamilyFallback: ['Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'sans-serif'],
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFFFFFFFF),
+                          decoration: TextDecoration.none,
+                          height: 1.7,
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -337,47 +401,53 @@ class _SplashLockupState extends State<SplashLockup> with TickerProviderStateMix
   }
 }
 
-/// The stacked wordmark in white for the logo tile colour, "Buspilot" in
-/// ExtraBold over バスパイロット in Bold (brand README), with "クルー Crew"
-/// as a yamabuki tag under it: the Crew app icon's colours (brand#20), so
-/// crew see at once that this is the staff app. Set with the bundled font
-/// until brand#8 has the outlined lockup; logos do not grow with the text
-/// size setting.
+/// Starts decoding the wordmark before the first frame (call before
+/// runApp): otherwise, on a slow phone at start-up, it shows well after the
+/// symbol. Keeps it in the image cache for the splash.
+void prepareSplash() {
+  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+  final stream = const AssetImage(splashWordmarkAsset).resolve(ImageConfiguration(devicePixelRatio: view?.devicePixelRatio ?? 1));
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (_, _) => stream.removeListener(listener),
+    onError: (_, _) => stream.removeListener(listener),
+  );
+  stream.addListener(listener);
+}
+
+/// The Crew wordmark in white for the logo tile colour (brand
+/// logo/wordmark-crew-on-asagi.svg, buspilot-org/brand#22): "Buspilot Crew"
+/// over バスパイロット クルー, "Crew" on a small yamabuki tile. A PNG made
+/// from the outlined SVG (1×, 2×, 3×), so it needs no SVG package and looks
+/// the same as the brand files; logos do not grow with the text size setting.
 class CrewWordmark extends StatelessWidget {
   const CrewWordmark({super.key});
 
-  static const _white = Color(0xFFFFFFFF);
+  /// The brand README's placement under a symbol of size S: 2.52 S wide,
+  /// 0.19 S below it.
+  static const width = 2.52 * splashSymbolSize;
+  static const gap = 0.19 * splashSymbolSize;
 
-  // The tag in yamabuki with dark text (accent and onAccent, the same in
-  // light and dark: the splash is always on the logo tile colour).
-  static const _accent = Color(0xFFF8B500);
-  static const _onAccent = Color(0xFF1B2633);
+  /// The SVG's aspect ratio (221.37 × 53.58).
+  static const height = width * 53.58 / 221.37;
 
   @override
-  Widget build(BuildContext context) => MediaQuery.withNoTextScaling(
-    child: const DefaultTextStyle(
-      style: TextStyle(fontFamily: brandFontFamily, color: _white, height: 1.15, letterSpacing: 0),
-      textAlign: TextAlign.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('Buspilot', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
-          SizedBox(height: 2),
-          Text('バスパイロット', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 3)),
-          SizedBox(height: 14),
-          DecoratedBox(
-            decoration: ShapeDecoration(color: _accent, shape: StadiumBorder()),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(14, 3, 14, 4),
-              child: Text(
-                'クルー  Crew',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _onAccent, letterSpacing: 1),
-              ),
-            ),
+  Widget build(BuildContext context) => Image.asset(
+    splashWordmarkAsset,
+    width: width,
+    height: height,
+    excludeFromSemantics: true,
+    filterQuality: FilterQuality.medium,
+    // The image decodes a frame or two after the symbol shows (cold
+    // start): it fades in then, instead of popping up (at once without
+    // motion).
+    frameBuilder: (context, child, frame, sync) => sync
+        ? child
+        : AnimatedOpacity(
+            opacity: frame == null ? 0 : 1,
+            duration: reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 150),
+            child: child,
           ),
-        ],
-      ),
-    ),
   );
 }
 
@@ -474,7 +544,7 @@ class SymbolPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2 * dotScale
-          ..color = BuspilotColors.brandTile.withValues(alpha: fade),
+          ..color = splashBackground.withValues(alpha: fade),
       );
     }
     canvas.drawCircle(_centre, 5, Paint()..color = white);

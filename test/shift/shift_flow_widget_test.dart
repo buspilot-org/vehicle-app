@@ -55,7 +55,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(controller.phase, ShiftPhase.loading);
-    expect(ready, 0, reason: 'the splash goes on over the loading spinner');
+    expect(ready, 0, reason: 'the splash goes on while it loads');
+    expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'a calm line instead of a spinner');
+    expect(find.text('Loading…'), findsOneWidget);
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.text('Join a driver'), findsOneWidget);

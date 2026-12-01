@@ -213,6 +213,9 @@ void main() {
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(const LoadingSymbol(), locale: locale, branded: true)));
+        // The wordmark is an image: decode it before the frames are taken.
+        await tester.runAsync(() => precacheImage(const AssetImage(splashWordmarkAsset), tester.element(find.byType(LoadingSymbol))));
+        await tester.pump();
         // Frame by frame, as on a phone: the loop's controllers only move
         // with frames.
         Future<void> frames(int ms) async {
@@ -237,6 +240,9 @@ void main() {
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(const LoadingSymbol(), locale: locale, branded: true)));
+        // The wordmark is an image: decode it before the frames are taken.
+        await tester.runAsync(() => precacheImage(const AssetImage(splashWordmarkAsset), tester.element(find.byType(LoadingSymbol))));
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 1100));
         await shot(tester, '00-splash-reduce-motion');
       });
