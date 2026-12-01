@@ -12,7 +12,8 @@ canvas) and play-store.svg, and writes, for every density:
   play-store.svg (the full-bleed Play listing artwork) with rounded corners.
 
 The tile colour itself lives in values/ic_launcher_background.xml.
-Needs rsvg-convert (librsvg) on PATH.
+Needs rsvg-convert (librsvg) on PATH. The committed PNGs were made with
+rsvg-convert 2.63; another version may give slightly different pixels.
 """
 
 import re
@@ -28,8 +29,16 @@ CORNER = 0.23
 
 
 def inner(svg_text: str) -> str:
-    """The SVG's content without the outer <svg> element."""
-    return re.sub(r"^\s*<svg[^>]*>|</svg>\s*$", "", svg_text.strip())
+    """The SVG's content without the outer <svg> element (expects a bare <svg> root)."""
+    body = re.sub(r"^\s*<svg[^>]*>|</svg>\s*$", "", svg_text.strip())
+    if "<svg" in body or "<?xml" in body:
+        sys.exit("expected an SVG file that starts with its <svg> root element")
+    return body
+
+
+def check_canvas(svg: Path, view_box: str) -> None:
+    if f'viewBox="{view_box}"' not in svg.read_text():
+        sys.exit(f"{svg.name}: expected viewBox {view_box}")
 
 
 def render(svg: Path, size: int, out: Path) -> None:
@@ -41,9 +50,10 @@ def main() -> None:
         sys.exit(__doc__)
     src = Path(sys.argv[1]) / "icons/android/crew"
     fg, mono = (src / f"ic_launcher_{n}.svg" for n in ("foreground", "monochrome"))
+    for layer in (fg, mono):
+        check_canvas(layer, "0 0 108 108")
+    check_canvas(src / "play-store.svg", "0 0 48 48")
     play = (src / "play-store.svg").read_text()
-    if 'viewBox="0 0 48 48"' not in play:
-        sys.exit("play-store.svg: expected a 48 x 48 viewBox")
     legacy = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
         f'<defs><clipPath id="tile"><rect width="48" height="48" rx="{48 * CORNER:g}"/></clipPath></defs>'
