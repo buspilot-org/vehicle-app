@@ -201,7 +201,47 @@ with the screen off, so riders see when the bus comes. The home-screen name is
 "Buspilot Crew" (`android:label`), so it is not confused with the rider app
 "Buspilot" on the same phone.
 
-**Upload.** The maintainer uploads the `.aab` by hand in Play Console.
+**Upload.** `tool/play_upload.sh` sends the bundle from `dist/` to internal
+testing through the Google Play Developer API. By default it saves a draft
+release that testers don't get yet. Publish it with
+`tool/play_upload.sh --publish-draft` (or in Play Console, Testing → Internal
+testing); uploading the bundle again cannot, because its version code is then
+used. Publishing replaces the release testers have now. With `--publish` the
+upload goes to testers at once. `--notes-ja` is required, `--notes-en`
+optional (at most 500 characters each). A bundle path can be given as the last
+argument; by default the script takes the one in `dist/` for the version in
+`pubspec.yaml`:
+
+```bash
+tool/build_android_release.sh
+tool/play_upload.sh --notes-ja "運転前の確認を見やすくしました。" --notes-en "The checks before a drive are easier to read."
+# later, once the draft is checked:
+tool/play_upload.sh --publish-draft
+```
+
+There is no key file. The script gets a short-lived token of the service
+account `play-upload@buspilot-84a51.iam.gserviceaccount.com` through the
+maintainer's own gcloud sign-in (impersonation), in a gcloud configuration
+named `buspilot` so the default one is not touched:
+
+- needs `gcloud`, `curl`, `jq` and `keytool` on PATH;
+- once: `gcloud config configurations create buspilot --no-activate`, then
+  `CLOUDSDK_ACTIVE_CONFIG_NAME=buspilot gcloud auth login`;
+- in Google Cloud project `buspilot-84a51` the Google Play Android Developer
+  API and the IAM Service Account Credentials API are enabled;
+- the maintainer's Google account has "Service Account Token Creator" on
+  that service account (and nothing else needs it); in Play Console the
+  service account has, on each Buspilot app and nothing else, "View app
+  information", "Edit and delete draft apps" and "Release apps to testing
+  tracks". Without the last two, the final step (`edits:commit`) fails with
+  HTTP 403 "The caller does not have permission".
+- `BUSPILOT_PLAY_SERVICE_ACCOUNT` overrides the service account (default
+  above).
+
+The script checks the upload-key signature again, so the other app's bundle
+cannot be sent to this app. Agents run it only when the maintainer asks for
+that upload. The first upload of a new app has to be made by hand in Play
+Console; both apps are past that.
 
 ### Sign-in for app review
 
