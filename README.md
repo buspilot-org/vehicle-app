@@ -146,6 +146,12 @@ key, valid about 28 years). It lives outside the repository:
 
 Certificate SHA-256 (public): `92:BD:D9:E1:54:59:32:90:A2:97:2F:CA:4A:19:83:39:F5:57:B0:94:C6:D7:22:A4:A4:9B:33:19:8E:FB:BC:A4`
 
+Google's **app signing key**, which signs what drivers install from Play, has
+SHA-256 `01:43:85:3E:45:0B:E0:AB:86:28:20:6A:70:0A:42:6C:49:B9:66:15:62:BB:7D:11:8C:0D:DF:FB:5D:0C:64:91`
+(Play Console, "App integrity" → "App signing"; also returned by the Play
+API's `generatedApks`). Nothing needs it yet; Firebase features such as App
+Check, or App Links, would.
+
 The keystore and its password never go into the repository, chat or web forms.
 If the upload key is lost or leaked, the Play Console account owner asks Google
 for an upload key reset (Play Console, "App integrity").
