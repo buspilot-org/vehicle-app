@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Buspilot brand tile (asagi). -->
-    <color name="ic_launcher_background">#00777F</color>
+    <!-- Buspilot Crew icon tile (yamabuki), brand icons/android/crew/ic_launcher_background.svg. -->
+    <color name="ic_launcher_background">#F8B500</color>
 </resources>
