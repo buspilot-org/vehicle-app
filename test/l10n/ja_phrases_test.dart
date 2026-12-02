@@ -54,16 +54,29 @@ void main() {
   });
 
   test('the phrased Japanese texts are up to date (run dart run tool/gen_ja_phrased.dart)', () {
-    expect(File(gen.target).readAsStringSync(), gen.generate(File(gen.source).readAsStringSync()));
+    final abstract = File(gen.source).readAsStringSync();
+    final phrased = File(gen.target).readAsStringSync();
+    expect(phrased, gen.generate(abstract));
+    // Every text of AppLocalizations is phrased: a member the generator's
+    // patterns missed (a wrapped signature) would stay plain.
+    final texts = RegExp(r'^  String (get )?\w+[;(]', multiLine: true).allMatches(abstract).length;
+    expect('@override'.allMatches(phrased).length, texts);
   });
 
-  test('joins the characters of a phrase, not across phrases, spaces or a surrogate pair', () {
+  test('joins the characters of a phrase, not across phrases, spaces or a character of several code units', () {
     expect(joinPhrases(['この', '端末から']), 'こ⁠の端⁠末⁠か⁠ら');
     expect(joinPhrases(['𠮷野さんが', '運転中']), '𠮷\u2060野\u2060さ\u2060ん\u2060が運\u2060転\u2060中');
     expect(joinPhrases(['Buspilot Crew', 'に', '届きます']), 'B\u2060u\u2060s\u2060p\u2060i\u2060l\u2060o\u2060t C\u2060r\u2060e\u2060wに届\u2060き\u2060ま\u2060す');
     // A short last phrase joins the one before: no lonely 「する」.
     expect(joinPhrases(['画面を', '止まらないように', 'する。']), '画\u2060面\u2060を止\u2060ま\u2060ら\u2060な\u2060い\u2060よ\u2060う\u2060に\u2060す\u2060る\u2060。');
-    expect(joinPhrases(['乗務']), '乗務');
+    // One phrase is joined as a whole: no 「バッテリー高／温」.
+    expect(joinPhrases(['乗務']), '乗\u2060務');
+    expect(joinPhrases(['画面を', 'する。']), '画\u2060面\u2060を\u2060す\u2060る\u2060。');
+    // Emoji, variation sequences (IVS) and combining marks stay whole.
+    expect(joinPhrases(['⚠️タイヤを', '確認']), '⚠️\u2060タ\u2060イ\u2060ヤ\u2060を\u2060確\u2060認');
+    expect(joinPhrases(['👨‍👩‍👧が', '乗る']), '👨‍👩‍👧\u2060が\u2060乗\u2060る');
+    expect(joinPhrases(['葛\u{E0100}城さんが', '運転中']), '葛\u{E0100}\u2060城\u2060さ\u2060ん\u2060が運\u2060転\u2060中');
+    expect(joinPhrases(['か\u3099っこう']), 'か\u3099\u2060っ\u2060こ\u2060う');
     expect(phrases('この端末から車両の位置を共有しています。').replaceAll(wordJoiner, ''), 'この端末から車両の位置を共有しています。');
   });
 
@@ -74,12 +87,19 @@ void main() {
     expect(lines(phrases(text), style, 300), ['この端末から車両の位置を', '共有しています。']);
   });
 
-  test('no Japanese text leaves a line of one or two characters (360–393 dp phones)', () {
+  test('no Japanese text leaves a line of one or two characters (360–393 dp phones)', () async {
+    final ja = lookupAppLocalizations(const Locale('ja'));
     final arb = jsonDecode(File('lib/src/l10n/app_ja.arb').readAsStringSync()) as Map<String, dynamic>;
     final texts = [
       for (final MapEntry(:key, :value) in arb.entries)
         if (!key.startsWith('@') && value is String && !value.contains('{')) value,
-    ];
+      // Texts with values, with typical ones.
+      ja.introHello('佐藤'),
+      ja.startShiftOn('𠮷野台 送迎2号車'),
+      ja.takeoverBody('2号車', '田中', '7:40'),
+      ja.shiftSince('7:40'),
+      ja.roadTo('北野坂'),
+    ].map((t) => t.replaceAll(wordJoiner, ''));
     // Body text and titles of the app theme (lib/src/ui/theme.dart), in the
     // content width of a 360 dp and a 393 dp phone (16 or 24 dp padding,
     // list tiles with an icon, dialogs).

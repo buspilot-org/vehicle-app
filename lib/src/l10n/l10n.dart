@@ -1,6 +1,6 @@
 import 'dart:ui' show Locale, PlatformDispatcher;
 
-import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:flutter/foundation.dart' show SynchronousFuture, debugPrint;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:material_ui/material_ui.dart'
     show BuildContext, GlobalMaterialLocalizations, LocalizationsDelegate;
@@ -36,8 +36,20 @@ const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
 const phrasedJa = _PhrasedJaDelegate();
 
 /// Reads the phrase model for [phrasedJa]; main() waits for it before the
-/// first frame, as do the tests (test/flutter_test_config.dart).
-Future<void> loadJaPhrases([AssetBundle? bundle]) async => _jaPhrases ??= await JaPhrases.load(bundle ?? rootBundle);
+/// first frame, as do the tests (test/flutter_test_config.dart). If it
+/// cannot be read, the Japanese texts stay plain (line breaks anywhere)
+/// rather than the app not starting.
+Future<void> loadJaPhrases([AssetBundle? bundle]) async {
+  if (_jaPhrases != null || _jaPhrasesFailed) return;
+  try {
+    _jaPhrases = await JaPhrases.load(bundle ?? rootBundle);
+  } catch (e) {
+    _jaPhrasesFailed = true;
+    debugPrint('Japanese line breaks off, phrase model not read: $e');
+  }
+}
+
+bool _jaPhrasesFailed = false;
 
 JaPhrases? _jaPhrases;
 
@@ -56,9 +68,14 @@ class _PhrasedJaDelegate extends LocalizationsDelegate<AppLocalizations> {
   @override
   Future<AppLocalizations> load(Locale locale) {
     if (locale.languageCode != 'ja') return AppLocalizations.delegate.load(locale);
+    if (_jaPhrases == null && !_jaPhrasesFailed) return loadJaPhrases().then((_) => _ja());
+    return SynchronousFuture(_ja());
+  }
+
+  /// Phrased Japanese, or plain if the model could not be read.
+  AppLocalizations _ja() {
     final phrases = _jaPhrases;
-    if (phrases != null) return SynchronousFuture(AppLocalizationsJaPhrased(phrases));
-    return loadJaPhrases().then((_) => AppLocalizationsJaPhrased(_jaPhrases!));
+    return phrases == null ? lookupAppLocalizations(const Locale('ja')) : AppLocalizationsJaPhrased(phrases);
   }
 
   @override

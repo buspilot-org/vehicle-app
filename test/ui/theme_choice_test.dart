@@ -12,6 +12,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../helpers/localized_app.dart';
+import '../helpers/ja_text.dart';
 
 Color _background(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).first)).scaffoldBackgroundColor;
@@ -62,7 +63,7 @@ void main() {
     final prefs = SharedPreferencesAsync();
 
     for (final label in ['Screen colours', 'Auto', 'Light', 'Dark']) {
-      expect(find.text(label), findsOneWidget, reason: label);
+      expect(findText(label), findsOneWidget, reason: label);
     }
 
     await tester.tap(find.byKey(const Key('theme-dark')));
@@ -72,7 +73,7 @@ void main() {
     // Not part of the form: nothing to save, leaving does not ask.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Save the changes?'), findsNothing);
+    expect(findText('Save the changes?'), findsNothing);
 
     await tester.tap(find.byKey(const Key('theme-light')));
     await tester.pumpAndSettle();
@@ -98,7 +99,7 @@ void main() {
   testWidgets('Japanese labels', (tester) async {
     await pumpSettings(tester, locale: const Locale('ja'));
     for (final label in ['画面の色', '自動', 'ライト', 'ダーク']) {
-      expect(find.text(label), findsOneWidget, reason: label);
+      expect(findText(label), findsOneWidget, reason: label);
     }
   });
 
