@@ -325,7 +325,7 @@ Future<bool> _shiftRequestFlow(
           deviceId: device,
           vehicleName: vehicle.name,
           driverName: _driverName(controller),
-      clock: () => controller.now,
+          clock: () => controller.now,
         );
         if (outcome == ChecklistsOutcome.cancelled || outcome == ChecklistsOutcome.blockedNoted || !context.mounted) return false;
         if (outcome == ChecklistsOutcome.blocked) {
@@ -354,7 +354,7 @@ Future<bool> _shiftRequestFlow(
           deviceId: device,
           vehicleName: vehicle.name,
           driverName: _driverName(controller),
-      clock: () => controller.now,
+          clock: () => controller.now,
         );
         if (outcome != ChecklistsOutcome.passed || !context.mounted) return false;
     }
@@ -404,7 +404,7 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
           deviceId: device,
           vehicleName: shift.vehicleName,
           driverName: _driverName(controller),
-      clock: () => controller.now,
+          clock: () => controller.now,
         );
         if (outcome == ChecklistsOutcome.cancelled || !context.mounted) return;
       }
