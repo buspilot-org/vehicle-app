@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// find.text and find.textContaining (Text and EditableText), in any language.
 Finder findText(String text) => _find((s) => s == text, 'text "$text"');
 
-Finder findTextContaining(String text) => _find((s) => s.contains(text), 'text containing "$text"');
+Finder findTextContaining(Pattern pattern) => _find((s) => s.contains(pattern), 'text containing $pattern');
 
 /// find.widgetWithText for the texts above.
 Finder findWidgetWithText(Type type, String text) => find.ancestor(of: findText(text), matching: find.byType(type));

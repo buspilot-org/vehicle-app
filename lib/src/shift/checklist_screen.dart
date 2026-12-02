@@ -482,7 +482,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(phrasedText('${i18nText(item.label, lang)}${item.required ? '' : ' ${l.checklistOptional}'}'), style: theme.textTheme.titleMedium),
+            Text('${phrasedText(i18nText(item.label, lang))}${item.required ? '' : ' ${l.checklistOptional}'}', style: theme.textTheme.titleMedium),
             if (help.isNotEmpty) Text(phrasedText(help), style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
             if (_prefilled.contains(item.id)) Text(l.alcoholPrefilled, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
             const SizedBox(height: 12),

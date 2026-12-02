@@ -1,4 +1,5 @@
 import 'package:budoux_dart/budoux.dart';
+import 'package:characters/characters.dart';
 import 'package:flutter/services.dart' show AssetBundle;
 
 /// U+2060 WORD JOINER: no line break here, zero width.
@@ -28,35 +29,46 @@ class JaPhrases {
   final BudouX _budoux;
   final _cache = <String, String>{};
 
-  /// [text] with its phrases joined; unchanged if it has fewer than two
-  /// phrases.
-  String call(String text) => _cache[text] ??= joinPhrases(_budoux.parse(text));
+  /// [text] with its phrases joined (see [joinPhrases]). Remembers up to
+  /// 2,000 texts; texts with changing values (seconds ago, errors) would
+  /// otherwise pile up over a long shift.
+  String call(String text) {
+    final known = _cache[text];
+    if (known != null) return known;
+    if (_cache.length >= 2000) _cache.clear();
+    return _cache[text] = joinPhrases(_budoux.parse(text));
+  }
 }
 
-/// The [phrases] as one text, with [wordJoiner] between the characters of
-/// each phrase, except next to white space and inside a surrogate pair
-/// (𠮷). A last phrase of one or two characters (「する」, 「間隔」) joins the
-/// one before, so it never stands alone on the last line. Unchanged (plain
-/// concatenation) for fewer than two phrases.
+/// The [phrases] as one text, with [wordJoiner] between the characters
+/// (grapheme clusters: 𠮷, ⚠️, 葛󠄀 with its variation selector, が written
+/// as か + ゛) of each phrase, except next to white space. A last phrase of
+/// one or two characters (「する」, 「間隔」) joins the one before, so it never
+/// stands alone on the last line. A text of one phrase is joined as a whole.
 String joinPhrases(List<String> phrases) {
-  if (phrases.length < 2) return phrases.join();
-  if (phrases.last.replaceAll(_punctuation, '').runes.length <= 2) {
+  if (phrases.length >= 2 && phrases.last.replaceAll(_punctuation, '').runes.length <= 2) {
     phrases = [...phrases.sublist(0, phrases.length - 2), phrases[phrases.length - 2] + phrases.last];
-    if (phrases.length < 2) return phrases.join();
+  }
+  final text = phrases.join();
+  // Code unit offsets where a phrase starts: a break may stay there.
+  final starts = <int>{};
+  var at = 0;
+  for (final p in phrases) {
+    starts.add(at);
+    at += p.length;
   }
   final out = StringBuffer();
-  for (final phrase in phrases) {
-    for (var i = 0; i < phrase.length; i++) {
-      final c = phrase.codeUnitAt(i);
-      if (i > 0 && !_isSpace(phrase.codeUnitAt(i - 1)) && !_isSpace(c) && !_isLowSurrogate(c)) out.write(wordJoiner);
-      out.writeCharCode(c);
-    }
+  var offset = 0;
+  String? previous;
+  for (final c in text.characters) {
+    if (previous != null && !starts.contains(offset) && !_isSpace(previous) && !_isSpace(c)) out.write(wordJoiner);
+    out.write(c);
+    offset += c.length;
+    previous = c;
   }
   return out.toString();
 }
 
 final _punctuation = RegExp(r'[。、！？!?.,：:）」』)\s]');
 
-bool _isSpace(int c) => c == 0x20 || c == 0x0A || c == 0x09 || c == 0x3000 || c == 0xA0;
-
-bool _isLowSurrogate(int c) => c >= 0xDC00 && c <= 0xDFFF;
+bool _isSpace(String c) => c.trim().isEmpty;
