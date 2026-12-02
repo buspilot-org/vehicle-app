@@ -12,9 +12,10 @@ const _reviewSetupText = String.fromEnvironment('REVIEW_SETUP');
 /// Debug builds also take http (a local stack, to try the review sign-in).
 /// (Plain Dart, no Flutter import: tool/check_review_setup.dart uses this
 /// file with `dart run`.)
-SetupPayload? buildReviewSetup() => parseReviewSetup(_reviewSetupText, allowHttp: !_releaseBuild);
+SetupPayload? buildReviewSetup() => parseReviewSetup(_reviewSetupText, allowHttp: _debugBuild);
 
-const _releaseBuild = bool.fromEnvironment('dart.vm.product');
+/// Flutter's kDebugMode, without importing Flutter.
+const _debugBuild = !bool.fromEnvironment('dart.vm.product') && !bool.fromEnvironment('dart.vm.profile');
 
 /// Https only unless [allowHttp] (debug builds).
 SetupPayload? parseReviewSetup(String text, {bool allowHttp = false}) {

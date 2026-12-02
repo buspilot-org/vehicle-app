@@ -109,10 +109,14 @@ class FakeShiftApi implements ShiftApi {
   /// The answer of [myOperators].
   List<StaffOperator> operators = const [];
 
+  /// Holds [myOperators] until completed.
+  Completer<void>? operatorsGate;
+
   @override
   Future<List<StaffOperator>> myOperators() async {
     calls.add('myOperators');
     _maybeFail();
+    await operatorsGate?.future;
     return operators;
   }
 

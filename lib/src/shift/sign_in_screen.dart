@@ -42,7 +42,8 @@ class _SignInScreenState extends State<SignInScreen> {
             Text(c.setup.operatorName!, style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
           ],
-          EmailCodeForm(sendCode: c.sendCode, verifyCode: c.verifyCode),
+          // Keyed: the notice above may go away while a code is on its way.
+          EmailCodeForm(key: const ValueKey('email-code'), sendCode: c.sendCode, verifyCode: c.verifyCode),
         ],
       ),
     );

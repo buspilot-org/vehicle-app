@@ -25,8 +25,12 @@ class SetupScreen extends StatelessWidget {
     required this.onDedicated,
     this.onSignIn,
     this.onReviewSignIn,
+    this.busy = false,
     this.scan,
   });
+
+  /// A sign-in or setup is starting: the sign-in buttons are off.
+  final bool busy;
 
   final bool allowHttp;
   final Future<void> Function(SetupPayload payload) onSetUp;
@@ -90,9 +94,11 @@ class SetupScreen extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted);
-    final signIn = onSignIn;
-    final review = onReviewSignIn;
-    final scanButton = signIn == null
+    final signIn = busy ? null : onSignIn;
+    final review = busy ? null : onReviewSignIn;
+    final hasSignIn = onSignIn != null;
+    final hasReview = onReviewSignIn != null;
+    final scanButton = !hasSignIn
         ? FilledButton.icon(
             icon: const Icon(Icons.qr_code_scanner),
             label: Text(l.setupScanButton),
@@ -123,7 +129,7 @@ class SetupScreen extends StatelessWidget {
         children: [
           const Align(alignment: AlignmentDirectional.centerStart, child: BrandMark(size: 64)),
           const SizedBox(height: 16),
-          if (signIn != null) ...[
+          if (hasSignIn) ...[
             Semantics(header: true, child: Text(l.startTitle, style: theme.textTheme.headlineSmall)),
             const SizedBox(height: 8),
             Text(l.startIntro, style: theme.textTheme.bodyLarge),
@@ -134,7 +140,7 @@ class SetupScreen extends StatelessWidget {
               label: Text(l.startSignInButton),
               onPressed: signIn,
             ),
-            if (review != null) ...[
+            if (hasReview) ...[
               const SizedBox(height: 4),
               TextButton(key: const Key('setup-app-review'), onPressed: review, child: Text(l.appReviewMenu)),
             ],
@@ -152,7 +158,7 @@ class SetupScreen extends StatelessWidget {
             Text(l.setupIntro, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 24),
             ...codeWays,
-            if (review != null) ...[
+            if (hasReview) ...[
               const SizedBox(height: 4),
               TextButton(key: const Key('setup-app-review'), onPressed: review, child: Text(l.appReviewMenu)),
             ],

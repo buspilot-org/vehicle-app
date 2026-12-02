@@ -1034,19 +1034,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'A phone that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.';
 
   @override
-  String get pickOperatorTitle => 'Choose your company';
+  String get pickOperatorTitle => 'Choose your bus company or school';
 
   @override
   String get pickOperatorBody =>
-      'Your account is registered with more than one company. Choose the one to use on this phone. You can change it later with “Set up again”.';
+      'Your account is registered with more than one bus company or school. Choose the one to use on this phone. You can change it later with “Set up again”.';
 
   @override
   String get noOperatorTitle => 'Not registered yet';
 
   @override
   String noOperatorBody(String email) {
-    return '$email is not registered with a company yet. Please ask your office to invite you to Buspilot.';
+    return '$email is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.';
   }
+
+  @override
+  String get noOperatorBodyNoEmail =>
+      'This account is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.';
 
   @override
   String get setupIntro =>

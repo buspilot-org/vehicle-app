@@ -9,6 +9,7 @@ import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/review_sign_in_screen.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
+import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -174,6 +175,24 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
+
+    testWidgets('dismissing the "ended" notice keeps the code step', (tester) async {
+      await pumpHome(tester, review: false);
+      controller.endedElsewhere = testShift(endedAt: DateTime(2026, 11, 30, 6), how: EndedHow.automatic);
+      controller.notifyListeners();
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'driver@example.org');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Send code'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(controller.endedElsewhere, isNull);
+      // Still the code step: the code is on its way.
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Send code'), findsNothing);
+    });
 
     testWidgets('no review entry on an operator\'s own setup', (tester) async {
       await pumpHome(tester, review: false);

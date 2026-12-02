@@ -1847,13 +1847,13 @@ abstract class AppLocalizations {
   /// No description provided for @pickOperatorTitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose your company'**
+  /// **'Choose your bus company or school'**
   String get pickOperatorTitle;
 
   /// No description provided for @pickOperatorBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account is registered with more than one company. Choose the one to use on this phone. You can change it later with “Set up again”.'**
+  /// **'Your account is registered with more than one bus company or school. Choose the one to use on this phone. You can change it later with “Set up again”.'**
   String get pickOperatorBody;
 
   /// No description provided for @noOperatorTitle.
@@ -1865,8 +1865,14 @@ abstract class AppLocalizations {
   /// No description provided for @noOperatorBody.
   ///
   /// In en, this message translates to:
-  /// **'{email} is not registered with a company yet. Please ask your office to invite you to Buspilot.'**
+  /// **'{email} is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.'**
   String noOperatorBody(String email);
+
+  /// No description provided for @noOperatorBodyNoEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.'**
+  String get noOperatorBodyNoEmail;
 
   /// No description provided for @setupIntro.
   ///

@@ -57,7 +57,8 @@ class _AccountSignInScreenState extends State<AccountSignInScreen> {
   Future<void> _load() async {
     try {
       final ops = await _api.myOperators();
-      if (!mounted) return;
+      // Gone, or leaving (back while loading): never close the screen below.
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
       if (ops.length == 1) {
         Navigator.of(context).pop(ops.single);
         return;
@@ -96,6 +97,7 @@ class _AccountSignInScreenState extends State<AccountSignInScreen> {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodyLarge?.copyWith(color: context.brand.textMuted);
     final lang = Localizations.localeOf(context).languageCode;
+    final operators = [..._operators]..sort((a, b) => a.name(lang).compareTo(b.name(lang)));
     final children = switch (_step) {
       _Step.signIn => [EmailCodeForm(sendCode: _api.sendCode, verifyCode: _verify)],
       _Step.loading => [
@@ -116,7 +118,7 @@ class _AccountSignInScreenState extends State<AccountSignInScreen> {
       _Step.none => [
         Semantics(header: true, child: Text(l.noOperatorTitle, style: theme.textTheme.titleLarge)),
         const SizedBox(height: 8),
-        Text(l.noOperatorBody(_api.userEmail ?? ''), style: theme.textTheme.bodyLarge),
+        Text(_api.userEmail == null ? l.noOperatorBodyNoEmail : l.noOperatorBody(_api.userEmail!), style: theme.textTheme.bodyLarge),
         const SizedBox(height: 24),
         OutlinedButton(
           key: const Key('account-other'),
@@ -129,7 +131,7 @@ class _AccountSignInScreenState extends State<AccountSignInScreen> {
         const SizedBox(height: 8),
         Text(l.pickOperatorBody, style: theme.textTheme.bodyLarge),
         const SizedBox(height: 16),
-        for (final op in _operators)
+        for (final op in operators)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: OutlinedButton(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/setup/account_sign_in_screen.dart';
@@ -129,6 +130,31 @@ void main() {
       expect(taps, ['email']);
     });
 
+    testWidgets('while a sign-in starts, its buttons are off (no second screen)', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        localizedApp(
+          SetupScreen(
+            allowHttp: false,
+            onSetUp: (_) async {},
+            onFixed: (_) async {},
+            onDedicated: () async {},
+            onSignIn: () async {},
+            onReviewSignIn: () async {},
+            busy: true,
+          ),
+          branded: true,
+        ),
+      );
+      await tester.pump();
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('setup-sign-in'))).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('setup-app-review'))).onPressed, isNull);
+      // The code from Office stays usable.
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('setup-scan'))).onPressed, isNotNull);
+    });
+
     testWidgets('without a service: the QR code from Office, as before', (tester) async {
       await pump(tester, service: false);
       expect(find.text('Sign in with email'), findsNothing);
@@ -202,8 +228,9 @@ void main() {
       api.operators = [kita, minato];
       await open(tester);
       await signIn(tester);
-      expect(find.text('Choose your company'), findsOneWidget);
-      expect(find.text('Kitano Bus'), findsOneWidget);
+      expect(find.text('Choose your bus company or school'), findsOneWidget);
+      // Sorted by name, the same order at every start.
+      expect(tester.getTopLeft(find.text('Kitano Bus')).dy, lessThan(tester.getTopLeft(find.text('Minato School')).dy));
       await tester.tap(find.text('Minato School'));
       await tester.pumpAndSettle();
       expect(results, [minato]);
@@ -215,7 +242,7 @@ void main() {
       await open(tester);
       await signIn(tester);
       expect(find.text('Not registered yet'), findsOneWidget);
-      expect(find.textContaining('driver@example.org is not registered'), findsOneWidget);
+      expect(find.textContaining('driver@example.org is not registered with a bus company'), findsOneWidget);
       await tester.tap(find.byKey(const Key('account-other')));
       await tester.pumpAndSettle();
       expect(api.user, isNull);
@@ -233,12 +260,28 @@ void main() {
       expect(api.user, isNull);
     });
 
+    testWidgets('back while the operators load: nothing below closes', (tester) async {
+      api
+        ..user = 'u1'
+        ..operators = [kita]
+        ..operatorsGate = Completer<void>();
+      await open(tester);
+      expect(find.text('Loading…'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      api.operatorsGate!.complete();
+      await tester.pumpAndSettle();
+      expect(results, [null]);
+      expect(find.text('open'), findsOneWidget);
+      expect(api.user, isNull);
+    });
+
     testWidgets('still signed in from before: straight to the operators', (tester) async {
       api
         ..user = 'u1'
         ..operators = [kita, minato];
       await open(tester);
-      expect(find.text('Choose your company'), findsOneWidget);
+      expect(find.text('Choose your bus company or school'), findsOneWidget);
       expect(api.calls, ['myOperators']);
     });
 

@@ -34,8 +34,9 @@ A plain `flutter run` has no [build config](#build-config), so the first
 screen offers only the setup QR code. To try "Sign in with email" against a
 local Supabase stack (server repository, `supabase start`), put the local
 values in `config/service.local.json` (git-ignored; same format as
-`config/service.example.json`, with `http://10.0.2.2:54321` and the local
-publishable key from `supabase status` for the Android emulator) and run
+`config/service.example.json`: the API URL and publishable key from
+`supabase status`, with `10.0.2.2` instead of `127.0.0.1` for the Android
+emulator) and run
 `flutter run --dart-define-from-file=config/service.local.json`. Debug builds
 accept `http://`.
 
@@ -86,7 +87,7 @@ the first screen offers, in this order:
    person's operators from their staff roles (`staff_role` with its
    `operator`, allowed by row-level security; no server change was needed).
    One operator: straight in. Several: the person picks one ("Choose your
-   company"). None: a calm note to ask the office for an invitation, and a
+   bus company or school", sorted by name). None: a calm note to ask the office for an invitation, and a
    way to use another address. Leaving before an operator is chosen signs
    out again. The phone is then set up exactly as if that operator's setup
    code had been scanned for a *personal* phone: the service's Supabase
@@ -240,8 +241,9 @@ crews see, `N` the `versionCode`. Every upload to Play, to any track, needs a
 higher `N` than all earlier uploads. Bump the version in a pull request and
 build from `main` after it is merged, so each uploaded bundle matches a commit.
 
-**Build** (needs the 1Password CLI signed in, and the [build
-config](#build-config) `config/service.json` and `config/review.json`):
+**Build** (needs the 1Password CLI signed in and the [build
+config](#build-config): `config/service.json` always, `config/review.json` for
+Play):
 
 ```bash
 tool/build_android_release.sh
