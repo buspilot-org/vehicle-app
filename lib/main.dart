@@ -15,15 +15,24 @@ Future<void> main() async {
   // The bundled brand font's licence, shown on the licence screen.
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['M PLUS Rounded 1c'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    // The phrase model for Japanese line breaks (budoux_dart's own licence
+    // file is the unfilled Apache template).
+    yield const LicenseEntryWithLineBreaks(['budoux_dart'], _budouxNotice);
   });
   initTrackingCommunication();
   // The splash's wordmark decodes while the theme is read.
   prepareSplash();
-  // Read before the first frame, so a chosen theme does not flash.
+  // Read before the first frame, so a chosen theme does not flash and the
+  // Japanese texts are there at once.
   final theme = ThemeController();
-  await theme.load();
+  await Future.wait([theme.load(), loadJaPhrases()]);
   runApp(BuspilotVehicleApp(trackingController: TrackingController(), theme: theme, splash: true));
 }
+
+const _budouxNotice =
+    'Japanese line breaks use the BudouX model (lib/models/ja.json of the budoux_dart package), '
+    'from google/budoux. Copyright 2021 Google LLC. Licensed under the Apache License, Version 2.0: '
+    'https://www.apache.org/licenses/LICENSE-2.0';
 
 class BuspilotVehicleApp extends StatefulWidget {
   const BuspilotVehicleApp({super.key, required this.trackingController, required this.theme, this.splash = false});

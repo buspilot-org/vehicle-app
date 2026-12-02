@@ -14,6 +14,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../helpers/localized_app.dart';
+import '../helpers/ja_text.dart';
 
 /// No Traccar SDK or foreground service: settings that are not complete yet.
 class _FakeController extends TrackingController {
@@ -73,27 +74,27 @@ void main() {
 
   testWidgets('main screen in English', (tester) async {
     await pumpMain(tester, const Locale('en'));
-    expect(find.text('Tracking is off'), findsOneWidget);
-    expect(find.text('Start tracking'), findsOneWidget);
-    expect(find.text('Settings incomplete'), findsOneWidget);
-    expect(find.text('Tags and device health'), findsOneWidget);
+    expect(findText('Tracking is off'), findsOneWidget);
+    expect(findText('Start tracking'), findsOneWidget);
+    expect(findText('Settings incomplete'), findsOneWidget);
+    expect(findText('Tags and device health'), findsOneWidget);
     await tester.pumpWidget(const SizedBox()); // Cancels the log timer.
   });
 
   testWidgets('main screen in Japanese', (tester) async {
     await pumpMain(tester, const Locale('ja'));
-    expect(find.text('位置情報を送信していません'), findsOneWidget);
-    expect(find.text('送信を開始'), findsOneWidget);
-    expect(find.text('設定が完了していません'), findsOneWidget);
-    expect(find.text('タグと端末の状態'), findsOneWidget);
-    expect(find.text('Start tracking'), findsNothing);
+    expect(findText('位置情報を送信していません'), findsOneWidget);
+    expect(findText('送信を開始'), findsOneWidget);
+    expect(findText('設定が完了していません'), findsOneWidget);
+    expect(findText('タグと端末の状態'), findsOneWidget);
+    expect(findText('Start tracking'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('dedicated phone set up for the old Traccar server: calm card', (tester) async {
     await pumpMain(tester, const Locale('ja'), const TrackingConfig(serverUrl: 'https://traccar.example.org:5055', deviceId: '12345678'));
-    expect(find.text('設定の更新が必要です'), findsOneWidget);
-    expect(find.text('設定が完了していません'), findsNothing);
+    expect(findText('設定の更新が必要です'), findsOneWidget);
+    expect(findText('設定が完了していません'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -103,14 +104,14 @@ void main() {
       const Locale('en'),
       TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: generateDeviceId()),
     );
-    expect(find.text('Settings need an update'), findsNothing);
-    expect(find.text('Settings incomplete'), findsNothing);
+    expect(findText('Settings need an update'), findsNothing);
+    expect(findText('Settings incomplete'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('engine address with a short ID: incomplete, not silently lost', (tester) async {
     await pumpMain(tester, const Locale('en'), const TrackingConfig(serverUrl: 'https://engine.example.org/v1/positions', deviceId: '12345678'));
-    expect(find.text('Settings incomplete'), findsOneWidget);
+    expect(findText('Settings incomplete'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -126,25 +127,25 @@ void main() {
         locale: const Locale('en'),
       ),
     );
-    expect(find.text('This looks like the previous address. Buspilot addresses end in /v1/positions.'), findsOneWidget);
+    expect(findText('This looks like the previous address. Buspilot addresses end in /v1/positions.'), findsOneWidget);
     const short = 'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.';
-    expect(find.text(short), findsOneWidget); // hint while the old address works
+    expect(findText(short), findsOneWidget); // hint while the old address works
     await tester.enterText(find.byType(TextFormField).first, 'https://engine.example.org/v1/positions');
     await tester.pump();
-    expect(find.text('Where this phone sends the bus position'), findsOneWidget);
+    expect(findText('Where this phone sends the bus position'), findsOneWidget);
     final list = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(find.text('Save'), 300, scrollable: list);
-    await tester.tap(find.text('Save'));
+    await tester.scrollUntilVisible(findText('Save'), 300, scrollable: list);
+    await tester.tap(findText('Save'));
     await tester.pumpAndSettle();
     expect(saved, isNull);
-    await tester.scrollUntilVisible(find.text(short), -300, scrollable: list);
-    expect(find.text(short), findsOneWidget);
+    await tester.scrollUntilVisible(findText(short), -300, scrollable: list);
+    expect(findText(short), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('New random ID'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('New random ID'));
     await tester.pump();
-    await tester.scrollUntilVisible(find.text('Save'), 300, scrollable: list);
-    await tester.tap(find.text('Save'));
+    await tester.scrollUntilVisible(findText('Save'), 300, scrollable: list);
+    await tester.tap(findText('Save'));
     await tester.pumpAndSettle();
     expect(saved?.deviceId, matches(RegExp(r'^bpv-[0-9a-f]{32}$')));
   });
@@ -160,14 +161,14 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('許可'), findsOneWidget);
+    expect(findText('許可'), findsOneWidget);
     // Says what is sent, not "no personal data" (vehicle-app#42).
-    expect(find.textContaining('送るのは、バスの場所・速度・向きと、端末の電池の残りです。'), findsOneWidget);
-    expect(find.textContaining('個人情報'), findsNothing);
-    expect(find.text('通知'), findsOneWidget);
-    expect(find.text('許可する'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('手順1〜6が必要です'), 300);
-    expect(find.text('手順1〜6が必要です'), findsOneWidget);
+    expect(findTextContaining('送るのは、バスの場所・速度・向きと、端末の電池の残りです。'), findsOneWidget);
+    expect(findTextContaining('個人情報'), findsNothing);
+    expect(findText('通知'), findsOneWidget);
+    expect(findText('許可する'), findsWidgets);
+    await tester.scrollUntilVisible(findText('手順1〜6が必要です'), 300);
+    expect(findText('手順1〜6が必要です'), findsOneWidget);
   });
 
   for (final (locale, signIn, position) in const [
@@ -177,8 +178,8 @@ void main() {
     testWidgets('setting up by hand: the two addresses say what they are for (${locale.languageCode})', (tester) async {
       await tester.pumpWidget(localizedApp(ManualSetupScreen(allowHttp: false, onSetUp: (_) async {}), locale: locale, branded: true));
       await tester.pump();
-      expect(find.text(signIn), findsOneWidget);
-      expect(find.text(position), findsOneWidget);
+      expect(findText(signIn), findsOneWidget);
+      expect(findText(position), findsOneWidget);
     });
   }
 

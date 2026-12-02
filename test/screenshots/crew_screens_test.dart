@@ -50,6 +50,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
+import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
 import '../helpers/road_fakes.dart';
 import '../helpers/shift_fakes.dart';
@@ -201,7 +202,7 @@ void main() {
       }
 
       Future<void> startOn(WidgetTester tester, Vehicle v) async {
-        await tester.tap(find.text(v.name).first);
+        await tester.tap(findText(v.name).first);
         await tester.pumpAndSettle();
       }
 
@@ -330,10 +331,10 @@ void main() {
         await pumpHome(tester);
         await startOn(tester, bus2);
         await shot(tester, '12-checklist');
-        await tester.tap(find.text(ja ? 'はい' : 'Yes'));
+        await tester.tap(findText(ja ? 'はい' : 'Yes'));
         await shot(tester, '13-checklist-attention');
         api.onSubmit = (_, _) => const ChecklistResult(id: 'r1', passed: false, blockingFailed: true);
-        await tester.tap(find.text(ja ? 'ふつう' : 'OK'));
+        await tester.tap(findText(ja ? 'ふつう' : 'OK'));
         await tester.pump();
         await tester.scrollUntilVisible(find.byType(FilledButton), 200, scrollable: find.byType(Scrollable).first);
         await tester.tap(find.byType(FilledButton));
@@ -405,7 +406,7 @@ void main() {
           onPressed: () => showFixedPhoneDone(c, FixedPhonePayload(positionsUrl: 'https://engine.example.org/v1/positions', deviceId: 'bpv-0123456789abcdef0123456789abcdef', vehicleName: bus)),
           child: const Text('go'),
         )))));
-        await tester.tap(find.text('go'));
+        await tester.tap(findText('go'));
         await shot(tester, '33-bus-phone-done');
       });
 
@@ -578,7 +579,7 @@ void main() {
       testWidgets("76 check-in, today's plan on another bus", skip: skip, (tester) async {
         api.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 7, 40), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1)];
         await pumpHome(tester);
-        await tester.tap(find.text(bus2.name).last);
+        await tester.tap(findText(bus2.name).last);
         await shot(tester, '76-other-bus-plan');
       });
 
@@ -626,7 +627,7 @@ void main() {
           clock: () => now,
         ));
         await shot(tester, '35-device-status');
-        await tester.tap(find.text(ja ? '止まることがあります' : 'May stop'));
+        await tester.tap(findText(ja ? '止まることがあります' : 'May stop'));
         await shot(tester, '36-device-status-fix');
         await tester.tap(find.byType(OutlinedButton).last);
         await tester.pumpAndSettle();
@@ -671,9 +672,9 @@ void main() {
         await pumpHome(tester);
         await startOn(tester, bus2);
         await shot(tester, '40-alcohol-short');
-        await tester.tap(find.text(ja ? '検知器の測定値を入れる（任意）' : 'Add a detector reading (optional)'));
+        await tester.tap(findText(ja ? '検知器の測定値を入れる（任意）' : 'Add a detector reading (optional)'));
         await shot(tester, '41-alcohol-short-reading');
-        await tester.tap(find.text(ja ? 'いいえ、ちがいます' : "No, that's not right"));
+        await tester.tap(findText(ja ? 'いいえ、ちがいます' : "No, that's not right"));
         await shot(tester, '42-alcohol-short-noted');
       });
 

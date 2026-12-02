@@ -21,6 +21,15 @@ flutter pub get
 flutter run
 ```
 
+**Texts.** The texts are in `lib/src/l10n/app_en.arb` and `app_ja.arb`
+(Japanese first). After adding or removing a text, or changing its
+placeholders, run `flutter gen-l10n` and then
+`dart run tool/gen_ja_phrased.dart`: the app shows Japanese texts with line
+breaks only between phrases (BudouX), so no sentence ends with a lonely
+「す。」 on its own line (vehicle-app#25). The tests fail while the phrased
+file is out of date. In widget tests, look up Japanese texts with
+`findText` from `test/helpers/ja_text.dart`, not `find.text`.
+
 ## Code layout
 
 | Folder | Content |
@@ -284,4 +293,4 @@ Every pull request gets at least one thorough self-review before merge. The orga
 
 [GNU Affero General Public License v3.0](LICENSE)
 
-The brand colour tokens in `lib/src/ui/brand/` come from the `buspilot-org/brand` repository and are covered by this licence too. "Buspilot", バスパイロット and the Arrival logo are used as trademarks of the Buspilot service; this licence grants no right to use them. The name, logo, launcher icons (under `android/app/src/main/res/mipmap-*`), the notification icon (`android/app/src/main/res/drawable*/ic_tracker_notification.png`) and the symbol in `assets/brand/` are all rights reserved; forks must replace them with their own. The launcher icons are the Buspilot Crew icon: the rider app's Arrival icon on the asagi tile, with the yellow Crew badge across the bottom, so it can be told apart from the rider app; rebuild them from the brand repository's `icons/android/crew/` with `python3 tool/launcher_icons.py <path to brand>` (needs `rsvg-convert`). The M PLUS Rounded 1c font in `assets/fonts/` is licensed under the [SIL Open Font License 1.1](assets/fonts/OFL.txt). It is a subset of the brand repository's font (Latin including Vietnamese and other names from abroad, punctuation and common symbols, kana, every kanji and radical the font has with its variation sequences, made with fontTools `pyftsubset`): the kanji are there for texts from Office, such as names, checklist questions and stop names (vehicle-app#48, vehicle-app#23). It leaves out mainly IPA, polytonic Greek, extended Cyrillic and maths letters; the full font would make the APK about 0.26 MB larger. A character the font does not have at all (鷗, ㈱) is drawn by the phone's own Japanese font. After changing the Japanese texts, rebuild it with `uv run --with fonttools python tool/subset_fonts.py <path to brand/fonts>`. The licences are shown from the info button in the app bar.
+The brand colour tokens in `lib/src/ui/brand/` come from the `buspilot-org/brand` repository and are covered by this licence too. "Buspilot", バスパイロット and the Arrival logo are used as trademarks of the Buspilot service; this licence grants no right to use them. The name, logo, launcher icons (under `android/app/src/main/res/mipmap-*`), the notification icon (`android/app/src/main/res/drawable*/ic_tracker_notification.png`) and the symbol in `assets/brand/` are all rights reserved; forks must replace them with their own. The launcher icons are the Buspilot Crew icon: the rider app's Arrival icon on the asagi tile, with the yellow Crew badge across the bottom, so it can be told apart from the rider app; rebuild them from the brand repository's `icons/android/crew/` with `python3 tool/launcher_icons.py <path to brand>` (needs `rsvg-convert`). The M PLUS Rounded 1c font in `assets/fonts/` is licensed under the [SIL Open Font License 1.1](assets/fonts/OFL.txt). It is a subset of the brand repository's font (Latin including Vietnamese and other names from abroad, punctuation and common symbols, kana, every kanji and radical the font has with its variation sequences, made with fontTools `pyftsubset`): the kanji are there for texts from Office, such as names, checklist questions and stop names (vehicle-app#48, vehicle-app#23). It leaves out mainly IPA, polytonic Greek, extended Cyrillic and maths letters; the full font would make the APK about 0.26 MB larger. A character the font does not have at all (鷗, ㈱) is drawn by the phone's own Japanese font. After changing the Japanese texts, rebuild it with `uv run --with fonttools python tool/subset_fonts.py <path to brand/fonts>`. Japanese line breaks use the BudouX model (Apache License 2.0) of the `budoux_dart` package. The licences are shown from the info button in the app bar.
