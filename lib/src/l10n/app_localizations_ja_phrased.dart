@@ -870,6 +870,36 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get setupTitle => _p(super.setupTitle);
 
   @override
+  String get startTitle => _p(super.startTitle);
+
+  @override
+  String get startIntro => _p(super.startIntro);
+
+  @override
+  String get startSignInButton => _p(super.startSignInButton);
+
+  @override
+  String get startSharedTitle => _p(super.startSharedTitle);
+
+  @override
+  String get startSharedBody => _p(super.startSharedBody);
+
+  @override
+  String get pickOperatorTitle => _p(super.pickOperatorTitle);
+
+  @override
+  String get pickOperatorBody => _p(super.pickOperatorBody);
+
+  @override
+  String get noOperatorTitle => _p(super.noOperatorTitle);
+
+  @override
+  String noOperatorBody(String email) => _p(super.noOperatorBody(email));
+
+  @override
+  String get noOperatorBodyNoEmail => _p(super.noOperatorBodyNoEmail);
+
+  @override
   String get setupIntro => _p(super.setupIntro);
 
   @override
