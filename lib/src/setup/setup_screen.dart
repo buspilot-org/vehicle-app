@@ -48,8 +48,9 @@ class SetupScreen extends StatelessWidget {
   /// service: then the QR code is the main way.
   final Future<void> Function()? onSignIn;
 
-  /// "Sign in for app review" (vehicle-app#81, server#64): only in builds
-  /// with the app review setup.
+  /// The quiet link at the bottom, "For app store reviewers only (not for
+  /// drivers)" (vehicle-app#81, server#64): only in builds with the app
+  /// review setup.
   final Future<void> Function()? onReviewSignIn;
 
   Future<void> _scan(BuildContext context) async {
@@ -125,7 +126,8 @@ class SetupScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.setupTitle)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        // Clear of the gesture bar: the review link is the last item.
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           const Align(alignment: AlignmentDirectional.centerStart, child: BrandMark(size: 64)),
           const SizedBox(height: 16),

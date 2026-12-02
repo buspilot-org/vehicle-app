@@ -200,7 +200,7 @@ class _AppHomeState extends State<AppHome> {
     await _setUp(setup);
   });
 
-  /// "Sign in for app review" (vehicle-app#81): the review account's
+  /// The review link at the bottom of the first screen (vehicle-app#81): the review account's
   /// password, then the demo operator of the review setup in one go.
   Future<void> _reviewSignIn() => _once(() async {
     final review = _reviewSetup;

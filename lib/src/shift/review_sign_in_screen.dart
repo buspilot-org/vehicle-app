@@ -7,7 +7,8 @@ import 'shift_texts.dart';
 
 /// Sign-in for app store reviewers (server#64): address and password of the
 /// review account. Reached in builds with the app review setup only: from
-/// the first screen ("Sign in for app review", vehicle-app#81), and from the
+/// the quiet link at the bottom of the first screen ("For app store reviewers
+/// only (not for drivers)", vehicle-app#81), and from the
 /// sign-in screen's menu on a phone set up for the review operator. The
 /// server refuses passwords for every other account. Crews sign in with the
 /// email code.
