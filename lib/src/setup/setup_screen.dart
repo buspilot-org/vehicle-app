@@ -10,9 +10,12 @@ import 'fixed_phone_screen.dart';
 import 'qr_scan_screen.dart';
 import 'setup_payload.dart';
 
-/// First start: set the phone up with the QR code from Office, by hand, or
-/// as a phone that stays in one bus (no sign-in: the bus's code from Office,
-/// or typed in by the Buspilot team).
+/// First start (vehicle-app#82). With a service in the build: sign in with
+/// email first (the operator comes from the person's staff roles); the QR
+/// code from Office is the way for phones that several drivers share.
+/// Without one: the QR code from Office, as before. Both: by hand, or as a
+/// phone that stays in one bus (no sign-in: the bus's code from Office, or
+/// typed in by the Buspilot team).
 class SetupScreen extends StatelessWidget {
   const SetupScreen({
     super.key,
@@ -20,8 +23,9 @@ class SetupScreen extends StatelessWidget {
     required this.onSetUp,
     required this.onFixed,
     required this.onDedicated,
+    this.onSignIn,
+    this.onReviewSignIn,
     this.scan,
-    this.reviewSetup,
   });
 
   final bool allowHttp;
@@ -36,9 +40,13 @@ class SetupScreen extends StatelessWidget {
   /// Opens the scanner; replaced in tests.
   final ScanCode? scan;
 
-  /// The app review setup of this build (server#64), or null: then the menu
-  /// offers "Sign in for app review", which sets up the demo operator.
-  final SetupPayload? reviewSetup;
+  /// "Sign in with email" (the main way); null when the build has no
+  /// service: then the QR code is the main way.
+  final Future<void> Function()? onSignIn;
+
+  /// "Sign in for app review" (vehicle-app#81, server#64): only in builds
+  /// with the app review setup.
+  final Future<void> Function()? onReviewSignIn;
 
   Future<void> _scan(BuildContext context) async {
     final l = context.l10n;
@@ -81,47 +89,80 @@ class SetupScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.setupTitle),
-        actions: [
-          if (reviewSetup != null)
-            PopupMenuButton<int>(
-              tooltip: l.menuTooltip,
-              onSelected: (_) => confirmSetup(context, reviewSetup!, onSetUp),
-              itemBuilder: (_) => [PopupMenuItem(value: 0, child: Text(l.appReviewMenu))],
-            ),
-        ],
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted);
+    final signIn = onSignIn;
+    final review = onReviewSignIn;
+    final scanButton = signIn == null
+        ? FilledButton.icon(
+            icon: const Icon(Icons.qr_code_scanner),
+            label: Text(l.setupScanButton),
+            onPressed: () => _scan(context),
+          )
+        : OutlinedButton.icon(
+            key: const Key('setup-scan'),
+            icon: const Icon(Icons.qr_code_scanner),
+            label: Text(l.setupScanButton),
+            onPressed: () => _scan(context),
+          );
+    final codeWays = [
+      scanButton,
+      const SizedBox(height: 4),
+      TextButton(key: const Key('setup-no-code'), onPressed: () => showNoCodeHelp(context), child: Text(l.introNoCode)),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => ManualSetupScreen(allowHttp: allowHttp, onSetUp: onSetUp)),
+        ),
+        child: Text(l.setupManualButton),
       ),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: Text(l.setupTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           const Align(alignment: AlignmentDirectional.centerStart, child: BrandMark(size: 64)),
           const SizedBox(height: 16),
-          Semantics(header: true, child: Text(l.introConnectTitle, style: theme.textTheme.headlineSmall)),
-          const SizedBox(height: 8),
-          Text(l.setupIntro, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(l.setupScanButton),
-            onPressed: () => _scan(context),
-          ),
-          const SizedBox(height: 4),
-          TextButton(key: const Key('setup-no-code'), onPressed: () => showNoCodeHelp(context), child: Text(l.introNoCode)),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => ManualSetupScreen(allowHttp: allowHttp, onSetUp: onSetUp)),
+          if (signIn != null) ...[
+            Semantics(header: true, child: Text(l.startTitle, style: theme.textTheme.headlineSmall)),
+            const SizedBox(height: 8),
+            Text(l.startIntro, style: theme.textTheme.bodyLarge),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              key: const Key('setup-sign-in'),
+              icon: const Icon(Icons.mail_outline),
+              label: Text(l.startSignInButton),
+              onPressed: signIn,
             ),
-            child: Text(l.setupManualButton),
-          ),
+            if (review != null) ...[
+              const SizedBox(height: 4),
+              TextButton(key: const Key('setup-app-review'), onPressed: review, child: Text(l.appReviewMenu)),
+            ],
+            const SizedBox(height: 32),
+            const Divider(),
+            const SizedBox(height: 20),
+            Text(l.startSharedTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(l.startSharedBody, style: muted),
+            const SizedBox(height: 12),
+            ...codeWays,
+          ] else ...[
+            Semantics(header: true, child: Text(l.introConnectTitle, style: theme.textTheme.headlineSmall)),
+            const SizedBox(height: 8),
+            Text(l.setupIntro, style: theme.textTheme.bodyLarge),
+            const SizedBox(height: 24),
+            ...codeWays,
+            if (review != null) ...[
+              const SizedBox(height: 4),
+              TextButton(key: const Key('setup-app-review'), onPressed: review, child: Text(l.appReviewMenu)),
+            ],
+          ],
           const SizedBox(height: 32),
           const Divider(),
           const SizedBox(height: 20),
           Text(l.setupDedicatedTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text(l.setupDedicatedBody, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+          Text(l.setupDedicatedBody, style: muted),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(

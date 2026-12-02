@@ -30,6 +30,15 @@ breaks only between phrases (BudouX), so no sentence ends with a lonely
 file is out of date. In widget tests, look up Japanese texts with
 `findText` from `test/helpers/ja_text.dart`, not `find.text`.
 
+A plain `flutter run` has no [build config](#build-config), so the first
+screen offers only the setup QR code. To try "Sign in with email" against a
+local Supabase stack (server repository, `supabase start`), put the local
+values in `config/service.local.json` (git-ignored; same format as
+`config/service.example.json`, with `http://10.0.2.2:54321` and the local
+publishable key from `supabase status` for the Android emulator) and run
+`flutter run --dart-define-from-file=config/service.local.json`. Debug builds
+accept `http://`.
+
 ## Code layout
 
 | Folder | Content |
@@ -39,7 +48,7 @@ file is out of date. In widget tests, look up Japanese texts with
 | `lib/src/ble/` | Bluetooth tag scanning |
 | `lib/src/device/` | Battery and device health, start on boot, kiosk mode |
 | `lib/src/config/` | Settings (Buspilot address, positions, engine, tag IDs) |
-| `lib/src/setup/` | Phone setup: QR code from Office or by hand, the app mode, the phone's tracking ID |
+| `lib/src/setup/` | Phone setup: sign in first (the build's service, the person's operators), QR code from Office or by hand, the app mode, the phone's tracking ID |
 | `lib/src/shift/` | Staff sign-in, check-in, takeover, checklists, crew mode, end of shift (Supabase RPCs) |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
@@ -48,7 +57,7 @@ file is out of date. In widget tests, look up Japanese texts with
 
 Staff sign in on any phone and start a **shift** on a vehicle (concept: internal `concept/drivers-vehicles-shifts.md`; server: `start_shift`, `end_shift`, `join_shift`, `submit_checklist` in the server repository). Positions are sent only during a shift, and only by the driver's phone.
 
-- **Modes** (`lib/src/setup/setup_store.dart`): *shifts* (set up by QR code, sign-in) or *dedicated* (a phone fixed in one vehicle without sign-in, with the vehicle's own device ID in the settings, as before; see [Positions](#positions)). Phones that were set up before this mode existed start as *dedicated*.
+- **Modes** (`lib/src/setup/setup_store.dart`): *shifts* (sign-in; set up by signing in or by QR code, see [First start](#first-start-sign-in-first)) or *dedicated* (a phone fixed in one vehicle without sign-in, with the vehicle's own device ID in the settings, as before; see [Positions](#positions)). Phones that were set up before this mode existed start as *dedicated*.
 - **Sign-in:** one-time code by email (Supabase Auth, the same accounts as Office; the app never creates accounts). A *shared* phone signs out at the end of each shift; a *personal* phone stays signed in.
 - **Check-in:** today's planned shift first, else the driver's vehicles (the one driven last first; one big button when there is only one). If the vehicle or this phone is already in a shift, the app asks before taking it over. The shift-start checklists the server asks for run before the start; a failed blocking item (for example in the alcohol check) stops it until a manager confirms the record in Office.
 - **Tracking ID:** one per phone (`bpv-` and 32 hex digits), made on first use and bound to the operator by the server at the first `start_shift`. The engine takes positions from it only while it belongs to an open shift that tracks.
@@ -65,6 +74,45 @@ The phone sends positions **directly to the Buspilot engine** (vehicle-app#29, s
 - **A short ID with the engine address** is refused in the settings (and the phone shows "settings incomplete"): the engine answers such positions with `200` and drops them, so nothing would arrive and nobody would notice.
 - **Phones set up for the old Traccar server** keep sending there until that server is switched off; the app does not rewrite the address on its own. In shift mode the check-in screen asks calmly to scan the setup QR code from Office again when `traccarUrl` does not end in `/v1/positions`; on a dedicated phone the main screen asks to have the settings checked (old address or an ID shorter than 16 characters), and the settings say what is wrong.
 - **Rollout order:** Office must hand out the engine address in the setup QR code (office#30) before or together with this app version; otherwise a newly set-up phone keeps showing the note.
+
+### First start: sign in first
+
+Decided in vehicle-app#82 (2026-12-02). After the welcome and privacy pages,
+the first screen offers, in this order:
+
+1. **Sign in with email** (メールアドレスでログイン), the main way: a driver
+   on their own phone. The app signs in to the Buspilot service of the build
+   ([build config](#build-config)) with the email code, then reads the
+   person's operators from their staff roles (`staff_role` with its
+   `operator`, allowed by row-level security; no server change was needed).
+   One operator: straight in. Several: the person picks one ("Choose your
+   company"). None: a calm note to ask the office for an invitation, and a
+   way to use another address. Leaving before an operator is chosen signs
+   out again. The phone is then set up exactly as if that operator's setup
+   code had been scanned for a *personal* phone: the service's Supabase
+   project, key and engine position URL (these are the same for every
+   operator of one service; Office puts the same values in every setup code)
+   and the chosen operator. The person is already signed in, so the
+   check-in screen follows.
+2. **A phone for several drivers** (何人かで使う端末): the setup QR code from
+   Office ([below](#phone-setup-qr-code)), unchanged: confirm, choose
+   personal or shared, then sign in on the sign-in screen. It is also the way
+   to set up a phone for another Buspilot service than the build's.
+   "I don't have a code" and "Enter by hand" stay here.
+3. **A phone that stays in one bus** (no sign-in), unchanged.
+
+In builds with the app review setup, a visible "Sign in for app review"
+button sits under the main button ([Sign-in for app
+review](#sign-in-for-app-review)). A build without a service (a plain
+`flutter run`, or a self-hosted build without `config/service.json`) shows
+the QR code as the main way, as before.
+
+After setup, nothing differs from a phone set up by QR code: signing out
+returns to the sign-in screen of that operator (a different person who is not
+staff there sees the "not set up for …" screen and can sign out). **Set up
+again** (設定をやり直す, in the menu outside a shift) signs out, stops
+tracking, forgets the operator and returns to the first screen, for both
+kinds of setup; a person with several operators uses it to switch.
 
 ### Phone setup QR code
 
@@ -192,8 +240,8 @@ crews see, `N` the `versionCode`. Every upload to Play, to any track, needs a
 higher `N` than all earlier uploads. Bump the version in a pull request and
 build from `main` after it is merged, so each uploaded bundle matches a commit.
 
-**Build** (needs the 1Password CLI signed in; phones are set up by QR code, so
-the only build-time config is the app review setup below, `config/review.json`):
+**Build** (needs the 1Password CLI signed in, and the [build
+config](#build-config) `config/service.json` and `config/review.json`):
 
 ```bash
 tool/build_android_release.sh
@@ -258,6 +306,21 @@ cannot be sent to this app. Agents run it only when the maintainer asks for
 that upload. The first upload of a new app has to be made by hand in Play
 Console; both apps are past that.
 
+### Build config
+
+Two git-ignored files, passed with `--dart-define-from-file` by
+`tool/build_android_release.sh`. Both hold no secrets.
+
+- `config/service.json` (required for a Play build; copy
+  `config/service.example.json`): `BUSPILOT_SERVICE`, a JSON text with
+  `supabaseUrl`, `supabaseKey` (publishable) and `positionsUrl` (the engine's
+  position URL) of the Buspilot service crews sign in to with their email
+  ([First start](#first-start-sign-in-first)). For the hosted service these
+  are the same values as in every setup code from Office. The script checks
+  it with the app's own parser (`tool/check_service.dart`) and stops without
+  it.
+- `config/review.json`: the app review setup, below.
+
 ### Sign-in for app review
 
 Play's "App access" needs a way for reviewers to sign in, and they cannot
@@ -274,13 +337,16 @@ password; the server refuses passwords for every other account
   prints the operator) and passes it; without the file it warns. Without it
   the app shows no review entry, so other builds (self-hosted, debug) have
   none.
-- **In the app.** The setup screen's menu (⋮) offers "Sign in for app review"
-  (アプリ審査用のログイン), which sets up the phone for the demo operator after
-  asking. In the Play build everyone on the setup screen can see this menu;
-  the confirmation names the demo operator, and the server lets only the
-  review account sign in with a password. On a phone set up that way, the sign-in screen's menu offers the
-  same entry: address and password of the review account. It is never shown
-  for an operator's own setup.
+- **In the app** (vehicle-app#81). The first screen has a visible button
+  "Sign in for app review" (アプリ審査用のログイン) under "Sign in with
+  email". It opens the password form for the demo project; once signed in,
+  the phone is set up for the demo operator and the check-in screen follows,
+  in one go. In the Play build everyone on the first screen can see this
+  button; the server lets only the review account sign in with a password.
+  The setup screen's menu (⋮) with the same entry is gone. On a phone set up
+  for the demo operator, the sign-in screen's menu (⋮) still offers the same
+  entry (after signing out, for example). It is never shown for an
+  operator's own setup.
 - **The account and its password** are set on the server side (server
   README, "Sign-in for app review"). The password is only in the team
   password manager and Play Console.

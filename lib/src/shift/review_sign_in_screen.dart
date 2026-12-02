@@ -3,17 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../ui/widgets.dart';
 import 'shift_api.dart';
-import 'shift_controller.dart';
 import 'shift_texts.dart';
 
 /// Sign-in for app store reviewers (server#64): address and password of the
-/// review account. Reached only from the sign-in screen's menu on a phone set
-/// up with the app review setup; the server refuses passwords for every other
-/// account. Crews sign in with the email code.
+/// review account. Reached in builds with the app review setup only: from
+/// the first screen ("Sign in for app review", vehicle-app#81), and from the
+/// sign-in screen's menu on a phone set up for the review operator. The
+/// server refuses passwords for every other account. Crews sign in with the
+/// email code.
+///
+/// Closes with `true` once signed in.
 class ReviewSignInScreen extends StatefulWidget {
-  const ReviewSignInScreen({super.key, required this.controller});
+  const ReviewSignInScreen({super.key, required this.signIn});
 
-  final ShiftController controller;
+  /// Signs in with address and password; throws [ShiftApiException].
+  final Future<void> Function(String email, String password) signIn;
 
   @override
   State<ReviewSignInScreen> createState() => _ReviewSignInScreenState();
@@ -41,9 +45,9 @@ class _ReviewSignInScreenState extends State<ReviewSignInScreen> {
       _error = null;
     });
     try {
-      await widget.controller.signInWithPassword(_email.text, _password.text);
+      await widget.signIn(_email.text, _password.text);
       // Only this screen, and only while it is still shown.
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } on ShiftApiException catch (e) {
       if (!mounted) return;
       final l = context.l10n;

@@ -69,39 +69,69 @@ void main() {
   });
 
   group('setup screen', () {
-    Future<List<SetupPayload>> pumpSetup(WidgetTester tester, SetupPayload? review) async {
-      final saved = <SetupPayload>[];
+    Future<List<String>> pumpSetup(WidgetTester tester, {required bool review, bool service = true}) async {
+      final taps = <String>[];
       await tester.pumpWidget(
         localizedApp(
           SetupScreen(
             allowHttp: false,
-            onSetUp: (p) async => saved.add(p),
+            onSetUp: (_) async {},
             onFixed: (_) async {},
             onDedicated: () async {},
-            reviewSetup: review,
+            onSignIn: service ? () async => taps.add('email') : null,
+            onReviewSignIn: review ? () async => taps.add('review') : null,
           ),
           branded: true,
         ),
       );
       await tester.pump();
-      return saved;
+      return taps;
     }
 
-    testWidgets('no menu without a review setup', (tester) async {
-      await pumpSetup(tester, null);
-      expect(find.byTooltip('Menu'), findsNothing);
-    });
+    for (final service in [true, false]) {
+      testWidgets('no review entry and no menu without a review setup (service: $service)', (tester) async {
+        await pumpSetup(tester, review: false, service: service);
+        expect(find.text('Sign in for app review'), findsNothing);
+        expect(find.byTooltip('Menu'), findsNothing);
+      });
 
-    testWidgets('the menu sets up the demo operator after asking', (tester) async {
-      final saved = await pumpSetup(tester, parseReviewSetup(reviewText));
-      await tester.tap(find.byTooltip('Menu'));
+      testWidgets('a visible review entry on the first screen (service: $service)', (tester) async {
+        final taps = await pumpSetup(tester, review: true, service: service);
+        expect(find.byTooltip('Menu'), findsNothing);
+        await tester.scrollUntilVisible(find.byKey(const Key('setup-app-review')), 100);
+        await tester.tap(find.byKey(const Key('setup-app-review')));
+        await tester.pump();
+        expect(taps, ['review']);
+      });
+    }
+  });
+
+  group('review sign-in screen alone', () {
+    testWidgets('closes with true once signed in', (tester) async {
+      final api = FakeShiftApi()..user = null;
+      Object? result = 'open';
+      await tester.pumpWidget(
+        localizedApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await Navigator.of(
+                context,
+              ).push<bool>(MaterialPageRoute(builder: (_) => ReviewSignInScreen(signIn: api.signInWithPassword))),
+              child: const Text('open'),
+            ),
+          ),
+          branded: true,
+        ),
+      );
+      await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign in for app review'));
+      await tester.enterText(find.byKey(const Key('review-email')), 'play-review@example.org');
+      await tester.enterText(find.byKey(const Key('review-password')), 'review-secret');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Kitano Demo International School'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Set up'));
-      await tester.pumpAndSettle();
-      expect(saved.single.operatorId, testSetup.operatorId);
+      expect(result, isTrue);
+      expect(api.user, 'u1');
     });
   });
 

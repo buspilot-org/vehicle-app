@@ -21,6 +21,43 @@ String i18nText(Object? value, String lang) {
 
 enum StaffRole { owner, editor, driver }
 
+/// One of the signed-in person's operators (their staff roles), for
+/// choosing the operator after sign-in on a phone without a setup code
+/// (vehicle-app#82).
+class StaffOperator {
+  const StaffOperator({required this.id, required this.names, required this.role});
+
+  final String id;
+
+  /// The operator's name by language tag (`{"ja": …, "en": …}`).
+  final Map<String, String> names;
+  final StaffRole role;
+
+  /// The name in [languageCode], else Japanese, else English, else any.
+  String name(String languageCode) =>
+      names[languageCode] ?? names['ja'] ?? names['en'] ?? (names.isEmpty ? '' : names.values.first);
+
+  /// A row of `staff_role` with its operator (`role, operator(id, name)`);
+  /// null for a row without a known role or operator.
+  static StaffOperator? fromRow(Map<String, dynamic> row) {
+    final role = switch (row['role']) {
+      'owner' => StaffRole.owner,
+      'editor' => StaffRole.editor,
+      'driver' => StaffRole.driver,
+      _ => null,
+    };
+    final op = row['operator'];
+    if (role == null || op is! Map || op['id'] is! String) return null;
+    final raw = op['name'];
+    final names = <String, String>{
+      if (raw is Map)
+        for (final e in raw.entries)
+          if (e.key is String && e.value is String && (e.value as String).trim().isNotEmpty) e.key as String: (e.value as String).trim(),
+    };
+    return StaffOperator(id: op['id'] as String, names: names, role: role);
+  }
+}
+
 class Vehicle {
   const Vehicle({required this.id, required this.name, this.signInRequired = true});
 

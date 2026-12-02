@@ -10,15 +10,19 @@ import 'check/system_check_api.dart';
 import 'device/device_channel.dart';
 import 'device/sending_info.dart';
 import 'road/road_api.dart';
+import 'setup/account_sign_in_screen.dart';
 import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
 import 'setup/review_setup.dart';
+import 'setup/service_config.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
 import 'setup/setup_store.dart';
 import 'shift/shift_api.dart';
 import 'shift/shift_controller.dart';
+import 'shift/review_sign_in_screen.dart';
 import 'shift/shift_home.dart';
+import 'shift/shift_models.dart' show StaffOperator;
 import 'shift/shift_tracking.dart';
 import 'tracking/tracking_controller.dart';
 import 'tracking/tracking_screen.dart';
@@ -61,6 +65,10 @@ class _AppHomeState extends State<AppHome> {
 
   /// The app review setup of this build (server#64), or null.
   static final SetupPayload? _reviewSetup = buildReviewSetup();
+
+  /// The service of this build for "Sign in with email" (vehicle-app#82),
+  /// or null: then the first screen offers only the setup code.
+  static final ServiceConfig? _service = buildService(allowHttp: TrackingController.allowHttp);
 
   @override
   void initState() {
@@ -109,16 +117,23 @@ class _AppHomeState extends State<AppHome> {
     if (mode != AppMode.shifts) widget.onLoaded?.call();
   }
 
-  Future<void> _startShifts(SetupPayload setup) async {
-    final key = '${setup.supabaseUrl} ${setup.supabaseKey}';
+  /// The Supabase client for [url] (one project per process: another one
+  /// signs out locally and starts again).
+  Future<SupabaseClient> _supabase(String url, String publishableKey) async {
+    final key = '$url $publishableKey';
     if (_supabaseFor != key) {
       if (_supabaseFor != null) {
         await Supabase.instance.client.auth.signOut(scope: SignOutScope.local).catchError((_) {});
         await Supabase.instance.dispose();
       }
-      await Supabase.initialize(url: setup.supabaseUrl, publishableKey: setup.supabaseKey);
+      await Supabase.initialize(url: url, publishableKey: publishableKey);
       _supabaseFor = key;
     }
+    return Supabase.instance.client;
+  }
+
+  Future<void> _startShifts(SetupPayload setup) async {
+    await _supabase(setup.supabaseUrl, setup.supabaseKey);
     _shift?.dispose();
     _shift = ShiftController(api: SupabaseShiftApi(Supabase.instance.client), store: _store, setup: setup, tracking: _tracking);
     _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
@@ -132,6 +147,37 @@ class _AppHomeState extends State<AppHome> {
     await _store.startIntroList();
     await _startShifts(setup);
     if (mounted) setState(() => _mode = AppMode.shifts);
+  }
+
+  /// "Sign in with email" (vehicle-app#82): the email code, then the
+  /// operator from the person's staff roles. The phone is set up as a
+  /// personal phone for that operator, with the service's addresses, as if
+  /// the operator's setup code had been scanned; the person is signed in
+  /// already.
+  Future<void> _signInFirst() async {
+    final service = _service;
+    if (service == null) return;
+    final client = await _supabase(service.supabaseUrl, service.supabaseKey);
+    if (!mounted) return;
+    final op = await Navigator.of(context).push<StaffOperator>(
+      MaterialPageRoute(builder: (_) => AccountSignInScreen(api: SupabaseShiftApi(client))),
+    );
+    if (op == null || !mounted) return;
+    await _setUp(service.setupFor(operatorId: op.id, operatorName: op.name(Localizations.localeOf(context).languageCode)));
+  }
+
+  /// "Sign in for app review" (vehicle-app#81): the review account's
+  /// password, then the demo operator of the review setup in one go.
+  Future<void> _reviewSignIn() async {
+    final review = _reviewSetup;
+    if (review == null) return;
+    final client = await _supabase(review.supabaseUrl, review.supabaseKey);
+    if (!mounted) return;
+    final api = SupabaseShiftApi(client);
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ReviewSignInScreen(signIn: api.signInWithPassword)),
+    );
+    if (ok == true && mounted) await _setUp(review);
   }
 
   /// The bus's code from Office: the engine's address and the bus's own ID
@@ -263,7 +309,8 @@ class _AppHomeState extends State<AppHome> {
           onSetUp: _setUp,
           onFixed: _fixed,
           onDedicated: _dedicated,
-          reviewSetup: _reviewSetup,
+          onSignIn: _service == null ? null : _signInFirst,
+          onReviewSignIn: _reviewSetup == null ? null : _reviewSignIn,
         );
       case AppMode.dedicated:
         return TrackingScreen(

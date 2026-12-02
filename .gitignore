@@ -49,6 +49,8 @@ app.*.map.json
 
 # App review setup for the Play build (README, "Sign-in for app review")
 /config/review.json
+/config/service.json
+/config/*.local.json
 
 # Release bundles named per app and version (tool/build_android_release.sh)
 /dist/

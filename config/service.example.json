@@ -1,0 +1,3 @@
+{
+  "BUSPILOT_SERVICE": "{\"supabaseUrl\":\"https://xxxx.supabase.co\",\"supabaseKey\":\"sb_publishable_…\",\"positionsUrl\":\"https://engine.example.org/v1/positions\"}"
+}

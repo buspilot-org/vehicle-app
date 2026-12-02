@@ -9,10 +9,10 @@
 # Override the reference with BUSPILOT_UPLOAD_STORE_PASSWORD if the item lives
 # elsewhere. The script fails unless the bundle is signed with the upload key.
 #
-# The crew app needs no build-time configuration: a phone is set up by the
-# QR code from Office (README, "Phone setup QR code"). The one exception is the
-# app review setup (README, "Sign-in for app review"): config/review.json
-# (git-ignored) is passed when it exists, and a Play build needs it.
+# Build config (README, "Build config"), both git-ignored: config/service.json,
+# the Buspilot service crews sign in to with their email (vehicle-app#82;
+# required), and config/review.json, the app review setup (README, "Sign-in
+# for app review"; passed when it exists, and a Play build needs it).
 set -euo pipefail
 
 # SHA-256 of the upload key certificate (public; README, "Release (Android)").
@@ -35,15 +35,18 @@ rm -f "$named"  # never leave an older bundle under this name if the build fails
 
 export BUSPILOT_UPLOAD_STORE_PASSWORD="${BUSPILOT_UPLOAD_STORE_PASSWORD:-op://Private/Buspilot crew upload key/password}"
 
-review_args=()
+[ -f config/service.json ] || {
+  echo "Missing config/service.json (copy config/service.example.json; README, \"Build config\")." >&2; exit 1; }
+dart run tool/check_service.dart config/service.json
+define_args=(--dart-define-from-file=config/service.json)
 if [ -f config/review.json ]; then
   dart run tool/check_review_setup.dart config/review.json
-  review_args=(--dart-define-from-file=config/review.json)
+  define_args+=(--dart-define-from-file=config/review.json)
 else
   echo "Note: no config/review.json, so this bundle has no sign-in for app review (Play's App access needs it)." >&2
 fi
 
-op run -- flutter build appbundle --release ${review_args[@]+"${review_args[@]}"}
+op run -- flutter build appbundle --release "${define_args[@]}"
 
 aab=build/app/outputs/bundle/release/app-release.aab
 signer="$(keytool -printcert -jarfile "$aab" | awk '/SHA256:/ {print $2; exit}')"

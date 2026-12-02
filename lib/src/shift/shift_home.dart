@@ -236,7 +236,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             case _Menu.signOut:
               await _signOut();
             case _Menu.appReview:
-              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewSignInScreen(controller: _c)));
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewSignInScreen(signIn: _c.signInWithPassword)));
             case _Menu.licences:
               if (context.mounted) showLicensePage(context: context, applicationName: l.appTitle);
           }

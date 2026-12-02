@@ -973,6 +973,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupTitle => 'この端末の設定';
 
   @override
+  String get startTitle => 'ログインして始める';
+
+  @override
+  String get startIntro => '事務所に登録してもらったメールアドレスでログインします。確認コードをメールでお送りします。';
+
+  @override
+  String get startSignInButton => 'メールアドレスでログイン';
+
+  @override
+  String get startSharedTitle => '何人かで使う端末';
+
+  @override
+  String get startSharedBody =>
+      '事務所に置いて何人かで使う端末は、事務所の QR コードで設定します。パソコンで Buspilot Office を開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
+
+  @override
+  String get pickOperatorTitle => '事業者を選ぶ';
+
+  @override
+  String get pickOperatorBody =>
+      'このアカウントは、いくつかの事業者に登録されています。この端末で使う事業者を選んでください。あとで「設定をやり直す」から変えられます。';
+
+  @override
+  String get noOperatorTitle => 'まだ登録されていません';
+
+  @override
+  String noOperatorBody(String email) {
+    return '$email は、まだどの事業者にも登録されていません。事務所に、Buspilot への招待を頼んでください。';
+  }
+
+  @override
   String get setupIntro =>
       'パソコンで Buspilot Office を開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
 
