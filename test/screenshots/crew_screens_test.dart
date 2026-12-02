@@ -10,9 +10,10 @@
 // The camera screen (QR scan) needs a real phone and is not rendered here.
 // The scenes tap by text or type at this one size (393 × 873 dp, text scale
 // 1); other sizes need scrolling first. Icons need FLUTTER_ROOT (set by
-// `flutter test`), else they render as boxes. The bundled font has the JIS
-// level 1 and 2 kanji (vehicle-app#48); a rarer kanji renders blank here
-// (tests have no system font) and in the phone's own font on a phone.
+// `flutter test`), else they render as boxes. The bundled font has every
+// kanji of M PLUS Rounded 1c (vehicle-app#48, #23); a kanji it lacks (鷗)
+// renders blank here (tests have no system font) and in the phone's own
+// font on a phone.
 import 'dart:io';
 import 'dart:ui' as ui;
 
