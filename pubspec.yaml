@@ -83,9 +83,10 @@ flutter:
     - assets/fonts/OFL.txt
 
   # Brand font, bundled so that no font requests go to a third party. Subset
-  # to Latin, punctuation, kana and the kanji used in app_ja.arb to keep the
-  # APK small; rebuild with tool/subset_fonts.py after changing the Japanese
-  # texts. Other kanji would fall back to the system font. See README.
+  # to Latin (also Vietnamese), symbols, kana and every kanji of the font, so
+  # names and texts from Office use it too; rebuild with tool/subset_fonts.py
+  # after changing the Japanese texts. A character the font does not have
+  # (鷗, ㈱) falls back to the phone's font. See README.
   fonts:
     - family: M PLUS Rounded 1c
       fonts:

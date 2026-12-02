@@ -185,6 +185,16 @@ void main() {
         expect(missing(font, placeAndNoteTexts), isEmpty, reason: 'run tool/subset_fonts.py');
       });
 
+      test('has the kanji outside JIS and names from abroad (vehicle-app#23)', () {
+        // 常用漢字 of 2010, name and old forms that CP932 does not have,
+        // Vietnamese and Portuguese names, symbols of office notes.
+        expect(
+          missing(font, ['剝 頰 塡 𠮟 𠮷野 麵 瀆', 'Nguyễn Thị Hương', 'Trần Văn Đức', 'João Gonçalves', '℃ ① ⑳ ■ ○ ★ ✓ ※ 〒']),
+          isEmpty,
+          reason: 'run tool/subset_fonts.py',
+        );
+      });
+
       test('has JIS level 1 kanji (spot check)', () {
         // Spot checks across the level, plus the two of the issue.
         expect(missing(font, ['Kōbe Ōsaka Shōwa', '亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏', '酒飲', '腕']), isEmpty);
