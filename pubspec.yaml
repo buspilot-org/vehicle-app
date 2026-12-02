@@ -83,7 +83,8 @@ flutter:
     - assets/fonts/OFL.txt
 
   # Brand font, bundled so that no font requests go to a third party. Subset
-  # to Latin (also Vietnamese), symbols, kana and every kanji of the font, so
+  # to Latin (also Vietnamese), symbols, kana and every kanji and radical of
+  # the font, so
   # names and texts from Office use it too; rebuild with tool/subset_fonts.py
   # after changing the Japanese texts. A character the font does not have
   # (鷗, ㈱) falls back to the phone's font. See README.

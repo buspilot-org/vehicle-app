@@ -189,7 +189,7 @@ void main() {
         // 常用漢字 of 2010, name and old forms that CP932 does not have,
         // Vietnamese and Portuguese names, symbols of office notes.
         expect(
-          missing(font, ['剝 頰 塡 𠮟 𠮷野 麵 瀆', 'Nguyễn Thị Hương', 'Trần Văn Đức', 'João Gonçalves', '℃ ① ⑳ ■ ○ ★ ✓ ※ 〒']),
+          missing(font, ['剝 頰 塡 𠮟 𠮷野 麵 瀆', 'Nguyễn Thị Hương', 'Trần Văn Đức', 'João Gonçalves', '℃ ① ⑳ ■ ○ ★ ✓ ※ 〒 ₫ ₱ CO₂', '⽇ ⾧']),
           isEmpty,
           reason: 'run tool/subset_fonts.py',
         );

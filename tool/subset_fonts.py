@@ -31,17 +31,18 @@ WEIGHTS = ["Medium", "Bold", "ExtraBold"]
 # Latin-1 and Latin Extended-A/B, combining accents and Latin Extended
 # Additional: romanised Japanese (Kōbe, Ōsaka) and the names of crew from
 # abroad, for example Vietnamese (Nguyễn Thị Hương) or Portuguese
-# (vehicle-app#23). General punctuation, euro, letter-like symbols and
-# number forms (℃ № Ⅲ), arrows, math operators, enclosed numbers (① ⑳ ㉑ ㊿),
-# box drawing, shapes and symbols (■ ○ ★ ✓), CJK punctuation, kana, full-
-# and half-width forms. The font has no ㈱ or ☎; the phone draws those.
+# (vehicle-app#23). General punctuation, super- and subscripts (CO₂),
+# currency (€ ₫ ₱), letter-like symbols and number forms (℃ № Ⅲ), arrows,
+# math operators, enclosed numbers (① ⑳ ㉑ ㊿), box drawing, shapes and
+# symbols (■ ○ ★ ✓), CJK punctuation, kana, small katakana for Ainu (ㇰ),
+# full- and half-width forms. The font has no ㈱ or ☎; the phone draws those.
 BASE_RANGES = [
     "U+0020-007E",
     "U+00A0-024F",
     "U+0300-036F",
     "U+1E00-1EFF",
     "U+2000-206F",
-    "U+20AC",
+    "U+2070-20CF",
     "U+2100-218F",
     "U+2190-21FF",
     "U+2200-22FF",
@@ -49,19 +50,26 @@ BASE_RANGES = [
     "U+2500-27BF",
     "U+3000-303F",
     "U+3041-30FF",
+    "U+31F0-31FF",
     "U+3200-32FF",
     "U+FF01-FFEF",
 ]
 
 # Every kanji the source font has, also those outside CP932: the 常用漢字
-# of 2010 (剝 頰 塡 𠮟), name forms such as 𠮷 (吉野家) and old forms
-# (麵 瀆). fontTools keeps only the characters the font has; together about
-# 50 glyphs more than CP932 (vehicle-app#23).
+# of 2010 (剝 頰 塡 𠮟), name forms such as 𠮷 (𠮷野) and old forms (麵 瀆),
+# about 50 more than CP932 (vehicle-app#23). Also the Kangxi and
+# supplementary radicals: text copied from PDFs often has ⽇ ⾧ instead of
+# 日 長. fontTools keeps only the characters the font has.
 KANJI_RANGES = [
+    "U+2E80-2FDF",
     "U+3400-4DBF",
     "U+4E00-9FFF",
     "U+F900-FAFF",
     "U+20000-2FFFF",
+    # Variation selectors: the registered form of a name kanji (榊, 樋) kept
+    # with its ideographic variation sequence.
+    "U+FE00-FE0F",
+    "U+E0100-E01EF",
 ]
 
 
