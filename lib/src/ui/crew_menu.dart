@@ -21,7 +21,7 @@ class CrewMenuEntry<T> {
 List<PopupMenuEntry<T>> crewMenuItems<T>(List<List<CrewMenuEntry<T>>> groups) {
   final items = <PopupMenuEntry<T>>[];
   for (final group in groups.where((g) => g.isNotEmpty)) {
-    if (items.isNotEmpty) items.add(const PopupMenuDivider(height: 17));
+    if (items.isNotEmpty) items.add(const PopupMenuDivider());
     items.addAll(group.map((e) => PopupMenuItem<T>(value: e.value, height: tapTarget, child: CrewMenuRow(entry: e))));
   }
   return items;

@@ -1,4 +1,5 @@
 import 'package:buspilot_vehicle/src/l10n/ja_phrases.dart' show wordJoiner;
+import 'package:buspilot_vehicle/src/onboarding/onboarding.dart' show HowItWorksScreen;
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
@@ -158,7 +159,7 @@ void main() {
       'Licences': Icons.info_outline,
       'Settings': Icons.settings,
       'Device status': Icons.battery_std,
-      'Shared phone': Icons.people_outline,
+      'Shared phone': Icons.people,
       'Sign out': Icons.logout,
       'Set up again': Icons.restart_alt,
     });
@@ -172,7 +173,9 @@ void main() {
   testWidgets('entries are big enough for gloves', (tester) async {
     await pumpHome(tester);
     await openMenu(tester);
-    for (final item in find.byType(PopupMenuItem<Object?>, skipOffstage: false).evaluate()) {
+    final items = find.byWidgetPredicate((w) => w is PopupMenuItem).evaluate().toList();
+    expect(items, hasLength(7));
+    for (final item in items) {
       expect(item.size!.height, greaterThanOrEqualTo(tapTarget));
     }
     for (final label in ['How it works', 'Shared phone', 'Set up again']) {
@@ -199,7 +202,7 @@ void main() {
       expect(tester.getTopLeft(find.text('Shared phone')).dx, tester.getTopLeft(find.text('Settings')).dx);
       expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
       expect(find.byIcon(Icons.check_box), findsNothing);
-      expect(find.byType(CheckedPopupMenuItem<Object?>), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is CheckedPopupMenuItem), findsNothing);
     });
 
     testWidgets('screen readers hear whether it is on', (tester) async {
@@ -246,6 +249,36 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(called, ['settings', 'device status', 'set up again']);
+  });
+
+  testWidgets('how it works and the licences open their pages', (tester) async {
+    await pumpHome(tester);
+    await openMenu(tester);
+    await tester.tap(find.text('How it works'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HowItWorksScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await openMenu(tester);
+    await tester.tap(find.text('Licences'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets('sign out signs out', (tester) async {
+    await pumpHome(tester);
+    await openMenu(tester);
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('signOut'));
+    expect(controller.phase, ShiftPhase.signedOut);
+  });
+
+  testWidgets('the ⋮ button keeps the colour of the app bar icons', (tester) async {
+    await pumpHome(tester);
+    final icon = find.byIcon(Icons.more_vert);
+    final color = tester.widget<RichText>(find.descendant(of: icon, matching: find.byType(RichText))).text.style?.color;
+    expect(color, BuspilotColors.light.text);
   });
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {

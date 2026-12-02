@@ -343,6 +343,9 @@ void main() {
       // The ⋮ menu (vehicle-app#86, #80): grouped, an icon for each entry.
       testWidgets('79 menu', skip: skip, (tester) async {
         await pumpHome(tester, fullMenu: true);
+        // The app-bar symbol, decoded before the shot (when this scene runs alone).
+        await tester.runAsync(() => precacheImage(const AssetImage('assets/brand/symbol.png'), tester.element(find.byType(Scaffold).first)));
+        await tester.pump();
         await tester.tap(find.byIcon(Icons.more_vert));
         await shot(tester, '79-menu');
         await tester.tapAt(const Offset(20, 800));

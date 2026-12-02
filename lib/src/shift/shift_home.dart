@@ -259,7 +259,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             if (widget.onPhoneKind != null && phase != ShiftPhase.inShift)
               CrewMenuEntry(
                 value: _Menu.shelf,
-                icon: Icons.people_outline,
+                icon: Icons.people,
                 label: l.phoneShelf,
                 checked: _c.setup.phone == PhoneKind.shelf,
               ),

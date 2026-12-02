@@ -119,7 +119,6 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     listTileTheme: ListTileThemeData(
       minTileHeight: tapTarget,
-      iconColor: bp.primary,
       titleTextStyle: text.titleMedium?.copyWith(color: bp.text),
       subtitleTextStyle: text.bodyMedium?.copyWith(color: bp.textMuted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -145,13 +144,11 @@ ThemeData buildTheme(Brightness brightness) {
       color: bp.surface,
       surfaceTintColor: Colors.transparent,
       // A soft shadow lifts it off the page; the hairline draws the edge.
-      elevation: 3,
-      shadowColor: Colors.black.withValues(alpha: 0.25),
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(cardRadius), side: BorderSide(color: bp.border)),
       menuPadding: const EdgeInsets.symmetric(vertical: 8),
-      textStyle: text.titleMedium?.copyWith(color: bp.text),
       labelTextStyle: WidgetStatePropertyAll(text.titleMedium?.copyWith(color: bp.text)),
-      iconColor: bp.primary,
     ),
     radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? bp.primary : bp.textMuted)),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: bp.primary),
