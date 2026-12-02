@@ -14,6 +14,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import '../helpers/localized_app.dart';
 import '../helpers/shift_fakes.dart';
+import '../helpers/ja_text.dart';
 
 void main() {
   late FakeShiftApi api;
@@ -57,10 +58,10 @@ void main() {
     expect(controller.phase, ShiftPhase.loading);
     expect(ready, 0, reason: 'the splash goes on while it loads');
     expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'a calm line instead of a spinner');
-    expect(find.text('Loading…'), findsOneWidget);
+    expect(findText('Loading…'), findsOneWidget);
     gate.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Join a driver'), findsOneWidget);
+    expect(findText('Join a driver'), findsOneWidget);
     expect(ready, 1);
     controller.notifyListeners();
     await tester.pumpAndSettle();
@@ -70,26 +71,26 @@ void main() {
   testWidgets('sign-in with an email code', (tester) async {
     api.user = null;
     await pumpHome(tester);
-    expect(find.text('Sakura'), findsOneWidget);
+    expect(findText('Sakura'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'driver@example.org');
     await tester.pump();
-    await tester.tap(find.text('Send code'));
+    await tester.tap(findText('Send code'));
     await tester.pumpAndSettle();
     expect(api.calls, ['sendCode driver@example.org']);
     await tester.enterText(find.byType(TextField), '123456');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.tap(findWidgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
-    expect(find.text('Join a driver'), findsOneWidget);
+    expect(findText('Join a driver'), findsOneWidget);
   });
 
   testWidgets('one vehicle, no plan: one tap starts the shift', (tester) async {
     api.vehicleList = [bus1];
     await pumpHome(tester);
-    await tester.tap(find.text('Start the drive on Bus 1'));
+    await tester.tap(findText('Start the drive on Bus 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Bus 1'), findsOneWidget);
-    expect(find.text('This phone shares the bus location.'), findsOneWidget);
+    expect(findText('Bus 1'), findsOneWidget);
+    expect(findText('This phone shares the bus location.'), findsOneWidget);
     expect(tracking.running, isTrue);
   });
 
@@ -98,8 +99,8 @@ void main() {
     api.displayName = 'Tanaka';
     api.vehicleList = [bus1, trackerBus];
     await pumpHome(tester);
-    expect(find.text('Good morning, Tanaka'), findsOneWidget);
-    expect(find.text('Mon, Nov 30'), findsOneWidget);
+    expect(findText('Good morning, Tanaka'), findsOneWidget);
+    expect(findText('Mon, Nov 30'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Has its own tracker')), findsOneWidget);
     semantics.dispose();
   });
@@ -107,10 +108,10 @@ void main() {
   testWidgets("today's plan is shown first", (tester) async {
     api.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 7, 40), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus2, note: 'Morning route A')];
     await pumpHome(tester);
-    expect(find.text('Bus 2'), findsOneWidget);
-    expect(find.text('7:40 AM–12:00 PM'), findsOneWidget);
-    expect(find.text('Morning route A'), findsOneWidget);
-    await tester.tap(find.text('Start the drive on Bus 2'));
+    expect(findText('Bus 2'), findsOneWidget);
+    expect(findText('7:40 AM–12:00 PM'), findsOneWidget);
+    expect(findText('Morning route A'), findsOneWidget);
+    await tester.tap(findText('Start the drive on Bus 2'));
     await tester.pumpAndSettle();
     expect(api.startCalls.single.plannedShiftId, 'p1');
   });
@@ -124,13 +125,13 @@ void main() {
       (call) => ShiftStarted(testShift(device: call.deviceId)),
     ];
     await pumpHome(tester);
-    await tester.tap(find.text('Bus 2'));
+    await tester.tap(findText('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Tanaka has been driving Bus 2 since 7:40 AM. Take over?'), findsOneWidget);
-    await tester.tap(find.text('Take over'));
+    expect(findText('Tanaka has been driving Bus 2 since 7:40 AM. Take over?'), findsOneWidget);
+    await tester.tap(findText('Take over'));
     await tester.pumpAndSettle();
     expect(api.startCalls.map((c) => c.takeover), [false, true]);
-    expect(find.text('End the drive'), findsOneWidget);
+    expect(findText('End the drive'), findsOneWidget);
   });
 
   testWidgets('takeover declined: nothing starts', (tester) async {
@@ -138,13 +139,13 @@ void main() {
       (_) => ShiftConflict(deviceInShift: true, openShift: OpenShift(id: 's0', vehicleName: 'Bus 1', startedAt: DateTime(2026, 11, 30, 6))),
     ];
     await pumpHome(tester);
-    await tester.tap(find.text('Bus 2'));
+    await tester.tap(findText('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('another driver is still using this phone for Bus 1'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    expect(findTextContaining('another driver is still using this phone for Bus 1'), findsOneWidget);
+    await tester.tap(findText('Cancel'));
     await tester.pumpAndSettle();
     expect(api.startCalls, hasLength(1));
-    expect(find.text('Join a driver'), findsOneWidget);
+    expect(findText('Join a driver'), findsOneWidget);
   });
 
   testWidgets('shift-start checklist, then the start', (tester) async {
@@ -154,12 +155,12 @@ void main() {
       (call) => ShiftStarted(testShift(device: call.deviceId)),
     ];
     await pumpHome(tester);
-    await tester.tap(find.text('Bus 2'));
+    await tester.tap(findText('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Alcohol check'), findsOneWidget);
-    final send = find.widgetWithText(FilledButton, 'Send');
+    expect(findText('Alcohol check'), findsOneWidget);
+    final send = findWidgetWithText(FilledButton, 'Send');
     expect(tester.widget<FilledButton>(send).onPressed, isNull);
-    await tester.tap(find.text('No'));
+    await tester.tap(findText('No'));
     await tester.enterText(find.byType(TextField), '0,00');
     await tester.pump();
     await tester.tap(send);
@@ -167,7 +168,7 @@ void main() {
     expect(api.submitted.single.$2, {'i1': false, 'i2': 0});
     // Shift-start checks run before the shift exists.
     expect(api.submitted.single.$3, isNull);
-    expect(find.text('End the drive'), findsOneWidget);
+    expect(findText('End the drive'), findsOneWidget);
   });
 
   testWidgets('a failed blocking item stops the start', (tester) async {
@@ -175,16 +176,16 @@ void main() {
     api.startAnswers = [(_) => const ChecklistsRequired(['c1'])];
     api.onSubmit = (_, _) => const ChecklistResult(id: 'r1', passed: false, blockingFailed: true);
     await pumpHome(tester);
-    await tester.tap(find.text('Bus 2'));
+    await tester.tap(findText('Bus 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Yes'));
+    await tester.tap(findText('Yes'));
     await tester.enterText(find.byType(TextField), '0.3');
     await tester.pump();
-    expect(find.text('Noted. With this answer, the office will talk with you before you start.'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+    expect(findText('Noted. With this answer, the office will talk with you before you start.'), findsOneWidget);
+    await tester.tap(findWidgetWithText(FilledButton, 'Send'));
     await tester.pumpAndSettle();
-    expect(find.text('Please contact the office'), findsOneWidget);
-    await tester.tap(find.text('OK'));
+    expect(findText('Please contact the office'), findsOneWidget);
+    await tester.tap(findText('OK'));
     await tester.pumpAndSettle();
     expect(api.startCalls, hasLength(1));
     expect(tracking.log, isEmpty);
@@ -193,41 +194,41 @@ void main() {
   testWidgets('blocked by an earlier failed check', (tester) async {
     api.startAnswers = [(_) => const StartBlocked(['r0'])];
     await pumpHome(tester);
-    await tester.tap(find.text('Bus 2'));
+    await tester.tap(findText('Bus 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Please contact the office'), findsOneWidget);
+    expect(findText('Please contact the office'), findsOneWidget);
   });
 
   testWidgets('end shift runs the end checklist, then ends', (tester) async {
     api.checklists = [alcoholCheck(moment: ChecklistMoment.shiftEnd, id: 'c2')];
     api.vehicleList = [bus2];
     await pumpHome(tester);
-    await tester.tap(find.text('Start the drive on Bus 2'));
+    await tester.tap(findText('Start the drive on Bus 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('End the drive'));
+    await tester.tap(findText('End the drive'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'End the drive'));
+    await tester.tap(findWidgetWithText(FilledButton, 'End the drive'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('No'));
+    await tester.tap(findText('No'));
     await tester.enterText(find.byType(TextField), '0');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+    await tester.tap(findWidgetWithText(FilledButton, 'Send'));
     await tester.pumpAndSettle();
     expect(api.submitted.single.$3, shiftId);
     expect(api.ended, [shiftId]);
     expect(tracking.running, isFalse);
-    expect(find.text('Join a driver'), findsOneWidget);
+    expect(findText('Join a driver'), findsOneWidget);
   });
 
   testWidgets('ended automatically: notice on the check-in screen', (tester) async {
     api.vehicleList = [bus2];
     await pumpHome(tester);
-    await tester.tap(find.text('Start the drive on Bus 2'));
+    await tester.tap(findText('Start the drive on Bus 2'));
     await tester.pumpAndSettle();
     api.shifts[shiftId] = testShift(endedAt: DateTime(2026, 11, 30, 17, 40), how: EndedHow.automatic);
     await controller.checkShift();
     await tester.pumpAndSettle();
-    expect(find.text('Your drive with Bus 2 ended automatically at 5:40 PM. This phone no longer shares the location.'), findsOneWidget);
+    expect(findText('Your drive with Bus 2 ended automatically at 5:40 PM. This phone no longer shares the location.'), findsOneWidget);
     expect(tracking.running, isFalse);
   });
 
@@ -240,9 +241,9 @@ void main() {
         operatorId: testSetup.operatorId,
         operatorName: testSetup.operatorName,
       ));
-    expect(find.text('Buspilot has a new address for bus positions. Driving works as before. When it suits you, ask the office for the new setup QR code.'), findsOneWidget);
+    expect(findText('Buspilot has a new address for bus positions. Driving works as before. When it suits you, ask the office for the new setup QR code.'), findsOneWidget);
     // It still works until the old server is switched off.
-    await tester.tap(find.text('Start the drive on Bus 1'));
+    await tester.tap(findText('Start the drive on Bus 1'));
     await tester.pumpAndSettle();
     expect(tracking.running, isTrue);
   });
@@ -250,28 +251,28 @@ void main() {
   testWidgets('set up for the engine: no note', (tester) async {
     api.vehicleList = [bus1];
     await pumpHome(tester);
-    expect(find.textContaining('new address'), findsNothing);
+    expect(findTextContaining('new address'), findsNothing);
   });
 
   testWidgets('an assistant joins by scanning the driver\'s code', (tester) async {
     scanned = const JoinCode(shiftId).encode();
     await pumpHome(tester);
-    await tester.tap(find.text('Join a driver'));
+    await tester.tap(findText('Join a driver'));
     await tester.pumpAndSettle();
-    expect(find.text('Assistant'), findsOneWidget);
-    expect(find.text('The driver\'s phone shares the bus location.'), findsOneWidget);
-    expect(find.text('Stop riding along'), findsOneWidget);
+    expect(findText('Assistant'), findsOneWidget);
+    expect(findText('The driver\'s phone shares the bus location.'), findsOneWidget);
+    expect(findText('Stop riding along'), findsOneWidget);
     expect(tracking.log, isEmpty);
   });
 
   testWidgets('the driver shows the join code', (tester) async {
     api.vehicleList = [bus2];
     await pumpHome(tester);
-    await tester.tap(find.text('Start the drive on Bus 2'));
+    await tester.tap(findText('Start the drive on Bus 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add an assistant'));
+    await tester.tap(findText('Add an assistant'));
     await tester.pumpAndSettle();
-    expect(find.text('Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'), findsOneWidget);
+    expect(findText('Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'), findsOneWidget);
   });
 
   testWidgets('check-in in Japanese', (tester) async {
@@ -283,10 +284,10 @@ void main() {
     ];
     api.vehicleList = [const Vehicle(id: 'v2', name: '2号車'), bus1];
     await pumpHome(tester, locale: const Locale('ja'));
-    expect(find.text('運転手のバスに加わる'), findsOneWidget);
-    await tester.tap(find.text('2号車'));
+    expect(findText('運転手のバスに加わる'), findsOneWidget);
+    await tester.tap(findText('2号車'));
     await tester.pumpAndSettle();
-    expect(find.text('2号車は7:40から田中さんが運行中です。引き継ぎますか？'), findsOneWidget);
+    expect(findText('2号車は7:40から田中さんが運行中です。引き継ぎますか？'), findsOneWidget);
   });
 
   group('setup screen', () {
@@ -308,17 +309,17 @@ void main() {
           branded: true,
         ),
       );
-      await tester.tap(find.text('Scan QR code'));
+      await tester.tap(findText('Scan QR code'));
       await tester.pumpAndSettle();
       return saved;
     }
 
     testWidgets('scan, choose a shared phone, confirm', (tester) async {
       final saved = await pumpSetup(tester, code);
-      expect(find.text('This phone will be used for Sakura.'), findsOneWidget);
-      await tester.tap(find.text('Shared phone'));
+      expect(findText('This phone will be used for Sakura.'), findsOneWidget);
+      await tester.tap(findText('Shared phone'));
       await tester.pump();
-      await tester.tap(find.text('Set up'));
+      await tester.tap(findText('Set up'));
       await tester.pumpAndSettle();
       expect(saved.single.operatorId, operatorId);
       expect(saved.single.phone, PhoneKind.shelf);
@@ -326,7 +327,7 @@ void main() {
 
     testWidgets('another QR code is refused', (tester) async {
       final saved = await pumpSetup(tester, 'https://example.org');
-      expect(find.text('This is not the phone setup code. Please scan the code from your office.'), findsOneWidget);
+      expect(findText('This is not the phone setup code. Please scan the code from your office.'), findsOneWidget);
       expect(saved, isEmpty);
     });
   });

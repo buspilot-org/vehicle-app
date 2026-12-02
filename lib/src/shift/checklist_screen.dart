@@ -308,7 +308,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         ..._top(context),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
-          child: Semantics(header: true, child: Text(i18nText(question.label, lang), style: theme.textTheme.headlineSmall)),
+          child: Semantics(header: true, child: Text(phrasedText(i18nText(question.label, lang)), style: theme.textTheme.headlineSmall)),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -482,8 +482,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('${i18nText(item.label, lang)}${item.required ? '' : ' ${l.checklistOptional}'}', style: theme.textTheme.titleMedium),
-            if (help.isNotEmpty) Text(help, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+            Text(phrasedText('${i18nText(item.label, lang)}${item.required ? '' : ' ${l.checklistOptional}'}'), style: theme.textTheme.titleMedium),
+            if (help.isNotEmpty) Text(phrasedText(help), style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
             if (_prefilled.contains(item.id)) Text(l.alcoholPrefilled, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
             const SizedBox(height: 12),
             _input(context, item, lang),

@@ -1,9 +1,13 @@
 import 'dart:ui' show Locale, PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:material_ui/material_ui.dart'
     show BuildContext, GlobalMaterialLocalizations, LocalizationsDelegate;
 
 import 'app_localizations.dart';
+import 'app_localizations_ja_phrased.dart';
+import 'ja_phrases.dart';
 
 export 'app_localizations.dart';
 
@@ -13,15 +17,56 @@ extension L10nContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 }
 
-/// For MaterialApp. Not AppLocalizations.localizationsDelegates: the
+/// For MaterialApp. The app's texts come from [phrasedJa]: Japanese breaks
+/// lines only between phrases (vehicle-app#25). Not
+/// AppLocalizations.localizationsDelegates: the
 /// generated list uses the Material and Cupertino localizations of
 /// flutter_localizations, which material_ui does not read (as in the rider
 /// app). material_ui's list brings its Material, Cupertino and Widgets
 /// localizations.
 const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
-  AppLocalizations.delegate,
+  phrasedJa,
   ...GlobalMaterialLocalizations.delegates,
 ];
+
+/// AppLocalizations.delegate, but Japanese with [JaPhrases]: line breaks
+/// only between phrases (「位置を／共有しています。」, not 「共有していま／す。」).
+/// Loads at once (a SynchronousFuture, so no empty first frame) after
+/// [loadJaPhrases].
+const phrasedJa = _PhrasedJaDelegate();
+
+/// Reads the phrase model for [phrasedJa]; main() waits for it before the
+/// first frame, as do the tests (test/flutter_test_config.dart).
+Future<void> loadJaPhrases([AssetBundle? bundle]) async => _jaPhrases ??= await JaPhrases.load(bundle ?? rootBundle);
+
+JaPhrases? _jaPhrases;
+
+/// [text] from the server (checklist questions and help) with Japanese line
+/// breaks only between phrases, as the app's own texts: no lonely 「ん」 at
+/// the end of 「…お酒を飲んでいません」. Unchanged without Japanese
+/// characters or before [loadJaPhrases].
+String phrasedText(String text) => _japanese.hasMatch(text) ? (_jaPhrases?.call(text) ?? text) : text;
+
+/// Hiragana, katakana and kanji.
+final _japanese = RegExp(r'[\u3041-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]');
+
+class _PhrasedJaDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _PhrasedJaDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    if (locale.languageCode != 'ja') return AppLocalizations.delegate.load(locale);
+    final phrases = _jaPhrases;
+    if (phrases != null) return SynchronousFuture(AppLocalizationsJaPhrased(phrases));
+    return loadJaPhrases().then((_) => AppLocalizationsJaPhrased(_jaPhrases!));
+  }
+
+  @override
+  bool isSupported(Locale locale) => AppLocalizations.delegate.isSupported(locale);
+
+  @override
+  bool shouldReload(_PhrasedJaDelegate old) => false;
+}
 
 /// The supported locale for [locale]: same language, else English.
 Locale resolveAppLocale(Locale? locale) {

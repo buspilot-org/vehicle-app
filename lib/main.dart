@@ -19,9 +19,10 @@ Future<void> main() async {
   initTrackingCommunication();
   // The splash's wordmark decodes while the theme is read.
   prepareSplash();
-  // Read before the first frame, so a chosen theme does not flash.
+  // Read before the first frame, so a chosen theme does not flash and the
+  // Japanese texts are there at once.
   final theme = ThemeController();
-  await theme.load();
+  await Future.wait([theme.load(), loadJaPhrases()]);
   runApp(BuspilotVehicleApp(trackingController: TrackingController(), theme: theme, splash: true));
 }
 

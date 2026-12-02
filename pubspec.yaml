@@ -51,6 +51,7 @@ dependencies:
   supabase_flutter: ^2.18.3
   mobile_scanner: ^7.5.0
   qr_flutter: ^4.1.0
+  budoux_dart: ^1.3.0
 
 dev_dependencies:
   flutter_test:
@@ -81,6 +82,9 @@ flutter:
   assets:
     - assets/brand/
     - assets/fonts/OFL.txt
+    # Japanese phrases for line breaks (BudouX, Apache License 2.0;
+    # lib/src/l10n/ja_phrases.dart).
+    - packages/budoux_dart/models/ja.json
 
   # Brand font, bundled so that no font requests go to a third party. Subset
   # to Latin, punctuation, kana and the kanji used in app_ja.arb to keep the

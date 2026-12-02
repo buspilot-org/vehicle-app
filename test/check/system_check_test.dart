@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/localized_app.dart';
+import '../helpers/ja_text.dart';
 
 /// Engine answers in order; the last one repeats. `null` = no connection;
 /// an [Object] is thrown as it is.
@@ -275,15 +276,15 @@ void main() {
         final r = runner(FakeCheckApi([engine()]), FakePhone());
         await tester.pumpWidget(localizedApp(SystemCheckScreen(runner: r), locale: locale, branded: true));
         await tester.pumpAndSettle();
-        expect(find.text(allSet), findsOneWidget);
+        expect(findText(allSet), findsOneWidget);
 
         (r.api as FakeCheckApi).answers = [engine(riders: 'not_visible')];
         await tester.tap(find.byKey(const Key('check-again')));
         await tester.pumpAndSettle();
-        expect(find.textContaining(fix), findsOneWidget);
+        expect(findTextContaining(fix), findsOneWidget);
         final l = lookupAppLocalizations(locale);
         // The most important action is in the result line and on its row.
-        expect(find.textContaining(l.checkFixRiders), findsNWidgets(2));
+        expect(findTextContaining(l.checkFixRiders), findsNWidgets(2));
         expect(find.byKey(const Key('check-done')), findsOneWidget);
       });
     }
@@ -292,15 +293,15 @@ void main() {
       final r = runner(FakeCheckApi([engine()]), FakePhone(status_: const PhoneStatus(locationOk: false, backgroundOk: true)));
       await tester.pumpWidget(localizedApp(SystemCheckScreen(runner: r), branded: true));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Allow Buspilot to use your location all the time.'), findsNWidgets(2));
-      expect(find.text('Open settings'), findsOneWidget);
+      expect(findTextContaining('Allow Buspilot to use your location all the time.'), findsNWidgets(2));
+      expect(findText('Open settings'), findsOneWidget);
     });
 
     testWidgets('on a trip: a calm note instead of the rows', (tester) async {
       final r = runner(FakeCheckApi([engine(trip: 'running')]), FakePhone());
       await tester.pumpWidget(localizedApp(SystemCheckScreen(runner: r), branded: true));
       await tester.pumpAndSettle();
-      expect(find.text('The bus is on a trip. Check again when it has stopped.'), findsOneWidget);
+      expect(findText('The bus is on a trip. Check again when it has stopped.'), findsOneWidget);
       expect(find.byKey(const Key('check-location')), findsNothing);
     });
   });
