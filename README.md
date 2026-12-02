@@ -142,16 +142,15 @@ so the phone can sleep while parked.
 
 ## Release (Android)
 
-The app is "Buspilot Crew" (`org.buspilot.vehicle`) in Google Play, in the
-Karida developer account. Google keeps the app signing key (Play App Signing);
+The app is "Buspilot Crew" (`org.buspilot.vehicle`) in Google Play. Google keeps the app signing key (Play App Signing);
 we sign uploads with an **upload key**.
 
 **Upload key.** A PKCS12 keystore (alias `upload`, one password for store and
 key, valid about 28 years). It lives outside the repository:
 
-- 1Password, vault "Private", item **"Buspilot crew upload key"**: the
-  password, the keystore file as an attachment and its certificate SHA-256;
-- the maintainer's machine: `~/.buspilot/keys/buspilot-crew-upload.jks`.
+- the maintainer's password manager: the password, the keystore file as an
+  attachment and its certificate SHA-256;
+- the maintainer's machine, outside the repository.
 
 Certificate SHA-256 (public): `92:BD:D9:E1:54:59:32:90:A2:97:2F:CA:4A:19:83:39:F5:57:B0:94:C6:D7:22:A4:A4:9B:33:19:8E:FB:BC:A4`
 
@@ -175,10 +174,10 @@ for an upload key reset (Play Console, "App integrity").
 | `BUSPILOT_UPLOAD_KEY_PASSWORD` | `keyPassword` | default: the store password |
 
 `android/key.properties` is git-ignored. Put only the path in it and leave the
-password in 1Password:
+password in the password manager:
 
 ```properties
-storeFile=/Users/<you>/.buspilot/keys/buspilot-crew-upload.jks
+storeFile=/path/to/buspilot-crew-upload.jks
 keyAlias=upload
 ```
 
@@ -192,7 +191,7 @@ crews see, `N` the `versionCode`. Every upload to Play, to any track, needs a
 higher `N` than all earlier uploads. Bump the version in a pull request and
 build from `main` after it is merged, so each uploaded bundle matches a commit.
 
-**Build** (needs the 1Password CLI signed in; phones are set up by QR code, so
+**Build** (needs the 1Password CLI signed in and `BUSPILOT_CREW_UPLOAD_PASSWORD_REF` set to the upload key's secret reference, `op://<vault>/<item>/password`; phones are set up by QR code, so
 the only build-time config is the app review setup below, `config/review.json`):
 
 ```bash
