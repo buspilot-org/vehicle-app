@@ -12,6 +12,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import '../helpers/localized_app.dart';
 import '../helpers/shift_fakes.dart';
+import '../helpers/ja_text.dart';
 
 /// Permissions that are granted one by one as the intro asks for them.
 class _StepPermissions extends TrackingPermissions {
@@ -81,11 +82,11 @@ void main() {
   testWidgets('welcome, then privacy, then done', (tester) async {
     var done = false;
     await tester.pumpWidget(localizedApp(WelcomeFlow(onDone: () => done = true), branded: true));
-    expect(find.text('Welcome to Buspilot Crew'), findsOneWidget);
+    expect(findText('Welcome to Buspilot Crew'), findsOneWidget);
     expect(find.bySemanticsLabel('Step 1 of 2'), findsOneWidget);
     await tapAction(tester);
-    expect(find.text('Your privacy'), findsOneWidget);
-    expect(find.textContaining('only during today'), findsOneWidget);
+    expect(findText('Your privacy'), findsOneWidget);
+    expect(findTextContaining('only during today'), findsOneWidget);
     expect(done, isFalse);
     await tapAction(tester);
     expect(done, isTrue);
@@ -93,8 +94,8 @@ void main() {
 
   testWidgets('in Japanese first', (tester) async {
     await tester.pumpWidget(localizedApp(WelcomeFlow(onDone: () {}), locale: const Locale('ja'), branded: true));
-    expect(find.text('バスパイロット クルーへようこそ'), findsOneWidget);
-    expect(find.text('はじめる'), findsOneWidget);
+    expect(findText('バスパイロット クルーへようこそ'), findsOneWidget);
+    expect(findText('はじめる'), findsOneWidget);
   });
 
   testWidgets('after sign-in: greeting, each missing permission on its own page, a normal morning', (tester) async {
@@ -102,7 +103,7 @@ void main() {
     var done = false;
     await tester.pumpWidget(localizedApp(AfterSignInIntro(name: 'Sato', permissions: p, onDone: () => done = true), branded: true));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Sato'), findsOneWidget);
+    expect(findText('Welcome, Sato'), findsOneWidget);
     await tapAction(tester);
 
     // Location: first "while using", then "all the time", then on.
@@ -110,7 +111,7 @@ void main() {
     await tapAction(tester);
     await tapAction(tester);
     expect(p.asked, ['location', 'always']);
-    expect(find.text('Allowed. Thank you.'), findsOneWidget);
+    expect(findText('Allowed. Thank you.'), findsOneWidget);
     await tapAction(tester);
 
     // Movement: left for later.
@@ -125,7 +126,7 @@ void main() {
     await tapAction(tester);
     await tapAction(tester);
 
-    expect(find.text('A normal morning'), findsOneWidget);
+    expect(findText('A normal morning'), findsOneWidget);
     expect(p.asked, ['location', 'always', 'notifications', 'background']);
     expect(done, isFalse);
     await tapAction(tester);
@@ -137,10 +138,10 @@ void main() {
       localizedApp(AfterSignInIntro(name: null, permissions: _StepPermissions(all: true), onDone: () {}), branded: true),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(findText('Welcome'), findsOneWidget);
     expect(find.bySemanticsLabel('Step 1 of 2'), findsOneWidget);
     await tapAction(tester);
-    expect(find.text('A normal morning'), findsOneWidget);
+    expect(findText('A normal morning'), findsOneWidget);
   });
 
   testWidgets('without the privacy page (seen just before setup): the morning only', (tester) async {
@@ -152,9 +153,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Sato'), findsNothing);
-    expect(find.text('Your privacy'), findsNothing);
-    expect(find.text('A normal morning'), findsOneWidget);
+    expect(findText('Welcome, Sato'), findsNothing);
+    expect(findText('Your privacy'), findsNothing);
+    expect(findText('A normal morning'), findsOneWidget);
     // One page: no step dots.
     expect(find.byType(StepDots), findsNothing);
     // The first page has no back arrow.
@@ -178,9 +179,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tapAction(tester);
-    await tester.tap(find.text('practice 1/3'));
+    await tester.tap(findText('practice 1/3'));
     await tester.pumpAndSettle();
-    expect(find.text('A normal morning'), findsOneWidget);
+    expect(findText('A normal morning'), findsOneWidget);
   });
 
   testWidgets('How it works shows the pages again and closes', (tester) async {
@@ -195,14 +196,14 @@ void main() {
         branded: true,
       ),
     );
-    await tester.tap(find.text('open'));
+    await tester.tap(findText('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to Buspilot Crew'), findsOneWidget);
+    expect(findText('Welcome to Buspilot Crew'), findsOneWidget);
     await tapAction(tester);
     await tapAction(tester);
-    expect(find.text('A normal morning'), findsOneWidget);
+    expect(findText('A normal morning'), findsOneWidget);
     await tapAction(tester);
-    expect(find.text('open'), findsOneWidget);
+    expect(findText('open'), findsOneWidget);
   });
 
   group('after sign-in, once per person', () {
@@ -221,21 +222,21 @@ void main() {
       }
 
       await pumpHome();
-      expect(find.text('Welcome, Sato'), findsOneWidget);
+      expect(findText('Welcome, Sato'), findsOneWidget);
       await tapAction(tester);
-      expect(find.text('A normal morning'), findsOneWidget);
+      expect(findText('A normal morning'), findsOneWidget);
       await tapAction(tester);
-      expect(find.text('Join a driver'), findsOneWidget);
+      expect(findText('Join a driver'), findsOneWidget);
 
       await pumpHome();
-      expect(find.text('Join a driver'), findsOneWidget);
-      expect(find.text('Welcome, Sato'), findsNothing);
+      expect(findText('Join a driver'), findsOneWidget);
+      expect(findText('Welcome, Sato'), findsNothing);
 
       api
         ..user = 'other-user'
         ..displayName = 'Tanaka';
       await pumpHome();
-      expect(find.text('Welcome, Tanaka'), findsOneWidget);
+      expect(findText('Welcome, Tanaka'), findsOneWidget);
     });
 
     testWidgets('the person who just set up the phone skips the privacy page; the next person sees it', (tester) async {
@@ -253,18 +254,18 @@ void main() {
       }
 
       await pumpHome();
-      expect(find.text('Welcome, Sato'), findsNothing);
-      expect(find.text('A normal morning'), findsOneWidget);
+      expect(findText('Welcome, Sato'), findsNothing);
+      expect(findText('A normal morning'), findsOneWidget);
       await tapAction(tester);
-      expect(find.text('Join a driver'), findsOneWidget);
+      expect(findText('Join a driver'), findsOneWidget);
 
       api
         ..user = 'other-user'
         ..displayName = 'Tanaka';
       await pumpHome();
-      expect(find.text('Welcome, Tanaka'), findsOneWidget);
-      expect(find.text('Your privacy'), findsNothing);
-      expect(find.textContaining('only during today'), findsOneWidget);
+      expect(findText('Welcome, Tanaka'), findsOneWidget);
+      expect(findText('Your privacy'), findsNothing);
+      expect(findTextContaining('only during today'), findsOneWidget);
     });
 
     testWidgets('a first person who leaves the intro early: the next person still sees the privacy page', (tester) async {
@@ -282,19 +283,19 @@ void main() {
       }
 
       await pumpHome();
-      expect(find.text('A normal morning'), findsOneWidget);
+      expect(findText('A normal morning'), findsOneWidget);
       // Sato closes the app without finishing; Tanaka signs in.
       api
         ..user = 'other-user'
         ..displayName = 'Tanaka';
       await pumpHome();
-      expect(find.text('Welcome, Tanaka'), findsOneWidget);
+      expect(findText('Welcome, Tanaka'), findsOneWidget);
       // Sato again: the intro is not finished, so it shows, with the privacy page this time.
       api
         ..user = FakeShiftApi().user
         ..displayName = 'Sato';
       await pumpHome();
-      expect(find.text('Welcome, Sato'), findsOneWidget);
+      expect(findText('Welcome, Sato'), findsOneWidget);
     });
 
     testWidgets('sign-in long after the welcome pages (a phone handed over): the privacy page shows', (tester) async {
@@ -308,7 +309,7 @@ void main() {
       addTearDown(c.dispose);
       await tester.pumpWidget(localizedApp(ShiftHome(controller: c, permissions: const GrantedPermissions(), intro: true), branded: true));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome, Sato'), findsOneWidget);
+      expect(findText('Welcome, Sato'), findsOneWidget);
     });
 
     testWidgets('"How it works" in the menu', (tester) async {
@@ -321,9 +322,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('How it works'));
+      await tester.tap(findText('How it works'));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome to Buspilot Crew'), findsOneWidget);
+      expect(findText('Welcome to Buspilot Crew'), findsOneWidget);
     });
   });
 
@@ -332,12 +333,12 @@ void main() {
     await tester.pumpWidget(localizedApp(AfterSignInIntro(name: null, permissions: p, onDone: () {}), branded: true));
     await tester.pumpAndSettle();
     await tapAction(tester);
-    expect(find.text('Switch location on'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Open settings'), findsOneWidget);
+    expect(findText('Switch location on'), findsOneWidget);
+    expect(findWidgetWithText(FilledButton, 'Open settings'), findsOneWidget);
     await tester.tap(find.byKey(const Key('intro-secondary')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('intro-permission-motion')), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Open settings'), findsOneWidget);
+    expect(findWidgetWithText(FilledButton, 'Open settings'), findsOneWidget);
   });
 
   test('store: a phone in use before the intro skips it for who is signed in', () async {

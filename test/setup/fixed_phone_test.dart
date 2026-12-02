@@ -13,6 +13,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../helpers/localized_app.dart';
+import '../helpers/ja_text.dart';
 
 const _id = 'bpv-0123456789abcdef0123456789abcdef';
 const _op = '6f1c2d3e-4a5b-4c6d-8e7f-001122334455';
@@ -141,7 +142,7 @@ void main() {
       final r = await pump(tester, [jsonEncode(_fixed())]);
       await tester.tap(find.byKey(const Key('setup-dedicated')));
       await tester.pumpAndSettle();
-      expect(find.text('Scan the code from the office'), findsOneWidget);
+      expect(findText('Scan the code from the office'), findsOneWidget);
       await tester.tap(find.byKey(const Key('fixed-scan')));
       await tester.pumpAndSettle();
       expect(r.fixed.single.deviceId, _id);
@@ -155,18 +156,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('fixed-scan')));
       await tester.pumpAndSettle();
-      expect(find.text('This code is for phones where staff sign in'), findsOneWidget);
-      await tester.tap(find.text('Close'));
+      expect(findText('This code is for phones where staff sign in'), findsOneWidget);
+      await tester.tap(findText('Close'));
       await tester.pumpAndSettle();
       expect(r.fixed, isEmpty);
       expect(find.byType(FixedPhoneSetupScreen), findsOneWidget, reason: 'stays, to scan the right code');
 
       await tester.tap(find.byKey(const Key('fixed-scan')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Use with sign-in instead'));
+      await tester.tap(findText('Use with sign-in instead'));
       await tester.pumpAndSettle();
       // The usual confirmation of the sign-in setup.
-      await tester.tap(find.widgetWithText(FilledButton, 'Set up'));
+      await tester.tap(findWidgetWithText(FilledButton, 'Set up'));
       await tester.pumpAndSettle();
       expect(r.shifts.single.operatorId, _op);
       expect(r.fixed, isEmpty);
@@ -212,9 +213,9 @@ void main() {
           branded: true,
         ),
       );
-      await tester.tap(find.text('go'));
+      await tester.tap(findText('go'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('このスマートフォンは 2号車 のスマートフォンになりました。'), findsOneWidget);
+      expect(findTextContaining('このスマートフォンは 2号車 のスマートフォンになりました。'), findsOneWidget);
     });
   });
 
@@ -238,7 +239,7 @@ void main() {
           branded: true,
         ),
       );
-      await tester.tap(find.text('open'));
+      await tester.tap(findText('open'));
       await tester.pumpAndSettle();
       return saved;
     }
@@ -253,12 +254,12 @@ void main() {
 
     testWidgets('leaving with a change asks; Save keeps it', (tester) async {
       final saved = await pump(tester, config);
-      await tester.enterText(find.widgetWithText(TextFormField, 'Interval (seconds)').first, '15');
+      await tester.enterText(findWidgetWithText(TextFormField, 'Interval (seconds)').first, '15');
       await tester.pump();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Save the changes?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+      expect(findText('Save the changes?'), findsOneWidget);
+      await tester.tap(findWidgetWithText(FilledButton, 'Save').last);
       await tester.pumpAndSettle();
       expect(saved.single.intervalSeconds, 15);
       expect(find.byType(SettingsScreen), findsNothing);
@@ -266,11 +267,11 @@ void main() {
 
     testWidgets('leaving with a change: "Don\'t save" leaves', (tester) async {
       final saved = await pump(tester, config);
-      await tester.enterText(find.widgetWithText(TextFormField, 'Interval (seconds)').first, '15');
+      await tester.enterText(findWidgetWithText(TextFormField, 'Interval (seconds)').first, '15');
       await tester.pump();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text("Don't save"));
+      await tester.tap(findText("Don't save"));
       await tester.pumpAndSettle();
       expect(saved, isEmpty);
       expect(find.byType(SettingsScreen), findsNothing);
@@ -288,23 +289,23 @@ void main() {
       await tester.tap(find.byKey(const Key('settings-save')));
       await tester.pumpAndSettle();
       expect(saved, isEmpty);
-      expect(find.text('Missing. Scan the code from the office again.'), findsNWidgets(2));
-      expect(find.text('Some entries are missing or not right. They are marked in red.'), findsOneWidget);
+      expect(findText('Missing. Scan the code from the office again.'), findsNWidgets(2));
+      expect(findText('Some entries are missing or not right. They are marked in red.'), findsOneWidget);
     });
 
     testWidgets('missing values outside a bus phone just ask to enter them', (tester) async {
       await pump(tester, const TrackingConfig(serverUrl: '', deviceId: ''));
       await tester.tap(find.byKey(const Key('settings-save')));
       await tester.pumpAndSettle();
-      expect(find.text('Missing. Scan the code from the office again.'), findsNothing);
-      expect(find.text('Enter the Buspilot address.'), findsOneWidget);
+      expect(findText('Missing. Scan the code from the office again.'), findsNothing);
+      expect(findText('Enter the Buspilot address.'), findsOneWidget);
     });
 
     testWidgets('a failed save says so and keeps the screen', (tester) async {
       await pump(tester, config, onSave: (_) async => throw Exception('disk full'));
       await tester.tap(find.byKey(const Key('settings-save')));
       await tester.pumpAndSettle();
-      expect(find.text('The settings could not be saved. Please try again.'), findsOneWidget);
+      expect(findText('The settings could not be saved. Please try again.'), findsOneWidget);
       expect(find.byType(SettingsScreen), findsOneWidget);
     });
 
@@ -316,7 +317,7 @@ void main() {
       await tester.pump();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Save the changes?'), findsOneWidget);
+      expect(findText('Save the changes?'), findsOneWidget);
     });
   });
 }

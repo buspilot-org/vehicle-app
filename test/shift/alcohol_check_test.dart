@@ -12,6 +12,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import '../helpers/localized_app.dart';
 import '../helpers/shift_fakes.dart';
+import '../helpers/ja_text.dart';
 
 /// The alcohol check as the office chose it (vehicle-app#27): the short
 /// self-declaration and the prefilled full record.
@@ -67,7 +68,7 @@ void main() {
   }
 
   Future<void> startOnBus2(WidgetTester tester) async {
-    await tester.tap(find.text('Bus 2'));
+    await tester.tap(findText('Bus 2'));
     await tester.pumpAndSettle();
   }
 
@@ -78,16 +79,16 @@ void main() {
       await pumpHome(tester);
       await startOnBus2(tester);
       // A short title instead of the long name, which was cut off.
-      expect(find.widgetWithText(AppBar, 'Before driving'), findsOneWidget);
-      expect(find.text('Alcohol self-check before driving'), findsNothing);
-      expect(find.text('I have not drunk alcohol in the last 12 hours'), findsOneWidget);
+      expect(findWidgetWithText(AppBar, 'Before driving'), findsOneWidget);
+      expect(findText('Alcohol self-check before driving'), findsNothing);
+      expect(findText('I have not drunk alcohol in the last 12 hours'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       // No driver, vehicle or time inputs: the record has them.
-      expect(find.text('Driver'), findsNothing);
-      await tester.tap(find.text("Yes, that's right"));
+      expect(findText('Driver'), findsNothing);
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': true});
-      expect(find.text('End the drive'), findsOneWidget);
+      expect(findText('End the drive'), findsOneWidget);
     });
 
     testWidgets('Japanese first, with the hours from the server', (tester) async {
@@ -95,10 +96,10 @@ void main() {
       serverRules();
       await pumpHome(tester, locale: const Locale('ja'));
       await startOnBus2(tester);
-      expect(find.widgetWithText(AppBar, '運転前のチェック'), findsOneWidget);
-      expect(find.text('8時間以内にお酒を飲んでいません'), findsOneWidget);
-      expect(find.text('はい、そのとおりです'), findsOneWidget);
-      expect(find.text('いいえ、ちがいます'), findsOneWidget);
+      expect(findWidgetWithText(AppBar, '運転前のチェック'), findsOneWidget);
+      expect(findText('8時間以内にお酒を飲んでいません'), findsOneWidget);
+      expect(findText('はい、そのとおりです'), findsOneWidget);
+      expect(findText('いいえ、ちがいます'), findsOneWidget);
     });
 
     testWidgets('an optional reading of 0.00 is sent with the answer', (tester) async {
@@ -106,14 +107,14 @@ void main() {
       serverRules();
       await pumpHome(tester);
       await startOnBus2(tester);
-      await tester.tap(find.text('Add a detector reading (optional)'));
+      await tester.tap(findText('Add a detector reading (optional)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '0.00');
       await tester.pump();
-      await tester.tap(find.text("Yes, that's right"));
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': true, 's2': 0});
-      expect(find.text('End the drive'), findsOneWidget);
+      expect(findText('End the drive'), findsOneWidget);
     });
 
     testWidgets('"No" is noted calmly; answering again starts the drive', (tester) async {
@@ -122,24 +123,24 @@ void main() {
       await pumpHome(tester);
       await startOnBus2(tester);
       // "No" is a quiet text button, never the main action.
-      expect(find.widgetWithText(TextButton, "No, that's not right"), findsOneWidget);
-      await tester.tap(find.text("No, that's not right"));
+      expect(findWidgetWithText(TextButton, "No, that's not right"), findsOneWidget);
+      await tester.tap(findText("No, that's not right"));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': false});
-      expect(find.text('Noted. Thank you.'), findsOneWidget);
-      expect(find.textContaining('The drive cannot start right now. Please contact the office'), findsOneWidget);
+      expect(findText('Noted. Thank you.'), findsOneWidget);
+      expect(findTextContaining('The drive cannot start right now. Please contact the office'), findsOneWidget);
       // No second message on top.
-      expect(find.text('Please contact the office'), findsNothing);
+      expect(findText('Please contact the office'), findsNothing);
 
-      await tester.tap(find.text('If this was a mistake, answer again'));
+      await tester.tap(findText('If this was a mistake, answer again'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text("Yes, that's right"));
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
       expect(api.submitted.map((s) => s.$2), [
         {'s1': false},
         {'s1': true},
       ]);
-      expect(find.text('End the drive'), findsOneWidget);
+      expect(findText('End the drive'), findsOneWidget);
       expect(api.startCalls, hasLength(2));
     });
 
@@ -148,11 +149,11 @@ void main() {
       serverRules();
       await pumpHome(tester);
       await startOnBus2(tester);
-      await tester.tap(find.text("No, that's not right"));
+      await tester.tap(findText("No, that's not right"));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Close'));
+      await tester.tap(findWidgetWithText(FilledButton, 'Close'));
       await tester.pumpAndSettle();
-      expect(find.text('Please contact the office'), findsNothing);
+      expect(findText('Please contact the office'), findsNothing);
       expect(api.startCalls, hasLength(1));
       expect(tracking.log, isEmpty);
     });
@@ -162,16 +163,16 @@ void main() {
       serverRules();
       await pumpHome(tester);
       await startOnBus2(tester);
-      await tester.tap(find.text('Add a detector reading (optional)'));
+      await tester.tap(findText('Add a detector reading (optional)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '0,05');
       await tester.pump();
-      expect(find.text('Noted. With this answer, the office will talk with you before you start.'), findsOneWidget);
-      await tester.tap(find.text("Yes, that's right"));
+      expect(findText('Noted. With this answer, the office will talk with you before you start.'), findsOneWidget);
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': true, 's2': 0.05});
-      expect(find.textContaining('The reading is above 0.00'), findsOneWidget);
-      expect(find.text('If this was a mistake, answer again'), findsNothing);
+      expect(findTextContaining('The reading is above 0.00'), findsOneWidget);
+      expect(findText('If this was a mistake, answer again'), findsNothing);
     });
 
     testWidgets('held by an earlier "No": answer again from the message', (tester) async {
@@ -186,13 +187,13 @@ void main() {
       ];
       await pumpHome(tester);
       await startOnBus2(tester);
-      expect(find.text('Please contact the office'), findsOneWidget);
-      await tester.tap(find.text('If you answered “No” by mistake, answer again'));
+      expect(findText('Please contact the office'), findsOneWidget);
+      await tester.tap(findText('If you answered “No” by mistake, answer again'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text("Yes, that's right"));
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': true});
-      expect(find.text('End the drive'), findsOneWidget);
+      expect(findText('End the drive'), findsOneWidget);
     });
 
     testWidgets('held twice: the second message has no "answer again"', (tester) async {
@@ -203,12 +204,12 @@ void main() {
       ];
       await pumpHome(tester);
       await startOnBus2(tester);
-      await tester.tap(find.text('If you answered “No” by mistake, answer again'));
+      await tester.tap(findText('If you answered “No” by mistake, answer again'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text("Yes, that's right"));
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
-      expect(find.text('Please contact the office'), findsOneWidget);
-      expect(find.text('If you answered “No” by mistake, answer again'), findsNothing);
+      expect(findText('Please contact the office'), findsOneWidget);
+      expect(findText('If you answered “No” by mistake, answer again'), findsNothing);
     });
 
     testWidgets('a held start without the short check offers nothing to answer', (tester) async {
@@ -219,8 +220,8 @@ void main() {
       ];
       await pumpHome(tester);
       await startOnBus2(tester);
-      expect(find.text('Please contact the office'), findsOneWidget);
-      expect(find.text('If you answered “No” by mistake, answer again'), findsNothing);
+      expect(findText('Please contact the office'), findsOneWidget);
+      expect(findText('If you answered “No” by mistake, answer again'), findsNothing);
     });
 
     testWidgets('held by something else (a reading, another item): nothing to answer again', (tester) async {
@@ -228,8 +229,8 @@ void main() {
       api.startAnswers = [(_) => const StartBlocked(['r0'])];
       await pumpHome(tester);
       await startOnBus2(tester);
-      expect(find.text('Please contact the office'), findsOneWidget);
-      expect(find.text('If you answered “No” by mistake, answer again'), findsNothing);
+      expect(findText('Please contact the office'), findsOneWidget);
+      expect(findText('If you answered “No” by mistake, answer again'), findsNothing);
     });
 
     testWidgets('going back from the calm screen shows nothing more', (tester) async {
@@ -237,12 +238,12 @@ void main() {
       serverRules();
       await pumpHome(tester);
       await startOnBus2(tester);
-      await tester.tap(find.text("No, that's not right"));
+      await tester.tap(findText("No, that's not right"));
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Noted. Thank you.'), findsNothing);
-      expect(find.text('Please contact the office'), findsNothing);
+      expect(findText('Noted. Thank you.'), findsNothing);
+      expect(findText('Please contact the office'), findsNothing);
       expect(api.startCalls, hasLength(1));
     });
 
@@ -251,17 +252,17 @@ void main() {
       serverRules();
       await pumpHome(tester);
       await startOnBus2(tester);
-      await tester.tap(find.text('Add a detector reading (optional)'));
+      await tester.tap(findText('Add a detector reading (optional)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '0..5');
       await tester.pump();
-      expect(find.text('Please check the number (for example 0.00).'), findsOneWidget);
-      await tester.tap(find.text("Yes, that's right"));
+      expect(findText('Please check the number (for example 0.00).'), findsOneWidget);
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
       expect(api.submitted, isEmpty);
       await tester.enterText(find.byType(TextField), '0.0');
       await tester.pump();
-      await tester.tap(find.text("Yes, that's right"));
+      await tester.tap(findText("Yes, that's right"));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': true, 's2': 0});
     });
@@ -271,24 +272,24 @@ void main() {
       api.vehicleList = [bus2];
       api.onSubmit = (_, a) => ChecklistResult(id: 'r1', passed: a['s1'] == true, blockingFailed: a['s1'] != true);
       await pumpHome(tester);
-      await tester.tap(find.text('Start the drive on Bus 2'));
+      await tester.tap(findText('Start the drive on Bus 2'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('End the drive'));
+      await tester.tap(findText('End the drive'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'End the drive'));
+      await tester.tap(findWidgetWithText(FilledButton, 'End the drive'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'After driving'), findsOneWidget);
-      expect(find.text('I did not drink alcohol during this drive'), findsOneWidget);
-      await tester.tap(find.text("No, that's not right"));
+      expect(findWidgetWithText(AppBar, 'After driving'), findsOneWidget);
+      expect(findText('I did not drink alcohol during this drive'), findsOneWidget);
+      await tester.tap(findText("No, that's not right"));
       await tester.pumpAndSettle();
       // Asked once more: after work it cannot be answered again.
-      expect(find.text('Send “No”?'), findsOneWidget);
-      await tester.tap(find.text('Send “No”'));
+      expect(findText('Send “No”?'), findsOneWidget);
+      await tester.tap(findText('Send “No”'));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'s1': false});
-      expect(find.text('Noted. Thank you.'), findsNothing);
-      expect(find.text('Sent. Some answers need a look from the office; they will contact you if needed.'), findsOneWidget);
-      await tester.tap(find.text('OK'));
+      expect(findText('Noted. Thank you.'), findsNothing);
+      expect(findText('Sent. Some answers need a look from the office; they will contact you if needed.'), findsOneWidget);
+      await tester.tap(findText('OK'));
       await tester.pumpAndSettle();
       expect(api.ended, [shiftId]);
     });
@@ -302,27 +303,27 @@ void main() {
       await pumpHome(tester, tall: true);
       await startOnBus2(tester);
       // The full check keeps the office's name.
-      expect(find.widgetWithText(AppBar, 'Alcohol check'), findsOneWidget);
+      expect(findWidgetWithText(AppBar, 'Alcohol check'), findsOneWidget);
       expect(api.calls, contains('prefill c1'));
       // Driver, vehicle and time as text.
-      expect(find.text('Tanaka'), findsOneWidget);
-      expect(find.text('Bus 2'), findsOneWidget);
-      expect(find.text('Date and time'), findsOneWidget);
-      expect(find.text('Same as last time. Change it if it is different.'), findsNWidgets(2));
-      expect(find.text('AL-100'), findsOneWidget);
-      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Video call')).selected, isTrue);
+      expect(findText('Tanaka'), findsOneWidget);
+      expect(findText('Bus 2'), findsOneWidget);
+      expect(findText('Date and time'), findsOneWidget);
+      expect(findText('Same as last time. Change it if it is different.'), findsNWidgets(2));
+      expect(findText('AL-100'), findsOneWidget);
+      expect(tester.widget<ChoiceChip>(findWidgetWithText(ChoiceChip, 'Video call')).selected, isTrue);
       // What the driver enters comes first.
-      final detected = tester.getTopLeft(find.text('Alcohol detected')).dy;
-      expect(detected, lessThan(tester.getTopLeft(find.text('Method')).dy));
+      final detected = tester.getTopLeft(findText('Alcohol detected')).dy;
+      expect(detected, lessThan(tester.getTopLeft(findText('Method')).dy));
 
-      await tester.tap(find.text('No'));
+      await tester.tap(findText('No'));
       await tester.enterText(find.byType(TextField).at(0), '0.00');
       await tester.enterText(find.byType(TextField).at(1), 'Suzuki');
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      await tester.tap(findWidgetWithText(FilledButton, 'Send'));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2, {'f1': 'Suzuki', 'f2': 'video', 'f3': 'AL-100', 'f4': 0, 'f5': false});
-      expect(find.text('End the drive'), findsOneWidget);
+      expect(findText('End the drive'), findsOneWidget);
     });
 
     testWidgets('a prefilled value stays editable', (tester) async {
@@ -331,13 +332,13 @@ void main() {
       serverRules();
       await pumpHome(tester, tall: true);
       await startOnBus2(tester);
-      await tester.tap(find.text('Face to face'));
+      await tester.tap(findText('Face to face'));
       await tester.pump();
-      expect(find.text('Same as last time. Change it if it is different.'), findsOneWidget);
-      await tester.tap(find.text('No'));
+      expect(findText('Same as last time. Change it if it is different.'), findsOneWidget);
+      await tester.tap(findText('No'));
       await tester.enterText(find.byType(TextField).at(1), 'Suzuki');
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      await tester.tap(findWidgetWithText(FilledButton, 'Send'));
       await tester.pumpAndSettle();
       expect(api.submitted.single.$2['f2'], 'face_to_face');
     });
@@ -349,14 +350,14 @@ void main() {
       serverRules();
       await pumpHome(tester, tall: true);
       await startOnBus2(tester);
-      await tester.tap(find.text('Phone'));
+      await tester.tap(findText('Phone'));
       await tester.pump();
       api.prefillGate!.complete();
       await tester.pumpAndSettle();
-      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Phone')).selected, isTrue);
-      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Video call')).selected, isFalse);
-      expect(find.text('AL-100'), findsOneWidget);
-      expect(find.text('Same as last time. Change it if it is different.'), findsOneWidget);
+      expect(tester.widget<ChoiceChip>(findWidgetWithText(ChoiceChip, 'Phone')).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(findWidgetWithText(ChoiceChip, 'Video call')).selected, isFalse);
+      expect(findText('AL-100'), findsOneWidget);
+      expect(findText('Same as last time. Change it if it is different.'), findsOneWidget);
     });
 
     testWidgets('a reading above 0.00 shows a calm, private message', (tester) async {
@@ -365,18 +366,18 @@ void main() {
       serverRules();
       await pumpHome(tester, tall: true);
       await startOnBus2(tester);
-      await tester.tap(find.text('No'));
+      await tester.tap(findText('No'));
       await tester.enterText(find.byType(TextField).at(0), '0.15');
       await tester.enterText(find.byType(TextField).at(1), 'Suzuki');
       await tester.pump();
-      expect(find.text('Noted. With this answer, the office will talk with you before you start.'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      expect(findText('Noted. With this answer, the office will talk with you before you start.'), findsOneWidget);
+      await tester.tap(findWidgetWithText(FilledButton, 'Send'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('The reading is above 0.00'), findsOneWidget);
-      expect(find.text('If this was a mistake, answer again'), findsNothing);
-      await tester.tap(find.widgetWithText(FilledButton, 'Close'));
+      expect(findTextContaining('The reading is above 0.00'), findsOneWidget);
+      expect(findText('If this was a mistake, answer again'), findsNothing);
+      await tester.tap(findWidgetWithText(FilledButton, 'Close'));
       await tester.pumpAndSettle();
-      expect(find.text('Please contact the office'), findsNothing);
+      expect(findText('Please contact the office'), findsNothing);
       expect(tracking.log, isEmpty);
     });
 
@@ -386,13 +387,13 @@ void main() {
       serverRules();
       await pumpHome(tester, tall: true);
       await startOnBus2(tester);
-      await tester.tap(find.text('Yes'));
+      await tester.tap(findText('Yes'));
       await tester.enterText(find.byType(TextField).at(1), 'Suzuki');
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      await tester.tap(findWidgetWithText(FilledButton, 'Send'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('With these answers, the drive cannot start right now.'), findsOneWidget);
-      expect(find.text('If this was a mistake, answer again'), findsNothing);
+      expect(findTextContaining('With these answers, the drive cannot start right now.'), findsOneWidget);
+      expect(findText('If this was a mistake, answer again'), findsNothing);
     });
   });
 
@@ -402,19 +403,19 @@ void main() {
     serverRules();
     await pumpHome(tester, tall: true);
     await startOnBus2(tester);
-    await tester.tap(find.text('No'));
+    await tester.tap(findText('No'));
     await tester.enterText(find.byType(TextField).at(1), 'Suzuki');
     await tester.pump();
     // Meanwhile the office chose the short check: new item IDs.
     api.checklists = [shortAlcoholCheck()];
     api.failNext = const ShiftApiException(ShiftApiError.checklistChanged, 'answer for an unknown item');
-    await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+    await tester.tap(findWidgetWithText(FilledButton, 'Send'));
     await tester.pumpAndSettle();
-    expect(find.text('The office has just changed this check. Please answer it again.'), findsOneWidget);
-    await tester.tap(find.text("Yes, that's right"));
+    expect(findText('The office has just changed this check. Please answer it again.'), findsOneWidget);
+    await tester.tap(findText("Yes, that's right"));
     await tester.pumpAndSettle();
     expect(api.submitted.single.$2, {'s1': true});
-    expect(find.text('End the drive'), findsOneWidget);
+    expect(findText('End the drive'), findsOneWidget);
   });
 
   test('only a changed checklist counts as "changed"', () {
