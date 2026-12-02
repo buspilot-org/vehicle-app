@@ -1017,6 +1017,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupTitle => 'Set up this phone';
 
   @override
+  String get startTitle => 'Sign in to start';
+
+  @override
+  String get startIntro =>
+      'Sign in with the email address your office registered for you. We send you a code by email.';
+
+  @override
+  String get startSignInButton => 'Sign in with email';
+
+  @override
+  String get startSharedTitle => 'A phone for several drivers';
+
+  @override
+  String get startSharedBody =>
+      'A phone that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.';
+
+  @override
+  String get pickOperatorTitle => 'Choose your bus company or school';
+
+  @override
+  String get pickOperatorBody =>
+      'Your account is registered with more than one bus company or school. Choose the one to use on this phone. You can change it later with “Set up again”.';
+
+  @override
+  String get noOperatorTitle => 'Not registered yet';
+
+  @override
+  String noOperatorBody(String email) {
+    return '$email is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.';
+  }
+
+  @override
+  String get noOperatorBodyNoEmail =>
+      'This account is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.';
+
+  @override
   String get setupIntro =>
       'Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.';
 
@@ -1149,6 +1185,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appReviewMenu => 'Sign in for app review';
+
+  @override
+  String get appReviewLink => 'For app store reviewers only (not for drivers)';
 
   @override
   String get appReviewIntro =>

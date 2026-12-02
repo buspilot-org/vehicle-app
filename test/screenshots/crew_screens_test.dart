@@ -31,6 +31,7 @@ import 'package:buspilot_vehicle/src/road/road_trip.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/setup/account_sign_in_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
@@ -250,12 +251,42 @@ void main() {
       });
 
       testWidgets('01 setup', skip: skip, (tester) async {
-        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => scanned));
+        // As in the Play build: a service (sign in first) and the app review entry.
+        await pump(
+          tester,
+          SetupScreen(
+            allowHttp: false,
+            onSetUp: (_) async {},
+            onFixed: (_) async {},
+            onDedicated: () async {},
+            onSignIn: () async {},
+            onReviewSignIn: () async {},
+            scan: (_) async => scanned,
+          ),
+        );
         await shot(tester, '01-setup');
+        // The bottom: the one-bus phone and the quiet app review link.
+        await tester.scrollUntilVisible(find.byKey(const Key('setup-app-review')), 200);
+        await tester.pumpAndSettle();
+        await shot(tester, '01-setup-bottom');
+        await tester.scrollUntilVisible(find.byIcon(Icons.qr_code_scanner), -200);
+        await tester.pumpAndSettle();
         scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
             '"traccarUrl":"https://engine.example.org/v1/positions","operatorId":"$operatorId","operatorName":"${setup.operatorName}"}';
         await tester.tap(find.byIcon(Icons.qr_code_scanner));
         await shot(tester, '02-setup-confirm');
+      });
+
+      testWidgets('01 sign in first: choose, none', skip: skip, (tester) async {
+        api.operators = [
+          StaffOperator(id: operatorId, names: {'ja': setup.operatorName!, 'en': setup.operatorName!}, role: StaffRole.driver),
+          const StaffOperator(id: '22222222-2222-4222-8222-222222222222', names: {'ja': 'みなと学園', 'en': 'Minato School'}, role: StaffRole.editor),
+        ];
+        await pump(tester, AccountSignInScreen(api: api));
+        await shot(tester, '01-sign-in-first-choose');
+        api.operators = const [];
+        await pump(tester, AccountSignInScreen(key: UniqueKey(), api: api));
+        await shot(tester, '01-sign-in-first-none');
       });
 
       testWidgets('03 manual setup', skip: skip, (tester) async {
