@@ -9,12 +9,18 @@ import 'setup_payload.dart';
 const _reviewSetupText = String.fromEnvironment('REVIEW_SETUP');
 
 /// The review setup, or null when the build has none or it is invalid.
-SetupPayload? buildReviewSetup() => parseReviewSetup(_reviewSetupText);
+/// Debug builds also take http (a local stack, to try the review sign-in).
+/// (Plain Dart, no Flutter import: tool/check_review_setup.dart uses this
+/// file with `dart run`.)
+SetupPayload? buildReviewSetup() => parseReviewSetup(_reviewSetupText, allowHttp: !_releaseBuild);
 
-SetupPayload? parseReviewSetup(String text) {
+const _releaseBuild = bool.fromEnvironment('dart.vm.product');
+
+/// Https only unless [allowHttp] (debug builds).
+SetupPayload? parseReviewSetup(String text, {bool allowHttp = false}) {
   if (text.trim().isEmpty) return null;
   try {
-    return SetupPayload.parse(text, allowHttp: false);
+    return SetupPayload.parse(text, allowHttp: allowHttp);
   } on SetupException {
     return null;
   }

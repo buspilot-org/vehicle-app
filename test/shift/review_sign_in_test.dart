@@ -40,6 +40,16 @@ void main() {
       );
     });
 
+    test('http only where allowed (debug builds, a local stack)', () {
+      final local = jsonEncode({
+        ...jsonDecode(reviewText) as Map,
+        'supabaseUrl': 'http://10.0.2.2:54321',
+        'traccarUrl': 'http://10.0.2.2:8080/v1/positions',
+      });
+      expect(parseReviewSetup(local), isNull);
+      expect(parseReviewSetup(local, allowHttp: true)!.supabaseUrl, 'http://10.0.2.2:54321');
+    });
+
     test('a setup code text', () {
       final p = parseReviewSetup(reviewText)!;
       expect(p.operatorId, testSetup.operatorId);
