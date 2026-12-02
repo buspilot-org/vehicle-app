@@ -81,6 +81,10 @@ abstract class ShiftApi {
   /// The user's role at [operatorId], or null when they are not staff there.
   Future<StaffRole?> staffRole(String operatorId);
 
+  /// The operators where the signed-in user is staff, for choosing one
+  /// after sign-in without a setup code (vehicle-app#82).
+  Future<List<StaffOperator>> myOperators();
+
   /// The vehicles the user may start a shift on: all active vehicles for
   /// owners and editors, the driver's vehicles for drivers.
   Future<List<Vehicle>> vehicles(String operatorId, StaffRole role);
@@ -193,6 +197,13 @@ class SupabaseShiftApi implements ShiftApi {
       'driver' => StaffRole.driver,
       _ => null,
     };
+  });
+
+  @override
+  Future<List<StaffOperator>> myOperators() => _call(() async {
+    // Row-level security: own staff roles, and the operators one is staff of.
+    final rows = await _client.from('staff_role').select('role, operator:operator_id(id, name)').eq('user_id', _uid);
+    return [for (final r in rows) ?StaffOperator.fromRow(r)];
   });
 
   @override

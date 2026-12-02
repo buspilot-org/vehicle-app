@@ -1,23 +1,44 @@
 #!/usr/bin/env bash
 # Build the signed Android App Bundle for Google Play (README, "Release (Android)").
 #
-#   tool/build_android_release.sh
+#   tool/build_android_release.sh [--check]
+#
+# --check runs every check below and stops before building: nothing is
+# resolved from the password manager, signed or written.
 #
 # The keystore path comes from android/key.properties (git-ignored). The
-# password stays in the password manager: `op run` (1Password CLI) resolves
-# the secret reference in BUSPILOT_CREW_UPLOAD_PASSWORD_REF into the Gradle process only, so it is never
-# written to disk or printed. Set BUSPILOT_CREW_UPLOAD_PASSWORD_REF once in your shell
-# (e.g. ~/.zshrc) to the item's reference, op://<vault>/<item>/password.
-# The script fails unless the bundle is signed with the upload key.
+# password stays in the password manager. The script names no vault, item or
+# account: set BUSPILOT_CREW_UPLOAD_PASSWORD_REF to the password's 1Password
+# secret reference (op://<vault>/<item>/<field>), e.g. once in your shell
+# profile. `op run` (1Password CLI) resolves it into the Gradle process only,
+# so the password is never written to disk or printed. If the CLI knows more
+# than one account, set OP_ACCOUNT as well; `op` reads it, the script doesn't
+# pick one. The script fails unless the bundle is signed with the upload key.
 #
-# The crew app needs no build-time configuration: a phone is set up by the
-# QR code from Office (README, "Phone setup QR code"). The one exception is the
-# app review setup (README, "Sign-in for app review"): config/review.json
-# (git-ignored) is passed when it exists, and a Play build needs it.
+# Build config (README, "Build config"), both git-ignored: config/service.json,
+# the Buspilot service crews sign in to with their email (vehicle-app#82;
+# required), and config/review.json, the app review setup (README, "Sign-in
+# for app review"; passed when it exists, and a Play build needs it).
 set -euo pipefail
 
 # SHA-256 of the upload key certificate (public; README, "Release (Android)").
 upload_sha256="92:BD:D9:E1:54:59:32:90:A2:97:2F:CA:4A:19:83:39:F5:57:B0:94:C6:D7:22:A4:A4:9B:33:19:8E:FB:BC:A4"
+
+check_only=false
+if [ "${1:-}" = --check ]; then check_only=true; shift; fi
+[ $# -eq 0 ] || { echo "Usage: tool/build_android_release.sh [--check]" >&2; exit 1; }
+
+# Only a reference is accepted, never the password itself; the value is not
+# printed in either case.
+case "${BUSPILOT_CREW_UPLOAD_PASSWORD_REF:-}" in
+  op://?*/?*/?*) ;;
+  "")
+    echo "Set BUSPILOT_CREW_UPLOAD_PASSWORD_REF to the upload key password's 1Password secret reference, op://<vault>/<item>/<field> (README, \"Release (Android)\")." >&2
+    exit 1 ;;
+  *)
+    echo "BUSPILOT_CREW_UPLOAD_PASSWORD_REF is not a secret reference (op://<vault>/<item>/<field>). Put the reference there, not the password." >&2
+    exit 1 ;;
+esac
 
 cd "$(dirname "$0")/.."
 
@@ -31,23 +52,31 @@ command -v keytool >/dev/null || { echo "keytool (a JDK) is needed on PATH." >&2
 version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
 [ -n "$version" ] || { echo "No version: line in pubspec.yaml." >&2; exit 1; }
 named="dist/buspilot-crew-${version}.aab"
-mkdir -p dist
-rm -f "$named"  # never leave an older bundle under this name if the build fails
 
-[ -n "${BUSPILOT_CREW_UPLOAD_PASSWORD_REF:-}" ] || {
-  echo "Set BUSPILOT_CREW_UPLOAD_PASSWORD_REF to the upload key's secret reference (op://<vault>/<item>/password); README, \"Release\"." >&2
-  exit 1; }
-export BUSPILOT_UPLOAD_STORE_PASSWORD="$BUSPILOT_CREW_UPLOAD_PASSWORD_REF"
-
-review_args=()
+[ -f config/service.json ] || {
+  echo "Missing config/service.json (copy config/service.example.json; README, \"Build config\")." >&2; exit 1; }
+dart run tool/check_service.dart config/service.json
+define_args=(--dart-define-from-file=config/service.json)
 if [ -f config/review.json ]; then
   dart run tool/check_review_setup.dart config/review.json
-  review_args=(--dart-define-from-file=config/review.json)
+  define_args+=(--dart-define-from-file=config/review.json)
 else
   echo "Note: no config/review.json, so this bundle has no sign-in for app review (Play's App access needs it)." >&2
 fi
 
-op run -- flutter build appbundle --release ${review_args[@]+"${review_args[@]}"}
+if $check_only; then
+  echo "Checks passed (version $version). Not building (--check)."
+  exit 0
+fi
+
+mkdir -p dist
+rm -f "$named"  # never leave an older bundle under this name if the build fails
+
+# android/app/build.gradle.kts reads the store password from this variable;
+# `op run` replaces the reference with the password for its child only.
+export BUSPILOT_UPLOAD_STORE_PASSWORD="$BUSPILOT_CREW_UPLOAD_PASSWORD_REF"
+
+op run -- flutter build appbundle --release "${define_args[@]}"
 
 aab=build/app/outputs/bundle/release/app-release.aab
 signer="$(keytool -printcert -jarfile "$aab" | awk '/SHA256:/ {print $2; exit}')"

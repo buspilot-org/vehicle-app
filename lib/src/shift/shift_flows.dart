@@ -38,6 +38,7 @@ Future<ChecklistsOutcome> runChecklists(
   String? deviceId,
   String? vehicleName,
   String? driverName,
+  DateTime Function() clock = DateTime.now,
 }) async {
   for (var i = 0; i < checklists.length; i++) {
     final r = await Navigator.of(context).push<ChecklistResult>(
@@ -51,6 +52,7 @@ Future<ChecklistsOutcome> runChecklists(
           step: checklists.length > 1 ? '${i + 1} / ${checklists.length}' : null,
           vehicleName: vehicleName,
           driverName: driverName,
+          clock: clock,
         ),
       ),
     );
@@ -323,6 +325,7 @@ Future<bool> _shiftRequestFlow(
           deviceId: device,
           vehicleName: vehicle.name,
           driverName: _driverName(controller),
+          clock: () => controller.now,
         );
         if (outcome == ChecklistsOutcome.cancelled || outcome == ChecklistsOutcome.blockedNoted || !context.mounted) return false;
         if (outcome == ChecklistsOutcome.blocked) {
@@ -351,6 +354,7 @@ Future<bool> _shiftRequestFlow(
           deviceId: device,
           vehicleName: vehicle.name,
           driverName: _driverName(controller),
+          clock: () => controller.now,
         );
         if (outcome != ChecklistsOutcome.passed || !context.mounted) return false;
     }
@@ -400,6 +404,7 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
           deviceId: device,
           vehicleName: shift.vehicleName,
           driverName: _driverName(controller),
+          clock: () => controller.now,
         );
         if (outcome == ChecklistsOutcome.cancelled || !context.mounted) return;
       }
@@ -432,6 +437,7 @@ Future<void> beforeTripFlow(BuildContext context, ShiftController controller) as
       deviceId: device,
       vehicleName: shift.vehicleName,
       driverName: _driverName(controller),
+      clock: () => controller.now,
     );
     if (outcome == ChecklistsOutcome.passed && context.mounted) showError(context, l.checklistSent);
   } on ShiftApiException catch (e) {

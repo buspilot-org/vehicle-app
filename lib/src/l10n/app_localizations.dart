@@ -1814,6 +1814,66 @@ abstract class AppLocalizations {
   /// **'Set up this phone'**
   String get setupTitle;
 
+  /// No description provided for @startTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to start'**
+  String get startTitle;
+
+  /// No description provided for @startIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the email address your office registered for you. We send you a code by email.'**
+  String get startIntro;
+
+  /// No description provided for @startSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email'**
+  String get startSignInButton;
+
+  /// No description provided for @startSharedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone for several drivers'**
+  String get startSharedTitle;
+
+  /// No description provided for @startSharedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.'**
+  String get startSharedBody;
+
+  /// No description provided for @pickOperatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your bus company or school'**
+  String get pickOperatorTitle;
+
+  /// No description provided for @pickOperatorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is registered with more than one bus company or school. Choose the one to use on this phone. You can change it later with “Set up again”.'**
+  String get pickOperatorBody;
+
+  /// No description provided for @noOperatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not registered yet'**
+  String get noOperatorTitle;
+
+  /// No description provided for @noOperatorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.'**
+  String noOperatorBody(String email);
+
+  /// No description provided for @noOperatorBodyNoEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.'**
+  String get noOperatorBodyNoEmail;
+
   /// No description provided for @setupIntro.
   ///
   /// In en, this message translates to:
@@ -2047,6 +2107,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in for app review'**
   String get appReviewMenu;
+
+  /// No description provided for @appReviewLink.
+  ///
+  /// In en, this message translates to:
+  /// **'For app store reviewers only (not for drivers)'**
+  String get appReviewLink;
 
   /// No description provided for @appReviewIntro.
   ///

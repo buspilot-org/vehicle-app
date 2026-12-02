@@ -1,9 +1,10 @@
 """Rebuilds the bundled M PLUS Rounded 1c subsets in assets/fonts/.
 
-Keeps Latin, punctuation, arrows, kana and full-width forms, every
-character of the Japanese character set of Windows and most office data
-(Shift_JIS / CP932: JIS level 1 and 2 kanji plus the NEC and IBM extras such
-as 髙 and 﨑) that the font has, every character used in
+Keeps Latin (also Vietnamese and other names from abroad), punctuation,
+symbols, kana and full-width forms, every character of the Japanese
+character set of Windows and most office data (Shift_JIS / CP932: JIS level
+1 and 2 kanji plus the NEC and IBM extras such as 髙 and 﨑) that the font
+has, every other kanji of the font (𠮷, 剝, 頰), every character used in
 lib/src/l10n/app_ja.arb and the characters of Japanese dates.
 
 The JIS kanji are there for texts that come from the server: checklist
@@ -27,19 +28,48 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEIGHTS = ["Medium", "Bold", "ExtraBold"]
 
-# Latin-1, Latin Extended-A (macrons in romanised names: Kōbe, Ōsaka),
-# general punctuation, euro, arrows, CJK punctuation, kana,
-# full-width forms.
+# Latin-1 and Latin Extended-A/B, combining accents and Latin Extended
+# Additional: romanised Japanese (Kōbe, Ōsaka) and the names of crew from
+# abroad, for example Vietnamese (Nguyễn Thị Hương) or Portuguese
+# (vehicle-app#23). General punctuation, super- and subscripts (CO₂),
+# currency (€ ₫ ₱), letter-like symbols and number forms (℃ № Ⅲ), arrows,
+# math operators, enclosed numbers (① ⑳ ㉑ ㊿), box drawing, shapes and
+# symbols (■ ○ ★ ✓), CJK punctuation, kana, small katakana for Ainu (ㇰ),
+# full- and half-width forms. The font has no ㈱ or ☎; the phone draws those.
 BASE_RANGES = [
     "U+0020-007E",
-    "U+00A0-00FF",
-    "U+0100-017F",
+    "U+00A0-024F",
+    "U+0300-036F",
+    "U+1E00-1EFF",
     "U+2000-206F",
-    "U+20AC",
-    "U+2190-2193",
+    "U+2070-20CF",
+    "U+2100-218F",
+    "U+2190-21FF",
+    "U+2200-22FF",
+    "U+2460-24FF",
+    "U+2500-27BF",
     "U+3000-303F",
     "U+3041-30FF",
-    "U+FF01-FF60",
+    "U+31F0-31FF",
+    "U+3200-32FF",
+    "U+FF01-FFEF",
+]
+
+# Every kanji the source font has, also those outside CP932: the 常用漢字
+# of 2010 (剝 頰 塡 𠮟), name forms such as 𠮷 (𠮷野) and old forms (麵 瀆),
+# about 50 more than CP932 (vehicle-app#23). Also the Kangxi and
+# supplementary radicals: text copied from PDFs often has ⽇ ⾧ instead of
+# 日 長. fontTools keeps only the characters the font has.
+KANJI_RANGES = [
+    "U+2E80-2FDF",
+    "U+3400-4DBF",
+    "U+4E00-9FFF",
+    "U+F900-FAFF",
+    "U+20000-2FFFF",
+    # Variation selectors: the registered form of a name kanji (榊, 樋) kept
+    # with its ideographic variation sequence.
+    "U+FE00-FE0F",
+    "U+E0100-E01EF",
 ]
 
 
@@ -77,7 +107,7 @@ def main() -> None:
                 "fontTools.subset",
                 str(src / f"MPLUSRounded1c-{weight}.ttf"),
                 f"--output-file={out}",
-                f"--unicodes={','.join(BASE_RANGES)}",
+                f"--unicodes={','.join(BASE_RANGES + KANJI_RANGES)}",
                 f"--text={text}",
             ],
             check=True,

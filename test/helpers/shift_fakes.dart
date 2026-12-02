@@ -106,6 +106,20 @@ class FakeShiftApi implements ShiftApi {
     user = null;
   }
 
+  /// The answer of [myOperators].
+  List<StaffOperator> operators = const [];
+
+  /// Holds [myOperators] until completed.
+  Completer<void>? operatorsGate;
+
+  @override
+  Future<List<StaffOperator>> myOperators() async {
+    calls.add('myOperators');
+    _maybeFail();
+    await operatorsGate?.future;
+    return operators;
+  }
+
   /// Holds [staffRole], the first call of loading, until completed (tests
   /// of a slow first load).
   Completer<void>? staffRoleGate;

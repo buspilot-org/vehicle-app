@@ -23,6 +23,46 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final c = widget.controller;
+    final ended = c.endedElsewhere;
+    return Scaffold(
+      appBar: AppBar(title: BrandTitle(l.signInTitle), actions: widget.menu),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          if (ended != null) ...[
+            EndedNotice(shift: ended, onDismiss: c.dismissEndedNotice, margin: EdgeInsets.zero),
+            const SizedBox(height: 16),
+          ],
+          if (c.setup.operatorName != null) ...[
+            Text(c.setup.operatorName!, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+          ],
+          // Keyed: the notice above may go away while a code is on its way.
+          EmailCodeForm(key: const ValueKey('email-code'), sendCode: c.sendCode, verifyCode: c.verifyCode),
+        ],
+      ),
+    );
+  }
+}
+
+/// The address, then the code from the email (the sign-in screen, and the
+/// first sign-in on a phone without a setup code).
+class EmailCodeForm extends StatefulWidget {
+  const EmailCodeForm({super.key, required this.sendCode, required this.verifyCode});
+
+  final Future<void> Function(String email) sendCode;
+  final Future<void> Function(String email, String code) verifyCode;
+
+  @override
+  State<EmailCodeForm> createState() => _EmailCodeFormState();
+}
+
+class _EmailCodeFormState extends State<EmailCodeForm> {
   final _email = TextEditingController();
   final _code = TextEditingController();
   bool _codeSent = false;
@@ -56,83 +96,70 @@ class _SignInScreenState extends State<SignInScreen> {
   /// account; only a wait or a missing connection is said.
   Future<void> _send() => _run(() async {
     try {
-      await widget.controller.sendCode(_email.text);
+      await widget.sendCode(_email.text);
     } on ShiftApiException catch (e) {
       if (e.error == ShiftApiError.rateLimited || e.error == ShiftApiError.network) rethrow;
     }
     if (mounted) setState(() => _codeSent = true);
   });
 
-  Future<void> _verify() => _run(() => widget.controller.verifyCode(_email.text, _code.text.replaceAll(RegExp(r'\s'), '')));
+  Future<void> _verify() => _run(() => widget.verifyCode(_email.text, _code.text.replaceAll(RegExp(r'\s'), '')));
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final c = widget.controller;
-    final ended = c.endedElsewhere;
-    return Scaffold(
-      appBar: AppBar(title: BrandTitle(l.signInTitle), actions: widget.menu),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        children: [
-          if (ended != null) ...[
-            EndedNotice(shift: ended, onDismiss: c.dismissEndedNotice, margin: EdgeInsets.zero),
-            const SizedBox(height: 16),
-          ],
-          if (c.setup.operatorName != null) ...[
-            Text(c.setup.operatorName!, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-          ],
-          Text(_codeSent ? l.signInCodeIntro(_email.text.trim()) : l.signInIntro, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: 20),
-          if (!_codeSent) ...[
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              autofillHints: const [AutofillHints.email],
-              style: theme.textTheme.titleMedium,
-              decoration: InputDecoration(labelText: l.emailLabel),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _emailPattern.hasMatch(_email.text.trim()) ? _send() : null,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: !_busy && _emailPattern.hasMatch(_email.text.trim()) ? _send : null,
-              child: Text(l.sendCodeButton),
-            ),
-          ] else ...[
-            TextField(
-              controller: _code,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-              style: theme.textTheme.titleLarge?.copyWith(letterSpacing: 4),
-              decoration: InputDecoration(labelText: l.codeLabel),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: !_busy && _code.text.length >= 6 ? _verify : null,
-              child: Text(l.signInButton),
-            ),
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() {
-                      _codeSent = false;
-                      _code.clear();
-                    }),
-              child: Text(l.otherEmailButton),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Notice(text: _error!, tone: NoticeTone.attention, margin: EdgeInsets.zero),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_codeSent ? l.signInCodeIntro(_email.text.trim()) : l.signInIntro, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 20),
+        if (!_codeSent) ...[
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            autofillHints: const [AutofillHints.email],
+            style: theme.textTheme.titleMedium,
+            decoration: InputDecoration(labelText: l.emailLabel),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _emailPattern.hasMatch(_email.text.trim()) ? _send() : null,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: !_busy && _emailPattern.hasMatch(_email.text.trim()) ? _send : null,
+            child: Text(l.sendCodeButton),
+          ),
+        ] else ...[
+          TextField(
+            controller: _code,
+            keyboardType: TextInputType.number,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+            style: theme.textTheme.titleLarge?.copyWith(letterSpacing: 4),
+            decoration: InputDecoration(labelText: l.codeLabel),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: !_busy && _code.text.length >= 6 ? _verify : null,
+            child: Text(l.signInButton),
+          ),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                    _codeSent = false;
+                    _code.clear();
+                  }),
+            child: Text(l.otherEmailButton),
+          ),
         ],
-      ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Notice(text: _error!, tone: NoticeTone.attention, margin: EdgeInsets.zero),
+        ],
+      ],
     );
   }
 }

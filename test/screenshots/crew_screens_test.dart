@@ -10,9 +10,10 @@
 // The camera screen (QR scan) needs a real phone and is not rendered here.
 // The scenes tap by text or type at this one size (393 × 873 dp, text scale
 // 1); other sizes need scrolling first. Icons need FLUTTER_ROOT (set by
-// `flutter test`), else they render as boxes. The bundled font has the JIS
-// level 1 and 2 kanji (vehicle-app#48); a rarer kanji renders blank here
-// (tests have no system font) and in the phone's own font on a phone.
+// `flutter test`), else they render as boxes. The bundled font has every
+// kanji of M PLUS Rounded 1c (vehicle-app#48, #23); a kanji it lacks (鷗)
+// renders blank here (tests have no system font) and in the phone's own
+// font on a phone.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -30,6 +31,7 @@ import 'package:buspilot_vehicle/src/road/road_trip.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_payload.dart';
 import 'package:buspilot_vehicle/src/setup/fixed_phone_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/setup/account_sign_in_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
@@ -180,10 +182,23 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      Future<void> pumpHome(WidgetTester tester, {TrackingPermissions permissions = const GrantedPermissions()}) async {
+      /// [fullMenu]: every ⋮ menu entry of the app (settings, device
+      /// status, shared phone, set up again), as in the app.
+      Future<void> pumpHome(WidgetTester tester, {TrackingPermissions permissions = const GrantedPermissions(), bool fullMenu = false}) async {
         controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7));
         addTearDown(controller.dispose);
-        await pump(tester, ShiftHome(controller: controller, permissions: permissions, scan: (_) async => scanned));
+        await pump(
+          tester,
+          ShiftHome(
+            controller: controller,
+            permissions: permissions,
+            scan: (_) async => scanned,
+            onSettings: fullMenu ? () {} : null,
+            onDeviceStatus: fullMenu ? () {} : null,
+            onSetUpAgain: fullMenu ? () {} : null,
+            onPhoneKind: fullMenu ? (_) async {} : null,
+          ),
+        );
       }
 
       Future<void> shot(WidgetTester tester, String name, {bool settle = true}) async {
@@ -249,12 +264,42 @@ void main() {
       });
 
       testWidgets('01 setup', skip: skip, (tester) async {
-        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => scanned));
+        // As in the Play build: a service (sign in first) and the app review entry.
+        await pump(
+          tester,
+          SetupScreen(
+            allowHttp: false,
+            onSetUp: (_) async {},
+            onFixed: (_) async {},
+            onDedicated: () async {},
+            onSignIn: () async {},
+            onReviewSignIn: () async {},
+            scan: (_) async => scanned,
+          ),
+        );
         await shot(tester, '01-setup');
+        // The bottom: the one-bus phone and the quiet app review link.
+        await tester.scrollUntilVisible(find.byKey(const Key('setup-app-review')), 200);
+        await tester.pumpAndSettle();
+        await shot(tester, '01-setup-bottom');
+        await tester.scrollUntilVisible(find.byIcon(Icons.qr_code_scanner), -200);
+        await tester.pumpAndSettle();
         scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
             '"traccarUrl":"https://engine.example.org/v1/positions","operatorId":"$operatorId","operatorName":"${setup.operatorName}"}';
         await tester.tap(find.byIcon(Icons.qr_code_scanner));
         await shot(tester, '02-setup-confirm');
+      });
+
+      testWidgets('01 sign in first: choose, none', skip: skip, (tester) async {
+        api.operators = [
+          StaffOperator(id: operatorId, names: {'ja': setup.operatorName!, 'en': setup.operatorName!}, role: StaffRole.driver),
+          const StaffOperator(id: '22222222-2222-4222-8222-222222222222', names: {'ja': 'みなと学園', 'en': 'Minato School'}, role: StaffRole.editor),
+        ];
+        await pump(tester, AccountSignInScreen(api: api));
+        await shot(tester, '01-sign-in-first-choose');
+        api.operators = const [];
+        await pump(tester, AccountSignInScreen(key: UniqueKey(), api: api));
+        await shot(tester, '01-sign-in-first-none');
       });
 
       testWidgets('03 manual setup', skip: skip, (tester) async {
@@ -293,6 +338,21 @@ void main() {
         await SetupStore().setLastVehicleId(tracker.id);
         await pumpHome(tester);
         await shot(tester, '07-check-in');
+      });
+
+      // The ⋮ menu (vehicle-app#86, #80): grouped, an icon for each entry.
+      testWidgets('79 menu', skip: skip, (tester) async {
+        await pumpHome(tester, fullMenu: true);
+        // The app-bar symbol, decoded before the shot (when this scene runs alone).
+        await tester.runAsync(() => precacheImage(const AssetImage('assets/brand/symbol.png'), tester.element(find.byType(Scaffold).first)));
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.more_vert));
+        await shot(tester, '79-menu');
+        await tester.tapAt(const Offset(20, 800));
+        await tester.pumpAndSettle();
+        await startOn(tester, bus2);
+        await tester.tap(find.byIcon(Icons.more_vert));
+        await shot(tester, '79-menu-shift');
       });
 
       testWidgets('08 check-in, one vehicle', skip: skip, (tester) async {
