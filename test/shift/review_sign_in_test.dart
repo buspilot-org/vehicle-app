@@ -102,7 +102,10 @@ void main() {
     for (final service in [true, false]) {
       testWidgets('no review entry and no menu without a review setup (service: $service)', (tester) async {
         await pumpSetup(tester, review: false, service: service);
-        expect(find.text('Sign in for app review'), findsNothing);
+        await tester.scrollUntilVisible(find.byKey(const Key('setup-dedicated')), 100);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('setup-app-review')), findsNothing);
+        expect(find.text('For app store reviewers only (not for drivers)'), findsNothing);
         expect(find.byTooltip('Menu'), findsNothing);
       });
 
@@ -110,6 +113,17 @@ void main() {
         final taps = await pumpSetup(tester, review: true, service: service);
         expect(find.byTooltip('Menu'), findsNothing);
         await tester.scrollUntilVisible(find.byKey(const Key('setup-app-review')), 100);
+        // Last on the screen, below the one-bus phone, and says whom it is for.
+        expect(
+          tester.getTopLeft(find.byKey(const Key('setup-app-review'))).dy,
+          greaterThan(tester.getTopLeft(find.byKey(const Key('setup-dedicated'))).dy),
+        );
+        expect(find.text('For app store reviewers only (not for drivers)'), findsOneWidget);
+        // Still a full tap target.
+        final size = tester.getSize(find.byKey(const Key('setup-app-review')));
+        expect(size.height, greaterThanOrEqualTo(48));
+        await tester.ensureVisible(find.byKey(const Key('setup-app-review')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('setup-app-review')));
         await tester.pump();
         expect(taps, ['review']);

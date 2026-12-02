@@ -2108,6 +2108,12 @@ abstract class AppLocalizations {
   /// **'Sign in for app review'**
   String get appReviewMenu;
 
+  /// No description provided for @appReviewLink.
+  ///
+  /// In en, this message translates to:
+  /// **'For app store reviewers only (not for drivers)'**
+  String get appReviewLink;
+
   /// No description provided for @appReviewIntro.
   ///
   /// In en, this message translates to:

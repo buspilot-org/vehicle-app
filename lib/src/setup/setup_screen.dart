@@ -140,10 +140,6 @@ class SetupScreen extends StatelessWidget {
               label: Text(l.startSignInButton),
               onPressed: signIn,
             ),
-            if (hasReview) ...[
-              const SizedBox(height: 4),
-              TextButton(key: const Key('setup-app-review'), onPressed: review, child: Text(l.appReviewMenu)),
-            ],
             const SizedBox(height: 32),
             const Divider(),
             const SizedBox(height: 20),
@@ -158,10 +154,6 @@ class SetupScreen extends StatelessWidget {
             Text(l.setupIntro, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 24),
             ...codeWays,
-            if (hasReview) ...[
-              const SizedBox(height: 4),
-              TextButton(key: const Key('setup-app-review'), onPressed: review, child: Text(l.appReviewMenu)),
-            ],
           ],
           const SizedBox(height: 32),
           const Divider(),
@@ -177,6 +169,24 @@ class SetupScreen extends StatelessWidget {
               child: Text(l.setupDedicatedButton),
             ),
           ),
+          // The app review entry (vehicle-app#81): only in builds with the
+          // review setup, which is the Play build, so every driver sees it.
+          // Quiet and last, and it says whom it is for.
+          if (hasReview) ...[
+            const SizedBox(height: 40),
+            Center(
+              child: TextButton(
+                key: const Key('setup-app-review'),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.brand.textMuted,
+                  textStyle: theme.textTheme.bodySmall,
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: review,
+                child: Text(l.appReviewLink, textAlign: TextAlign.center),
+              ),
+            ),
+          ],
         ],
       ),
     );

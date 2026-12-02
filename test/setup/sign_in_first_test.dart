@@ -150,9 +150,10 @@ void main() {
       );
       await tester.pump();
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('setup-sign-in'))).onPressed, isNull);
-      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('setup-app-review'))).onPressed, isNull);
       // The code from Office stays usable.
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('setup-scan'))).onPressed, isNotNull);
+      await tester.scrollUntilVisible(find.byKey(const Key('setup-app-review')), 100);
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('setup-app-review'))).onPressed, isNull);
     });
 
     testWidgets('without a service: the QR code from Office, as before', (tester) async {

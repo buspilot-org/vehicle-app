@@ -352,6 +352,7 @@
   "signInButton": "ログイン",
   "otherEmailButton": "別のメールアドレスを使う",
   "appReviewMenu": "アプリ審査用のログイン",
+  "appReviewLink": "アプリストアの審査担当者用（運転手の方は使いません）",
   "appReviewIntro": "アプリストアの審査専用です。審査の説明にあるデモ用アカウントでログインします。通常は、メールで届く確認コードでログインします。",
   "appReviewRateLimited": "1 分ほど待ってから、もう一度お試しください。",
   "passwordLabel": "パスワード",

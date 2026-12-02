@@ -102,8 +102,8 @@ the first screen offers, in this order:
    "I don't have a code" and "Enter by hand" stay here.
 3. **A phone that stays in one bus** (no sign-in), unchanged.
 
-In builds with the app review setup, a visible "Sign in for app review"
-button sits under the main button ([Sign-in for app
+In builds with the app review setup, a small link at the very bottom says
+"For app store reviewers only (not for drivers)" ([Sign-in for app
 review](#sign-in-for-app-review)). A build without a service (a plain
 `flutter run`, or a self-hosted build without `config/service.json`) shows
 the QR code as the main way, as before.
@@ -339,12 +339,14 @@ password; the server refuses passwords for every other account
   prints the operator) and passes it; without the file it warns. Without it
   the app shows no review entry, so other builds (self-hosted, debug) have
   none.
-- **In the app** (vehicle-app#81). The first screen has a visible button
-  "Sign in for app review" (アプリ審査用のログイン) under "Sign in with
-  email". It opens the password form for the demo project; once signed in,
-  the phone is set up for the demo operator and the check-in screen follows,
-  in one go. In the Play build everyone on the first screen can see this
-  button; the server lets only the review account sign in with a password.
+- **In the app** (vehicle-app#81). At the very bottom of the first screen,
+  below the one-bus phone, a small link "For app store reviewers only (not
+  for drivers)" (アプリストアの審査担当者用（運転手の方は使いません）). It
+  opens the password form for the demo project; once signed in, the phone is
+  set up for the demo operator and the check-in screen follows, in one go.
+  The Play build is the review build, so every driver can see the link: it is
+  quiet, last, and says whom it is for; the server lets only the review
+  account sign in with a password.
   The setup screen's menu (⋮) with the same entry is gone. On a phone set up
   for the demo operator, the sign-in screen's menu (⋮) still offers the same
   entry (after signing out, for example). It is never shown for an

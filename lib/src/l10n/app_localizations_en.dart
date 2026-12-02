@@ -1187,6 +1187,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appReviewMenu => 'Sign in for app review';
 
   @override
+  String get appReviewLink => 'For app store reviewers only (not for drivers)';
+
+  @override
   String get appReviewIntro =>
       'Only for app store review, with the demo account from the review instructions. Everyone else signs in with the code sent by email.';
 

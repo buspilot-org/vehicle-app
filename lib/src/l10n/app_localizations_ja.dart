@@ -1134,6 +1134,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appReviewMenu => 'アプリ審査用のログイン';
 
   @override
+  String get appReviewLink => 'アプリストアの審査担当者用（運転手の方は使いません）';
+
+  @override
   String get appReviewIntro =>
       'アプリストアの審査専用です。審査の説明にあるデモ用アカウントでログインします。通常は、メールで届く確認コードでログインします。';
 

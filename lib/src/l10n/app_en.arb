@@ -427,6 +427,7 @@
   "signInButton": "Sign in",
   "otherEmailButton": "Use another email address",
   "appReviewMenu": "Sign in for app review",
+  "appReviewLink": "For app store reviewers only (not for drivers)",
   "appReviewIntro": "Only for app store review, with the demo account from the review instructions. Everyone else signs in with the code sent by email.",
   "appReviewRateLimited": "Please wait a minute, then try again.",
   "passwordLabel": "Password",

@@ -265,6 +265,12 @@ void main() {
           ),
         );
         await shot(tester, '01-setup');
+        // The bottom: the one-bus phone and the quiet app review link.
+        await tester.scrollUntilVisible(find.byKey(const Key('setup-app-review')), 200);
+        await tester.pumpAndSettle();
+        await shot(tester, '01-setup-bottom');
+        await tester.scrollUntilVisible(find.byIcon(Icons.qr_code_scanner), -200);
+        await tester.pumpAndSettle();
         scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
             '"traccarUrl":"https://engine.example.org/v1/positions","operatorId":"$operatorId","operatorName":"${setup.operatorName}"}';
         await tester.tap(find.byIcon(Icons.qr_code_scanner));

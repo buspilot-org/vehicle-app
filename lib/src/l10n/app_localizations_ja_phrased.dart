@@ -1017,6 +1017,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get appReviewMenu => _p(super.appReviewMenu);
 
   @override
+  String get appReviewLink => _p(super.appReviewLink);
+
+  @override
   String get appReviewIntro => _p(super.appReviewIntro);
 
   @override
