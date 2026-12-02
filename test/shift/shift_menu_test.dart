@@ -1,0 +1,271 @@
+import 'package:buspilot_vehicle/src/l10n/ja_phrases.dart' show wordJoiner;
+import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
+import 'package:buspilot_vehicle/src/shift/shift_home.dart';
+import 'package:buspilot_vehicle/src/ui/crew_menu.dart';
+import 'package:buspilot_vehicle/src/ui/theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../helpers/ja_text.dart';
+import '../helpers/localized_app.dart';
+import '../helpers/shift_fakes.dart';
+
+/// The ⋮ menu of the sign-in, check-in and shift screens (vehicle-app#86,
+/// #80): grouped, an icon for each entry, the shared phone lined up.
+void main() {
+  late FakeShiftApi api;
+  late ShiftController controller;
+  late List<String> called;
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    api = FakeShiftApi();
+    called = [];
+  });
+
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+    ThemeMode themeMode = ThemeMode.light,
+    bool review = false,
+    PhoneKind phone = PhoneKind.personal,
+  }) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    controller = ShiftController(
+      api: api,
+      store: SetupStore(),
+      setup: testSetup.copyWith(phone: phone),
+      tracking: FakeTracking(),
+      clock: () => DateTime(2026, 11, 30, 7),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      localizedApp(
+        ShiftHome(
+          controller: controller,
+          permissions: const GrantedPermissions(),
+          reviewSignIn: review,
+          onSettings: () => called.add('settings'),
+          onDeviceStatus: () => called.add('device status'),
+          onSetUpAgain: () => called.add('set up again'),
+          onPhoneKind: (kind) async {
+            called.add('phone ${kind.name}');
+            controller.setup = controller.setup.copyWith(phone: kind);
+          },
+        ),
+        locale: locale,
+        themeMode: themeMode,
+        branded: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openMenu(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+  }
+
+  /// The menu as it reads from top to bottom: labels, with '—' for a divider.
+  List<String> menuLines(WidgetTester tester) {
+    final lines = <String>[];
+    for (final w in tester.widgetList(find.byWidgetPredicate((w) => w is PopupMenuItem || w is PopupMenuDivider))) {
+      if (w is PopupMenuDivider) {
+        lines.add('—');
+      } else {
+        final row = (w as PopupMenuItem).child! as CrewMenuRow;
+        lines.add(row.entry.label);
+      }
+    }
+    return lines;
+  }
+
+  Map<String, IconData> menuIcons(WidgetTester tester) => {
+    for (final row in tester.widgetList<CrewMenuRow>(find.byType(CrewMenuRow))) row.entry.label: row.entry.icon,
+  };
+
+  group('entries and groups', () {
+    testWidgets('check-in: help, then settings and status, then what changes something; set up again last', (tester) async {
+      await pumpHome(tester);
+      await openMenu(tester);
+      expect(menuLines(tester), [
+        'How it works',
+        'Licences',
+        '—',
+        'Settings',
+        'Device status',
+        'Shared phone',
+        '—',
+        'Sign out',
+        'Set up again',
+      ]);
+    });
+
+    testWidgets('in Japanese', (tester) async {
+      await pumpHome(tester, locale: const Locale('ja'));
+      await openMenu(tester);
+      expect(menuLines(tester).map((s) => s.replaceAll(wordJoiner, '')), [
+        '使い方',
+        'ライセンス',
+        '—',
+        '設定',
+        '端末の状態',
+        '共用の端末',
+        '—',
+        'ログアウト',
+        '設定をやり直す',
+      ]);
+    });
+
+    testWidgets('sign-in screen of the review setup: the review entry with the actions', (tester) async {
+      api.user = null;
+      await pumpHome(tester, review: true);
+      await openMenu(tester);
+      expect(menuLines(tester), [
+        'How it works',
+        'Licences',
+        '—',
+        'Settings',
+        'Device status',
+        'Shared phone',
+        '—',
+        'Sign in for app review',
+        'Set up again',
+      ]);
+    });
+
+    testWidgets('during a shift: no settings, no shared phone, no actions, and no divider left alone', (tester) async {
+      await pumpHome(tester);
+      await tester.tap(findText('Bus 2').first);
+      await tester.pumpAndSettle();
+      expect(controller.phase, ShiftPhase.inShift);
+      await openMenu(tester);
+      expect(menuLines(tester), ['How it works', 'Licences', '—', 'Device status']);
+    });
+  });
+
+  testWidgets('an icon for each entry, next to its label', (tester) async {
+    await pumpHome(tester);
+    await openMenu(tester);
+    expect(menuIcons(tester), {
+      'How it works': Icons.help_outline,
+      'Licences': Icons.info_outline,
+      'Settings': Icons.settings,
+      'Device status': Icons.battery_std,
+      'Shared phone': Icons.people_outline,
+      'Sign out': Icons.logout,
+      'Set up again': Icons.restart_alt,
+    });
+    // The icon and the label are on one line.
+    for (final label in ['How it works', 'Set up again']) {
+      final row = find.ancestor(of: find.text(label), matching: find.byType(CrewMenuRow));
+      expect(find.descendant(of: row, matching: find.byType(Icon)), findsOneWidget);
+    }
+  });
+
+  testWidgets('entries are big enough for gloves', (tester) async {
+    await pumpHome(tester);
+    await openMenu(tester);
+    for (final item in find.byType(PopupMenuItem<Object?>, skipOffstage: false).evaluate()) {
+      expect(item.size!.height, greaterThanOrEqualTo(tapTarget));
+    }
+    for (final label in ['How it works', 'Shared phone', 'Set up again']) {
+      final item = find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is PopupMenuItem));
+      expect(tester.getSize(item).height, greaterThanOrEqualTo(tapTarget));
+    }
+  });
+
+  group('shared phone (vehicle-app#80)', () {
+    testWidgets('lined up with the other entries, a check box at the end showing its state', (tester) async {
+      await pumpHome(tester);
+      await openMenu(tester);
+      double iconLeft(String label) => tester
+          .getTopLeft(
+            find
+                .descendant(
+                  of: find.ancestor(of: find.text(label), matching: find.byType(CrewMenuRow)),
+                  matching: find.byType(Icon),
+                )
+                .first,
+          )
+          .dx;
+      expect(iconLeft('Shared phone'), iconLeft('Settings'));
+      expect(tester.getTopLeft(find.text('Shared phone')).dx, tester.getTopLeft(find.text('Settings')).dx);
+      expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
+      expect(find.byIcon(Icons.check_box), findsNothing);
+      expect(find.byType(CheckedPopupMenuItem<Object?>), findsNothing);
+    });
+
+    testWidgets('screen readers hear whether it is on', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpHome(tester, phone: PhoneKind.shelf);
+      await openMenu(tester);
+      expect(find.byIcon(Icons.check_box), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text('Shared phone')),
+        matchesSemantics(
+          label: 'Shared phone',
+          isButton: true,
+          hasCheckedState: true,
+          isChecked: true,
+          isEnabled: true,
+          hasEnabledState: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('tapping it switches as before', (tester) async {
+      await pumpHome(tester);
+      await openMenu(tester);
+      await tester.tap(find.text('Shared phone'));
+      await tester.pumpAndSettle();
+      expect(called, ['phone shelf']);
+      await openMenu(tester);
+      expect(find.byIcon(Icons.check_box), findsOneWidget);
+      await tester.tap(find.text('Shared phone'));
+      await tester.pumpAndSettle();
+      expect(called, ['phone shelf', 'phone personal']);
+    });
+  });
+
+  testWidgets('the entries do what they did', (tester) async {
+    await pumpHome(tester);
+    for (final label in ['Settings', 'Device status', 'Set up again']) {
+      await openMenu(tester);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(called, ['settings', 'device status', 'set up again']);
+  });
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('styled from the brand tokens (${mode.name})', (tester) async {
+      await pumpHome(tester, themeMode: mode);
+      await openMenu(tester);
+      final bp = mode == ThemeMode.dark ? BuspilotColors.dark : BuspilotColors.light;
+      final material = tester.widget<Material>(
+        find
+            .ancestor(of: find.text('How it works'), matching: find.byWidgetPredicate((w) => w is Material && w.type == MaterialType.card))
+            .first,
+      );
+      expect(material.color, bp.surface);
+      final shape = material.shape! as RoundedRectangleBorder;
+      expect(shape.borderRadius, BorderRadius.circular(cardRadius));
+      expect(shape.side.color, bp.border);
+      final icon = tester.widget<Icon>(find.byIcon(Icons.help_outline));
+      expect(icon.color, bp.primary);
+      // Calm: setting up again has the same colour as the rest, no warning red.
+      expect(tester.widget<Icon>(find.byIcon(Icons.restart_alt)).color, bp.primary);
+    });
+  }
+}

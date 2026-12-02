@@ -8,6 +8,7 @@ import '../road/road_api.dart';
 import '../road/road_controller.dart';
 import '../setup/setup_payload.dart';
 import '../tracking/tracking_permissions.dart';
+import '../ui/crew_menu.dart';
 import '../ui/theme.dart' show BuspilotTheme;
 import '../ui/widgets.dart';
 import 'check_in_screen.dart';
@@ -241,21 +242,37 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               if (context.mounted) showLicensePage(context: context, applicationName: l.appTitle);
           }
         },
-        itemBuilder: (_) => [
-          PopupMenuItem(value: _Menu.howItWorks, child: Text(l.howItWorksMenu)),
-          // Not during a shift: the settings hold the phone's tracking ID.
-          if (widget.onSettings != null && phase != ShiftPhase.inShift) PopupMenuItem(value: _Menu.settings, child: Text(l.settingsTitle)),
-          if (widget.onDeviceStatus != null) PopupMenuItem(value: _Menu.deviceStatus, child: Text(l.deviceStatusTitle)),
-          if (widget.onPhoneKind != null && phase != ShiftPhase.inShift)
-            CheckedPopupMenuItem(value: _Menu.shelf, checked: _c.setup.phone == PhoneKind.shelf, child: Text(l.phoneShelf)),
-          if (widget.onSetUpAgain != null && phase != ShiftPhase.inShift)
-            PopupMenuItem(value: _Menu.setUpAgain, child: Text(l.setUpAgainMenu)),
-          if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)
-            PopupMenuItem(value: _Menu.signOut, child: Text(l.signOutMenu)),
-          if (widget.reviewSignIn && phase == ShiftPhase.signedOut)
-            PopupMenuItem(value: _Menu.appReview, child: Text(l.appReviewMenu)),
-          PopupMenuItem(value: _Menu.licences, child: Text(l.licencesTooltip)),
-        ],
+        // Help first, then settings and status, then what changes
+        // something; setting up again (it asks first) is last (vehicle-app#86).
+        itemBuilder: (_) => crewMenuItems<_Menu>([
+          [
+            CrewMenuEntry(value: _Menu.howItWorks, icon: Icons.help_outline, label: l.howItWorksMenu),
+            CrewMenuEntry(value: _Menu.licences, icon: Icons.info_outline, label: l.licencesTooltip),
+          ],
+          [
+            // Not during a shift: the settings hold the phone's tracking ID.
+            if (widget.onSettings != null && phase != ShiftPhase.inShift)
+              CrewMenuEntry(value: _Menu.settings, icon: Icons.settings, label: l.settingsTitle),
+            if (widget.onDeviceStatus != null)
+              CrewMenuEntry(value: _Menu.deviceStatus, icon: Icons.battery_std, label: l.deviceStatusTitle),
+            // An on/off entry lined up with the others (vehicle-app#80).
+            if (widget.onPhoneKind != null && phase != ShiftPhase.inShift)
+              CrewMenuEntry(
+                value: _Menu.shelf,
+                icon: Icons.people_outline,
+                label: l.phoneShelf,
+                checked: _c.setup.phone == PhoneKind.shelf,
+              ),
+          ],
+          [
+            if (widget.reviewSignIn && phase == ShiftPhase.signedOut)
+              CrewMenuEntry(value: _Menu.appReview, icon: Icons.login, label: l.appReviewMenu),
+            if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)
+              CrewMenuEntry(value: _Menu.signOut, icon: Icons.logout, label: l.signOutMenu),
+            if (widget.onSetUpAgain != null && phase != ShiftPhase.inShift)
+              CrewMenuEntry(value: _Menu.setUpAgain, icon: Icons.restart_alt, label: l.setUpAgainMenu),
+          ],
+        ]),
       ),
     ];
   }
