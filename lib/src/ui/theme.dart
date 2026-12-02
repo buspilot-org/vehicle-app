@@ -119,7 +119,6 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     listTileTheme: ListTileThemeData(
       minTileHeight: tapTarget,
-      iconColor: bp.primary,
       titleTextStyle: text.titleMedium?.copyWith(color: bp.text),
       subtitleTextStyle: text.bodyMedium?.copyWith(color: bp.textMuted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -139,7 +138,18 @@ ThemeData buildTheme(Brightness brightness) {
       actionTextColor: bp.primaryTint,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(controlRadius)),
     ),
-    popupMenuTheme: PopupMenuThemeData(color: bp.surface, surfaceTintColor: Colors.transparent, textStyle: text.bodyLarge?.copyWith(color: bp.text)),
+    // The ⋮ menu (vehicle-app#86): a card of the page's surface with the
+    // hairline and corners of the cards, entries in the list-tile size.
+    popupMenuTheme: PopupMenuThemeData(
+      color: bp.surface,
+      surfaceTintColor: Colors.transparent,
+      // A soft shadow lifts it off the page; the hairline draws the edge.
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(cardRadius), side: BorderSide(color: bp.border)),
+      menuPadding: const EdgeInsets.symmetric(vertical: 8),
+      labelTextStyle: WidgetStatePropertyAll(text.titleMedium?.copyWith(color: bp.text)),
+    ),
     radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? bp.primary : bp.textMuted)),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: bp.primary),
     dividerTheme: DividerThemeData(color: bp.border, space: 1),

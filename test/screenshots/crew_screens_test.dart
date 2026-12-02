@@ -182,10 +182,23 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      Future<void> pumpHome(WidgetTester tester, {TrackingPermissions permissions = const GrantedPermissions()}) async {
+      /// [fullMenu]: every ⋮ menu entry of the app (settings, device
+      /// status, shared phone, set up again), as in the app.
+      Future<void> pumpHome(WidgetTester tester, {TrackingPermissions permissions = const GrantedPermissions(), bool fullMenu = false}) async {
         controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7));
         addTearDown(controller.dispose);
-        await pump(tester, ShiftHome(controller: controller, permissions: permissions, scan: (_) async => scanned));
+        await pump(
+          tester,
+          ShiftHome(
+            controller: controller,
+            permissions: permissions,
+            scan: (_) async => scanned,
+            onSettings: fullMenu ? () {} : null,
+            onDeviceStatus: fullMenu ? () {} : null,
+            onSetUpAgain: fullMenu ? () {} : null,
+            onPhoneKind: fullMenu ? (_) async {} : null,
+          ),
+        );
       }
 
       Future<void> shot(WidgetTester tester, String name, {bool settle = true}) async {
@@ -325,6 +338,21 @@ void main() {
         await SetupStore().setLastVehicleId(tracker.id);
         await pumpHome(tester);
         await shot(tester, '07-check-in');
+      });
+
+      // The ⋮ menu (vehicle-app#86, #80): grouped, an icon for each entry.
+      testWidgets('79 menu', skip: skip, (tester) async {
+        await pumpHome(tester, fullMenu: true);
+        // The app-bar symbol, decoded before the shot (when this scene runs alone).
+        await tester.runAsync(() => precacheImage(const AssetImage('assets/brand/symbol.png'), tester.element(find.byType(Scaffold).first)));
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.more_vert));
+        await shot(tester, '79-menu');
+        await tester.tapAt(const Offset(20, 800));
+        await tester.pumpAndSettle();
+        await startOn(tester, bus2);
+        await tester.tap(find.byIcon(Icons.more_vert));
+        await shot(tester, '79-menu-shift');
       });
 
       testWidgets('08 check-in, one vehicle', skip: skip, (tester) async {
