@@ -4,7 +4,7 @@
 #   tool/build_android_release.sh [--check]
 #
 # --check runs every check below and stops before building: nothing is
-# resolved from the password manager, signed or written.
+# resolved from the password manager, built or signed, and dist/ is not touched.
 #
 # The keystore path comes from android/key.properties (git-ignored). The
 # password stays in the password manager. The script names no vault, item or
@@ -25,8 +25,12 @@ set -euo pipefail
 upload_sha256="92:BD:D9:E1:54:59:32:90:A2:97:2F:CA:4A:19:83:39:F5:57:B0:94:C6:D7:22:A4:A4:9B:33:19:8E:FB:BC:A4"
 
 check_only=false
-if [ "${1:-}" = --check ]; then check_only=true; shift; fi
-[ $# -eq 0 ] || { echo "Usage: tool/build_android_release.sh [--check]" >&2; exit 1; }
+for arg in "$@"; do
+  case "$arg" in
+    --check) check_only=true ;;
+    *) echo "Usage: tool/build_android_release.sh [--check]" >&2; exit 1 ;;
+  esac
+done
 
 # Only a reference is accepted, never the password itself; the value is not
 # printed in either case.
@@ -74,7 +78,10 @@ rm -f "$named"  # never leave an older bundle under this name if the build fails
 
 # android/app/build.gradle.kts reads the store password from this variable;
 # `op run` replaces the reference with the password for its child only.
+# Any BUSPILOT_UPLOAD_STORE_PASSWORD already set is replaced on purpose. The
+# reference variable is dropped so the build gets the password only once.
 export BUSPILOT_UPLOAD_STORE_PASSWORD="$BUSPILOT_CREW_UPLOAD_PASSWORD_REF"
+unset BUSPILOT_CREW_UPLOAD_PASSWORD_REF
 
 op run -- flutter build appbundle --release "${define_args[@]}"
 

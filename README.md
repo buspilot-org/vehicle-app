@@ -200,7 +200,7 @@ key, valid about 28 years). It lives outside the repository:
 
 - the maintainer's password manager: the password, the keystore file as an
   attachment and its certificate SHA-256;
-- the maintainer's machine, outside the repository.
+- a file on the maintainer's machine.
 
 Certificate SHA-256 (public): `92:BD:D9:E1:54:59:32:90:A2:97:2F:CA:4A:19:83:39:F5:57:B0:94:C6:D7:22:A4:A4:9B:33:19:8E:FB:BC:A4`
 
@@ -260,7 +260,9 @@ export BUSPILOT_CREW_UPLOAD_PASSWORD_REF='op://<vault>/<item>/<field>'
 This is a pointer, not the password. Without it, or with something that is
 not an `op://` reference, the script stops before building. If the 1Password
 CLI is signed in to more than one account, also set `OP_ACCOUNT` to the one
-that holds the entry; the script leaves that choice to `op`.
+that holds the entry; the script leaves that choice to `op`. The script sets
+`BUSPILOT_UPLOAD_STORE_PASSWORD` itself from the reference (a value already
+set is replaced); the table above is for builds without the script.
 `tool/build_android_release.sh --check` runs all checks and stops before
 building, without reading the password.
 
