@@ -4,7 +4,8 @@
 #   tool/play_upload.sh [--track alpha] --notes-ja "…" [--notes-en "…"] [--publish] [bundle.aab]
 #   tool/play_upload.sh [--track alpha] --publish-draft
 #
-# --track internal (default) is internal testing, --track alpha closed testing.
+# --track internal (default) is internal testing, --track alpha the default
+# closed testing track.
 # Without --publish the release is saved as a draft. Publish it later with
 # --publish-draft (or in Play Console); uploading the same bundle again cannot,
 # its version code is used. With --publish it goes out to the track's testers
@@ -30,7 +31,7 @@ track=internal
 api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
 upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
 
-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
 
 publish=false publish_draft=false upload_args=false notes_ja="" notes_en="" aab=""
 while [ $# -gt 0 ]; do
