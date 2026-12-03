@@ -286,14 +286,16 @@ with the screen off, so riders see when the bus comes. The home-screen name is
 "Buspilot" on the same phone.
 
 **Upload.** `tool/play_upload.sh` sends the bundle from `dist/` to internal
-testing through the Google Play Developer API. By default it saves a draft
-release that testers don't get yet. Publish it with
-`tool/play_upload.sh --publish-draft` (or in Play Console, Testing → Internal
-testing); uploading the bundle again cannot, because its version code is then
-used. Publishing replaces the release testers have now. With `--publish` the
-upload goes to testers at once. `--notes-ja` is required, `--notes-en`
-optional (at most 500 characters each). A bundle path can be given as the last
-argument; by default the script takes the one in `dist/` for the version in
+testing (or closed testing, see below) through the Google Play Developer API.
+By default it saves a draft release that testers don't get yet. Publish it
+with `tool/play_upload.sh --publish-draft` (or in Play Console, Testing →
+Internal testing); uploading the bundle again cannot, because its version code
+is then used. Publishing replaces the release testers have now. With
+`--publish` the upload goes to testers at once. `--notes-ja` is required,
+`--notes-en` optional (at most 500 characters each). `--track alpha` sends the
+bundle to the default closed testing track instead (Testing → Closed
+testing); give it to `--publish-draft` as well. A bundle path can be given as
+the last argument; by default the script takes the one in `dist/` for the version in
 `pubspec.yaml`:
 
 ```bash
@@ -301,6 +303,8 @@ tool/build_android_release.sh
 tool/play_upload.sh --notes-ja "運転前の確認を見やすくしました。" --notes-en "The checks before a drive are easier to read."
 # later, once the draft is checked:
 tool/play_upload.sh --publish-draft
+# the same for the closed test:
+tool/play_upload.sh --track alpha --notes-ja "…" --publish
 ```
 
 There is no key file. The script gets a short-lived token of the service
