@@ -130,7 +130,12 @@ ThemeData buildTheme(Brightness brightness) {
       titleTextStyle: text.titleLarge?.copyWith(color: bp.text),
       contentTextStyle: text.bodyLarge?.copyWith(color: bp.text),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      // Keep the darker backdrop (material_ui 1.12 lowered the default to
+      // 32 %), so a shift or drive question stands clearly apart from the
+      // screen behind it.
+      barrierColor: Colors.black54,
     ),
+    bottomSheetTheme: const BottomSheetThemeData(modalBarrierColor: Colors.black54),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: bp.text,
