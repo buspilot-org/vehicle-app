@@ -1,0 +1,31 @@
+# Keeps the Dart packages and the workflow actions current (#95). Minor and
+# patch updates come as one grouped pull request per ecosystem, majors one by
+# one. New releases wait a week first. The Flutter SDK version in
+# .github/workflows/check.yml is not covered; update it by hand.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directories: ["/", "/packages/*"]
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      pub:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        update-types: [minor, patch]
