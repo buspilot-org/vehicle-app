@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Upload the release bundle to Google Play internal testing (README, "Upload").
+# Upload the release bundle to a Google Play testing track (README, "Upload").
 #
-#   tool/play_upload.sh --notes-ja "…" [--notes-en "…"] [--publish] [bundle.aab]
-#   tool/play_upload.sh --publish-draft
+#   tool/play_upload.sh [--track alpha] --notes-ja "…" [--notes-en "…"] [--publish] [bundle.aab]
+#   tool/play_upload.sh [--track alpha] --publish-draft
 #
+# --track internal (default) is internal testing, --track alpha closed testing.
 # Without --publish the release is saved as a draft. Publish it later with
 # --publish-draft (or in Play Console); uploading the same bundle again cannot,
-# its version code is used. With --publish it goes out to internal testers at
-# once. The bundle defaults to dist/buspilot-crew-<version>.aab from
+# its version code is used. With --publish it goes out to the track's testers
+# at once. The bundle defaults to dist/buspilot-crew-<version>.aab from
 # tool/build_android_release.sh.
 #
 # No key file: the script asks Google for a short-lived token of the
@@ -29,13 +30,14 @@ track=internal
 api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
 upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
 
 publish=false publish_draft=false upload_args=false notes_ja="" notes_en="" aab=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --publish) publish=true ;;
     --publish-draft) publish_draft=true ;;
+    --track) [ $# -ge 2 ] || usage; track="$2"; shift ;;
     --notes-ja) [ $# -ge 2 ] || usage; notes_ja="$2"; upload_args=true; shift ;;
     --notes-en) [ $# -ge 2 ] || usage; notes_en="$2"; upload_args=true; shift ;;
     -h|--help) usage 0 ;;
@@ -44,6 +46,13 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+# Play's track IDs; the names are the ones Play Console shows.
+case "$track" in
+  internal) track_name="internal testing" console_page="Internal testing" ;;
+  alpha) track_name="closed testing" console_page="Closed testing" ;;
+  *) echo "Unknown track: $track (internal or alpha)." >&2; usage ;;
+esac
 
 # Any upload argument, even an empty one, means an upload was meant.
 if $publish_draft && { $publish || $upload_args; }; then
@@ -116,8 +125,8 @@ if $publish_draft; then
   draft="$(jq -c '[.releases[]? | select(.status == "draft")]' <<<"$current")"
   case "$(jq length <<<"$draft")" in
     1) ;;
-    0) echo "There is no draft on $track testing to publish." >&2; exit 1 ;;
-    *) echo "There is more than one draft on $track testing; publish the right one in Play Console." >&2; exit 1 ;;
+    0) echo "There is no draft on $track_name to publish." >&2; exit 1 ;;
+    *) echo "There is more than one draft on $track_name; publish the right one in Play Console." >&2; exit 1 ;;
   esac
   name="$(jq -r '.[0].name // ""' <<<"$draft")"
   codes="$(jq -r '(.[0].versionCodes // []) | join(", ")' <<<"$draft")"
@@ -128,7 +137,7 @@ if $publish_draft; then
   call PUT "$api/edits/$edit/tracks/$track" -H "Content-Type: application/json" -d "$release" >/dev/null
   call POST "$api/edits/$edit:commit" -H "Content-Length: 0" >/dev/null
   trap - EXIT
-  echo "Published the draft ${name:-without a name} (version code $codes) to $track testing."
+  echo "Published the draft ${name:-without a name} (version code $codes) to $track_name."
   exit 0
 fi
 
@@ -151,8 +160,10 @@ call POST "$api/edits/$edit:commit" -H "Content-Length: 0" >/dev/null
 trap - EXIT
 
 if $publish; then
-  echo "Published $version (version code $version_code) to $track testing."
+  echo "Published $version (version code $version_code) to $track_name."
 else
-  echo "Saved $version (version code $version_code) as a draft on $track testing."
-  echo "Publish it with tool/play_upload.sh --publish-draft, or in Play Console (Testing → Internal testing)."
+  echo "Saved $version (version code $version_code) as a draft on $track_name."
+  track_arg=""
+  [ "$track" = internal ] || track_arg=" --track $track"
+  echo "Publish it with tool/play_upload.sh$track_arg --publish-draft, or in Play Console (Testing → $console_page)."
 fi

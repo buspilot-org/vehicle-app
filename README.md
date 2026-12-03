@@ -291,7 +291,8 @@ release that testers don't get yet. Publish it with
 `tool/play_upload.sh --publish-draft` (or in Play Console, Testing → Internal
 testing); uploading the bundle again cannot, because its version code is then
 used. Publishing replaces the release testers have now. With `--publish` the
-upload goes to testers at once. `--notes-ja` is required, `--notes-en`
+upload goes to testers at once. `--track alpha` sends it to closed testing
+instead (Testing → Closed testing); give it to `--publish-draft` as well. `--notes-ja` is required, `--notes-en`
 optional (at most 500 characters each). A bundle path can be given as the last
 argument; by default the script takes the one in `dist/` for the version in
 `pubspec.yaml`:
@@ -301,6 +302,8 @@ tool/build_android_release.sh
 tool/play_upload.sh --notes-ja "運転前の確認を見やすくしました。" --notes-en "The checks before a drive are easier to read."
 # later, once the draft is checked:
 tool/play_upload.sh --publish-draft
+# the same for the closed test:
+tool/play_upload.sh --track alpha --notes-ja "…" --publish
 ```
 
 There is no key file. The script gets a short-lived token of the service
