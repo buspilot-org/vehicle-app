@@ -43,6 +43,8 @@ class SetupStore {
   static const _kLastVehicle = 'shift.lastVehicleId';
   static const _kOwnName = 'shift.ownName';
   static const _kOwnNameUser = 'shift.ownNameUserId';
+  static const _kBookings = 'shift.bookings';
+  static const _kBookingsUser = 'shift.bookingsUserId';
   static const _kWelcomeSeen = 'intro.welcomeSeen';
   static const _kPrivacyShownAt = 'intro.privacyShownAt';
   static const _kIntroUsers = 'intro.userIds';
@@ -89,7 +91,7 @@ class SetupStore {
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser]) {
       await _prefs.remove(k);
     }
   }
@@ -159,6 +161,30 @@ class SetupStore {
   Future<void> forgetOwnName() async {
     await _prefs.remove(_kOwnNameUser);
     await _prefs.remove(_kOwnName);
+  }
+
+  /// The signed-in person's bookings for the day of their last load (JSON),
+  /// kept for a load that fails (vehicle-app#114). Like [ownName]: only
+  /// given back to the person they were loaded for.
+  Future<String?> keptBookings(String userId) async {
+    if (await _prefs.getString(_kBookingsUser) != userId) return null;
+    return _prefs.getString(_kBookings);
+  }
+
+  /// Keeps [json] as [userId]'s bookings, in place of any kept ones; null
+  /// forgets them.
+  Future<void> setKeptBookings(String userId, String? json) async {
+    // As setOwnName: the user ID goes first and comes back last.
+    await forgetKeptBookings();
+    if (json == null) return;
+    await _prefs.setString(_kBookings, json);
+    await _prefs.setString(_kBookingsUser, userId);
+  }
+
+  /// Forgets the kept bookings (with the kept own name).
+  Future<void> forgetKeptBookings() async {
+    await _prefs.remove(_kBookingsUser);
+    await _prefs.remove(_kBookings);
   }
 
   Future<String?> currentShiftId() => _prefs.getString(_kCurrentShift);

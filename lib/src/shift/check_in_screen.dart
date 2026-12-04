@@ -8,6 +8,7 @@ import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../update/update_available_notice.dart';
+import 'booking_log_screen.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_flows.dart';
@@ -15,7 +16,8 @@ import 'shift_models.dart';
 import 'shift_texts.dart';
 import 'sign_in_screen.dart';
 
-/// No shift yet: today's plan, the vehicles, and joining a shift as crew.
+/// No shift yet: today's plan and bookings, the vehicles, and joining a
+/// shift as crew.
 class CheckInScreen extends StatelessWidget {
   const CheckInScreen({
     super.key,
@@ -79,8 +81,29 @@ class CheckInScreen extends StatelessWidget {
           final plans = c.plans;
           final vehicles = c.vehicles;
           final busy = c.busy;
+          final bookings = c.bookings;
           final planVehicleIds = {for (final p in plans) ?p.vehicle?.id};
-          final others = [for (final v in vehicles) if (!planVehicleIds.contains(v.id)) v];
+          // A booked vehicle the person may drive gets its own start button
+          // on the booking card (unless a plan card has one already).
+          final bookedVehicles = <String, Vehicle>{
+            for (final b in bookings)
+              if (!c.bookingsKept && !planVehicleIds.contains(b.vehicleId))
+                for (final v in vehicles)
+                  if (v.id == b.vehicleId) v.id: v,
+          };
+          final others = [
+            for (final v in vehicles)
+              if (!planVehicleIds.contains(v.id) && !bookedVehicles.containsKey(v.id)) v,
+          ];
+          final cards = plans.length + bookings.length;
+          // Right after this phone ended a booked drive: the optional trip
+          // log, once.
+          if (c.logPending) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final b = c.takeLogPending();
+              if (context.mounted && b != null) openBookingLog(context, c, b);
+            });
+          }
           return RefreshIndicator(
             onRefresh: c.retry,
             child: ListView(
@@ -103,11 +126,23 @@ class CheckInScreen extends StatelessWidget {
                     onAction: c.retry,
                   ),
                 for (final p in plans) _PlanCard(plan: p, busy: busy, onStart: (v) => _start(context, v, plannedShiftId: p.id)),
+                for (final b in bookings)
+                  _BookingCard(
+                    booking: b,
+                    now: c.now,
+                    kept: c.bookingsKept,
+                    vehicle: bookedVehicles[b.vehicleId],
+                    // Started from the plan card for the same vehicle.
+                    planned: planVehicleIds.contains(b.vehicleId),
+                    busy: busy,
+                    onStart: (v) => _start(context, v),
+                    onLog: () => openBookingLog(context, c, b),
+                  ),
                 if (others.isNotEmpty) ...[
-                  SectionTitle(plans.isEmpty ? l.pickVehicle : l.otherVehicle),
-                  // One vehicle and no plan: one big button ("Start today's
-                  // drive").
-                  if (vehicles.length == 1 && plans.isEmpty)
+                  SectionTitle(cards == 0 ? l.pickVehicle : l.otherVehicle),
+                  // One vehicle and no plan or booking: one big button
+                  // ("Start today's drive").
+                  if (vehicles.length == 1 && cards == 0)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: FilledButton.icon(
@@ -142,7 +177,7 @@ class CheckInScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                ] else if (c.loadError == null && plans.isEmpty && vehicles.isEmpty)
+                ] else if (c.loadError == null && cards == 0 && vehicles.isEmpty)
                   Notice(text: l.noVehicles),
                 // A newer build is in the store (vehicle-app#103): a calm
                 // line after today's choices, never during a shift.
@@ -211,6 +246,95 @@ class _PlanCard extends StatelessWidget {
               )
             else
               Notice(text: l.planNoVehicle, margin: EdgeInsets.zero),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Today's vehicle booking (vehicle-app#114): "Today's booking · Bus 2 ·
+/// 7:30–18:00 · away game Kobe", and starting the drive on that vehicle.
+/// Calm: no countdown, nothing that hurries.
+class _BookingCard extends StatelessWidget {
+  const _BookingCard({
+    required this.booking,
+    required this.now,
+    required this.kept,
+    required this.vehicle,
+    required this.planned,
+    required this.busy,
+    required this.onStart,
+    required this.onLog,
+  });
+
+  final VehicleBooking booking;
+  final DateTime now;
+
+  /// Kept on the phone from the last load (no connection): only shown.
+  final bool kept;
+
+  /// The booked vehicle when the person may start a drive on it.
+  final Vehicle? vehicle;
+
+  /// A plan card for the same vehicle has the start button.
+  final bool planned;
+  final bool busy;
+  final void Function(Vehicle v) onStart;
+  final VoidCallback onLog;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final b = booking;
+    final v = vehicle;
+    final name = b.vehicleName.isEmpty ? l.bookingNoVehicleName : b.vehicleName;
+    return Card(
+      key: Key('booking-${b.id}'),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(cardRadius),
+        side: BorderSide(color: context.brand.primary, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Tag(l.bookingToday, icon: Icons.event),
+            const SizedBox(height: 8),
+            Text(name, style: theme.textTheme.displaySmall),
+            Text(bookingSpan(context, b, now: now), style: theme.textTheme.titleMedium),
+            if (b.purpose.isNotEmpty) Text(b.purpose, style: theme.textTheme.bodyLarge),
+            if (kept) ...[
+              const SizedBox(height: 8),
+              Text(l.bookingKept, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+            ] else ...[
+              if (!planned) ...[
+                const SizedBox(height: 16),
+                if (v != null)
+                  FilledButton.icon(icon: const Icon(Icons.directions_bus), onPressed: busy ? null : () => onStart(v), label: Text(l.startShiftOn(v.name)))
+                else
+                  Notice(text: l.bookingNotYourVehicle, margin: EdgeInsets.zero),
+              ],
+              // After the trip (the server takes a log once it started).
+              if (b.hasStarted(now)) ...[
+                const SizedBox(height: 8),
+                if (b.logged)
+                  Row(
+                    children: [
+                      Icon(Icons.check_circle_outline, size: 20, color: context.brand.textMuted),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(l.bookingLogDone, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
+                      ),
+                      TextButton(onPressed: busy ? null : onLog, child: Text(l.bookingLogEdit)),
+                    ],
+                  )
+                else
+                  TextButton.icon(icon: const Icon(Icons.edit_note), onPressed: busy ? null : onLog, label: Text(l.bookingLogAdd)),
+              ],
+            ],
           ],
         ),
       ),

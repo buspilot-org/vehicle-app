@@ -122,6 +122,101 @@ class PlannedShift {
   final String? note;
 }
 
+/// One of the person's vehicle bookings for today (server#156,
+/// vehicle-app#114): "Bus 2, 7:30–18:00, away game Kobe". Only bookings
+/// where the person is the driver; no blocks, nothing cancelled.
+class VehicleBooking {
+  const VehicleBooking({
+    required this.id,
+    required this.startsAt,
+    required this.endsAt,
+    required this.purpose,
+    required this.vehicleId,
+    required this.vehicleName,
+    this.logKm,
+    this.logFuelLitres,
+    this.logNotes,
+    this.loggedAt,
+  });
+
+  /// A `vehicle_booking` row with `vehicle(id,name)`, or one kept on the
+  /// phone ([toKept]).
+  static VehicleBooking? fromJson(Map<String, dynamic> j) {
+    final v = j['vehicle'];
+    final id = j['id'];
+    final startsAt = _time(j['starts_at']);
+    final endsAt = _time(j['ends_at']);
+    final vehicleId = j['vehicle_id'] ?? (v is Map ? v['id'] : null);
+    if (id is! String || startsAt == null || endsAt == null || vehicleId is! String) return null;
+    return VehicleBooking(
+      id: id,
+      startsAt: startsAt,
+      endsAt: endsAt,
+      purpose: (j['purpose'] as String? ?? '').trim(),
+      vehicleId: vehicleId,
+      vehicleName: (v is Map ? v['name'] as String? : j['vehicle_name'] as String?) ?? '',
+      logKm: _number(j['log_km']),
+      logFuelLitres: _number(j['log_fuel_litres']),
+      logNotes: j['log_notes'] as String?,
+      loggedAt: _time(j['logged_at']),
+    );
+  }
+
+  /// What the phone keeps for a load without a connection: the booking
+  /// itself, not its trip log.
+  Map<String, dynamic> toKept() => {
+    'id': id,
+    'starts_at': startsAt.toUtc().toIso8601String(),
+    'ends_at': endsAt.toUtc().toIso8601String(),
+    'purpose': purpose,
+    'vehicle_id': vehicleId,
+    'vehicle_name': vehicleName,
+  };
+
+  final String id;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final String purpose;
+  final String vehicleId;
+
+  /// Empty when the vehicle cannot be read.
+  final String vehicleName;
+
+  /// The trip log (`log_vehicle_booking`); all null before one is saved.
+  final double? logKm;
+  final double? logFuelLitres;
+  final String? logNotes;
+  final DateTime? loggedAt;
+
+  bool get logged => loggedAt != null || logKm != null || logFuelLitres != null || (logNotes?.trim().isNotEmpty ?? false);
+
+  /// The trip log can be written once the booking has started (the server
+  /// refuses it before).
+  bool hasStarted(DateTime now) => !startsAt.isAfter(now);
+
+  /// Whether the booking takes up part of [now]'s local day.
+  bool isOn(DateTime now) {
+    final dayStart = DateTime(now.year, now.month, now.day);
+    final dayEnd = DateTime(now.year, now.month, now.day + 1);
+    return startsAt.isBefore(dayEnd) && endsAt.isAfter(dayStart);
+  }
+
+  VehicleBooking withLog({double? km, double? fuelLitres, String? notes, required DateTime at}) => VehicleBooking(
+    id: id,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    purpose: purpose,
+    vehicleId: vehicleId,
+    vehicleName: vehicleName,
+    logKm: km,
+    logFuelLitres: fuelLitres,
+    logNotes: notes,
+    loggedAt: km == null && fuelLitres == null && notes == null ? null : at,
+  );
+}
+
+double? _number(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+
 enum EndedHow { byHand, automatic, takeover }
 
 EndedHow? _endedHow(Object? v) => switch (v) {

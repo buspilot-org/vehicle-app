@@ -1696,4 +1696,61 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get whatsNewNotOpened => _p(super.whatsNewNotOpened);
+
+  @override
+  String get bookingToday => _p(super.bookingToday);
+
+  @override
+  String get bookingNoVehicleName => _p(super.bookingNoVehicleName);
+
+  @override
+  String get bookingKept => _p(super.bookingKept);
+
+  @override
+  String get bookingNotYourVehicle => _p(super.bookingNotYourVehicle);
+
+  @override
+  String get bookingLogAdd => _p(super.bookingLogAdd);
+
+  @override
+  String get bookingLogDone => _p(super.bookingLogDone);
+
+  @override
+  String get bookingLogEdit => _p(super.bookingLogEdit);
+
+  @override
+  String get bookingLogTitle => _p(super.bookingLogTitle);
+
+  @override
+  String get bookingLogIntro => _p(super.bookingLogIntro);
+
+  @override
+  String get bookingLogKm => _p(super.bookingLogKm);
+
+  @override
+  String get bookingLogFuel => _p(super.bookingLogFuel);
+
+  @override
+  String get bookingLogNotes => _p(super.bookingLogNotes);
+
+  @override
+  String get bookingLogNotesExample => _p(super.bookingLogNotesExample);
+
+  @override
+  String get bookingLogSave => _p(super.bookingLogSave);
+
+  @override
+  String get bookingLogSkip => _p(super.bookingLogSkip);
+
+  @override
+  String get bookingLogSaved => _p(super.bookingLogSaved);
+
+  @override
+  String get bookingLogNumberInvalid => _p(super.bookingLogNumberInvalid);
+
+  @override
+  String get bookingLogRefused => _p(super.bookingLogRefused);
+
+  @override
+  String get bookingLogNotAllowed => _p(super.bookingLogNotAllowed);
 }

@@ -2017,4 +2017,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whatsNewNotOpened =>
       'The page did not open. Please try again later.';
+
+  @override
+  String get bookingToday => 'Today\'s booking';
+
+  @override
+  String get bookingNoVehicleName => 'Vehicle';
+
+  @override
+  String get bookingKept =>
+      'No connection: this is the booking last loaded on this phone.';
+
+  @override
+  String get bookingNotYourVehicle =>
+      'This vehicle is not on your list yet, so the drive cannot start from here. Please tell your office, or pick another vehicle below.';
+
+  @override
+  String get bookingLogAdd => 'After the trip: add a record (optional)';
+
+  @override
+  String get bookingLogDone => 'Recorded after the trip';
+
+  @override
+  String get bookingLogEdit => 'Change record';
+
+  @override
+  String get bookingLogTitle => 'After the trip';
+
+  @override
+  String get bookingLogIntro =>
+      'All of this is optional. Fill in only what you know.';
+
+  @override
+  String get bookingLogKm => 'Distance';
+
+  @override
+  String get bookingLogFuel => 'Fuel added';
+
+  @override
+  String get bookingLogNotes => 'Notes';
+
+  @override
+  String get bookingLogNotesExample => 'e.g. left mirror scratched';
+
+  @override
+  String get bookingLogSave => 'Save record';
+
+  @override
+  String get bookingLogSkip => 'Not now';
+
+  @override
+  String get bookingLogSaved => 'Record saved';
+
+  @override
+  String get bookingLogNumberInvalid =>
+      'Please enter a number of 0 or more, with at most one decimal (distance up to 100,000 km, fuel up to 10,000 L).';
+
+  @override
+  String get bookingLogRefused =>
+      'This booking cannot get a record yet (it has not started, or it was cancelled).';
+
+  @override
+  String get bookingLogNotAllowed =>
+      'Only the booking\'s driver and staff who book vehicles can record it.';
 }
