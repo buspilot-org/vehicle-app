@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/captcha_view.dart';
 import '../ui/widgets.dart';
+import 'captcha_host.dart';
 import 'shift_api.dart';
 import 'shift_texts.dart';
 
@@ -15,16 +17,32 @@ import 'shift_texts.dart';
 ///
 /// Closes with `true` once signed in.
 class ReviewSignInScreen extends StatefulWidget {
-  const ReviewSignInScreen({super.key, required this.signIn});
+  const ReviewSignInScreen({
+    super.key,
+    required this.signIn,
+    this.captchaSiteKey = turnstileSiteKey,
+    this.captchaView = turnstileViewBuilder,
+  });
 
   /// Signs in with address and password; throws [ShiftApiException].
-  final Future<void> Function(String email, String password) signIn;
+  final Future<void> Function(String email, String password, {String? captchaToken}) signIn;
+
+  /// The captcha before the sign-in (vehicle-app#92); tests pass a site key
+  /// and a stand-in view.
+  final String captchaSiteKey;
+  final CaptchaViewBuilder captchaView;
 
   @override
   State<ReviewSignInScreen> createState() => _ReviewSignInScreenState();
 }
 
-class _ReviewSignInScreenState extends State<ReviewSignInScreen> {
+class _ReviewSignInScreenState extends State<ReviewSignInScreen> with CaptchaHost {
+  @override
+  String get captchaSiteKey => widget.captchaSiteKey;
+
+  @override
+  CaptchaViewBuilder get captchaView => widget.captchaView;
+
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
@@ -46,7 +64,7 @@ class _ReviewSignInScreenState extends State<ReviewSignInScreen> {
       _error = null;
     });
     try {
-      await widget.signIn(_email.text, _password.text);
+      await withCaptcha((token) => widget.signIn(_email.text, _password.text, captchaToken: token));
       // Only this screen, and only while it is still shown.
       if (mounted) Navigator.of(context).pop(true);
     } on ShiftApiException catch (e) {
@@ -68,9 +86,10 @@ class _ReviewSignInScreenState extends State<ReviewSignInScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    // No way back while signing in: the sign-in continues either way.
+    // No way back while signing in: the sign-in continues either way. While
+    // the captcha waits nothing has been sent yet, so leaving is fine.
     return PopScope(
-      canPop: !_busy,
+      canPop: !_busy || captchaWaiting,
       child: Scaffold(
         appBar: AppBar(title: Text(l.appReviewMenu)),
         body: AutofillGroup(
@@ -103,6 +122,7 @@ class _ReviewSignInScreenState extends State<ReviewSignInScreen> {
               ),
               const SizedBox(height: 16),
               FilledButton(onPressed: _ready ? _signIn : null, child: Text(l.signInButton)),
+              captchaSlot(context),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Notice(text: _error!, tone: NoticeTone.attention, margin: EdgeInsets.zero),

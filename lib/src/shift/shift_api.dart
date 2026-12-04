@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,6 +17,14 @@ enum ShiftApiError {
 
   /// Too many codes requested; wait a minute.
   rateLimited,
+
+  /// Supabase Auth refused the captcha token (`captcha_failed`), or no
+  /// token could be had (vehicle-app#92).
+  captchaFailed,
+
+  /// Supabase Auth wants a captcha token, but this build has no site key:
+  /// only a new app version helps.
+  captchaNotSetUp,
 
   /// Signed out or the session expired.
   signedOut,
@@ -67,14 +76,15 @@ abstract class ShiftApi {
 
   /// Sends a one-time code to [email]. Never creates an account (accounts
   /// are made by invitation in Office), and says nothing about whether one
-  /// exists.
-  Future<void> sendCode(String email);
+  /// exists. [captchaToken]: a Turnstile token when the build has a site
+  /// key (each token works once).
+  Future<void> sendCode(String email, {String? captchaToken});
 
   Future<void> verifyCode(String email, String code);
 
   /// Password sign-in, only for app store reviewers (server#64): the server
   /// refuses it for every other account.
-  Future<void> signInWithPassword(String email, String password);
+  Future<void> signInWithPassword(String email, String password, {String? captchaToken});
 
   Future<void> signOut();
 
@@ -168,15 +178,16 @@ class SupabaseShiftApi implements ShiftApi {
   String get _uid => userId ?? (throw const ShiftApiException(ShiftApiError.signedOut));
 
   @override
-  Future<void> sendCode(String email) => _call(() => _client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: false));
+  Future<void> sendCode(String email, {String? captchaToken}) =>
+      _call(() => _client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: false, captchaToken: captchaToken));
 
   @override
   Future<void> verifyCode(String email, String code) =>
       _call(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
 
   @override
-  Future<void> signInWithPassword(String email, String password) =>
-      _call(() => _client.auth.signInWithPassword(email: email.trim(), password: password));
+  Future<void> signInWithPassword(String email, String password, {String? captchaToken}) =>
+      _call(() => _client.auth.signInWithPassword(email: email.trim(), password: password, captchaToken: captchaToken));
 
   @override
   Future<void> signOut() async {
@@ -401,6 +412,22 @@ class SupabaseShiftApi implements ShiftApi {
   static bool checklistChanged(String? code, String message) =>
       code == '22023' && (message.startsWith('answer for an unknown item') || message.startsWith('missing answer for item'));
 
+  /// Maps a Supabase Auth error. A 5xx (Supabase could not reach
+  /// Cloudflare to check a captcha, for example) arrives as
+  /// [AuthRetryableFetchException] and reads as no connection.
+  @visibleForTesting
+  static ShiftApiException authError(AuthException e) {
+    if (e.statusCode == '429' || e.code == 'over_email_send_rate_limit') {
+      return const ShiftApiException(ShiftApiError.rateLimited);
+    }
+    // Also a 400: before the code check below.
+    if (e.code == 'captcha_failed') return ShiftApiException(ShiftApiError.captchaFailed, e.message);
+    if (e.code == 'otp_expired' || e.statusCode == '403' || e.statusCode == '400') {
+      return ShiftApiException(ShiftApiError.invalidCode, e.message);
+    }
+    return ShiftApiException(ShiftApiError.other, e.message);
+  }
+
   /// Maps client errors to [ShiftApiException].
   static Future<T> _call<T>(Future<T> Function() f) async {
     try {
@@ -410,13 +437,7 @@ class SupabaseShiftApi implements ShiftApi {
     } on AuthRetryableFetchException {
       throw const ShiftApiException(ShiftApiError.network);
     } on AuthException catch (e) {
-      if (e.statusCode == '429' || e.code == 'over_email_send_rate_limit') {
-        throw const ShiftApiException(ShiftApiError.rateLimited);
-      }
-      if (e.code == 'otp_expired' || e.statusCode == '403' || e.statusCode == '400') {
-        throw ShiftApiException(ShiftApiError.invalidCode, e.message);
-      }
-      throw ShiftApiException(ShiftApiError.other, e.message);
+      throw authError(e);
     } on PostgrestException catch (e) {
       throw switch (e.code) {
         '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),

@@ -1374,6 +1374,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errRateLimited => '1 分ほど待ってから、もう一度コードを送ってください。';
 
   @override
+  String get captchaHint => 'ロボットではないことを確かめるため、チェックを入れてください。';
+
+  @override
+  String get errCaptchaFailed => '確認がうまくいきませんでした。もう一度ボタンを押してください。';
+
+  @override
+  String get errCaptchaNotSetUp =>
+      'このままではログインできません。アプリを最新版に更新するか、事務所に確認してください。';
+
+  @override
   String get errSignedOut => 'もう一度ログインしてください。';
 
   @override

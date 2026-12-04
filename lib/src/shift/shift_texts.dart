@@ -9,6 +9,8 @@ String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error)
   ShiftApiError.network => l.errNetwork,
   ShiftApiError.invalidCode => l.errInvalidCode,
   ShiftApiError.rateLimited => l.errRateLimited,
+  ShiftApiError.captchaFailed => l.errCaptchaFailed,
+  ShiftApiError.captchaNotSetUp => l.errCaptchaNotSetUp,
   ShiftApiError.signedOut => l.errSignedOut,
   ShiftApiError.notAllowed => l.errNotAllowed,
   ShiftApiError.refused => e.detail == 'vehicle is not active' ? l.errVehicleInactive : l.errDeviceRefused,

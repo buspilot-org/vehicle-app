@@ -2,7 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/captcha_view.dart';
 import '../ui/widgets.dart';
+import 'captcha_host.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_models.dart';
@@ -53,16 +55,33 @@ class _SignInScreenState extends State<SignInScreen> {
 /// The address, then the code from the email (the sign-in screen, and the
 /// first sign-in on a phone without a setup code).
 class EmailCodeForm extends StatefulWidget {
-  const EmailCodeForm({super.key, required this.sendCode, required this.verifyCode});
+  const EmailCodeForm({
+    super.key,
+    required this.sendCode,
+    required this.verifyCode,
+    this.captchaSiteKey = turnstileSiteKey,
+    this.captchaView = turnstileViewBuilder,
+  });
 
-  final Future<void> Function(String email) sendCode;
+  final Future<void> Function(String email, {String? captchaToken}) sendCode;
   final Future<void> Function(String email, String code) verifyCode;
+
+  /// The captcha before each code request (vehicle-app#92); tests pass a
+  /// site key and a stand-in view.
+  final String captchaSiteKey;
+  final CaptchaViewBuilder captchaView;
 
   @override
   State<EmailCodeForm> createState() => _EmailCodeFormState();
 }
 
-class _EmailCodeFormState extends State<EmailCodeForm> {
+class _EmailCodeFormState extends State<EmailCodeForm> with CaptchaHost {
+  @override
+  String get captchaSiteKey => widget.captchaSiteKey;
+
+  @override
+  CaptchaViewBuilder get captchaView => widget.captchaView;
+
   final _email = TextEditingController();
   final _code = TextEditingController();
   bool _codeSent = false;
@@ -93,12 +112,20 @@ class _EmailCodeFormState extends State<EmailCodeForm> {
   }
 
   /// Like Office: the same next step whether or not the address has an
-  /// account; only a wait or a missing connection is said.
+  /// account; only a wait, a missing connection or the captcha is said
+  /// (Supabase checks the captcha before it looks up the address).
   Future<void> _send() => _run(() async {
     try {
-      await widget.sendCode(_email.text);
+      await withCaptcha((token) => widget.sendCode(_email.text, captchaToken: token));
     } on ShiftApiException catch (e) {
-      if (e.error == ShiftApiError.rateLimited || e.error == ShiftApiError.network) rethrow;
+      if (const {
+        ShiftApiError.rateLimited,
+        ShiftApiError.network,
+        ShiftApiError.captchaFailed,
+        ShiftApiError.captchaNotSetUp,
+      }.contains(e.error)) {
+        rethrow;
+      }
     }
     if (mounted) setState(() => _codeSent = true);
   });
@@ -123,13 +150,14 @@ class _EmailCodeFormState extends State<EmailCodeForm> {
             style: theme.textTheme.titleMedium,
             decoration: InputDecoration(labelText: l.emailLabel),
             onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _emailPattern.hasMatch(_email.text.trim()) ? _send() : null,
+            onSubmitted: (_) => !_busy && _emailPattern.hasMatch(_email.text.trim()) ? _send() : null,
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: !_busy && _emailPattern.hasMatch(_email.text.trim()) ? _send : null,
             child: Text(l.sendCodeButton),
           ),
+          captchaSlot(context),
         ] else ...[
           TextField(
             controller: _code,

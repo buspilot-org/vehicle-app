@@ -74,7 +74,7 @@ class FakeShiftApi implements ShiftApi {
   String? get userDisplayName => user == null ? null : displayName;
 
   @override
-  Future<void> sendCode(String email) async {
+  Future<void> sendCode(String email, {String? captchaToken}) async {
     calls.add('sendCode $email');
     _maybeFail();
   }
@@ -92,7 +92,7 @@ class FakeShiftApi implements ShiftApi {
   String reviewPassword = 'review-secret';
 
   @override
-  Future<void> signInWithPassword(String email, String password) async {
+  Future<void> signInWithPassword(String email, String password, {String? captchaToken}) async {
     calls.add('password $email');
     _maybeFail();
     await passwordGate?.future;

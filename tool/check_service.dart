@@ -25,4 +25,14 @@ void main(List<String> args) {
     exit(1);
   }
   stdout.writeln('Service: ${service.supabaseUrl}, engine ${service.positionsUrl}');
+  // The sign-in captcha (vehicle-app#92): without a site key, crews cannot
+  // sign in once captcha is on for the project. A warning, not a stop:
+  // self-hosted services may not use it.
+  final siteKey = config is Map ? config['TURNSTILE_SITE_KEY'] : null;
+  if (siteKey is String && siteKey.trim().isNotEmpty) {
+    stdout.writeln('Sign-in captcha: on (Turnstile site key set)');
+  } else {
+    stderr.writeln('Warning: $path has no TURNSTILE_SITE_KEY. This build sends no captcha token; '
+        'once captcha is on for the project, crews cannot sign in with it.');
+  }
 }
