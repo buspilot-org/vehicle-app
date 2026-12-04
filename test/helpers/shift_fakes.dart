@@ -74,6 +74,9 @@ class FakeShiftApi implements ShiftApi {
   /// The name the operator gave the person (`staff_role.display_name`).
   String? givenName;
 
+  /// The own name cannot be read (its short wait ran out); the rest loads.
+  bool ownNameUnreadable = false;
+
   /// The operator's current names (`operator.name`).
   Map<String, String> operatorNames = const {'ja': 'みなと交通', 'en': 'Minato Transit'};
 
@@ -83,10 +86,13 @@ class FakeShiftApi implements ShiftApi {
     _maybeFail();
   }
 
+  /// Who [verifyCode] signs in.
+  String signInUser = 'u1';
+
   @override
   Future<void> verifyCode(String email, String code) async {
     calls.add('verify $email $code');
-    user = 'u1';
+    user = signInUser;
   }
 
   /// Holds [signInWithPassword] until completed (tests of a slow sign-in).
@@ -136,7 +142,8 @@ class FakeShiftApi implements ShiftApi {
     if (user == null || r == null) return null;
     return StaffSelf(
       operator: StaffOperator(id: operatorId, names: operatorNames, role: r),
-      ownName: displayName,
+      ownName: ownNameUnreadable ? null : displayName,
+      ownNameRead: !ownNameUnreadable,
       givenName: givenName,
     );
   }

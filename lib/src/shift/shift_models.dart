@@ -61,13 +61,17 @@ class StaffOperator {
 /// The signed-in person at the operator this phone is set up for
 /// (vehicle-app#108), read from the server on every load.
 class StaffSelf {
-  const StaffSelf({required this.operator, this.ownName, this.givenName});
+  const StaffSelf({required this.operator, this.ownName, this.givenName, this.ownNameRead = true});
 
   /// The operator with its current names, and the person's role there.
   final StaffOperator operator;
 
   /// The person's own name (`staff_profile`), or null.
   final String? ownName;
+
+  /// False when the own name could not be read (its own short wait ran
+  /// out): [ownName] is then null without meaning "no name".
+  final bool ownNameRead;
 
   /// The name the operator's owners gave the person (`staff_role`), or null.
   final String? givenName;
