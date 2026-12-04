@@ -678,5 +678,11 @@
   "changeBusDone": "You are on {vehicle} now.",
   "@changeBusDone": {"placeholders": {"vehicle": {"type": "String"}}},
   "permissionsNeededForChange": "To share this bus's location, the phone needs the location permission. The drive goes on as it was.",
-  "changeBlockedBody": "Thank you for doing the check. Before you change the bus, the office will go through it with you. Please give them a call; they will tell you what happens next."
+  "changeBlockedBody": "Thank you for doing the check. Before you change the bus, the office will go through it with you. Please give them a call; they will tell you what happens next.",
+
+  "updateRequiredTitle": "Please update the app",
+  "updateRequiredBody": "This version can no longer be used. Please update the app in the Play Store.",
+  "updateRequiredButton": "Open the Play Store",
+  "updateRequiredHelp": "If you cannot update, please ask your office.",
+  "updateStoreNotOpened": "The Play Store did not open. Please open it from the home screen and search for Buspilot."
 }
