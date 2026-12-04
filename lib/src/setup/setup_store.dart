@@ -146,15 +146,16 @@ class SetupStore {
   /// Keeps [name] as [userId]'s own name, in place of any kept name; null
   /// forgets it.
   Future<void> setOwnName(String userId, String? name) async {
-    // The owner goes first and comes back last: a write cut short never
-    // leaves one person's name under another person's ID.
+    // The user ID is removed first and written last: a write cut short
+    // never leaves one person's name under another person's ID.
     await forgetOwnName();
     if (name == null) return;
     await _prefs.setString(_kOwnName, name);
     await _prefs.setString(_kOwnNameUser, userId);
   }
 
-  /// Forgets the kept own name (sign-out, not staff).
+  /// Forgets the kept own name (sign-out, lost session, not staff, set up
+  /// again).
   Future<void> forgetOwnName() async {
     await _prefs.remove(_kOwnNameUser);
     await _prefs.remove(_kOwnName);

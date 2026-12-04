@@ -75,10 +75,6 @@ class StaffSelf {
 
   /// The name the operator's owners gave the person (`staff_role`), or null.
   final String? givenName;
-
-  /// The name to greet the person with: their own, else the one the
-  /// operator gave (as `list_staff` shows the person to themself).
-  String? get name => ownName ?? givenName;
 }
 
 /// A trimmed name, or null for anything else or an empty one.

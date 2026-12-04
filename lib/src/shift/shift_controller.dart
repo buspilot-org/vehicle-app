@@ -55,7 +55,8 @@ class ShiftController extends ChangeNotifier {
   String? _keptOwnName;
 
   /// The signed-in person's name for greetings: their own, else the one
-  /// the operator gave; null without one.
+  /// the operator gave (as `list_staff` shows the person to themself); null
+  /// without one.
   String? get staffName => ownName ?? staff?.givenName;
 
   /// The person's own name, as the server copies it into checklist records;
@@ -155,15 +156,17 @@ class ShiftController extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      await _keepOwnName(userId, staff!);
+      // A sign-out while this load waited: nothing kept for them.
+      if (api.userId == userId) await _keepOwnName(userId, staff!);
       if (!await _restoreShift()) {
         stopPolling();
         await _loadCheckIn();
       }
     } on ShiftApiException catch (e) {
       if (e.error == ShiftApiError.signedOut) {
+        staff = null;
         await _forgetOwnName();
-      } else if (staff == null) {
+      } else if (staff == null && api.userId == userId) {
         // Not loaded (offline): the name from this person's last load.
         _keptOwnName = await store.ownName(userId);
       }
@@ -304,10 +307,10 @@ class ShiftController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    await _forgetOwnName();
     await api.signOut();
     role = null;
     staff = null;
-    await _forgetOwnName();
     vehicles = const [];
     plans = const [];
     phase = ShiftPhase.signedOut;

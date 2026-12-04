@@ -136,10 +136,12 @@ class FakeShiftApi implements ShiftApi {
 
   @override
   Future<StaffSelf?> staffSelf(String operatorId) async {
+    // Answers for the person signed in when the request was sent.
+    final u = user;
     await staffSelfGate?.future;
     _maybeFail();
     final r = role;
-    if (user == null || r == null) return null;
+    if (u == null || r == null) return null;
     return StaffSelf(
       operator: StaffOperator(id: operatorId, names: operatorNames, role: r),
       ownName: ownNameUnreadable ? null : displayName,

@@ -2,6 +2,8 @@
 // operator's current record and the name its staff see for the person, read
 // from the server after sign-in; never a name kept from the setup code or
 // from the account's metadata.
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
@@ -142,11 +144,20 @@ void main() {
   });
 
   group('names', () {
-    test('own name first, else the one the operator gave; trimmed, blank is none', () {
-      const op = StaffOperator(id: operatorId, names: {'ja': 'みなと交通'}, role: StaffRole.driver);
-      expect(const StaffSelf(operator: op, ownName: '田中 一郎', givenName: '田中').name, '田中 一郎');
-      expect(const StaffSelf(operator: op, givenName: '田中').name, '田中');
-      expect(const StaffSelf(operator: op).name, isNull);
+    test('own name first, else the one the operator gave; trimmed, blank is none', () async {
+      final c = make();
+      addTearDown(c.dispose);
+      api
+        ..displayName = '田中 一郎'
+        ..givenName = '田中';
+      await c.init();
+      expect(c.staffName, '田中 一郎');
+      api.displayName = null;
+      await c.retry();
+      expect(c.staffName, '田中');
+      api.givenName = null;
+      await c.retry();
+      expect(c.staffName, isNull);
       expect(cleanName('  田中 '), '田中');
       expect(cleanName(' '), isNull);
       expect(cleanName(3), isNull);
@@ -207,6 +218,7 @@ void main() {
       final c = make();
       addTearDown(c.dispose);
       await c.init();
+      expect(await SetupStore().ownName('u1'), 'Tanaka Ichiro');
       api.failNext = offline;
       await c.retry();
       expect(c.staffName, 'Tanaka Ichiro');
@@ -275,6 +287,40 @@ void main() {
       expect(c.ownName, '田中 一郎');
       // Not forgotten by a load that could not read it.
       expect(await SetupStore().ownName('u1'), '田中 一郎');
+    });
+
+    test('own name unreadable, none kept: the name the operator gave', () async {
+      api
+        ..ownNameUnreadable = true
+        ..givenName = '田中';
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.staffName, '田中');
+      expect(c.ownName, isNull);
+    });
+
+    test('a rejected session forgets it', () async {
+      await loadedOnce();
+      api.failNext = const ShiftApiException(ShiftApiError.signedOut);
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.phase, ShiftPhase.signedOut);
+      expect(c.staffName, isNull);
+      expect(await SetupStore().ownName('u1'), isNull);
+    });
+
+    test('a sign-out while a load waits: nothing kept', () async {
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      final gate = api.staffSelfGate = Completer<void>();
+      final load = c.retry();
+      await c.signOut();
+      gate.complete();
+      await load;
+      expect(await SetupStore().ownName('u1'), isNull);
     });
 
     testWidgets('check-in offline: the greeting with the kept name', (tester) async {
