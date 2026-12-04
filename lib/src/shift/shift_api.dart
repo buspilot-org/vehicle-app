@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -411,6 +412,22 @@ class SupabaseShiftApi implements ShiftApi {
   static bool checklistChanged(String? code, String message) =>
       code == '22023' && (message.startsWith('answer for an unknown item') || message.startsWith('missing answer for item'));
 
+  /// Maps a Supabase Auth error. A 5xx (Supabase could not reach
+  /// Cloudflare to check a captcha, for example) arrives as
+  /// [AuthRetryableFetchException] and reads as no connection.
+  @visibleForTesting
+  static ShiftApiException authError(AuthException e) {
+    if (e.statusCode == '429' || e.code == 'over_email_send_rate_limit') {
+      return const ShiftApiException(ShiftApiError.rateLimited);
+    }
+    // Also a 400: before the code check below.
+    if (e.code == 'captcha_failed') return ShiftApiException(ShiftApiError.captchaFailed, e.message);
+    if (e.code == 'otp_expired' || e.statusCode == '403' || e.statusCode == '400') {
+      return ShiftApiException(ShiftApiError.invalidCode, e.message);
+    }
+    return ShiftApiException(ShiftApiError.other, e.message);
+  }
+
   /// Maps client errors to [ShiftApiException].
   static Future<T> _call<T>(Future<T> Function() f) async {
     try {
@@ -420,15 +437,7 @@ class SupabaseShiftApi implements ShiftApi {
     } on AuthRetryableFetchException {
       throw const ShiftApiException(ShiftApiError.network);
     } on AuthException catch (e) {
-      if (e.statusCode == '429' || e.code == 'over_email_send_rate_limit') {
-        throw const ShiftApiException(ShiftApiError.rateLimited);
-      }
-      // Also a 400: before the code check below.
-      if (e.code == 'captcha_failed') throw ShiftApiException(ShiftApiError.captchaFailed, e.message);
-      if (e.code == 'otp_expired' || e.statusCode == '403' || e.statusCode == '400') {
-        throw ShiftApiException(ShiftApiError.invalidCode, e.message);
-      }
-      throw ShiftApiException(ShiftApiError.other, e.message);
+      throw authError(e);
     } on PostgrestException catch (e) {
       throw switch (e.code) {
         '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),

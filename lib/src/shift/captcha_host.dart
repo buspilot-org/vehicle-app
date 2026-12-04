@@ -21,6 +21,11 @@ mixin CaptchaHost<T extends StatefulWidget> on State<T> {
 
   Completer<String?>? _pending;
   int _attempt = 0;
+  bool _offline = false;
+
+  /// True while the captcha waits for a token: nothing has been sent yet,
+  /// so leaving the screen is safe.
+  bool get captchaWaiting => _pending != null;
 
   /// Runs [request] with a fresh token. A token works only once, so each
   /// try gets its own; a refused one is replaced once (it may have expired
@@ -37,9 +42,13 @@ mixin CaptchaHost<T extends StatefulWidget> on State<T> {
         rethrow;
       }
     }
+    // The keyboard would hide the box when Cloudflare asks for a tick.
+    FocusManager.instance.primaryFocus?.unfocus();
     for (var attempt = 0; ; attempt++) {
       final token = await _token();
-      if (token == null) throw const ShiftApiException(ShiftApiError.captchaFailed);
+      if (token == null) {
+        throw ShiftApiException(_offline ? ShiftApiError.network : ShiftApiError.captchaFailed);
+      }
       try {
         return await request(token);
       } on ShiftApiException catch (e) {
@@ -49,6 +58,9 @@ mixin CaptchaHost<T extends StatefulWidget> on State<T> {
   }
 
   Future<String?> _token() {
+    // Gone (the person left during the first request): no new captcha.
+    if (!mounted) return Future.value();
+    _offline = false;
     final pending = Completer<String?>();
     setState(() {
       _pending = pending;
@@ -77,18 +89,28 @@ mixin CaptchaHost<T extends StatefulWidget> on State<T> {
     if (pending == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Center(
-        child: KeyedSubtree(
-          key: ValueKey(_attempt),
-          child: captchaView(
-            context,
-            siteKey: captchaSiteKey,
-            language: Localizations.localeOf(context).languageCode,
-            dark: Theme.of(context).brightness == Brightness.dark,
-            onToken: (token) => _done(pending, token),
-            onFailed: () => _done(pending, null),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Usually the only sign of the (invisible) check: it can take a
+          // few seconds before the request is even sent.
+          const LinearProgressIndicator(),
+          const SizedBox(height: 16),
+          KeyedSubtree(
+            key: ValueKey(_attempt),
+            child: captchaView(
+              context,
+              siteKey: captchaSiteKey,
+              language: Localizations.localeOf(context).languageCode,
+              dark: Theme.of(context).brightness == Brightness.dark,
+              onToken: (token) => _done(pending, token),
+              onFailed: ({offline = false}) {
+                _offline = offline;
+                _done(pending, null);
+              },
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

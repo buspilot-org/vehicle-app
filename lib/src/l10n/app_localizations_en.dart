@@ -1447,11 +1447,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errCaptchaFailed =>
-      'We could not confirm that you are not a robot. Please press the button again.';
+      'The check did not work. Please press the button again.';
 
   @override
   String get errCaptchaNotSetUp =>
-      'Sign-in is not set up in this app. Please ask your office.';
+      'You cannot sign in with this version of the app. Please update the app, or ask your office.';
 
   @override
   String get errSignedOut => 'Please sign in again.';

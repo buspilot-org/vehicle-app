@@ -2549,13 +2549,13 @@ abstract class AppLocalizations {
   /// No description provided for @errCaptchaFailed.
   ///
   /// In en, this message translates to:
-  /// **'We could not confirm that you are not a robot. Please press the button again.'**
+  /// **'The check did not work. Please press the button again.'**
   String get errCaptchaFailed;
 
   /// No description provided for @errCaptchaNotSetUp.
   ///
   /// In en, this message translates to:
-  /// **'Sign-in is not set up in this app. Please ask your office.'**
+  /// **'You cannot sign in with this version of the app. Please update the app, or ask your office.'**
   String get errCaptchaNotSetUp;
 
   /// No description provided for @errSignedOut.

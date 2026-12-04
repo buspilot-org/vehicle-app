@@ -1377,10 +1377,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get captchaHint => 'ロボットではないことを確かめるため、チェックを入れてください。';
 
   @override
-  String get errCaptchaFailed => 'ロボットではないことを確かめられませんでした。もう一度ボタンを押してください。';
+  String get errCaptchaFailed => '確認がうまくいきませんでした。もう一度ボタンを押してください。';
 
   @override
-  String get errCaptchaNotSetUp => 'このアプリの設定では、ログインできません。事務所に確認してください。';
+  String get errCaptchaNotSetUp =>
+      'このままではログインできません。アプリを最新版に更新するか、事務所に確認してください。';
 
   @override
   String get errSignedOut => 'もう一度ログインしてください。';

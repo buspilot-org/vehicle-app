@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/shift/review_sign_in_screen.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/sign_in_screen.dart';
 import 'package:buspilot_vehicle/src/ui/captcha_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthApiException;
 
 import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
@@ -14,7 +17,8 @@ void main() {
   const siteKey = '1x00000000000000000000AA';
 
   /// A stand-in for [TurnstileView]: answers each new box with the next of
-  /// [outcomes] (a token, or null for "no token"), after one frame.
+  /// [outcomes] (a token, null for "no token", 'offline' for a page that
+  /// could not load, 'wait' for never), after one frame.
   late List<String?> outcomes;
   late List<String> seen;
   Widget fakeCaptcha(
@@ -23,13 +27,22 @@ void main() {
     required String language,
     required bool dark,
     required void Function(String token) onToken,
-    required VoidCallback onFailed,
+    required void Function({bool offline}) onFailed,
   }) {
     return _FakeCaptcha(
       onStart: () {
         seen.add('$siteKey $language');
         final next = outcomes.removeAt(0);
-        next == null ? onFailed() : onToken(next);
+        switch (next) {
+          case null:
+            onFailed();
+          case 'offline':
+            onFailed(offline: true);
+          case 'wait':
+            break;
+          default:
+            onToken(next);
+        }
       },
     );
   }
@@ -45,6 +58,7 @@ void main() {
     Future<void> Function(String email, {String? captchaToken}) sendCode, {
     String key = siteKey,
     Locale locale = const Locale('en'),
+    bool settle = true,
   }) async {
     await tester.pumpWidget(
       localizedApp(
@@ -63,7 +77,12 @@ void main() {
     await tester.enterText(find.byType(TextField), 'driver@example.org');
     await tester.pump();
     await tester.tap(find.byType(FilledButton));
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump();
+    }
   }
 
   testWidgets('without a site key: no captcha, no token', (tester) async {
@@ -104,7 +123,7 @@ void main() {
       throw const ShiftApiException(ShiftApiError.captchaFailed);
     });
     expect(tokens, ['t1', 't2']);
-    expect(findTextContaining('ロボットではないことを確かめられませんでした'), findsOneWidget);
+    expect(findTextContaining('確認がうまくいきませんでした'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('driver@example.org'), findsOneWidget);
   });
@@ -114,14 +133,92 @@ void main() {
     final tokens = <String?>[];
     await send(tester, (email, {captchaToken}) async => tokens.add(captchaToken));
     expect(tokens, isEmpty);
-    expect(find.textContaining('We could not confirm that you are not a robot'), findsOneWidget);
+    expect(find.text('The check did not work. Please press the button again.'), findsOneWidget);
   });
 
-  testWidgets('captcha on for the project but no site key in this build: ask the office', (tester) async {
+  testWidgets('the captcha page cannot load: the no-connection message', (tester) async {
+    outcomes = ['offline'];
+    final tokens = <String?>[];
+    await send(tester, (email, {captchaToken}) async => tokens.add(captchaToken));
+    expect(tokens, isEmpty);
+    expect(find.text("No connection right now. Please check the phone's signal and try again."), findsOneWidget);
+  });
+
+  testWidgets('while the check runs: a progress line, and the keyboard is closed', (tester) async {
+    outcomes = ['wait'];
+    await send(tester, settle: false, (email, {captchaToken}) async {});
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus?.context?.widget, isNot(isA<EditableText>()));
+  });
+
+  testWidgets('captcha on for the project but no site key in this build: update the app or ask the office', (tester) async {
     await send(tester, key: '', (email, {captchaToken}) async {
       throw const ShiftApiException(ShiftApiError.captchaFailed);
     });
-    expect(find.text('Sign-in is not set up in this app. Please ask your office.'), findsOneWidget);
+    expect(find.textContaining('You cannot sign in with this version of the app'), findsOneWidget);
+  });
+
+  testWidgets('the form is gone when the first token is refused: no new captcha, no error', (tester) async {
+    outcomes = ['t1', 't2'];
+    final answer = Completer<void>();
+    await send(tester, (email, {captchaToken}) => answer.future);
+    await tester.pumpWidget(const SizedBox());
+    answer.completeError(const ShiftApiException(ShiftApiError.captchaFailed));
+    await tester.pumpAndSettle();
+    expect(seen, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the review screen can be left while the check waits', (tester) async {
+    outcomes = ['wait'];
+    await tester.pumpWidget(
+      localizedApp(
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ReviewSignInScreen(
+                    signIn: (email, password, {captchaToken}) async {},
+                    captchaSiteKey: siteKey,
+                    captchaView: fakeCaptcha,
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        branded: true,
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('review-email')), 'review@example.org');
+    await tester.enterText(find.byKey(const Key('review-password')), 'pw');
+    await tester.pump();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(_FakeCaptcha), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  group('Supabase Auth errors', () {
+    test('captcha_failed is not a wrong code', () {
+      expect(
+        SupabaseShiftApi.authError(const AuthApiException('captcha protection: request disallowed', statusCode: '400', code: 'captcha_failed')).error,
+        ShiftApiError.captchaFailed,
+      );
+    });
+
+    test('an expired code and a plain 400 are a wrong code; 429 is a wait', () {
+      expect(SupabaseShiftApi.authError(const AuthApiException('x', statusCode: '403', code: 'otp_expired')).error, ShiftApiError.invalidCode);
+      expect(SupabaseShiftApi.authError(const AuthApiException('x', statusCode: '400')).error, ShiftApiError.invalidCode);
+      expect(SupabaseShiftApi.authError(const AuthApiException('x', statusCode: '429')).error, ShiftApiError.rateLimited);
+    });
   });
 
   testWidgets('other errors keep the same next step for every address', (tester) async {

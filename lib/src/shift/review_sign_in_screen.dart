@@ -86,9 +86,10 @@ class _ReviewSignInScreenState extends State<ReviewSignInScreen> with CaptchaHos
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    // No way back while signing in: the sign-in continues either way.
+    // No way back while signing in: the sign-in continues either way. While
+    // the captcha waits nothing has been sent yet, so leaving is fine.
     return PopScope(
-      canPop: !_busy,
+      canPop: !_busy || captchaWaiting,
       child: Scaffold(
         appBar: AppBar(title: Text(l.appReviewMenu)),
         body: AutofillGroup(

@@ -18,14 +18,15 @@ const captchaPageUrl = 'https://buspilot.org/';
 
 /// Builds the captcha that gets a token before a sign-in request
 /// ([TurnstileView]; tests pass a stand-in). It calls [onToken] once with a
-/// token, or [onFailed] when no token can be had (offline, blocked).
+/// token, or [onFailed] when no token can be had; `offline` when the page
+/// could not load (no connection, or blocked).
 typedef CaptchaViewBuilder = Widget Function(
   BuildContext context, {
   required String siteKey,
   required String language,
   required bool dark,
   required void Function(String token) onToken,
-  required VoidCallback onFailed,
+  required void Function({bool offline}) onFailed,
 });
 
 Widget turnstileViewBuilder(
@@ -34,7 +35,7 @@ Widget turnstileViewBuilder(
   required String language,
   required bool dark,
   required void Function(String token) onToken,
-  required VoidCallback onFailed,
+  required void Function({bool offline}) onFailed,
 }) => TurnstileView(siteKey: siteKey, language: language, dark: dark, onToken: onToken, onFailed: onFailed);
 
 /// Cloudflare Turnstile in a web view (Turnstile runs only in a browser).
@@ -56,7 +57,7 @@ class TurnstileView extends StatefulWidget {
   final String language;
   final bool dark;
   final void Function(String token) onToken;
-  final VoidCallback onFailed;
+  final void Function({bool offline}) onFailed;
 
   /// No token and no request to interact within this time: give up (the
   /// sign-in form then says so and the person can press the button again).
@@ -132,7 +133,7 @@ class _TurnstileViewState extends State<TurnstileView> {
     _done = true;
     _timeout?.cancel();
     debugPrint('Captcha failed: $why');
-    widget.onFailed();
+    widget.onFailed(offline: why.startsWith('load') || why == 'error:load');
   }
 
   @override
