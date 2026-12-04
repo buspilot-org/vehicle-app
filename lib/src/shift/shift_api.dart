@@ -208,19 +208,20 @@ class SupabaseShiftApi implements ShiftApi {
     );
     final op = row == null ? null : StaffOperator.fromRow(row);
     if (op == null) return null;
-    return StaffSelf(operator: op, ownName: await _ownName(), givenName: cleanName(row!['display_name']));
+    final own = await _ownName();
+    return StaffSelf(operator: op, ownName: own.name, ownNameRead: own.read, givenName: cleanName(row!['display_name']));
   }
 
   /// The person's own name (`staff_profile`, readable only by the person),
   /// or null. Not Auth metadata: the server no longer keeps names there
-  /// (server#32). Its own short wait: when it cannot be read, the greeting
-  /// goes without it and the check-in still loads.
-  Future<String?> _ownName() async {
+  /// (server#32). Its own short wait: when it cannot be read (`read` false),
+  /// the check-in still loads and the name kept on the phone stands in.
+  Future<({String? name, bool read})> _ownName() async {
     try {
       final row = await _client.from('staff_profile').select('display_name').eq('user_id', _uid).maybeSingle().timeout(const Duration(seconds: 5));
-      return cleanName(row?['display_name']);
+      return (name: cleanName(row?['display_name']), read: true);
     } on Exception {
-      return null;
+      return (name: null, read: false);
     }
   }
 

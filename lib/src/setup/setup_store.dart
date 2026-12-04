@@ -41,6 +41,8 @@ class SetupStore {
   static const _kCurrentShift = 'shift.currentId';
   static const _kCurrentShiftUser = 'shift.currentUserId';
   static const _kLastVehicle = 'shift.lastVehicleId';
+  static const _kOwnName = 'shift.ownName';
+  static const _kOwnNameUser = 'shift.ownNameUserId';
   static const _kWelcomeSeen = 'intro.welcomeSeen';
   static const _kPrivacyShownAt = 'intro.privacyShownAt';
   static const _kIntroUsers = 'intro.userIds';
@@ -87,7 +89,7 @@ class SetupStore {
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser]) {
       await _prefs.remove(k);
     }
   }
@@ -130,6 +132,33 @@ class SetupStore {
       await _prefs.setString(_kDeviceId, id);
     }
     return id;
+  }
+
+  /// The signed-in person's own name from their last load, kept for a load
+  /// that fails (vehicle-app#111). Only the name of the one person it was
+  /// loaded for, and only given back to that person ([userId]): a shared
+  /// phone never shows it to the next one.
+  Future<String?> ownName(String userId) async {
+    if (await _prefs.getString(_kOwnNameUser) != userId) return null;
+    return _prefs.getString(_kOwnName);
+  }
+
+  /// Keeps [name] as [userId]'s own name, in place of any kept name; null
+  /// forgets it.
+  Future<void> setOwnName(String userId, String? name) async {
+    // The user ID is removed first and written last: a write cut short
+    // never leaves one person's name under another person's ID.
+    await forgetOwnName();
+    if (name == null) return;
+    await _prefs.setString(_kOwnName, name);
+    await _prefs.setString(_kOwnNameUser, userId);
+  }
+
+  /// Forgets the kept own name (sign-out, lost session, not staff, set up
+  /// again).
+  Future<void> forgetOwnName() async {
+    await _prefs.remove(_kOwnNameUser);
+    await _prefs.remove(_kOwnName);
   }
 
   Future<String?> currentShiftId() => _prefs.getString(_kCurrentShift);

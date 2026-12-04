@@ -49,12 +49,23 @@ class ShiftController extends ChangeNotifier {
   /// The operator's current name in [languageCode], or null.
   String? operatorName(String languageCode) => cleanName(staff?.operator.name(languageCode));
 
-  /// The signed-in person's name for greetings: their own, else the one
-  /// the operator gave; null without one.
-  String? get staffName => staff?.name;
+  /// The person's own name kept on the phone from their last load
+  /// (vehicle-app#111): stands in while the server cannot be read. Only ever
+  /// this person's (kept per user ID); none after sign-out or when not staff.
+  String? _keptOwnName;
 
-  /// The person's own name, as the server copies it into checklist records.
-  String? get ownName => staff?.ownName;
+  /// The signed-in person's name for greetings: their own, else the one
+  /// the operator gave (as `list_staff` shows the person to themself); null
+  /// without one.
+  String? get staffName => ownName ?? staff?.givenName;
+
+  /// The person's own name, as the server copies it into checklist records;
+  /// the one kept from the last load while it cannot be read.
+  String? get ownName {
+    final s = staff;
+    return s != null && s.ownNameRead ? s.ownName : _keptOwnName;
+  }
+
   List<Vehicle> vehicles = const [];
   List<PlannedShift> plans = const [];
   String? lastVehicleId;
@@ -126,8 +137,10 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> _loadInner() async {
     loadError = null;
-    if (api.userId == null) {
+    final userId = api.userId;
+    if (userId == null) {
       staff = null;
+      await _forgetOwnName();
       // Signed out with a shift still tracking (session lost): keep the
       // positions going; the shift is checked again after sign-in.
       phase = ShiftPhase.signedOut;
@@ -138,15 +151,25 @@ class ShiftController extends ChangeNotifier {
       staff = await api.staffSelf(setup.operatorId);
       role = staff?.operator.role;
       if (role == null) {
+        await _forgetOwnName();
         phase = ShiftPhase.notStaff;
         notifyListeners();
         return;
       }
+      // A sign-out while this load waited: nothing kept for them.
+      if (api.userId == userId) await _keepOwnName(userId, staff!);
       if (!await _restoreShift()) {
         stopPolling();
         await _loadCheckIn();
       }
     } on ShiftApiException catch (e) {
+      if (e.error == ShiftApiError.signedOut) {
+        staff = null;
+        await _forgetOwnName();
+      } else if (staff == null && api.userId == userId) {
+        // Not loaded (offline): the name from this person's last load.
+        _keptOwnName = await store.ownName(userId);
+      }
       _onError(e);
       // Offline at start with a stored tracking shift: keep it tracking and
       // try again every minute, so that it stops soon after the shift ended.
@@ -163,6 +186,22 @@ class ShiftController extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// Keeps the own name just read for the next load that fails; when it
+  /// could not be read, the one kept before stands in.
+  Future<void> _keepOwnName(String userId, StaffSelf s) async {
+    if (s.ownNameRead) {
+      _keptOwnName = s.ownName;
+      await store.setOwnName(userId, s.ownName);
+    } else {
+      _keptOwnName = await store.ownName(userId);
+    }
+  }
+
+  Future<void> _forgetOwnName() async {
+    _keptOwnName = null;
+    await store.forgetOwnName();
   }
 
   /// True when a shift is open (and shown).
@@ -258,12 +297,17 @@ class ShiftController extends ChangeNotifier {
     // their shift in memory (their session was lost mid-shift).
     endedElsewhere = null;
     _dropShift();
+    // Nor show the previous person's names while this one's load fails.
+    staff = null;
+    role = null;
+    _keptOwnName = null;
     phase = ShiftPhase.loading;
     notifyListeners();
     await _load();
   }
 
   Future<void> signOut() async {
+    await _forgetOwnName();
     await api.signOut();
     role = null;
     staff = null;
