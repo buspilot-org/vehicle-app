@@ -2540,6 +2540,24 @@ abstract class AppLocalizations {
   /// **'Please wait a minute, then send the code again.'**
   String get errRateLimited;
 
+  /// No description provided for @captchaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Please tick the box so we know you are not a robot.'**
+  String get captchaHint;
+
+  /// No description provided for @errCaptchaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm that you are not a robot. Please press the button again.'**
+  String get errCaptchaFailed;
+
+  /// No description provided for @errCaptchaNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in is not set up in this app. Please ask your office.'**
+  String get errCaptchaNotSetUp;
+
   /// No description provided for @errSignedOut.
   ///
   /// In en, this message translates to:

@@ -1233,6 +1233,15 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get errRateLimited => _p(super.errRateLimited);
 
   @override
+  String get captchaHint => _p(super.captchaHint);
+
+  @override
+  String get errCaptchaFailed => _p(super.errCaptchaFailed);
+
+  @override
+  String get errCaptchaNotSetUp => _p(super.errCaptchaNotSetUp);
+
+  @override
   String get errSignedOut => _p(super.errSignedOut);
 
   @override

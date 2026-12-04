@@ -1442,6 +1442,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Please wait a minute, then send the code again.';
 
   @override
+  String get captchaHint =>
+      'Please tick the box so we know you are not a robot.';
+
+  @override
+  String get errCaptchaFailed =>
+      'We could not confirm that you are not a robot. Please press the button again.';
+
+  @override
+  String get errCaptchaNotSetUp =>
+      'Sign-in is not set up in this app. Please ask your office.';
+
+  @override
   String get errSignedOut => 'Please sign in again.';
 
   @override

@@ -223,7 +223,7 @@ class ShiftController extends ChangeNotifier {
 
   // --- Sign-in --------------------------------------------------------------
 
-  Future<void> sendCode(String email) => api.sendCode(email);
+  Future<void> sendCode(String email, {String? captchaToken}) => api.sendCode(email, captchaToken: captchaToken);
 
   Future<void> verifyCode(String email, String code) async {
     await api.verifyCode(email, code);
@@ -231,8 +231,8 @@ class ShiftController extends ChangeNotifier {
   }
 
   /// The app review sign-in (server#64); see [ShiftApi.signInWithPassword].
-  Future<void> signInWithPassword(String email, String password) async {
-    await api.signInWithPassword(email, password);
+  Future<void> signInWithPassword(String email, String password, {String? captchaToken}) async {
+    await api.signInWithPassword(email, password, captchaToken: captchaToken);
     await _signedIn();
   }
 

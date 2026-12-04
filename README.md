@@ -344,6 +344,19 @@ Two git-ignored files, passed with `--dart-define-from-file` by
   are the same values as in every setup code from Office. The script checks
   it with the app's own parser (`tool/check_service.dart`) and stops without
   it.
+
+  The same file holds `TURNSTILE_SITE_KEY`, the Cloudflare Turnstile site key
+  (public) of the service's sign-in captcha (vehicle-app#92, server#10). With
+  it, the email code request and the review sign-in first get a token in an
+  invisible web view (appearance "interaction-only": a box to tick appears
+  only when Cloudflare asks for one) and send it; a refused token is replaced
+  once. Empty: no captcha. Supabase ignores the token while captcha is off for
+  the project, so builds with the key must be on Play before captcha is
+  turned on. Without a key, a project that wants a token makes the app say
+  that sign-in is not set up. The captcha page loads as `https://buspilot.org/`
+  (like the rider app), which must be one of the widget's hostnames. To try it
+  locally, use Cloudflare's test keys: `1x00000000000000000000AA` (always
+  passes) or `3x00000000000000000000FF` (always asks for a tick).
 - `config/review.json`: the app review setup, below.
 
 ### Sign-in for app review

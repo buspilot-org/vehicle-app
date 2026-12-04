@@ -17,6 +17,14 @@ enum ShiftApiError {
   /// Too many codes requested; wait a minute.
   rateLimited,
 
+  /// Supabase Auth refused the captcha token (`captcha_failed`), or no
+  /// token could be had (vehicle-app#92).
+  captchaFailed,
+
+  /// Supabase Auth wants a captcha token, but this build has no site key:
+  /// only a new app version helps.
+  captchaNotSetUp,
+
   /// Signed out or the session expired.
   signedOut,
 
@@ -67,14 +75,15 @@ abstract class ShiftApi {
 
   /// Sends a one-time code to [email]. Never creates an account (accounts
   /// are made by invitation in Office), and says nothing about whether one
-  /// exists.
-  Future<void> sendCode(String email);
+  /// exists. [captchaToken]: a Turnstile token when the build has a site
+  /// key (each token works once).
+  Future<void> sendCode(String email, {String? captchaToken});
 
   Future<void> verifyCode(String email, String code);
 
   /// Password sign-in, only for app store reviewers (server#64): the server
   /// refuses it for every other account.
-  Future<void> signInWithPassword(String email, String password);
+  Future<void> signInWithPassword(String email, String password, {String? captchaToken});
 
   Future<void> signOut();
 
@@ -168,15 +177,16 @@ class SupabaseShiftApi implements ShiftApi {
   String get _uid => userId ?? (throw const ShiftApiException(ShiftApiError.signedOut));
 
   @override
-  Future<void> sendCode(String email) => _call(() => _client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: false));
+  Future<void> sendCode(String email, {String? captchaToken}) =>
+      _call(() => _client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: false, captchaToken: captchaToken));
 
   @override
   Future<void> verifyCode(String email, String code) =>
       _call(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
 
   @override
-  Future<void> signInWithPassword(String email, String password) =>
-      _call(() => _client.auth.signInWithPassword(email: email.trim(), password: password));
+  Future<void> signInWithPassword(String email, String password, {String? captchaToken}) =>
+      _call(() => _client.auth.signInWithPassword(email: email.trim(), password: password, captchaToken: captchaToken));
 
   @override
   Future<void> signOut() async {
@@ -413,6 +423,8 @@ class SupabaseShiftApi implements ShiftApi {
       if (e.statusCode == '429' || e.code == 'over_email_send_rate_limit') {
         throw const ShiftApiException(ShiftApiError.rateLimited);
       }
+      // Also a 400: before the code check below.
+      if (e.code == 'captcha_failed') throw ShiftApiException(ShiftApiError.captchaFailed, e.message);
       if (e.code == 'otp_expired' || e.statusCode == '403' || e.statusCode == '400') {
         throw ShiftApiException(ShiftApiError.invalidCode, e.message);
       }
