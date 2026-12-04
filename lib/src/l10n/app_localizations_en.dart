@@ -2004,5 +2004,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateStoreNotOpened =>
-      'The Play Store did not open. Please open it yourself and look for Buspilot Crew.';
+      'The Play Store did not open. Please open it from the home screen and search for Buspilot.';
 }

@@ -13,6 +13,9 @@ abstract class AppVersionPolicy {
   /// minimum), null when it cannot be read (offline, an error, no table
   /// yet).
   Future<int?> minBuild({required String app, required String platform});
+
+  /// Frees what the reads hold (the HTTP client).
+  void close();
 }
 
 /// Reads the policy with the project's publishable key only (PostgREST), so
@@ -49,6 +52,9 @@ class RestAppVersionPolicy implements AppVersionPolicy {
       return null;
     }
   }
+
+  @override
+  void close() => _client.close();
 }
 
 /// The platform name used in `app_version_policy.platform`.
@@ -77,6 +83,7 @@ class UpdateCheck extends ChangeNotifier {
     DateTime Function()? clock,
     this.app = 'crew',
     this.interval = const Duration(hours: 1),
+    this.retryAfterFailure = const Duration(minutes: 5),
   }) : _buildNumber = buildNumber ?? appBuildNumber,
        platform = platform ?? policyPlatform(),
        _clock = clock ?? DateTime.now;
@@ -85,10 +92,15 @@ class UpdateCheck extends ChangeNotifier {
   final String app;
   final String platform;
   final Duration interval;
+
+  /// After a failed read (offline at the depot, say), the next return to the
+  /// foreground may read again this soon.
+  final Duration retryAfterFailure;
   final Future<int?> Function() _buildNumber;
   final DateTime Function() _clock;
 
-  DateTime? _lastRead;
+  /// When the next read may happen.
+  DateTime? _nextRead;
   bool _reading = false;
   bool _disposed = false;
 
@@ -101,16 +113,17 @@ class UpdateCheck extends ChangeNotifier {
   /// awaited at start: the app does not wait for it.
   Future<void> check() async {
     final now = _clock();
-    final last = _lastRead;
-    if (_reading || (last != null && now.difference(last) < interval)) return;
+    final next = _nextRead;
+    if (_reading || _disposed || (next != null && now.isBefore(next))) return;
     _reading = true;
-    _lastRead = now;
+    _nextRead = now.add(retryAfterFailure);
     try {
       final results = await Future.wait([policy.minBuild(app: app, platform: platform), _buildNumber()]);
       final min = results[0];
       final build = results[1];
       // Not read, or no build number: keep the last answer.
       if (min == null || build == null || _disposed) return;
+      _nextRead = now.add(interval);
       final required = build < min;
       if (required != _updateRequired) {
         _updateRequired = required;
@@ -126,6 +139,7 @@ class UpdateCheck extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    policy.close();
     super.dispose();
   }
 }

@@ -13,6 +13,8 @@ bool shiftMayBeRunning(ShiftController c) => c.phase == ShiftPhase.loading || c.
 /// Shows [UpdateRequiredScreen] instead of [child] when this build is below
 /// the server's minimum (vehicle-app#101), but never during a running shift:
 /// then it shows once the shift has ended, before the next one can start.
+/// When it shows, screens opened on top of the app (a check-in flow, help)
+/// close, so that no shift starts from them.
 ///
 /// Reads the minimum when it starts and when the app comes back to the
 /// foreground ([UpdateCheck] reads at most once an hour). Without a [check]
@@ -36,6 +38,12 @@ class UpdateGate extends StatefulWidget {
 }
 
 class _UpdateGateState extends State<UpdateGate> {
+  /// Whether the update screen showed at the last build.
+  bool _shown = false;
+
+  /// [UpdateGate.onShown] was called.
+  bool _told = false;
+
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(onResume: () => widget.check?.check());
 
   @override
@@ -66,7 +74,20 @@ class _UpdateGateState extends State<UpdateGate> {
       listenable: Listenable.merge([?check, ?shift, ?shift?.tracking.changes]),
       builder: (context, child) {
         final show = check != null && check.updateRequired && (shift == null || !shiftMayBeRunning(shift));
-        if (show) WidgetsBinding.instance.addPostFrameCallback((_) => widget.onShown?.call());
+        if (show && !_shown) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            // No shift runs here (else the screen would wait): what is open
+            // on top is a check-in flow, help or settings. It closes as if
+            // cancelled.
+            Navigator.maybeOf(context)?.popUntil((r) => r.isFirst);
+            if (!_told) {
+              _told = true;
+              widget.onShown?.call();
+            }
+          });
+        }
+        _shown = show;
         // The app stays in place underneath (its state is kept: the shift
         // screen does not load again), hidden and without animations.
         return Stack(

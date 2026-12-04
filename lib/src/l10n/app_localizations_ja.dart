@@ -1882,15 +1882,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get updateRequiredTitle => 'アプリの更新が必要です';
 
   @override
-  String get updateRequiredBody => 'このバージョンは使えなくなりました。Playストアでアプリを更新してください。';
+  String get updateRequiredBody => 'このバージョンは使えなくなりました。Play ストアでアプリを更新してください。';
 
   @override
-  String get updateRequiredButton => 'Playストアを開く';
+  String get updateRequiredButton => 'Play ストアを開く';
 
   @override
   String get updateRequiredHelp => '更新できないときは、事務所に確認してください。';
 
   @override
   String get updateStoreNotOpened =>
-      'Playストアを開けませんでした。Playストアを開いて「バスパイロット クルー」を探してください。';
+      'Play ストアを開けませんでした。ホーム画面から Play ストアを開き、「バスパイロット」を検索してください。';
 }

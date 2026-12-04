@@ -3443,7 +3443,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateStoreNotOpened.
   ///
   /// In en, this message translates to:
-  /// **'The Play Store did not open. Please open it yourself and look for Buspilot Crew.'**
+  /// **'The Play Store did not open. Please open it from the home screen and search for Buspilot.'**
   String get updateStoreNotOpened;
 }
 

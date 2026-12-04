@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:buspilot_vehicle/src/app_home.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
+import 'package:buspilot_vehicle/src/tracking/tracking_screen.dart';
+import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/update/app_version.dart';
 import 'package:buspilot_vehicle/src/update/update_gate.dart';
@@ -29,6 +33,11 @@ class FakePolicy implements AppVersionPolicy {
     reads.add('$app $platform');
     return hold?.future ?? Future.value(min);
   }
+
+  bool closed = false;
+
+  @override
+  void close() => closed = true;
 }
 
 /// A shift controller whose phase the test sets.
@@ -130,6 +139,26 @@ void main() {
       expect(c.updateRequired, isFalse);
     });
 
+    test('after a failed read, reads again after five minutes', () async {
+      final policy = FakePolicy(null);
+      final c = make(policy);
+      await c.check();
+      now = now.add(const Duration(minutes: 4));
+      await c.check();
+      expect(policy.reads, hasLength(1));
+      policy.min = 8;
+      now = now.add(const Duration(minutes: 1));
+      await c.check();
+      expect(policy.reads, hasLength(2));
+      expect(c.updateRequired, isTrue);
+    });
+
+    test('dispose closes the policy', () {
+      final policy = FakePolicy(0);
+      make(policy).dispose();
+      expect(policy.closed, isTrue);
+    });
+
     test('reads at most once an hour', () async {
       final policy = FakePolicy(0);
       final c = make(policy);
@@ -171,15 +200,16 @@ void main() {
       storeOpens = true;
     });
 
-    Widget gate(UpdateCheck? check, {ShiftController? shift}) => localizedApp(
+    Widget gate(UpdateCheck? check, {ShiftController? shift, VoidCallback? onShown, Widget? child}) => localizedApp(
       UpdateGate(
         check: check,
         shift: shift,
+        onShown: onShown,
         openStore: () async {
           opened.add('play');
           return storeOpens;
         },
-        child: const Scaffold(body: Text('app')),
+        child: child ?? const Scaffold(body: Text('app')),
       ),
       locale: const Locale('ja'),
       branded: true,
@@ -191,21 +221,21 @@ void main() {
       await tester.pumpWidget(gate(check(FakePolicy(8))));
       await tester.pumpAndSettle();
       expect(findText('アプリの更新が必要です'), findsOneWidget);
-      expect(findText('このバージョンは使えなくなりました。Playストアでアプリを更新してください。'), findsOneWidget);
+      expect(findText('このバージョンは使えなくなりました。Play ストアでアプリを更新してください。'), findsOneWidget);
       expect(find.text('app'), findsNothing);
-      await tester.tap(findText('Playストアを開く'));
+      await tester.tap(findText('Play ストアを開く'));
       await tester.pumpAndSettle();
       expect(opened, ['play']);
-      expect(findTextContaining('Playストアを開けませんでした'), findsNothing);
+      expect(findTextContaining('Play ストアを開けませんでした'), findsNothing);
     });
 
     testWidgets('a store that does not open says what to do', (tester) async {
       storeOpens = false;
       await tester.pumpWidget(gate(check(FakePolicy(8))));
       await tester.pumpAndSettle();
-      await tester.tap(findText('Playストアを開く'));
+      await tester.tap(findText('Play ストアを開く'));
       await tester.pumpAndSettle();
-      expect(findTextContaining('Playストアを開けませんでした'), findsOneWidget);
+      expect(findTextContaining('Play ストアを開けませんでした'), findsOneWidget);
     });
 
     testWidgets('at or above the minimum, or a failed read: the app', (tester) async {
@@ -284,13 +314,109 @@ void main() {
       expect(findText('アプリの更新が必要です'), findsOneWidget);
     });
 
+    testWidgets('the app stays mounted underneath; onShown is called once', (tester) async {
+      final shift = TestShift(tracking)..setPhase(ShiftPhase.inShift);
+      var shown = 0;
+      await tester.pumpWidget(gate(check(FakePolicy(8)), shift: shift, onShown: () => shown++, child: const _Counter()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('count 0'));
+      await tester.pump();
+      expect(find.text('count 1'), findsOneWidget);
+      expect(shown, 0);
+
+      shift.setPhase(ShiftPhase.checkIn);
+      await tester.pumpAndSettle();
+      expect(findText('アプリの更新が必要です'), findsOneWidget);
+      expect(find.text('count 1', skipOffstage: false), findsOneWidget, reason: 'state kept, not loaded again');
+      shift.setPhase(ShiftPhase.checkIn);
+      await tester.pumpAndSettle();
+      expect(shown, 1);
+
+      // A shift starts again (an older start finished): the app shows as it was.
+      shift.setPhase(ShiftPhase.inShift);
+      await tester.pumpAndSettle();
+      expect(find.text('count 1'), findsOneWidget);
+    });
+
+    testWidgets('screens opened on top close when the update screen shows', (tester) async {
+      var now = DateTime(2026, 12, 4, 9);
+      final policy = FakePolicy(0);
+      final c = UpdateCheck(policy: policy, buildNumber: () async => 7, platform: 'android', clock: () => now);
+      await tester.pumpWidget(gate(c, shift: TestShift(tracking)..setPhase(ShiftPhase.checkIn)));
+      await tester.pumpAndSettle();
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      String? result = 'open';
+      unawaited(nav.push<String>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('checklist')))).then((r) => result = r));
+      await tester.pumpAndSettle();
+      expect(find.text('checklist'), findsOneWidget);
+
+      policy.min = 8;
+      now = now.add(const Duration(hours: 1));
+      await c.check();
+      await tester.pumpAndSettle();
+      expect(find.text('checklist'), findsNothing);
+      expect(result, isNull, reason: 'closed as if cancelled');
+      expect(findText('アプリの更新が必要です'), findsOneWidget);
+    });
+
     testWidgets('without a server to ask, the app', (tester) async {
       await tester.pumpWidget(gate(null));
       expect(find.text('app'), findsOneWidget);
+    });
+  });
+
+  group('AppHome', () {
+    Future<List<String>> run(WidgetTester tester, AppMode? mode, Type screen) async {
+      SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+      if (mode != null) await SetupStore().setMode(mode);
+      final made = <String>[];
+      await tester.pumpWidget(
+        localizedApp(
+          AppHome(
+            trackingController: TrackingController(),
+            updateCheck: (url, key) {
+              made.add(url);
+              return UpdateCheck(policy: FakePolicy(8), buildNumber: () async => 7, platform: 'android');
+            },
+          ),
+          branded: true,
+        ),
+      );
+      for (var i = 0; i < 50 && find.byType(screen).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      expect(find.byType(screen), findsOneWidget);
+      return made;
+    }
+
+    testWidgets('a phone fixed in one bus is not checked', (tester) async {
+      expect(await run(tester, AppMode.dedicated, TrackingScreen), isEmpty);
+      expect(findText('Please update the app'), findsNothing);
+    });
+
+    testWidgets('before setup, a build without a service has nothing to ask', (tester) async {
+      expect(await run(tester, null, WelcomeFlow), isEmpty);
     });
   });
 }
 
 class SocketLikeException implements Exception {
   const SocketLikeException();
+}
+
+class _Counter extends StatefulWidget {
+  const _Counter();
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int n = 0;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: TextButton(onPressed: () => setState(() => n++), child: Text('count $n')),
+  );
 }

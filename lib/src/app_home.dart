@@ -98,7 +98,9 @@ class _AppHomeState extends State<AppHome> {
   void _checkVersionAt(String? url, String? key) {
     final id = url == null || key == null ? null : '$url $key';
     if (id == _updateFor) return;
-    _update?.dispose();
+    // The gate listens to the old check until the next build.
+    final old = _update;
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     _updateFor = id;
     _update = id == null
         ? null
