@@ -87,7 +87,7 @@ class CheckInScreen extends StatelessWidget {
           // on the booking card (unless a plan card has one already).
           final bookedVehicles = <String, Vehicle>{
             for (final b in bookings)
-              if (!c.bookingsKept && !planVehicleIds.contains(b.vehicleId))
+              if (!c.bookingsKept && !planVehicleIds.contains(b.vehicleId) && c.now.isBefore(b.endsAt))
                 for (final v in vehicles)
                   if (v.id == b.vehicleId) v.id: v,
           };
@@ -95,7 +95,9 @@ class CheckInScreen extends StatelessWidget {
             for (final v in vehicles)
               if (!planVehicleIds.contains(v.id) && !bookedVehicles.containsKey(v.id)) v,
           ];
-          final cards = plans.length + bookings.length;
+          // Cards with a start button: then the vehicle list is "another
+          // vehicle".
+          final cards = plans.length + bookedVehicles.length;
           // Right after this phone ended a booked drive: the optional trip
           // log, once.
           if (c.logPending) {
@@ -177,7 +179,7 @@ class CheckInScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                ] else if (c.loadError == null && cards == 0 && vehicles.isEmpty)
+                ] else if (c.loadError == null && plans.isEmpty && bookings.isEmpty && vehicles.isEmpty)
                   Notice(text: l.noVehicles),
                 // A newer build is in the store (vehicle-app#103): a calm
                 // line after today's choices, never during a shift.
@@ -310,7 +312,8 @@ class _BookingCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(l.bookingKept, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
             ] else ...[
-              if (!planned) ...[
+              // Not once the booking is over.
+              if (!planned && now.isBefore(b.endsAt)) ...[
                 const SizedBox(height: 16),
                 if (v != null)
                   FilledButton.icon(icon: const Icon(Icons.directions_bus), onPressed: busy ? null : () => onStart(v), label: Text(l.startShiftOn(v.name)))

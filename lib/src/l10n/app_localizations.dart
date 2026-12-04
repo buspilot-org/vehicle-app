@@ -3482,10 +3482,10 @@ abstract class AppLocalizations {
   /// **'Vehicle'**
   String get bookingNoVehicleName;
 
-  /// Shown on a booking card while the server cannot be reached.
+  /// Shown on a booking card when today's bookings could not be read (for example no connection).
   ///
   /// In en, this message translates to:
-  /// **'No connection: this is the booking last loaded on this phone.'**
+  /// **'Last loaded on this phone; it may have changed since.'**
   String get bookingKept;
 
   /// The booked vehicle is not one the person may start a drive on.
@@ -3583,6 +3583,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only the booking\'s driver and staff who book vehicles can record it.'**
   String get bookingLogNotAllowed;
+
+  /// Rare: the notes fit the counter but are longer than the server takes (emoji count as several characters).
+  ///
+  /// In en, this message translates to:
+  /// **'The notes are too long. Please shorten them a little.'**
+  String get bookingLogNotesTooLong;
 }
 
 class _AppLocalizationsDelegate

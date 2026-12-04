@@ -228,16 +228,17 @@ class ShiftController extends ChangeNotifier {
     _logPending = null;
   }
 
-  /// The bookings kept from this person's last load that are still today.
+  /// The bookings kept from this person's last load at this phone's
+  /// operator that are still today.
   Future<List<VehicleBooking>> _keptBookings(String userId) async {
     final json = await store.keptBookings(userId);
     if (json == null) return const [];
     try {
-      final list = jsonDecode(json);
-      if (list is! List) return const [];
+      final kept = jsonDecode(json);
+      if (kept is! Map || kept['operator'] != setup.operatorId || kept['bookings'] is! List) return const [];
       final now = _clock();
       return [
-        for (final j in list)
+        for (final j in kept['bookings'] as List)
           if (j is Map<String, dynamic>) ?VehicleBooking.fromJson(j),
       ].where((b) => b.isOn(now)).toList();
     } on FormatException {
@@ -302,7 +303,13 @@ class ShiftController extends ChangeNotifier {
       if (loaded != null) {
         bookings = loaded;
         bookingsKept = false;
-        await store.setKeptBookings(userId, jsonEncode([for (final b in loaded) b.toKept()]));
+        await store.setKeptBookings(
+          userId,
+          jsonEncode({
+            'operator': setup.operatorId,
+            'bookings': [for (final b in loaded) b.toKept()],
+          }),
+        );
       } else {
         _useKeptBookings(await _keptBookings(userId));
       }
@@ -320,10 +327,15 @@ class ShiftController extends ChangeNotifier {
     }
   }
 
-  /// Shows the kept bookings; ones loaded before stay (a refresh that
-  /// failed).
+  /// Shows the kept bookings; ones loaded before that are still today stay
+  /// (a refresh that failed).
   void _useKeptBookings(List<VehicleBooking> kept) {
-    if (bookings.isNotEmpty && !bookingsKept) return;
+    final now = _clock();
+    final loaded = bookingsKept ? const <VehicleBooking>[] : bookings.where((b) => b.isOn(now)).toList();
+    if (loaded.isNotEmpty) {
+      bookings = loaded;
+      return;
+    }
     bookings = kept;
     bookingsKept = kept.isNotEmpty;
   }
@@ -390,6 +402,8 @@ class ShiftController extends ChangeNotifier {
   Future<void> signOut() async {
     await _forgetKept();
     await api.signOut();
+    // Again: a load that was under way may have kept them meanwhile.
+    await _forgetKept();
     role = null;
     staff = null;
     vehicles = const [];
@@ -573,12 +587,13 @@ class ShiftController extends ChangeNotifier {
     if (driver && phase == ShiftPhase.checkIn) _logPending = bookingToLog(s.vehicleId);
   });
 
-  /// Today's booking of [vehicleId] that has started and has no trip log
-  /// yet; null for kept bookings (no connection).
+  /// The latest of today's bookings of [vehicleId] that has started, when it
+  /// has no trip log yet; null for kept bookings (no connection).
   VehicleBooking? bookingToLog(String? vehicleId) {
     if (vehicleId == null || bookingsKept) return null;
     final now = _clock();
-    return bookings.where((b) => b.vehicleId == vehicleId && b.hasStarted(now) && !b.logged).firstOrNull;
+    final b = bookings.where((b) => b.vehicleId == vehicleId && b.hasStarted(now)).lastOrNull;
+    return b == null || b.logged ? null : b;
   }
 
   /// The trip log to offer now (once, after this phone ended the drive).

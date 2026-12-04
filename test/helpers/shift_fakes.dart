@@ -160,11 +160,15 @@ class FakeShiftApi implements ShiftApi {
   /// read.
   List<VehicleBooking> bookingList = [];
   ShiftApiException? bookingsError;
+
+  /// Holds [bookings] until completed (a sign-out during a load).
+  Completer<void>? bookingsGate;
   int bookingsCalls = 0;
 
   @override
   Future<List<VehicleBooking>> bookings(String operatorId, DateTime day) async {
     bookingsCalls++;
+    await bookingsGate?.future;
     final e = bookingsError;
     if (e != null) throw e;
     return bookingList;

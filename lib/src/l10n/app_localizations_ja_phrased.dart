@@ -1753,4 +1753,7 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get bookingLogNotAllowed => _p(super.bookingLogNotAllowed);
+
+  @override
+  String get bookingLogNotesTooLong => _p(super.bookingLogNotesTooLong);
 }

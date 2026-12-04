@@ -2,6 +2,7 @@
 // the card, starting the drive on the booked vehicle, the optional trip log
 // after the drive, and the booking kept on the phone for a load without a
 // connection (only for the person it was loaded for).
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
@@ -32,6 +33,12 @@ VehicleBooking _booking({String id = 'b1', Vehicle vehicle = bus2, int startHour
 );
 
 const _offline = ShiftApiException(ShiftApiError.network);
+
+/// Bookings as the phone keeps them for [operator].
+String _kept(List<VehicleBooking> list, {String operator = operatorId}) => jsonEncode({
+  'operator': operator,
+  'bookings': [for (final b in list) b.toKept()],
+});
 
 void main() {
   late FakeShiftApi api;
@@ -103,7 +110,7 @@ void main() {
     });
 
     test("never another person's: a shared phone shows the next one nothing kept", () async {
-      await SetupStore().setKeptBookings('u1', jsonEncode([_booking().toKept()]));
+      await SetupStore().setKeptBookings('u1', _kept([_booking()]));
       api
         ..user = 'u2'
         ..failNext = _offline;
@@ -135,6 +142,70 @@ void main() {
       await c.retry();
       expect(c.bookings, isEmpty);
       expect(await SetupStore().keptBookings('u1'), isNull);
+    });
+
+    test('kept for another operator (the phone was set up again): not shown', () async {
+      await SetupStore().setKeptBookings('u1', _kept([_booking()], operator: 'another-operator'));
+      api.failNext = _offline;
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.bookings, isEmpty);
+    });
+
+    test('a sign-out while the bookings load: nothing kept or shown afterwards', () async {
+      final c = make();
+      addTearDown(c.dispose);
+      final gate = api.bookingsGate = Completer<void>();
+      final loading = c.init();
+      await pumpEventQueue();
+      final signingOut = c.signOut();
+      gate.complete();
+      await loading;
+      await signingOut;
+      expect(c.bookings, isEmpty);
+      expect(await SetupStore().keptBookings('u1'), isNull);
+    });
+
+    test('a booking over several days is on each of them', () {
+      final b = VehicleBooking(
+        id: 'b2',
+        startsAt: DateTime(2026, 11, 29, 8),
+        endsAt: DateTime(2026, 12, 1, 12),
+        purpose: 'Training camp',
+        vehicleId: 'v2',
+        vehicleName: 'Bus 2',
+      );
+      expect(b.isOn(DateTime(2026, 11, 30, 23, 59)), isTrue);
+      expect(b.isOn(DateTime(2026, 12, 1, 0, 1)), isTrue);
+      expect(b.isOn(DateTime(2026, 12, 2, 9)), isFalse);
+      expect(b.isOn(DateTime(2026, 11, 28, 23)), isFalse);
+    });
+
+    test('two bookings of one bus: the later one that has started gets the log', () async {
+      _now = DateTime(2026, 11, 30, 18, 30);
+      api.bookingList = [
+        VehicleBooking(
+          id: 'am',
+          startsAt: DateTime(2026, 11, 30, 7, 30),
+          endsAt: DateTime(2026, 11, 30, 10),
+          purpose: 'Morning',
+          vehicleId: 'v2',
+          vehicleName: 'Bus 2',
+        ),
+        VehicleBooking(
+          id: 'pm',
+          startsAt: DateTime(2026, 11, 30, 13),
+          endsAt: DateTime(2026, 11, 30, 18),
+          purpose: 'Afternoon',
+          vehicleId: 'v2',
+          vehicleName: 'Bus 2',
+        ),
+      ];
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.bookingToLog('v2')?.id, 'pm');
     });
 
     test('a kept booking of another day is not shown', () async {
@@ -344,12 +415,47 @@ void main() {
       expect(find.byType(BookingLogScreen), findsOneWidget);
     });
 
+    testWidgets('a booking that is over: no start button, the log still', (tester) async {
+      _now = DateTime(2026, 11, 30, 19);
+      await pumpHome(tester);
+      expect(findText('Bus 2'), findsNWidgets(2), reason: 'the card, and the vehicle under the other vehicles');
+      expect(findText('Start the drive on Bus 2'), findsNothing);
+      expect(findText('After the trip: add a record (optional)'), findsOneWidget);
+    });
+
+    testWidgets('a multi-day booking shows its dates', (tester) async {
+      api.bookingList = [
+        VehicleBooking(
+          id: 'b2',
+          startsAt: DateTime(2026, 11, 29, 8),
+          endsAt: DateTime(2026, 12, 1, 12),
+          purpose: 'Training camp',
+          vehicleId: 'v2',
+          vehicleName: 'Bus 2',
+        ),
+      ];
+      await pumpHome(tester);
+      expect(findText('11/29 8:00 AM–12/1 12:00 PM'), findsOneWidget);
+    });
+
+    testWidgets('notes the server would find too long: said plainly, nothing sent', (tester) async {
+      await pumpHome(tester);
+      await tester.tap(findText('After the trip: add a record (optional)'));
+      await tester.pumpAndSettle();
+      // 500 characters on screen, 2500 code points.
+      await tester.enterText(find.byKey(const Key('booking-log-notes')), '👨‍👩‍👧' * 500);
+      await tester.tap(findText('Save record'));
+      await tester.pumpAndSettle();
+      expect(findText('The notes are too long. Please shorten them a little.'), findsOneWidget);
+      expect(api.logs, isEmpty);
+    });
+
     testWidgets('offline: the kept booking is shown, without buttons', (tester) async {
-      await SetupStore().setKeptBookings('u1', jsonEncode([_booking().toKept()]));
+      await SetupStore().setKeptBookings('u1', _kept([_booking()]));
       api.failNext = _offline;
       await pumpHome(tester);
       expect(findText('Bus 2'), findsOneWidget);
-      expect(findText('No connection: this is the booking last loaded on this phone.'), findsOneWidget);
+      expect(findText('Last loaded on this phone; it may have changed since.'), findsOneWidget);
       expect(findText('Start the drive on Bus 2'), findsNothing);
       expect(findTextContaining('After the trip'), findsNothing);
     });

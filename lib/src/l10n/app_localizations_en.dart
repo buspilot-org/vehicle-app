@@ -2026,7 +2026,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingKept =>
-      'No connection: this is the booking last loaded on this phone.';
+      'Last loaded on this phone; it may have changed since.';
 
   @override
   String get bookingNotYourVehicle =>
@@ -2080,4 +2080,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bookingLogNotAllowed =>
       'Only the booking\'s driver and staff who book vehicles can record it.';
+
+  @override
+  String get bookingLogNotesTooLong =>
+      'The notes are too long. Please shorten them a little.';
 }

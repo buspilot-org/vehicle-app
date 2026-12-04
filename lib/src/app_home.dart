@@ -317,6 +317,7 @@ class _AppHomeState extends State<AppHome> {
     await _tracking.stop();
     await _store.setCurrentShiftId(null);
     await _store.forgetOwnName();
+    await _store.forgetKeptBookings();
     await _store.clearFixedPhone();
     _fixedVehicleName = null;
     await _store.setMode(AppMode.none);

@@ -157,6 +157,9 @@ class _BookingLogScreenState extends State<BookingLogScreen> {
                 maxLines: 5,
                 maxLength: _maxNotes,
                 decoration: InputDecoration(labelText: l.bookingLogNotes, hintText: l.bookingLogNotesExample),
+                // The server counts code points; the counter counts what
+                // the person sees as one character (emoji can be several).
+                validator: (t) => (t?.trim().runes.length ?? 0) > _maxNotes ? l.bookingLogNotesTooLong : null,
               ),
             ),
             if (_error != null) Notice(text: _error!, tone: NoticeTone.attention),
@@ -202,7 +205,7 @@ double? parseLogNumber(String text) {
 
 /// "7:30–18:00", with the date for a day other than today ("12/4 7:30").
 String bookingSpan(BuildContext context, VehicleBooking b, {required DateTime now}) {
-  final today = now;
+  final today = now.toLocal();
   String at(DateTime t) {
     final local = t.toLocal();
     final sameDay = local.year == today.year && local.month == today.month && local.day == today.day;

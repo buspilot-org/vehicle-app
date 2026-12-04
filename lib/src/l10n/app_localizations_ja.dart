@@ -1911,7 +1911,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bookingNoVehicleName => '車両';
 
   @override
-  String get bookingKept => 'つながらないため、この電話で前回読み込んだ予約を表示しています。';
+  String get bookingKept => 'この端末で前回読み込んだ予約です。その後に変わっているかもしれません。';
 
   @override
   String get bookingNotYourVehicle =>
@@ -1962,4 +1962,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get bookingLogNotAllowed => '記録できるのは、この予約の運転手と予約の担当の人です。';
+
+  @override
+  String get bookingLogNotesTooLong => 'メモが長すぎます。少し短くしてください。';
 }
