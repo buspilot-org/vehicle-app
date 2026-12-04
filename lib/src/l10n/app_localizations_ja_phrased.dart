@@ -1263,6 +1263,15 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get errServer => _p(super.errServer);
 
   @override
+  String get errAnswerTooLong => _p(super.errAnswerTooLong);
+
+  @override
+  String get errLimitToday => _p(super.errLimitToday);
+
+  @override
+  String get errLimitReached => _p(super.errLimitReached);
+
+  @override
   String get endShiftConfirmBodyNoTracking => _p(super.endShiftConfirmBodyNoTracking);
 
   @override
