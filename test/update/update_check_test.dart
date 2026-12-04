@@ -121,7 +121,8 @@ void main() {
 
   group('UpdateCheck', () {
     var now = DateTime(2026, 12, 4, 9);
-    UpdateCheck make(FakePolicy policy, {int? build = 7}) => UpdateCheck(policy: policy, buildNumber: () async => build, platform: 'android', clock: () => now);
+    UpdateCheck make(FakePolicy policy, {int? build = 7}) =>
+        UpdateCheck(policy: policy, buildNumber: () async => build, platform: 'android', clock: () => now);
 
     setUp(() => now = DateTime(2026, 12, 4, 9));
 
@@ -470,12 +471,39 @@ void main() {
         expect(findText(line), findsOneWidget);
       });
 
-      testWidgets('at or above the newest build: nothing', (tester) async {
+      testWidgets('at or above the newest build: nothing; a newer build in the store shows the line', (tester) async {
         for (final latest in [7, 6, 0]) {
-          await beforeShift(tester, FakePolicy(0, latest: latest));
+          final policy = FakePolicy(0, latest: latest);
+          await beforeShift(tester, policy);
+          expect(policy.reads, isNotEmpty, reason: 'read for latest $latest');
           expect(findText(line), findsNothing, reason: 'latest $latest');
           expect(find.byType(CheckInScreen), findsOneWidget);
         }
+        // The same screen, the next check reads a higher latest_build: the
+        // line shows; lowered again, it goes.
+        var now = DateTime(2026, 12, 4, 9);
+        final policy = FakePolicy(0, latest: 7);
+        final c = UpdateCheck(policy: policy, buildNumber: () async => 7, platform: 'android', clock: () => now);
+        final shift = TestShift(tracking)..setPhase(ShiftPhase.checkIn);
+        await tester.pumpWidget(
+          gate(
+            c,
+            shift: shift,
+            child: CheckInScreen(controller: shift, menu: const []),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(findText(line), findsNothing);
+        policy.latest = 8;
+        now = now.add(const Duration(hours: 1));
+        await c.check();
+        await tester.pumpAndSettle();
+        expect(findText(line), findsOneWidget);
+        policy.latest = 7;
+        now = now.add(const Duration(hours: 1));
+        await c.check();
+        await tester.pumpAndSettle();
+        expect(findText(line), findsNothing);
       });
 
       testWidgets('below the minimum: only the update screen', (tester) async {
@@ -485,7 +513,9 @@ void main() {
       });
 
       testWidgets('a failed read: nothing, and the screen stays usable', (tester) async {
-        await beforeShift(tester, FakePolicy(null, latest: 8));
+        final policy = FakePolicy(null, latest: 8);
+        await beforeShift(tester, policy);
+        expect(policy.reads, isNotEmpty);
         expect(findText(line), findsNothing);
         expect(findText('アプリの更新が必要です'), findsNothing);
         expect(find.byType(CheckInScreen), findsOneWidget);
@@ -498,7 +528,7 @@ void main() {
 
       testWidgets('in English', (tester) async {
         await tester.pumpWidget(localizedApp(const UpdateAvailable(available: true, child: Scaffold(body: UpdateAvailableNotice())), branded: true));
-        expect(find.text('A new version of the app is available. You can update it whenever it suits you.'), findsOneWidget);
+        expect(find.text('A new version of the app is available. You can update it when it is convenient.'), findsOneWidget);
         expect(find.text('Update'), findsOneWidget);
       });
     });

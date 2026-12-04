@@ -3449,7 +3449,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateAvailableBody.
   ///
   /// In en, this message translates to:
-  /// **'A new version of the app is available. You can update it whenever it suits you.'**
+  /// **'A new version of the app is available. You can update it when it is convenient.'**
   String get updateAvailableBody;
 
   /// No description provided for @updateAvailableButton.

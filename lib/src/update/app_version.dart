@@ -58,7 +58,8 @@ class RestAppVersionPolicy implements AppVersionPolicy {
       if (min == null) return null;
       return (minBuild: min, latestBuild: _int(row['latest_build']) ?? 0);
     } catch (_) {
-      // Never blocks: a failed read counts as "no minimum".
+      // Never blocks: a failed read counts as "no minimum" and shows no
+      // newer build.
       return null;
     }
   }

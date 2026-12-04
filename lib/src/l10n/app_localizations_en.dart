@@ -2008,7 +2008,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateAvailableBody =>
-      'A new version of the app is available. You can update it whenever it suits you.';
+      'A new version of the app is available. You can update it when it is convenient.';
 
   @override
   String get updateAvailableButton => 'Update';
