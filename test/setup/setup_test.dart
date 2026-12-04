@@ -110,7 +110,11 @@ void main() {
       final p = SetupPayload.parse(jsonEncode(_code({'operatorName': 'A', 'phone': 'shelf'})), allowHttp: false);
       await store.save(p);
       expect(await store.mode(), AppMode.shifts);
-      expect(await store.load(), p);
+      // Everything but the operator's name (vehicle-app#108).
+      expect(
+        await store.load(),
+        SetupPayload(supabaseUrl: p.supabaseUrl, supabaseKey: p.supabaseKey, traccarUrl: p.traccarUrl, operatorId: p.operatorId, phone: p.phone),
+      );
       final id = await store.deviceId();
       await store.setCurrentShiftId('s1');
       await store.setLastVehicleId('v1');

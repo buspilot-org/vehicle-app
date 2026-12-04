@@ -45,9 +45,9 @@ void main() {
       expect(parseService(local, allowHttp: true)!.supabaseUrl, 'http://10.0.2.2:54321');
     });
 
-    test('the setup for an operator is that of its setup code, for a personal phone', () {
+    test('the setup for an operator is that of its setup code, for a personal phone, without a name', () {
       final s = parseService(text, allowHttp: false)!;
-      final p = s.setupFor(operatorId: operatorId.toUpperCase(), operatorName: 'Kita Bus');
+      final p = s.setupFor(operatorId: operatorId.toUpperCase());
       expect(
         p,
         const SetupPayload(
@@ -55,7 +55,6 @@ void main() {
           supabaseKey: 'sb_publishable_test',
           traccarUrl: 'https://engine.example.org/v1/positions',
           operatorId: operatorId,
-          operatorName: 'Kita Bus',
         ),
       );
     });
@@ -161,7 +160,7 @@ void main() {
       expect(find.text('Sign in with email'), findsNothing);
       expect(find.text('Sign in to start'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'Scan QR code'), findsOneWidget);
-      expect(find.text('Connect to your bus company or school'), findsOneWidget);
+      expect(find.text('Connect this phone to your office'), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const Key('setup-dedicated')), 100);
       expect(find.byKey(const Key('setup-dedicated')), findsOneWidget);
     });
@@ -229,7 +228,7 @@ void main() {
       api.operators = [kita, minato];
       await open(tester);
       await signIn(tester);
-      expect(find.text('Choose your bus company or school'), findsOneWidget);
+      expect(find.text('Choose your operator'), findsOneWidget);
       // Sorted by name, the same order at every start.
       expect(tester.getTopLeft(find.text('Kitano Bus')).dy, lessThan(tester.getTopLeft(find.text('Minato School')).dy));
       await tester.tap(find.text('Minato School'));
@@ -243,7 +242,7 @@ void main() {
       await open(tester);
       await signIn(tester);
       expect(find.text('Not registered yet'), findsOneWidget);
-      expect(find.textContaining('driver@example.org is not registered with a bus company'), findsOneWidget);
+      expect(find.textContaining('driver@example.org is not registered with an operator'), findsOneWidget);
       await tester.tap(find.byKey(const Key('account-other')));
       await tester.pumpAndSettle();
       expect(api.user, isNull);
@@ -282,7 +281,7 @@ void main() {
         ..user = 'u1'
         ..operators = [kita, minato];
       await open(tester);
-      expect(find.text('Choose your bus company or school'), findsOneWidget);
+      expect(find.text('Choose your operator'), findsOneWidget);
       expect(api.calls, ['myOperators']);
     });
 

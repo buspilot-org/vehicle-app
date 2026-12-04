@@ -86,7 +86,7 @@ class CheckInScreen extends StatelessWidget {
             child: ListView(
               padding: pagePadding,
               children: [
-                _Welcome(name: c.api.userDisplayName, now: c.now),
+                _Welcome(name: c.staffName, operator: c.operatorName(Localizations.localeOf(context).languageCode), now: c.now),
                 // Set up for the old Traccar server: it keeps working until
                 // that server is switched off, but the new setup code from
                 // Office points to Buspilot. No button here: setting up again
@@ -218,11 +218,16 @@ class _PlanCard extends StatelessWidget {
   }
 }
 
-/// "Good morning, Tanaka" and today's date: a short, warm start.
+/// "Good morning, Tanaka", today's date and the operator: a short, warm
+/// start. Both names come from the server on each load (vehicle-app#108).
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.name, required this.now});
+  const _Welcome({required this.name, required this.operator, required this.now});
 
+  /// The name the operator's staff see for the person.
   final String? name;
+
+  /// The operator's current name in the app's language.
+  final String? operator;
   final DateTime now;
 
   @override
@@ -241,6 +246,12 @@ class _Welcome extends StatelessWidget {
         children: [
           Text(who == null || who.isEmpty ? greeting : l.greetingName(greeting, who), style: theme.textTheme.titleLarge),
           Text(DateFormat.MMMEd(lang).format(now), style: theme.textTheme.titleMedium?.copyWith(color: context.brand.textMuted)),
+          if (operator != null)
+            Text(
+              operator!,
+              key: const Key('welcome-operator'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted),
+            ),
         ],
       ),
     );

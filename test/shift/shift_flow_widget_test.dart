@@ -46,7 +46,7 @@ void main() {
   }
 
   testWidgets('tells the splash once the first screen has loaded, not while loading', (tester) async {
-    final gate = api.staffRoleGate = Completer<void>();
+    final gate = api.staffSelfGate = Completer<void>();
     controller = ShiftController(api: api, store: SetupStore(), setup: testSetup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7));
     addTearDown(controller.dispose);
     var ready = 0;
@@ -71,7 +71,8 @@ void main() {
   testWidgets('sign-in with an email code', (tester) async {
     api.user = null;
     await pumpHome(tester);
-    expect(findText('Sakura'), findsOneWidget);
+    // No operator name from the setup before sign-in (vehicle-app#108).
+    expect(findText('Sakura'), findsNothing);
     await tester.enterText(find.byType(TextField), 'driver@example.org');
     await tester.pump();
     await tester.tap(findText('Send code'));

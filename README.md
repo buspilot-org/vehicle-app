@@ -87,7 +87,7 @@ the first screen offers, in this order:
    person's operators from their staff roles (`staff_role` with its
    `operator`, allowed by row-level security; no server change was needed).
    One operator: straight in. Several: the person picks one ("Choose your
-   bus company or school", sorted by name). None: a calm note to ask the office for an invitation, and a
+   operator", sorted by name). None: a calm note to ask the office for an invitation, and a
    way to use another address. Leaving before an operator is chosen signs
    out again. The phone is then set up exactly as if that operator's setup
    code had been scanned for a *personal* phone: the service's Supabase
@@ -127,7 +127,7 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
   "supabaseKey": "sb_publishable_…",
   "traccarUrl": "https://engine.buspilot.org/v1/positions",
   "operatorId": "<operator.id>",
-  "operatorName": "さくら幼稚園",
+  "operatorName": "みなと交通",
   "phone": "personal"
 }
 ```
@@ -140,7 +140,7 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
 | `supabaseKey` | yes | The **publishable** key. Secret keys (`sb_secret_…`) and JWTs whose role is not `anon` are refused. |
 | `traccarUrl` | yes | Where the phone sends positions: the Buspilot engine's position URL (`https://<engine>/v1/positions`, OsmAnd protocol). The key keeps its old name so that v1 stays compatible. Same `https://` rule. |
 | `operatorId` | yes | `operator.id`. After sign-in the app checks the person's `staff_role` there. |
-| `operatorName` | no | Shown when confirming the setup (at most 100 characters). |
+| `operatorName` | no | Shown only when confirming the setup (at most 100 characters); not kept on the phone. After sign-in the app shows the operator's current name from the server, in the app's language, and the name the operator's staff see for the person (`list_staff`), never a name from the setup or from the account's metadata (vehicle-app#108). |
 | `phone` | no | `personal` (default) or `shelf` (signs out after each shift). Can be changed on the phone. |
 
 Unknown keys are ignored. The code holds no secrets. The same values can be typed in by hand ("Enter by hand").
@@ -156,7 +156,7 @@ For a phone kept in one bus that shares its location without anyone signing in (
   "positionsUrl": "https://engine.buspilot.org/v1/positions",
   "deviceId": "bpv-0123456789abcdef0123456789abcdef",
   "vehicleName": "2号車",
-  "operatorName": "さくら幼稚園"
+  "operatorName": "みなと交通"
 }
 ```
 
@@ -166,7 +166,7 @@ For a phone kept in one bus that shares its location without anyone signing in (
 | `v` | yes | `1`. Higher versions ask for an app update. |
 | `positionsUrl` | yes | The engine's position URL. `https://` only (`http://` in debug builds). |
 | `deviceId` | yes | The vehicle's own device ID (`vehicle.traccar_device_id`, made by Office: `bpv-` + 32 hex). 16–64 characters; the engine ignores shorter IDs. It is the credential for the bus's location: "Replace code" in Office makes a new one, and the old phone stops. |
-| `vehicleName`, `operatorName` | no | Shown on the phone ("This phone is now the phone of 2号車"); at most 60 and 100 characters. |
+| `vehicleName`, `operatorName` | no | The bus name is shown on the phone ("This phone is now the phone of 2号車"; a new code brings a new name); at most 60 and 100 characters. The operator name is not shown or kept: this phone cannot read the current one (vehicle-app#108). |
 
 Scanning it ("Use without sign-in" → "Scan the code from the office", or the main "Scan QR code" button) sets the address and the ID in one step, with no Supabase key. Scanning the operator's setup code there instead explains which code to scan, and offers to use the phone with sign-in. Typing the address and ID in the settings is under "Advanced", for the Buspilot team. The bus phone's main screen offers to scan the code again when the settings are missing or old. The settings keep Save at the bottom however far the form is scrolled, ask before leaving with unsaved changes, and say what is missing when a save is refused.
 

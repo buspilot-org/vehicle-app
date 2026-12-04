@@ -1289,7 +1289,7 @@ abstract class AppLocalizations {
   /// No description provided for @introConnectTitle.
   ///
   /// In en, this message translates to:
-  /// **'Connect to your bus company or school'**
+  /// **'Connect this phone to your office'**
   String get introConnectTitle;
 
   /// No description provided for @introNoCode.
@@ -1385,7 +1385,7 @@ abstract class AppLocalizations {
   /// No description provided for @introMorningTitle.
   ///
   /// In en, this message translates to:
-  /// **'A normal morning'**
+  /// **'How a drive goes'**
   String get introMorningTitle;
 
   /// No description provided for @introMorningBody.
@@ -1847,13 +1847,13 @@ abstract class AppLocalizations {
   /// No description provided for @pickOperatorTitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose your bus company or school'**
+  /// **'Choose your operator'**
   String get pickOperatorTitle;
 
   /// No description provided for @pickOperatorBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account is registered with more than one bus company or school. Choose the one to use on this phone. You can change it later with “Set up again”.'**
+  /// **'Your account is registered with more than one operator. Choose the one to use on this phone. You can change it later with “Set up again”.'**
   String get pickOperatorBody;
 
   /// No description provided for @noOperatorTitle.
@@ -1865,13 +1865,13 @@ abstract class AppLocalizations {
   /// No description provided for @noOperatorBody.
   ///
   /// In en, this message translates to:
-  /// **'{email} is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.'**
+  /// **'{email} is not registered with an operator yet. Please ask your office to invite you to Buspilot.'**
   String noOperatorBody(String email);
 
   /// No description provided for @noOperatorBodyNoEmail.
   ///
   /// In en, this message translates to:
-  /// **'This account is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.'**
+  /// **'This account is not registered with an operator yet. Please ask your office to invite you to Buspilot.'**
   String get noOperatorBodyNoEmail;
 
   /// No description provided for @setupIntro.
@@ -1937,7 +1937,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupOperatorId.
   ///
   /// In en, this message translates to:
-  /// **'Company number'**
+  /// **'Operator number'**
   String get setupOperatorId;
 
   /// No description provided for @setupDedicatedTitle.
@@ -1973,7 +1973,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupConfirmBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'This phone will be set up for your company.'**
+  /// **'This phone will be set up for your office.'**
   String get setupConfirmBodyNoName;
 
   /// No description provided for @setupConfirmButton.
@@ -2063,7 +2063,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with the email address you use for Buspilot. We send a code to your email. No password needed.'**
+  /// **'Sign in with the email address your office registered for you. We send you a code by email. No password needed.'**
   String get signInIntro;
 
   /// No description provided for @signInCodeIntro.
@@ -2143,12 +2143,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get signOutMenu;
-
-  /// No description provided for @notStaffBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{email} is not set up for {operator} yet. Please ask your office to invite you, or sign out and use another account.'**
-  String notStaffBody(String email, String operator);
 
   /// From 4:00 to 10:59; greetingDay until 16:59, then greetingEvening.
   ///
@@ -2771,7 +2765,7 @@ abstract class AppLocalizations {
   /// No description provided for @notStaffBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'{email} is not set up for this company yet. Please ask your office to invite you, or sign out and use another account.'**
+  /// **'{email} is not set up for this office yet. Please ask your office to invite you, or sign out and use another account.'**
   String notStaffBodyNoName(String email);
 
   /// No description provided for @fixedErrShiftCode.

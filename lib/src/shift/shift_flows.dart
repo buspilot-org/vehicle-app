@@ -109,7 +109,7 @@ Future<Checklist?> _shortAlcoholCheck(ShiftController controller, String vehicle
   }
 }
 
-String? _driverName(ShiftController controller) => controller.api.userDisplayName ?? controller.api.userEmail;
+String? _driverName(ShiftController controller) => controller.staffName ?? controller.api.userEmail;
 
 void showError(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

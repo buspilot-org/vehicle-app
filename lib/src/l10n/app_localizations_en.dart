@@ -693,7 +693,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get introPrivacyNotYou => 'It follows the bus, not you as a person.';
 
   @override
-  String get introConnectTitle => 'Connect to your bus company or school';
+  String get introConnectTitle => 'Connect this phone to your office';
 
   @override
   String get introNoCode => 'I don\'t have a code';
@@ -749,7 +749,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get introAllowed => 'Allowed. Thank you.';
 
   @override
-  String get introMorningTitle => 'A normal morning';
+  String get introMorningTitle => 'How a drive goes';
 
   @override
   String get introMorningBody => 'Four steps. The app guides you each time.';
@@ -1034,23 +1034,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'A phone that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.';
 
   @override
-  String get pickOperatorTitle => 'Choose your bus company or school';
+  String get pickOperatorTitle => 'Choose your operator';
 
   @override
   String get pickOperatorBody =>
-      'Your account is registered with more than one bus company or school. Choose the one to use on this phone. You can change it later with “Set up again”.';
+      'Your account is registered with more than one operator. Choose the one to use on this phone. You can change it later with “Set up again”.';
 
   @override
   String get noOperatorTitle => 'Not registered yet';
 
   @override
   String noOperatorBody(String email) {
-    return '$email is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.';
+    return '$email is not registered with an operator yet. Please ask your office to invite you to Buspilot.';
   }
 
   @override
   String get noOperatorBodyNoEmail =>
-      'This account is not registered with a bus company or school yet. Please ask your office to invite you to Buspilot.';
+      'This account is not registered with an operator yet. Please ask your office to invite you to Buspilot.';
 
   @override
   String get setupIntro =>
@@ -1086,7 +1086,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupTraccarUrl => 'Address for the bus location';
 
   @override
-  String get setupOperatorId => 'Company number';
+  String get setupOperatorId => 'Operator number';
 
   @override
   String get setupDedicatedTitle => 'Phone that stays in one bus';
@@ -1108,7 +1108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupConfirmBodyNoName =>
-      'This phone will be set up for your company.';
+      'This phone will be set up for your office.';
 
   @override
   String get setupConfirmButton => 'Set up';
@@ -1161,7 +1161,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInIntro =>
-      'Sign in with the email address you use for Buspilot. We send a code to your email. No password needed.';
+      'Sign in with the email address your office registered for you. We send you a code by email. No password needed.';
 
   @override
   String signInCodeIntro(String email) {
@@ -1205,11 +1205,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutMenu => 'Sign out';
-
-  @override
-  String notStaffBody(String email, String operator) {
-    return '$email is not set up for $operator yet. Please ask your office to invite you, or sign out and use another account.';
-  }
 
   @override
   String get greetingMorning => 'Good morning';
@@ -1582,7 +1577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notStaffBodyNoName(String email) {
-    return '$email is not set up for this company yet. Please ask your office to invite you, or sign out and use another account.';
+    return '$email is not set up for this office yet. Please ask your office to invite you, or sign out and use another account.';
   }
 
   @override

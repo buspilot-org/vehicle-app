@@ -1035,9 +1035,6 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get signOutMenu => _p(super.signOutMenu);
 
   @override
-  String notStaffBody(String email, String operator) => _p(super.notStaffBody(email, operator));
-
-  @override
   String get greetingMorning => _p(super.greetingMorning);
 
   @override

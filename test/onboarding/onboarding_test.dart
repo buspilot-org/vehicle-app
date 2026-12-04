@@ -126,7 +126,7 @@ void main() {
     await tapAction(tester);
     await tapAction(tester);
 
-    expect(findText('A normal morning'), findsOneWidget);
+    expect(findText('How a drive goes'), findsOneWidget);
     expect(p.asked, ['location', 'always', 'notifications', 'background']);
     expect(done, isFalse);
     await tapAction(tester);
@@ -141,7 +141,7 @@ void main() {
     expect(findText('Welcome'), findsOneWidget);
     expect(find.bySemanticsLabel('Step 1 of 2'), findsOneWidget);
     await tapAction(tester);
-    expect(findText('A normal morning'), findsOneWidget);
+    expect(findText('How a drive goes'), findsOneWidget);
   });
 
   testWidgets('without the privacy page (seen just before setup): the morning only', (tester) async {
@@ -155,7 +155,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(findText('Welcome, Sato'), findsNothing);
     expect(findText('Your privacy'), findsNothing);
-    expect(findText('A normal morning'), findsOneWidget);
+    expect(findText('How a drive goes'), findsOneWidget);
     // One page: no step dots.
     expect(find.byType(StepDots), findsNothing);
     // The first page has no back arrow.
@@ -181,7 +181,7 @@ void main() {
     await tapAction(tester);
     await tester.tap(findText('practice 1/3'));
     await tester.pumpAndSettle();
-    expect(findText('A normal morning'), findsOneWidget);
+    expect(findText('How a drive goes'), findsOneWidget);
   });
 
   testWidgets('How it works shows the pages again and closes', (tester) async {
@@ -201,7 +201,7 @@ void main() {
     expect(findText('Welcome to Buspilot Crew'), findsOneWidget);
     await tapAction(tester);
     await tapAction(tester);
-    expect(findText('A normal morning'), findsOneWidget);
+    expect(findText('How a drive goes'), findsOneWidget);
     await tapAction(tester);
     expect(findText('open'), findsOneWidget);
   });
@@ -224,7 +224,7 @@ void main() {
       await pumpHome();
       expect(findText('Welcome, Sato'), findsOneWidget);
       await tapAction(tester);
-      expect(findText('A normal morning'), findsOneWidget);
+      expect(findText('How a drive goes'), findsOneWidget);
       await tapAction(tester);
       expect(findText('Join a driver'), findsOneWidget);
 
@@ -255,7 +255,7 @@ void main() {
 
       await pumpHome();
       expect(findText('Welcome, Sato'), findsNothing);
-      expect(findText('A normal morning'), findsOneWidget);
+      expect(findText('How a drive goes'), findsOneWidget);
       await tapAction(tester);
       expect(findText('Join a driver'), findsOneWidget);
 
@@ -283,7 +283,7 @@ void main() {
       }
 
       await pumpHome();
-      expect(findText('A normal morning'), findsOneWidget);
+      expect(findText('How a drive goes'), findsOneWidget);
       // Sato closes the app without finishing; Tanaka signs in.
       api
         ..user = 'other-user'

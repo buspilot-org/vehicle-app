@@ -30,7 +30,6 @@ class TrackingScreen extends StatefulWidget {
     this.onSetUpAgain,
     this.onScanCode,
     this.vehicleName,
-    this.operatorName,
   });
 
   final TrackingController controller;
@@ -42,9 +41,8 @@ class TrackingScreen extends StatefulWidget {
   /// Scans the bus's code from Office again (missing or old settings).
   final VoidCallback? onScanCode;
 
-  /// The bus (and operator) from the bus's code, shown at the top.
+  /// The bus from the bus's code, shown at the top.
   final String? vehicleName;
-  final String? operatorName;
 
   @override
   State<TrackingScreen> createState() => _TrackingScreenState();
@@ -212,7 +210,6 @@ class _TrackingScreenState extends State<TrackingScreen>
                 child: ListTile(
                   leading: const Icon(Icons.directions_bus),
                   title: Text(l.fixedThisPhone(widget.vehicleName!)),
-                  subtitle: widget.operatorName == null ? null : Text(widget.operatorName!),
                   trailing: widget.onScanCode == null
                       ? null
                       : TextButton(onPressed: widget.onScanCode, child: Text(l.fixedScanAgainShort)),

@@ -58,6 +58,21 @@ class StaffOperator {
   }
 }
 
+/// The signed-in person at the operator this phone is set up for
+/// (vehicle-app#108), read from the server on every load.
+class StaffSelf {
+  const StaffSelf({required this.operator, this.name});
+
+  /// The operator with its current names, and the person's role there.
+  final StaffOperator operator;
+
+  /// The name the operator's staff see for the person, or null.
+  final String? name;
+}
+
+/// A trimmed name, or null for anything else or an empty one.
+String? cleanName(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
+
 class Vehicle {
   const Vehicle({required this.id, required this.name, this.signInRequired = true});
 
