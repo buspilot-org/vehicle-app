@@ -2600,6 +2600,24 @@ abstract class AppLocalizations {
   /// **'That did not work this time. Please try again in a moment; if it happens again, contact your office.'**
   String get errServer;
 
+  /// No description provided for @errAnswerTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'One of your answers is too long. Please make it shorter, then press Send again.'**
+  String get errAnswerTooLong;
+
+  /// No description provided for @errLimitToday.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be saved today. Please tell your office.'**
+  String get errLimitToday;
+
+  /// No description provided for @errLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be saved. Please tell your office.'**
+  String get errLimitReached;
+
   /// No description provided for @endShiftConfirmBodyNoTracking.
   ///
   /// In en, this message translates to:

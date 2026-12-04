@@ -1406,6 +1406,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errServer => 'うまくいきませんでした。少し待ってからもう一度お試しください。続くときは事務所に連絡してください。';
 
   @override
+  String get errAnswerTooLong => '長すぎる回答があります。短くしてから、もう一度「送信」を押してください。';
+
+  @override
+  String get errLimitToday => '今日はこれ以上保存できません。事務所に伝えてください。';
+
+  @override
+  String get errLimitReached => 'これ以上は保存できません。事務所に伝えてください。';
+
+  @override
   String get endShiftConfirmBodyNoTracking => 'このあと終業時の点検をします。';
 
   @override

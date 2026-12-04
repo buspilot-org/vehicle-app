@@ -15,6 +15,8 @@ String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error)
   ShiftApiError.notAllowed => l.errNotAllowed,
   ShiftApiError.refused => e.detail == 'vehicle is not active' ? l.errVehicleInactive : l.errDeviceRefused,
   ShiftApiError.checklistChanged => l.checklistChanged,
+  ShiftApiError.answerTooLong => l.errAnswerTooLong,
+  ShiftApiError.limitReached => (e.detail ?? '').contains('_per_day:') ? l.errLimitToday : l.errLimitReached,
   ShiftApiError.other => l.errServer,
 };
 
