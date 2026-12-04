@@ -6,6 +6,8 @@ import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:buspilot_vehicle/src/ui/crew_menu.dart';
 import 'package:buspilot_vehicle/src/ui/theme.dart';
+import 'package:buspilot_vehicle/src/update/app_version.dart';
+import 'package:buspilot_vehicle/src/update/update_gate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -15,17 +17,32 @@ import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
 import '../helpers/shift_fakes.dart';
 
+/// The server's builds for the "What's new" dot: min 1, latest as set.
+class _Policy implements AppVersionPolicy {
+  _Policy(this.latest);
+
+  final int latest;
+
+  @override
+  Future<PolicyBuilds?> builds({required String app, required String platform}) async => (minBuild: 1, latestBuild: latest);
+
+  @override
+  void close() {}
+}
+
 /// The ⋮ menu of the sign-in, check-in and shift screens (vehicle-app#86,
 /// #80): grouped, an icon for each entry, the shared phone lined up.
 void main() {
   late FakeShiftApi api;
   late ShiftController controller;
   late List<String> called;
+  late List<Uri> opened;
 
   setUp(() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     api = FakeShiftApi();
     called = [];
+    opened = [];
   });
 
   Future<void> pumpHome(
@@ -34,6 +51,8 @@ void main() {
     ThemeMode themeMode = ThemeMode.light,
     bool review = false,
     PhoneKind phone = PhoneKind.personal,
+    int? latestBuild,
+    bool pageOpens = true,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
@@ -46,10 +65,18 @@ void main() {
       clock: () => DateTime(2026, 11, 30, 7),
     );
     addTearDown(controller.dispose);
+    // With a latest build: the update gate as in the app; this build is 8.
+    final check = latestBuild == null ? null : UpdateCheck(policy: _Policy(latestBuild), buildNumber: () async => 8, platform: 'android');
+    if (check != null) addTearDown(check.dispose);
+    Widget gate(Widget home) => check == null ? home : UpdateGate(check: check, shift: controller, openStore: () async => true, child: home);
     await tester.pumpWidget(
       localizedApp(
-        ShiftHome(
+        gate(ShiftHome(
           controller: controller,
+          openPage: (uri) async {
+            opened.add(uri);
+            return pageOpens;
+          },
           permissions: const GrantedPermissions(),
           reviewSignIn: review,
           onSettings: () => called.add('settings'),
@@ -59,7 +86,7 @@ void main() {
             called.add('phone ${kind.name}');
             controller.setup = controller.setup.copyWith(phone: kind);
           },
-        ),
+        )),
         locale: locale,
         themeMode: themeMode,
         branded: true,
@@ -97,6 +124,7 @@ void main() {
       await openMenu(tester);
       expect(menuLines(tester), [
         'How it works',
+        "What's new",
         'Licences',
         '—',
         'Settings',
@@ -113,6 +141,7 @@ void main() {
       await openMenu(tester);
       expect(menuLines(tester).map((s) => s.replaceAll(wordJoiner, '')), [
         '使い方',
+        '更新情報',
         'ライセンス',
         '—',
         '設定',
@@ -130,6 +159,7 @@ void main() {
       await openMenu(tester);
       expect(menuLines(tester), [
         'How it works',
+        "What's new",
         'Licences',
         '—',
         'Settings',
@@ -156,6 +186,7 @@ void main() {
     await openMenu(tester);
     expect(menuIcons(tester), {
       'How it works': Icons.help_outline,
+      "What's new": Icons.new_releases_outlined,
       'Licences': Icons.info_outline,
       'Settings': Icons.settings,
       'Device status': Icons.battery_std,
@@ -174,7 +205,7 @@ void main() {
     await pumpHome(tester);
     await openMenu(tester);
     final items = find.byWidgetPredicate((w) => w is PopupMenuItem).evaluate().toList();
-    expect(items, hasLength(7));
+    expect(items, hasLength(8));
     for (final item in items) {
       expect(item.size!.height, greaterThanOrEqualTo(tapTarget));
     }
@@ -182,6 +213,81 @@ void main() {
       final item = find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is PopupMenuItem));
       expect(tester.getSize(item).height, greaterThanOrEqualTo(tapTarget));
     }
+  });
+
+  group("what's new (vehicle-app#104)", () {
+    testWidgets('opens the Crew release notes in English', (tester) async {
+      await pumpHome(tester);
+      await openMenu(tester);
+      await tester.tap(find.text("What's new"));
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse('https://buspilot.org/en/updates/crew')]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('and in Japanese', (tester) async {
+      await pumpHome(tester, locale: const Locale('ja'));
+      await openMenu(tester);
+      await tester.tap(findText('更新情報'));
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse('https://buspilot.org/updates/crew')]);
+    });
+
+    testWidgets('says so calmly when the page did not open', (tester) async {
+      await pumpHome(tester, pageOpens: false);
+      await openMenu(tester);
+      await tester.tap(find.text("What's new"));
+      await tester.pumpAndSettle();
+      expect(find.text('The page did not open. Please try again later.'), findsOneWidget);
+    });
+
+    testWidgets('no dot when this is the newest build', (tester) async {
+      await pumpHome(tester, latestBuild: 8);
+      expect(find.byType(MenuDot), findsNothing);
+      await openMenu(tester);
+      expect(find.text("What's new"), findsOneWidget);
+      expect(find.byType(MenuDot), findsNothing);
+    });
+
+    testWidgets('a small dot before a shift when a newer build is in the store', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpHome(tester, latestBuild: 9);
+      expect(controller.phase, ShiftPhase.checkIn);
+      // On ⋮, small and silent: the entry inside says what it is.
+      expect(find.byKey(const Key('menu-dot')), findsOneWidget);
+      expect(tester.getSize(find.byKey(const Key('menu-dot'))), const Size(8, 8));
+      await openMenu(tester);
+      final row = find.ancestor(of: find.text("What's new"), matching: find.byType(CrewMenuRow));
+      expect(find.descendant(of: row, matching: find.byType(MenuDot)), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('A new version is available')), findsOneWidget);
+      // On ⋮ and on that entry only.
+      expect(find.byType(MenuDot), findsNWidgets(2));
+      semantics.dispose();
+    });
+
+    testWidgets('nothing during a shift: no entry, no dot', (tester) async {
+      await pumpHome(tester, latestBuild: 9);
+      await tester.tap(findText('Bus 2').first);
+      await tester.pumpAndSettle();
+      expect(controller.phase, ShiftPhase.inShift);
+      expect(find.byType(MenuDot), findsNothing);
+      await openMenu(tester);
+      expect(find.text("What's new"), findsNothing);
+      expect(find.byType(MenuDot), findsNothing);
+    });
+
+    testWidgets('nothing while positions still go out after a shift', (tester) async {
+      await pumpHome(tester, latestBuild: 9);
+      expect(find.byKey(const Key('menu-dot')), findsOneWidget);
+      final tracking = controller.tracking as FakeTracking;
+      tracking.running = true;
+      (tracking.changes as ChangeNotifier).notifyListeners();
+      await tester.pumpAndSettle();
+      expect(controller.phase, ShiftPhase.checkIn);
+      expect(find.byType(MenuDot), findsNothing);
+      await openMenu(tester);
+      expect(find.text("What's new"), findsNothing);
+    });
   });
 
   group('shared phone (vehicle-app#80)', () {

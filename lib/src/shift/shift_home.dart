@@ -11,6 +11,8 @@ import '../tracking/tracking_permissions.dart';
 import '../ui/crew_menu.dart';
 import '../ui/theme.dart' show BuspilotTheme;
 import '../ui/widgets.dart';
+import '../update/update_gate.dart';
+import '../update/whats_new.dart';
 import 'check_in_screen.dart';
 import 'shift_api.dart';
 import 'shift_flows.dart' show openPhoneCheck, showError;
@@ -40,6 +42,7 @@ class ShiftHome extends StatefulWidget {
     this.practice,
     this.reviewSignIn = false,
     this.onReady,
+    this.openPage = openWebPage,
   });
 
   final ShiftController controller;
@@ -75,11 +78,14 @@ class ShiftHome extends StatefulWidget {
   /// spinner while loading): the cold-start splash loops until then.
   final VoidCallback? onReady;
 
+  /// Opens a web page (the "What's new" page); false if it did not open.
+  final Future<bool> Function(Uri uri) openPage;
+
   @override
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { howItWorks, settings, deviceStatus, shelf, setUpAgain, signOut, appReview, licences }
+enum _Menu { howItWorks, whatsNew, settings, deviceStatus, shelf, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
@@ -218,13 +224,29 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   List<Widget> _menu(BuildContext context) {
     final l = context.l10n;
     final phase = _c.phase;
+    // The dot only below the newest build and with no shift running
+    // (UpdateAvailable says so only then; vehicle-app#104).
+    final newer = !shiftMayBeRunning(_c) && (UpdateAvailable.maybeOf(context)?.available ?? false);
     return [
       PopupMenuButton<_Menu>(
         tooltip: l.menuTooltip,
+        // A small dot on ⋮, no number: the entry inside says what it is.
+        icon: newer
+            ? const Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(Icons.more_vert),
+                  Positioned(top: 0, right: 0, child: MenuDot(key: Key('menu-dot'))),
+                ],
+              )
+            : null,
         onSelected: (m) async {
           switch (m) {
             case _Menu.howItWorks:
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowItWorksScreen()));
+            case _Menu.whatsNew:
+              final ok = await widget.openPage(whatsNewUri(Localizations.localeOf(context)));
+              if (!ok && context.mounted) showError(context, l.whatsNewNotOpened);
             case _Menu.settings:
               widget.onSettings?.call();
             case _Menu.deviceStatus:
@@ -247,6 +269,17 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
         itemBuilder: (_) => crewMenuItems<_Menu>([
           [
             CrewMenuEntry(value: _Menu.howItWorks, icon: Icons.help_outline, label: l.howItWorksMenu),
+            // Only when no shift may be running (the rule of the update
+            // screen): out of the way while driving (vehicle-app#104).
+            // Decided when the menu opens, since positions that still go out
+            // do not rebuild this screen.
+            if (!shiftMayBeRunning(_c))
+              CrewMenuEntry(
+                value: _Menu.whatsNew,
+                icon: Icons.new_releases_outlined,
+                label: l.whatsNewMenu,
+                dot: newer ? l.whatsNewNewer : null,
+              ),
             CrewMenuEntry(value: _Menu.licences, icon: Icons.info_outline, label: l.licencesTooltip),
           ],
           [

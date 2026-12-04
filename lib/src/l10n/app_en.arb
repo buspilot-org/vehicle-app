@@ -686,5 +686,10 @@
   "updateRequiredHelp": "If you cannot update, please ask your office.",
   "updateStoreNotOpened": "The Play Store did not open. Please open it from the home screen and search for Buspilot.",
   "updateAvailableBody": "A new version of the app is available. You can update it when it is convenient.",
-  "updateAvailableButton": "Update"
+  "updateAvailableButton": "Update",
+  "whatsNewMenu": "What's new",
+  "@whatsNewMenu": {"description": "Menu entry that opens Crew's release notes on the website. Not shown during a shift."},
+  "whatsNewNewer": "A new version is available",
+  "@whatsNewNewer": {"description": "Read by screen readers for the small dot next to the menu entry, before a shift."},
+  "whatsNewNotOpened": "The page did not open. Please try again later."
 }
