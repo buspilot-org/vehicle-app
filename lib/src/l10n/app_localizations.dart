@@ -3457,6 +3457,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update'**
   String get updateAvailableButton;
+
+  /// Menu entry that opens Crew's release notes on the website. Not shown during a shift.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get whatsNewMenu;
+
+  /// Read by screen readers for the small dot next to the menu entry, before a shift.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is available'**
+  String get whatsNewNewer;
+
+  /// Shown when the browser did not open the What's new page.
+  ///
+  /// In en, this message translates to:
+  /// **'The page did not open. Please try again later.'**
+  String get whatsNewNotOpened;
 }
 
 class _AppLocalizationsDelegate

@@ -1899,4 +1899,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateAvailableButton => '更新する';
+
+  @override
+  String get whatsNewMenu => '更新情報';
+
+  @override
+  String get whatsNewNewer => '新しいバージョンがあります';
+
+  @override
+  String get whatsNewNotOpened => 'ページを開けませんでした。あとでもう一度お試しください。';
 }

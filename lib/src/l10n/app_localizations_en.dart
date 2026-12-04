@@ -2012,4 +2012,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateAvailableButton => 'Update';
+
+  @override
+  String get whatsNewMenu => 'What\'s new';
+
+  @override
+  String get whatsNewNewer => 'A new version is available';
+
+  @override
+  String get whatsNewNotOpened =>
+      'The page did not open. Please try again later.';
 }

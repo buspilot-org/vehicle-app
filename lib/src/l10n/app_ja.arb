@@ -578,5 +578,8 @@
   "updateRequiredHelp": "更新できないときは、事務所に確認してください。",
   "updateStoreNotOpened": "Play ストアを開けませんでした。ホーム画面から Play ストアを開き、「バスパイロット」を検索してください。",
   "updateAvailableBody": "アプリの新しいバージョンがあります。都合のよいときに更新してください。",
-  "updateAvailableButton": "更新する"
+  "updateAvailableButton": "更新する",
+  "whatsNewMenu": "更新情報",
+  "whatsNewNewer": "新しいバージョンがあります",
+  "whatsNewNotOpened": "ページを開けませんでした。あとでもう一度お試しください。"
 }

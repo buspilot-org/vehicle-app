@@ -1690,4 +1690,13 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get updateAvailableButton => _p(super.updateAvailableButton);
+
+  @override
+  String get whatsNewMenu => _p(super.whatsNewMenu);
+
+  @override
+  String get whatsNewNewer => _p(super.whatsNewNewer);
+
+  @override
+  String get whatsNewNotOpened => _p(super.whatsNewNotOpened);
 }
