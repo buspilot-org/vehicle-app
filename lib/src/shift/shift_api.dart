@@ -115,6 +115,16 @@ abstract class ShiftApi {
 
   Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false});
 
+  /// The user's vehicle bookings as driver that take up part of [day]
+  /// (local date), earliest first: not cancelled, no blocks (server#156,
+  /// vehicle-app#114).
+  Future<List<VehicleBooking>> bookings(String operatorId, DateTime day);
+
+  /// Saves the trip log of a booking (`log_vehicle_booking`); null clears a
+  /// value. [ShiftApiError.refused]: not started yet or cancelled;
+  /// [ShiftApiError.notAllowed]: not this person's booking (any more).
+  Future<void> logBooking({required String bookingId, double? km, double? fuelLitres, String? notes});
+
   /// Today's trips per vehicle of [operatorId] (`vehicle_trips_today`).
   Future<TripsToday> tripsToday(String operatorId);
 
@@ -276,6 +286,35 @@ class SupabaseShiftApi implements ShiftApi {
         );
         return StartShiftResult.fromJson(Map<String, dynamic>.from(r as Map));
       });
+
+  @override
+  Future<List<VehicleBooking>> bookings(String operatorId, DateTime day) => _call(() async {
+    final dayStart = DateTime(day.year, day.month, day.day);
+    final dayEnd = DateTime(day.year, day.month, day.day + 1);
+    final rows = await _client
+        .from('vehicle_booking')
+        .select('id,starts_at,ends_at,purpose,vehicle_id,log_km,log_fuel_litres,log_notes,logged_at,vehicle(id,name)')
+        .eq('operator_id', operatorId)
+        .eq('driver_id', _uid)
+        .eq('kind', 'booking')
+        .isFilter('cancelled_at', null)
+        .lt('starts_at', dayEnd.toUtc().toIso8601String())
+        .gt('ends_at', dayStart.toUtc().toIso8601String())
+        .order('starts_at')
+        .limit(20);
+    return [for (final r in rows) ?VehicleBooking.fromJson(r)];
+  });
+
+  @override
+  Future<void> logBooking({required String bookingId, double? km, double? fuelLitres, String? notes}) => _call(() async {
+    try {
+      await _client.rpc('log_vehicle_booking', params: {'p_booking_id': bookingId, 'p_km': km, 'p_fuel_litres': fuelLitres, 'p_notes': notes});
+    } on PostgrestException catch (e) {
+      // Not started yet, cancelled meanwhile.
+      if (e.code == '22023') throw ShiftApiException(ShiftApiError.refused, e.message);
+      rethrow;
+    }
+  });
 
   @override
   Future<TripsToday> tripsToday(String operatorId) => _call(() async {

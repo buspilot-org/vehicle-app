@@ -156,6 +156,36 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime day) async => plans;
 
+  /// The person's bookings (`vehicle_booking`); [bookingsError] fails the
+  /// read.
+  List<VehicleBooking> bookingList = [];
+  ShiftApiException? bookingsError;
+
+  /// Holds [bookings] until completed (a sign-out during a load).
+  Completer<void>? bookingsGate;
+  int bookingsCalls = 0;
+
+  @override
+  Future<List<VehicleBooking>> bookings(String operatorId, DateTime day) async {
+    bookingsCalls++;
+    await bookingsGate?.future;
+    final e = bookingsError;
+    if (e != null) throw e;
+    return bookingList;
+  }
+
+  /// Saved trip logs: booking ID, km, litres, notes. [logError] fails the
+  /// save.
+  final List<(String, double?, double?, String?)> logs = [];
+  ShiftApiException? logError;
+
+  @override
+  Future<void> logBooking({required String bookingId, double? km, double? fuelLitres, String? notes}) async {
+    final e = logError;
+    if (e != null) throw e;
+    logs.add((bookingId, km, fuelLitres, notes));
+  }
+
   @override
   Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false}) async {
     _maybeFail();

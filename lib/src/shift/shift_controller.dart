@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -68,6 +69,18 @@ class ShiftController extends ChangeNotifier {
 
   List<Vehicle> vehicles = const [];
   List<PlannedShift> plans = const [];
+
+  /// The person's vehicle bookings for today (vehicle-app#114), earliest
+  /// first.
+  List<VehicleBooking> bookings = const [];
+
+  /// [bookings] are the ones kept on the phone from this person's last load
+  /// (no connection): shown, but nothing can be started or logged from them.
+  bool bookingsKept = false;
+
+  /// The trip log to offer once after this phone ended a drive on a booked
+  /// vehicle; see [takeLogPending].
+  VehicleBooking? _logPending;
   String? lastVehicleId;
 
   Shift? shift;
@@ -140,7 +153,7 @@ class ShiftController extends ChangeNotifier {
     final userId = api.userId;
     if (userId == null) {
       staff = null;
-      await _forgetOwnName();
+      await _forgetKept();
       // Signed out with a shift still tracking (session lost): keep the
       // positions going; the shift is checked again after sign-in.
       phase = ShiftPhase.signedOut;
@@ -151,7 +164,7 @@ class ShiftController extends ChangeNotifier {
       staff = await api.staffSelf(setup.operatorId);
       role = staff?.operator.role;
       if (role == null) {
-        await _forgetOwnName();
+        await _forgetKept();
         phase = ShiftPhase.notStaff;
         notifyListeners();
         return;
@@ -165,10 +178,12 @@ class ShiftController extends ChangeNotifier {
     } on ShiftApiException catch (e) {
       if (e.error == ShiftApiError.signedOut) {
         staff = null;
-        await _forgetOwnName();
+        await _forgetKept();
       } else if (staff == null && api.userId == userId) {
-        // Not loaded (offline): the name from this person's last load.
+        // Not loaded (offline): the name and bookings from this person's
+        // last load.
         _keptOwnName = await store.ownName(userId);
+        _useKeptBookings(await _keptBookings(userId));
       }
       _onError(e);
       // Offline at start with a stored tracking shift: keep it tracking and
@@ -199,9 +214,36 @@ class ShiftController extends ChangeNotifier {
     }
   }
 
-  Future<void> _forgetOwnName() async {
+  /// Forgets the name and bookings kept for this person.
+  Future<void> _forgetKept() async {
     _keptOwnName = null;
+    _dropBookings();
     await store.forgetOwnName();
+    await store.forgetKeptBookings();
+  }
+
+  void _dropBookings() {
+    bookings = const [];
+    bookingsKept = false;
+    _logPending = null;
+  }
+
+  /// The bookings kept from this person's last load at this phone's
+  /// operator that are still today.
+  Future<List<VehicleBooking>> _keptBookings(String userId) async {
+    final json = await store.keptBookings(userId);
+    if (json == null) return const [];
+    try {
+      final kept = jsonDecode(json);
+      if (kept is! Map || kept['operator'] != setup.operatorId || kept['bookings'] is! List) return const [];
+      final now = _clock();
+      return [
+        for (final j in kept['bookings'] as List)
+          if (j is Map<String, dynamic>) ?VehicleBooking.fromJson(j),
+      ].where((b) => b.isOn(now)).toList();
+    } on FormatException {
+      return const [];
+    }
   }
 
   /// True when a shift is open (and shown).
@@ -242,10 +284,60 @@ class ShiftController extends ChangeNotifier {
     final r = role;
     if (r == null) return;
     final today = _clock();
-    final results = await Future.wait([api.vehicles(setup.operatorId, r), api.plannedShifts(setup.operatorId, today)]);
+    final userId = api.userId;
+    final List<Object?> results;
+    try {
+      results = await Future.wait([api.vehicles(setup.operatorId, r), api.plannedShifts(setup.operatorId, today), _loadBookings(today)]);
+    } on ShiftApiException catch (e) {
+      // No connection: the bookings from this person's last load.
+      if (e.error != ShiftApiError.signedOut && userId != null && api.userId == userId) {
+        _useKeptBookings(await _keptBookings(userId));
+      }
+      rethrow;
+    }
     vehicles = sortVehicles(results[0] as List<Vehicle>, lastVehicleId);
     plans = results[1] as List<PlannedShift>;
+    final loaded = results[2] as List<VehicleBooking>?;
+    // A sign-out while this load waited: nothing shown or kept for them.
+    if (userId != null && api.userId == userId) {
+      if (loaded != null) {
+        bookings = loaded;
+        bookingsKept = false;
+        await store.setKeptBookings(
+          userId,
+          jsonEncode({
+            'operator': setup.operatorId,
+            'bookings': [for (final b in loaded) b.toKept()],
+          }),
+        );
+      } else {
+        _useKeptBookings(await _keptBookings(userId));
+      }
+    }
     phase = ShiftPhase.checkIn;
+  }
+
+  /// Today's bookings, or null when they cannot be read: they are a help
+  /// and never hold up the check-in (the kept ones stand in).
+  Future<List<VehicleBooking>?> _loadBookings(DateTime today) async {
+    try {
+      return await api.bookings(setup.operatorId, today);
+    } on ShiftApiException {
+      return null;
+    }
+  }
+
+  /// Shows the kept bookings; ones loaded before that are still today stay
+  /// (a refresh that failed).
+  void _useKeptBookings(List<VehicleBooking> kept) {
+    final now = _clock();
+    final loaded = bookingsKept ? const <VehicleBooking>[] : bookings.where((b) => b.isOn(now)).toList();
+    if (loaded.isNotEmpty) {
+      bookings = loaded;
+      return;
+    }
+    bookings = kept;
+    bookingsKept = kept.isNotEmpty;
   }
 
   /// Reloads vehicles and plans.
@@ -301,14 +393,17 @@ class ShiftController extends ChangeNotifier {
     staff = null;
     role = null;
     _keptOwnName = null;
+    _dropBookings();
     phase = ShiftPhase.loading;
     notifyListeners();
     await _load();
   }
 
   Future<void> signOut() async {
-    await _forgetOwnName();
+    await _forgetKept();
     await api.signOut();
+    // Again: a load that was under way may have kept them meanwhile.
+    await _forgetKept();
     role = null;
     staff = null;
     vehicles = const [];
@@ -484,10 +579,43 @@ class ShiftController extends ChangeNotifier {
   Future<void> endShift() => _guarded(() async {
     final s = shift;
     if (s == null) return;
+    final driver = crewRole == CrewRole.driver;
     await api.endShift(s.id);
     final ended = await _tryFetch(s.id);
     await _ended(ended ?? s, byMe: true);
+    // The driver of a booked vehicle: offer the trip log once.
+    if (driver && phase == ShiftPhase.checkIn) _logPending = bookingToLog(s.vehicleId);
   });
+
+  /// The latest of today's bookings of [vehicleId] that has started, when it
+  /// has no trip log yet; null for kept bookings (no connection).
+  VehicleBooking? bookingToLog(String? vehicleId) {
+    if (vehicleId == null || bookingsKept) return null;
+    final now = _clock();
+    final b = bookings.where((b) => b.vehicleId == vehicleId && b.hasStarted(now)).lastOrNull;
+    return b == null || b.logged ? null : b;
+  }
+
+  /// The trip log to offer now (once, after this phone ended the drive).
+  VehicleBooking? takeLogPending() {
+    final b = _logPending;
+    _logPending = null;
+    return b;
+  }
+
+  /// Whether a trip log waits to be offered.
+  bool get logPending => _logPending != null;
+
+  /// Saves the trip log of [booking] (`log_vehicle_booking`); null clears a
+  /// value.
+  Future<void> logBooking(VehicleBooking booking, {double? km, double? fuelLitres, String? notes}) async {
+    final n = notes?.trim();
+    final text = n == null || n.isEmpty ? null : n;
+    await api.logBooking(bookingId: booking.id, km: km, fuelLitres: fuelLitres, notes: text);
+    final logged = booking.withLog(km: km, fuelLitres: fuelLitres, notes: text, at: _clock());
+    bookings = [for (final b in bookings) b.id == booking.id ? logged : b];
+    notifyListeners();
+  }
 
   Future<Shift?> _tryFetch(String id) async {
     try {

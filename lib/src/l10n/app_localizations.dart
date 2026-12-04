@@ -3469,6 +3469,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The page did not open. Please try again later.'**
   String get whatsNewNotOpened;
+
+  /// Tag on the card of the person's vehicle booking for today, on the start screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s booking'**
+  String get bookingToday;
+
+  /// No description provided for @bookingNoVehicleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get bookingNoVehicleName;
+
+  /// Shown on a booking card when today's bookings could not be read (for example no connection).
+  ///
+  /// In en, this message translates to:
+  /// **'Last loaded on this phone; it may have changed since.'**
+  String get bookingKept;
+
+  /// The booked vehicle is not one the person may start a drive on.
+  ///
+  /// In en, this message translates to:
+  /// **'This vehicle is not on your list yet, so the drive cannot start from here. Please tell your office, or pick another vehicle below.'**
+  String get bookingNotYourVehicle;
+
+  /// Button on the booking card once the booking has started.
+  ///
+  /// In en, this message translates to:
+  /// **'After the trip: add a record (optional)'**
+  String get bookingLogAdd;
+
+  /// No description provided for @bookingLogDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded after the trip'**
+  String get bookingLogDone;
+
+  /// No description provided for @bookingLogEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change record'**
+  String get bookingLogEdit;
+
+  /// Title of the optional trip log screen (km, fuel, a note).
+  ///
+  /// In en, this message translates to:
+  /// **'After the trip'**
+  String get bookingLogTitle;
+
+  /// No description provided for @bookingLogIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'All of this is optional. Fill in only what you know.'**
+  String get bookingLogIntro;
+
+  /// No description provided for @bookingLogKm.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get bookingLogKm;
+
+  /// No description provided for @bookingLogFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel added'**
+  String get bookingLogFuel;
+
+  /// No description provided for @bookingLogNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get bookingLogNotes;
+
+  /// No description provided for @bookingLogNotesExample.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. left mirror scratched'**
+  String get bookingLogNotesExample;
+
+  /// No description provided for @bookingLogSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save record'**
+  String get bookingLogSave;
+
+  /// Closes the trip log without saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get bookingLogSkip;
+
+  /// No description provided for @bookingLogSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Record saved'**
+  String get bookingLogSaved;
+
+  /// No description provided for @bookingLogNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a number of 0 or more, with at most one decimal (distance up to 100,000 km, fuel up to 10,000 L).'**
+  String get bookingLogNumberInvalid;
+
+  /// No description provided for @bookingLogRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking cannot get a record yet (it has not started, or it was cancelled).'**
+  String get bookingLogRefused;
+
+  /// No description provided for @bookingLogNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the booking\'s driver and staff who book vehicles can record it.'**
+  String get bookingLogNotAllowed;
+
+  /// Rare: the notes fit the counter but are longer than the server takes (emoji count as several characters).
+  ///
+  /// In en, this message translates to:
+  /// **'The notes are too long. Please shorten them a little.'**
+  String get bookingLogNotesTooLong;
 }
 
 class _AppLocalizationsDelegate

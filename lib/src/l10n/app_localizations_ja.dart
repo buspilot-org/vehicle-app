@@ -1903,4 +1903,66 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get whatsNewNotOpened => 'ページを開けませんでした。あとでもう一度お試しください。';
+
+  @override
+  String get bookingToday => '本日の予約';
+
+  @override
+  String get bookingNoVehicleName => '車両';
+
+  @override
+  String get bookingKept => 'この端末で前回読み込んだ予約です。その後に変わっているかもしれません。';
+
+  @override
+  String get bookingNotYourVehicle =>
+      'この車両はまだあなたの車両に入っていないため、ここから運行を始められません。事務所に伝えるか、下から別の車両を選んでください。';
+
+  @override
+  String get bookingLogAdd => '運行後の記録をつける（任意）';
+
+  @override
+  String get bookingLogDone => '運行後の記録をつけました';
+
+  @override
+  String get bookingLogEdit => '記録を直す';
+
+  @override
+  String get bookingLogTitle => '運行後の記録';
+
+  @override
+  String get bookingLogIntro => 'どれも任意です。わかるものだけ入れてください。';
+
+  @override
+  String get bookingLogKm => '走行距離';
+
+  @override
+  String get bookingLogFuel => '給油量';
+
+  @override
+  String get bookingLogNotes => 'メモ';
+
+  @override
+  String get bookingLogNotesExample => '例：左のミラーに傷';
+
+  @override
+  String get bookingLogSave => '記録を保存';
+
+  @override
+  String get bookingLogSkip => 'あとで';
+
+  @override
+  String get bookingLogSaved => '記録を保存しました';
+
+  @override
+  String get bookingLogNumberInvalid =>
+      '0 以上の数を、小数点以下 1 桁までで入れてください（走行距離は 100,000 km、給油量は 10,000 L まで）。';
+
+  @override
+  String get bookingLogRefused => 'この予約にはまだ記録できません（始まる前か、取り消し済みです）。';
+
+  @override
+  String get bookingLogNotAllowed => '記録できるのは、この予約の運転手と予約の担当の人です。';
+
+  @override
+  String get bookingLogNotesTooLong => 'メモが長すぎます。少し短くしてください。';
 }
