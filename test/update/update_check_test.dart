@@ -6,8 +6,10 @@ import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_screen.dart';
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
+import 'package:buspilot_vehicle/src/shift/check_in_screen.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/update/app_version.dart';
+import 'package:buspilot_vehicle/src/update/update_available_notice.dart';
 import 'package:buspilot_vehicle/src/update/update_gate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -20,18 +22,21 @@ import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
 import '../helpers/shift_fakes.dart';
 
-/// Answers `min_build` from a field (null: the read failed); counts reads.
+/// Answers `min_build` and `latest_build` from fields (min null: the read
+/// failed); counts reads.
 class FakePolicy implements AppVersionPolicy {
-  FakePolicy(this.min);
+  FakePolicy(this.min, {this.latest = 0});
 
   int? min;
+  int latest;
   Completer<int?>? hold;
   final List<String> reads = [];
 
   @override
-  Future<int?> minBuild({required String app, required String platform}) {
+  Future<PolicyBuilds?> builds({required String app, required String platform}) async {
     reads.add('$app $platform');
-    return hold?.future ?? Future.value(min);
+    final m = await (hold?.future ?? Future.value(min));
+    return m == null ? null : (minBuild: m, latestBuild: latest);
   }
 
   bool closed = false;
@@ -62,32 +67,40 @@ void main() {
       }),
     );
 
-    test('reads min_build for the app and platform without signing in', () async {
-      final min = await policy(
+    test('reads min_build and latest_build for the app and platform without signing in', () async {
+      final builds = await policy(
         () => http.Response(
           jsonEncode([
-            {'min_build': 9},
+            {'min_build': 9, 'latest_build': 12, 'note': null},
           ]),
           200,
         ),
-      ).minBuild(app: 'crew', platform: 'android');
-      expect(min, 9);
+      ).builds(app: 'crew', platform: 'android');
+      expect(builds, (minBuild: 9, latestBuild: 12));
       expect(last.url.path, '/rest/v1/app_version_policy');
-      expect(last.url.queryParameters, {'select': 'min_build', 'app': 'eq.crew', 'platform': 'eq.android', 'limit': '1'});
+      expect(last.url.queryParameters, {'select': '*', 'app': 'eq.crew', 'platform': 'eq.android', 'limit': '1'});
       expect(last.headers['apikey'], 'sb_publishable_test');
       expect(last.headers.containsKey('Authorization'), isFalse);
     });
 
-    test('no row is no minimum', () async {
-      expect(await policy(() => http.Response('[]', 200)).minBuild(app: 'crew', platform: 'android'), 0);
+    test('no row is no minimum and no newer build', () async {
+      expect(await policy(() => http.Response('[]', 200)).builds(app: 'crew', platform: 'android'), (minBuild: 0, latestBuild: 0));
+    });
+
+    test('a server without latest_build yet still gives the minimum', () async {
+      expect(await policy(() => http.Response('[{"min_build":5}]', 200)).builds(app: 'crew', platform: 'android'), (minBuild: 5, latestBuild: 0));
+      expect(await policy(() => http.Response('[{"min_build":5,"latest_build":null}]', 200)).builds(app: 'crew', platform: 'android'), (
+        minBuild: 5,
+        latestBuild: 0,
+      ));
     });
 
     test('no table yet, an error or a bad answer is not read', () async {
-      expect(await policy(() => http.Response('{"code":"42P01"}', 404)).minBuild(app: 'crew', platform: 'android'), isNull);
-      expect(await policy(() => http.Response('oops', 500)).minBuild(app: 'crew', platform: 'android'), isNull);
-      expect(await policy(() => http.Response('not json', 200)).minBuild(app: 'crew', platform: 'android'), isNull);
-      expect(await policy(() => http.Response('[{"min_build":null}]', 200)).minBuild(app: 'crew', platform: 'android'), isNull);
-      expect(await policy(() => throw const SocketLikeException()).minBuild(app: 'crew', platform: 'android'), isNull);
+      expect(await policy(() => http.Response('{"code":"42P01"}', 404)).builds(app: 'crew', platform: 'android'), isNull);
+      expect(await policy(() => http.Response('oops', 500)).builds(app: 'crew', platform: 'android'), isNull);
+      expect(await policy(() => http.Response('not json', 200)).builds(app: 'crew', platform: 'android'), isNull);
+      expect(await policy(() => http.Response('[{"min_build":null}]', 200)).builds(app: 'crew', platform: 'android'), isNull);
+      expect(await policy(() => throw const SocketLikeException()).builds(app: 'crew', platform: 'android'), isNull);
     });
 
     test('a slow server counts as not read', () async {
@@ -97,7 +110,7 @@ void main() {
         timeout: const Duration(milliseconds: 10),
         client: MockClient((_) => Completer<http.Response>().future),
       );
-      expect(await p.minBuild(app: 'crew', platform: 'android'), isNull);
+      expect(await p.builds(app: 'crew', platform: 'android'), isNull);
     });
   });
 
@@ -108,8 +121,7 @@ void main() {
 
   group('UpdateCheck', () {
     var now = DateTime(2026, 12, 4, 9);
-    UpdateCheck make(FakePolicy policy, {int? build = 7}) =>
-        UpdateCheck(policy: policy, buildNumber: () async => build, platform: 'android', clock: () => now);
+    UpdateCheck make(FakePolicy policy, {int? build = 7}) => UpdateCheck(policy: policy, buildNumber: () async => build, platform: 'android', clock: () => now);
 
     setUp(() => now = DateTime(2026, 12, 4, 9));
 
@@ -171,6 +183,46 @@ void main() {
       await c.check();
       expect(policy.reads, hasLength(2));
       expect(c.updateRequired, isTrue);
+    });
+
+    test('below the newest build, a newer one is available', () async {
+      final c = make(FakePolicy(0, latest: 8));
+      var told = 0;
+      c.addListener(() => told++);
+      await c.check();
+      expect(c.updateAvailable, isTrue);
+      expect(c.updateRequired, isFalse);
+      expect(told, 1);
+    });
+
+    test('at or above the newest build, nothing is available', () async {
+      for (final latest in [7, 6, 0]) {
+        final c = make(FakePolicy(0, latest: latest));
+        await c.check();
+        expect(c.updateAvailable, isFalse, reason: 'latest $latest');
+      }
+    });
+
+    test('below the minimum, only the update is required', () async {
+      final c = make(FakePolicy(8, latest: 9));
+      await c.check();
+      expect(c.updateRequired, isTrue);
+      expect(c.updateAvailable, isFalse);
+    });
+
+    test('a failed read shows nothing new; a later one keeps the last answer', () async {
+      final policy = FakePolicy(null, latest: 8);
+      final c = make(policy);
+      await c.check();
+      expect(c.updateAvailable, isFalse);
+      policy.min = 0;
+      now = now.add(const Duration(minutes: 5));
+      await c.check();
+      expect(c.updateAvailable, isTrue);
+      policy.min = null;
+      now = now.add(const Duration(hours: 1));
+      await c.check();
+      expect(c.updateAvailable, isTrue);
     });
 
     test('a failed read later keeps the last answer; a lowered minimum clears it', () async {
@@ -362,6 +414,93 @@ void main() {
     testWidgets('without a server to ask, the app', (tester) async {
       await tester.pumpWidget(gate(null));
       expect(find.text('app'), findsOneWidget);
+    });
+
+    group('new version available (vehicle-app#103)', () {
+      const line = 'アプリの新しいバージョンがあります。都合のよいときに更新してください。';
+
+      /// The screen before a shift, under the gate.
+      Future<TestShift> beforeShift(WidgetTester tester, FakePolicy policy, {ShiftPhase phase = ShiftPhase.checkIn}) async {
+        final shift = TestShift(tracking)..setPhase(phase);
+        await tester.pumpWidget(
+          gate(
+            check(policy),
+            shift: shift,
+            child: CheckInScreen(controller: shift, menu: const []),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return shift;
+      }
+
+      testWidgets('below the newest build before a shift: a calm line that opens the Play listing', (tester) async {
+        await beforeShift(tester, FakePolicy(0, latest: 8));
+        expect(findText(line), findsOneWidget);
+        expect(find.byType(CheckInScreen), findsOneWidget);
+        expect(find.byType(Dialog), findsNothing);
+        expect(findText('アプリの更新が必要です'), findsNothing);
+        await tester.tap(findText('更新する'));
+        await tester.pumpAndSettle();
+        expect(opened, ['play']);
+        expect(findTextContaining('Play ストアを開けませんでした'), findsNothing);
+      });
+
+      testWidgets('a store that does not open says what to do, in the same line', (tester) async {
+        storeOpens = false;
+        await beforeShift(tester, FakePolicy(0, latest: 8));
+        await tester.tap(findText('更新する'));
+        await tester.pumpAndSettle();
+        expect(findTextContaining('Play ストアを開けませんでした'), findsOneWidget);
+      });
+
+      testWidgets('during a shift: nothing; it shows again after the shift', (tester) async {
+        final shift = await beforeShift(tester, FakePolicy(0, latest: 8), phase: ShiftPhase.inShift);
+        expect(findText(line), findsNothing);
+        expect(find.byType(CheckInScreen), findsOneWidget);
+
+        // Positions still going out count as a shift, too.
+        tracking.running = true;
+        shift.setPhase(ShiftPhase.checkIn);
+        await tester.pumpAndSettle();
+        expect(findText(line), findsNothing);
+
+        tracking.running = false;
+        (tracking.changes as ChangeNotifier).notifyListeners();
+        await tester.pumpAndSettle();
+        expect(findText(line), findsOneWidget);
+      });
+
+      testWidgets('at or above the newest build: nothing', (tester) async {
+        for (final latest in [7, 6, 0]) {
+          await beforeShift(tester, FakePolicy(0, latest: latest));
+          expect(findText(line), findsNothing, reason: 'latest $latest');
+          expect(find.byType(CheckInScreen), findsOneWidget);
+        }
+      });
+
+      testWidgets('below the minimum: only the update screen', (tester) async {
+        await beforeShift(tester, FakePolicy(8, latest: 9));
+        expect(findText('アプリの更新が必要です'), findsOneWidget);
+        expect(find.byKey(const Key('update-available'), skipOffstage: false), findsNothing);
+      });
+
+      testWidgets('a failed read: nothing, and the screen stays usable', (tester) async {
+        await beforeShift(tester, FakePolicy(null, latest: 8));
+        expect(findText(line), findsNothing);
+        expect(findText('アプリの更新が必要です'), findsNothing);
+        expect(find.byType(CheckInScreen), findsOneWidget);
+      });
+
+      testWidgets('without a gate above: nothing', (tester) async {
+        await tester.pumpWidget(localizedApp(const Scaffold(body: UpdateAvailableNotice()), locale: const Locale('ja'), branded: true));
+        expect(findText(line), findsNothing);
+      });
+
+      testWidgets('in English', (tester) async {
+        await tester.pumpWidget(localizedApp(const UpdateAvailable(available: true, child: Scaffold(body: UpdateAvailableNotice())), branded: true));
+        expect(find.text('A new version of the app is available. You can update it whenever it suits you.'), findsOneWidget);
+        expect(find.text('Update'), findsOneWidget);
+      });
     });
   });
 

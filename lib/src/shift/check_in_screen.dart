@@ -7,6 +7,7 @@ import '../setup/qr_scan_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import '../update/update_available_notice.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_flows.dart';
@@ -143,6 +144,9 @@ class CheckInScreen extends StatelessWidget {
                     ),
                 ] else if (c.loadError == null && plans.isEmpty && vehicles.isEmpty)
                   Notice(text: l.noVehicles),
+                // A newer build is in the store (vehicle-app#103): a calm
+                // line after today's choices, never during a shift.
+                const UpdateAvailableNotice(),
                 const SizedBox(height: 12),
                 SectionTitle(l.joinTitle),
                 Padding(

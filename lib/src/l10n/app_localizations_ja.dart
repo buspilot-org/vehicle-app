@@ -1893,4 +1893,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get updateStoreNotOpened =>
       'Play ストアを開けませんでした。ホーム画面から Play ストアを開き、「バスパイロット」を検索してください。';
+
+  @override
+  String get updateAvailableBody => 'アプリの新しいバージョンがあります。都合のよいときに更新してください。';
+
+  @override
+  String get updateAvailableButton => '更新する';
 }

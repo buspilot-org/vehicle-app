@@ -203,6 +203,13 @@ driver needs is hidden and no update stops positions mid-trip. A failed read
 wait for it. A phone that stays in one bus does not use the project and is
 not checked.
 
+After a new build is live on Play, the service raises `latest_build` in the
+same row (server#151). Below it, but not below `min_build`, the screen before
+a shift shows a calm line: a new version is available and can be updated when
+convenient, with an "Update" link to the Play listing. Never during a shift
+(the same rule as above), no pop-up, and a failed read shows nothing. A
+server without the column yet counts as 0 (no notice).
+
 ## Release (Android)
 
 The app is "Buspilot Crew" (`org.buspilot.vehicle`) in Google Play. Google
