@@ -1480,6 +1480,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'That did not work this time. Please try again in a moment; if it happens again, contact your office.';
 
   @override
+  String get errAnswerTooLong =>
+      'One of your answers is too long. Please make it a little shorter, then press Send again.';
+
+  @override
+  String get errLimitToday =>
+      'This cannot be saved today. Please tell your office.';
+
+  @override
+  String get errLimitReached =>
+      'This cannot be saved. Please tell your office.';
+
+  @override
   String get endShiftConfirmBodyNoTracking =>
       'The end-of-drive check comes next.';
 

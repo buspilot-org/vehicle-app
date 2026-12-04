@@ -41,6 +41,17 @@ enum ShiftApiError {
   /// again and ask again.
   checklistChanged,
 
+  /// A checklist text answer is longer than the server takes (`22023`, hint
+  /// `limit:checklist_answer:1000`, vehicle-app#91). The field stops at
+  /// 1000 characters, but it counts what the person sees as one character
+  /// and the server counts code points, so emoji can still go over.
+  answerTooLong,
+
+  /// The operator reached a limit on rows the apps create (`54000`, hint
+  /// `limit:<key>:<n>`, server#135, vehicle-app#99). [ShiftApiException.detail]
+  /// has the hint; keys ending in `_per_day` reset the next local day.
+  limitReached,
+
   /// Anything else; [ShiftApiException.detail] has the server's text.
   other,
 }
@@ -428,6 +439,30 @@ class SupabaseShiftApi implements ShiftApi {
     return ShiftApiException(ShiftApiError.other, e.message);
   }
 
+  /// Maps a Data API or RPC error.
+  ///
+  /// Server limits (server#98, server#135): of Crew's writes today only a
+  /// checklist text answer can reach one. `start_shift`,
+  /// `change_shift_vehicle`, `join_shift`, `end_shift` and
+  /// `submit_checklist` insert no rows with a per-operator limit (live
+  /// trips come from the engine, which is not limited); `54000` is mapped
+  /// so a later server change reads as a limit, not as a failure.
+  @visibleForTesting
+  static ShiftApiException postgrestError(PostgrestException e) {
+    final hint = e.hint ?? '';
+    return switch (e.code) {
+      '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),
+      'P0001' => ShiftApiException(ShiftApiError.refused, e.message),
+      '54000' when hint.startsWith('limit:') => ShiftApiException(ShiftApiError.limitReached, hint),
+      // submit_checklist: a text answer over 1000 characters.
+      '22023' when hint.startsWith('limit:checklist_answer:') => ShiftApiException(ShiftApiError.answerTooLong, e.message),
+      // submit_checklist: the items changed since the checklist was loaded.
+      _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
+      'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
+      _ => ShiftApiException(ShiftApiError.other, e.message),
+    };
+  }
+
   /// Maps client errors to [ShiftApiException].
   static Future<T> _call<T>(Future<T> Function() f) async {
     try {
@@ -439,14 +474,7 @@ class SupabaseShiftApi implements ShiftApi {
     } on AuthException catch (e) {
       throw authError(e);
     } on PostgrestException catch (e) {
-      throw switch (e.code) {
-        '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),
-        'P0001' => ShiftApiException(ShiftApiError.refused, e.message),
-        // submit_checklist: the items changed since the checklist was loaded.
-        _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
-        'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
-        _ => ShiftApiException(ShiftApiError.other, e.message),
-      };
+      throw postgrestError(e);
     } on SocketException {
       throw const ShiftApiException(ShiftApiError.network);
     } on TimeoutException {
