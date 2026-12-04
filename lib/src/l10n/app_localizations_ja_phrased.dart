@@ -1660,4 +1660,19 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get changeBlockedBody => _p(super.changeBlockedBody);
+
+  @override
+  String get updateRequiredTitle => _p(super.updateRequiredTitle);
+
+  @override
+  String get updateRequiredBody => _p(super.updateRequiredBody);
+
+  @override
+  String get updateRequiredButton => _p(super.updateRequiredButton);
+
+  @override
+  String get updateRequiredHelp => _p(super.updateRequiredHelp);
+
+  @override
+  String get updateStoreNotOpened => _p(super.updateStoreNotOpened);
 }

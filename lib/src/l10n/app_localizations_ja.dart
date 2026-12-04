@@ -1868,4 +1868,20 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get changeBlockedBody =>
       '点検ありがとうございます。車両を変える前に、事務所が内容を一緒に確認します。事務所に電話してください。このあとのことを案内します。';
+
+  @override
+  String get updateRequiredTitle => 'アプリの更新が必要です';
+
+  @override
+  String get updateRequiredBody => 'このバージョンは使えなくなりました。Playストアでアプリを更新してください。';
+
+  @override
+  String get updateRequiredButton => 'Playストアを開く';
+
+  @override
+  String get updateRequiredHelp => '更新できないときは、事務所に確認してください。';
+
+  @override
+  String get updateStoreNotOpened =>
+      'Playストアを開けませんでした。Playストアを開いて「バスパイロット クルー」を探してください。';
 }

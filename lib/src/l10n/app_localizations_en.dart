@@ -1975,4 +1975,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get changeBlockedBody =>
       'Thank you for doing the check. Before you change the bus, the office will go through it with you. Please give them a call; they will tell you what happens next.';
+
+  @override
+  String get updateRequiredTitle => 'Please update the app';
+
+  @override
+  String get updateRequiredBody =>
+      'This version can no longer be used. Please update the app in the Play Store.';
+
+  @override
+  String get updateRequiredButton => 'Open the Play Store';
+
+  @override
+  String get updateRequiredHelp =>
+      'If you cannot update, please ask your office.';
+
+  @override
+  String get updateStoreNotOpened =>
+      'The Play Store did not open. Please open it yourself and look for Buspilot Crew.';
 }

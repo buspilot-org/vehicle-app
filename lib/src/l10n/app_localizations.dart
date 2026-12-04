@@ -3397,6 +3397,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thank you for doing the check. Before you change the bus, the office will go through it with you. Please give them a call; they will tell you what happens next.'**
   String get changeBlockedBody;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update the app'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version can no longer be used. Please update the app in the Play Store.'**
+  String get updateRequiredBody;
+
+  /// No description provided for @updateRequiredButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Play Store'**
+  String get updateRequiredButton;
+
+  /// No description provided for @updateRequiredHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'If you cannot update, please ask your office.'**
+  String get updateRequiredHelp;
+
+  /// No description provided for @updateStoreNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The Play Store did not open. Please open it yourself and look for Buspilot Crew.'**
+  String get updateStoreNotOpened;
 }
 
 class _AppLocalizationsDelegate

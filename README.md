@@ -189,6 +189,20 @@ Both post the same notification ID, so the phone shows one notification. The
 SDK holds a wake lock only while the bus moves; the app's service holds none,
 so the phone can sleep while parked.
 
+### Minimum supported build
+
+Before a server change that breaks old builds goes live, the service raises
+`min_build` in `public.app_version_policy` (server#149) for `app = 'crew'`
+and the platform. The app reads it with the publishable key only (no
+sign-in) at start and when it comes back to the foreground, at most once an
+hour (`lib/src/update/`). A build number (`+N` in `pubspec.yaml`) below it
+shows "Please update the app" with a button to the Play listing. During a
+running shift the screen waits until the shift has ended, so nothing the
+driver needs is hidden and no update stops positions mid-trip. A failed read
+(offline, an error, no row, no table) never blocks and the start does not
+wait for it. A phone that stays in one bus does not use the project and is
+not checked.
+
 ## Release (Android)
 
 The app is "Buspilot Crew" (`org.buspilot.vehicle`) in Google Play. Google

@@ -27,13 +27,19 @@ import 'shift/shift_tracking.dart';
 import 'tracking/tracking_controller.dart';
 import 'tracking/tracking_screen.dart';
 import 'ui/splash.dart';
+import 'update/app_version.dart';
+import 'update/update_gate.dart';
 
 /// Picks the app's mode: setup, shifts (sign-in), or a dedicated phone.
 class AppHome extends StatefulWidget {
-  const AppHome({super.key, required this.trackingController, this.store, this.onLoaded});
+  const AppHome({super.key, required this.trackingController, this.store, this.onLoaded, this.updateCheck});
 
   final TrackingController trackingController;
   final SetupStore? store;
+
+  /// The minimum version check for a Supabase project (vehicle-app#101);
+  /// tests give a fake.
+  final UpdateCheck Function(String supabaseUrl, String publishableKey)? updateCheck;
 
   /// Called when the first screen after loading shows (the splash may end);
   /// with shifts, once the shift screen has loaded. Again after setting up
@@ -79,7 +85,24 @@ class _AppHomeState extends State<AppHome> {
   @override
   void dispose() {
     _shift?.dispose();
+    _update?.dispose();
     super.dispose();
+  }
+
+  /// Whether this build is still supported by the server this phone uses
+  /// (vehicle-app#101): the setup's project, or before setup the service of
+  /// this build. Null without one (no check).
+  UpdateCheck? _update;
+  String? _updateFor;
+
+  void _checkVersionAt(String? url, String? key) {
+    final id = url == null || key == null ? null : '$url $key';
+    if (id == _updateFor) return;
+    _update?.dispose();
+    _updateFor = id;
+    _update = id == null
+        ? null
+        : (widget.updateCheck ?? (u, k) => UpdateCheck(policy: RestAppVersionPolicy(supabaseUrl: u, publishableKey: k)))(url!, key!);
   }
 
   Future<void> _load() async {
@@ -109,7 +132,10 @@ class _AppHomeState extends State<AppHome> {
         await _store.startIntroList(signedIn: Supabase.instance.client.auth.currentUser?.id);
       }
     }
-    if (mode == AppMode.none) _welcomeSeen = await _store.welcomeSeen();
+    if (mode == AppMode.none) {
+      _welcomeSeen = await _store.welcomeSeen();
+      _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
+    }
     if (!mounted) return;
     setState(() => _mode = mode);
     // With shifts, the splash goes on until the shift screen has loaded
@@ -145,6 +171,7 @@ class _AppHomeState extends State<AppHome> {
   }
 
   Future<void> _startShifts(SetupPayload setup) async {
+    _checkVersionAt(setup.supabaseUrl, setup.supabaseKey);
     await _supabase(setup.supabaseUrl, setup.supabaseKey);
     _shift?.dispose();
     _shift = ShiftController(api: SupabaseShiftApi(Supabase.instance.client), store: _store, setup: setup, tracking: _tracking);
@@ -295,6 +322,7 @@ class _AppHomeState extends State<AppHome> {
     _fixedVehicleName = null;
     _fixedOperatorName = null;
     await _store.setMode(AppMode.none);
+    _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
     if (mounted) setState(() => _mode = AppMode.none);
   }
 
@@ -319,6 +347,18 @@ class _AppHomeState extends State<AppHome> {
 
   @override
   Widget build(BuildContext context) {
+    final mode = _mode;
+    return UpdateGate(
+      // A phone fixed in one bus does not use the project; while loading
+      // nothing is known yet.
+      check: mode == AppMode.none || mode == AppMode.shifts ? _update : null,
+      shift: mode == AppMode.shifts ? _shift : null,
+      onShown: widget.onLoaded,
+      child: _screen(context),
+    );
+  }
+
+  Widget _screen(BuildContext context) {
     switch (_mode) {
       case null:
         // Loading: the splash's looping symbol and wordmark (under the
