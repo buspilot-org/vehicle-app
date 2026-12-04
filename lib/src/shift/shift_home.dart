@@ -245,6 +245,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             case _Menu.howItWorks:
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowItWorksScreen()));
             case _Menu.whatsNew:
+              // A shift may have started while the menu was open.
+              if (shiftMayBeRunning(_c)) return;
               final ok = await widget.openPage(whatsNewUri(Localizations.localeOf(context)));
               if (!ok && context.mounted) showError(context, l.whatsNewNotOpened);
             case _Menu.settings:

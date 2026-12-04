@@ -233,6 +233,28 @@ void main() {
       expect(opened, [Uri.parse('https://buspilot.org/updates/crew')]);
     });
 
+    testWidgets('other languages get the English page', (tester) async {
+      await pumpHome(tester, locale: const Locale('fr'));
+      await openMenu(tester);
+      await tester.tap(find.text("What's new"));
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse('https://buspilot.org/en/updates/crew')]);
+    });
+
+    testWidgets('on the sign-in screen too, with the dot', (tester) async {
+      api.user = null;
+      await pumpHome(tester, latestBuild: 9);
+      expect(controller.phase, ShiftPhase.signedOut);
+      expect(find.byKey(const Key('menu-dot')), findsOneWidget);
+      await openMenu(tester);
+      expect(find.text("What's new"), findsOneWidget);
+    });
+
+    testWidgets('⋮ keeps its tooltip with the dot', (tester) async {
+      await pumpHome(tester, latestBuild: 9);
+      expect(find.byTooltip('Menu'), findsOneWidget);
+    });
+
     testWidgets('says so calmly when the page did not open', (tester) async {
       await pumpHome(tester, pageOpens: false);
       await openMenu(tester);

@@ -691,5 +691,6 @@
   "@whatsNewMenu": {"description": "Menu entry that opens Crew's release notes on the website. Not shown during a shift."},
   "whatsNewNewer": "A new version is available",
   "@whatsNewNewer": {"description": "Read by screen readers for the small dot next to the menu entry, before a shift."},
-  "whatsNewNotOpened": "The page did not open. Please try again later."
+  "whatsNewNotOpened": "The page did not open. Please try again later.",
+  "@whatsNewNotOpened": {"description": "Shown when the browser did not open the What's new page."}
 }

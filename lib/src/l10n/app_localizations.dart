@@ -3470,7 +3470,7 @@ abstract class AppLocalizations {
   /// **'A new version is available'**
   String get whatsNewNewer;
 
-  /// No description provided for @whatsNewNotOpened.
+  /// Shown when the browser did not open the What's new page.
   ///
   /// In en, this message translates to:
   /// **'The page did not open. Please try again later.'**
