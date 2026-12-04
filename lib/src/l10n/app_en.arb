@@ -684,5 +684,7 @@
   "updateRequiredBody": "This version can no longer be used. Please update the app in the Play Store.",
   "updateRequiredButton": "Open the Play Store",
   "updateRequiredHelp": "If you cannot update, please ask your office.",
-  "updateStoreNotOpened": "The Play Store did not open. Please open it from the home screen and search for Buspilot."
+  "updateStoreNotOpened": "The Play Store did not open. Please open it from the home screen and search for Buspilot.",
+  "updateAvailableBody": "A new version of the app is available. You can update it when it is convenient.",
+  "updateAvailableButton": "Update"
 }

@@ -576,5 +576,7 @@
   "updateRequiredBody": "このバージョンは使えなくなりました。Play ストアでアプリを更新してください。",
   "updateRequiredButton": "Play ストアを開く",
   "updateRequiredHelp": "更新できないときは、事務所に確認してください。",
-  "updateStoreNotOpened": "Play ストアを開けませんでした。ホーム画面から Play ストアを開き、「バスパイロット」を検索してください。"
+  "updateStoreNotOpened": "Play ストアを開けませんでした。ホーム画面から Play ストアを開き、「バスパイロット」を検索してください。",
+  "updateAvailableBody": "アプリの新しいバージョンがあります。都合のよいときに更新してください。",
+  "updateAvailableButton": "更新する"
 }

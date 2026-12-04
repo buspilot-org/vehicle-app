@@ -16,6 +16,11 @@ bool shiftMayBeRunning(ShiftController c) => c.phase == ShiftPhase.loading || c.
 /// When it shows, screens opened on top of the app (a check-in flow, help)
 /// close, so that no shift starts from them.
 ///
+/// Below the newest build (not below the minimum) and with no shift
+/// running, it tells the screens below through [UpdateAvailable], so the
+/// screen before a shift can show a calm "new version" line
+/// (vehicle-app#103). Never during a shift, no pop-up.
+///
 /// Reads the minimum when it starts and when the app comes back to the
 /// foreground ([UpdateCheck] reads at most once an hour). Without a [check]
 /// (no server known yet, a phone fixed in one bus) it shows [child].
@@ -73,7 +78,9 @@ class _UpdateGateState extends State<UpdateGate> {
     return ListenableBuilder(
       listenable: Listenable.merge([?check, ?shift, ?shift?.tracking.changes]),
       builder: (context, child) {
-        final show = check != null && check.updateRequired && (shift == null || !shiftMayBeRunning(shift));
+        final noShift = shift == null || !shiftMayBeRunning(shift);
+        final show = check != null && check.updateRequired && noShift;
+        final available = check != null && !check.updateRequired && check.updateAvailable && noShift;
         if (show && !_shown) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -95,7 +102,10 @@ class _UpdateGateState extends State<UpdateGate> {
           children: [
             Offstage(
               offstage: show,
-              child: TickerMode(enabled: !show, child: child!),
+              child: TickerMode(
+                enabled: !show,
+                child: UpdateAvailable(available: available, openStore: widget.openStore, child: child!),
+              ),
             ),
             if (show) UpdateRequiredScreen(openStore: widget.openStore),
           ],
@@ -104,4 +114,21 @@ class _UpdateGateState extends State<UpdateGate> {
       child: widget.child,
     );
   }
+}
+
+/// Whether a newer build is in the store and no shift is running
+/// (vehicle-app#103), from [UpdateGate]. False without a gate above, after
+/// a failed read and during a shift.
+class UpdateAvailable extends InheritedWidget {
+  const UpdateAvailable({super.key, required this.available, this.openStore = openPlayListing, required super.child});
+
+  final bool available;
+
+  /// Opens the store listing; false if it did not open.
+  final Future<bool> Function() openStore;
+
+  static UpdateAvailable? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<UpdateAvailable>();
+
+  @override
+  bool updateShouldNotify(UpdateAvailable old) => available != old.available || openStore != old.openStore;
 }

@@ -3445,6 +3445,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The Play Store did not open. Please open it from the home screen and search for Buspilot.'**
   String get updateStoreNotOpened;
+
+  /// No description provided for @updateAvailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version of the app is available. You can update it when it is convenient.'**
+  String get updateAvailableBody;
+
+  /// No description provided for @updateAvailableButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateAvailableButton;
 }
 
 class _AppLocalizationsDelegate

@@ -2005,4 +2005,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateStoreNotOpened =>
       'The Play Store did not open. Please open it from the home screen and search for Buspilot.';
+
+  @override
+  String get updateAvailableBody =>
+      'A new version of the app is available. You can update it when it is convenient.';
+
+  @override
+  String get updateAvailableButton => 'Update';
 }
