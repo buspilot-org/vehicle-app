@@ -329,7 +329,7 @@
   "setupDedicatedButton": "ログインせずに使う",
   "setupConfirmTitle": "この端末を設定しますか？",
   "setupConfirmBody": "この端末を{operator}で使います。",
-  "setupConfirmBodyNoName": "この端末を、入力した事業者用に設定します。",
+  "setupConfirmBodyNoName": "この端末を、コードの事業者用に設定します。",
   "setupConfirmButton": "設定する",
   "phonePersonal": "個人の端末",
   "phonePersonalBody": "ログインしたままにします。",

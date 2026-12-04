@@ -49,8 +49,12 @@ class ShiftController extends ChangeNotifier {
   /// The operator's current name in [languageCode], or null.
   String? operatorName(String languageCode) => cleanName(staff?.operator.name(languageCode));
 
-  /// The name the operator's staff see for the signed-in person, or null.
+  /// The signed-in person's name for greetings: their own, else the one
+  /// the operator gave; null without one.
   String? get staffName => staff?.name;
+
+  /// The person's own name, as the server copies it into checklist records.
+  String? get ownName => staff?.ownName;
   List<Vehicle> vehicles = const [];
   List<PlannedShift> plans = const [];
   String? lastVehicleId;

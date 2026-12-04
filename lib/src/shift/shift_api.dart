@@ -97,8 +97,8 @@ abstract class ShiftApi {
   Future<void> signOut();
 
   /// The signed-in person at [operatorId] (vehicle-app#108): their role,
-  /// the operator's current names and the name shown for them there; null
-  /// when they are not staff there. Read on every load, never kept on the
+  /// the operator's current names and their names (their own, and the one
+  /// the operator gave); null when they are not staff there. Read on every load, never kept on the
   /// phone, so a renamed operator or person shows the new name.
   Future<StaffSelf?> staffSelf(String operatorId);
 
@@ -200,36 +200,28 @@ class SupabaseShiftApi implements ShiftApi {
   }
 
   @override
-  Future<StaffSelf?> staffSelf(String operatorId) => _call(() async {
-    // Row-level security: one's own staff role, with its operator.
-    final row = await _client.from('staff_role').select('role, operator:operator_id(id, name)').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle();
+  Future<StaffSelf?> staffSelf(String operatorId) async {
+    // Row-level security: one's own staff role, with its operator and the
+    // name the operator gave.
+    final row = await _call(
+      () => _client.from('staff_role').select('role, display_name, operator:operator_id(id, name)').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle(),
+    );
     final op = row == null ? null : StaffOperator.fromRow(row);
     if (op == null) return null;
-    return StaffSelf(operator: op, name: await _ownName(operatorId));
-  });
-
-  /// The name the operator's staff see for oneself (`list_staff`: the own
-  /// name, or the one the office gave before the person used the operator).
-  /// Not Auth metadata: the server no longer keeps names there (server#32).
-  /// Null when there is none, or when it cannot be read: the greeting then
-  /// goes without a name.
-  Future<String?> _ownName(String operatorId) async {
-    try {
-      return ownNameFromStaffList(await _client.rpc('list_staff', params: {'p_operator_id': operatorId}));
-    } on Exception {
-      // The greeting without a name.
-    }
-    return null;
+    return StaffSelf(operator: op, ownName: await _ownName(), givenName: cleanName(row!['display_name']));
   }
 
-  /// The own row's name in an answer of `list_staff`, or null.
-  @visibleForTesting
-  static String? ownNameFromStaffList(Object? rows) {
-    if (rows is! List) return null;
-    for (final r in rows) {
-      if (r is Map && r['is_me'] == true) return cleanName(r['display_name']);
+  /// The person's own name (`staff_profile`, readable only by the person),
+  /// or null. Not Auth metadata: the server no longer keeps names there
+  /// (server#32). Its own short wait: when it cannot be read, the greeting
+  /// goes without it and the check-in still loads.
+  Future<String?> _ownName() async {
+    try {
+      final row = await _client.from('staff_profile').select('display_name').eq('user_id', _uid).maybeSingle().timeout(const Duration(seconds: 5));
+      return cleanName(row?['display_name']);
+    } on Exception {
+      return null;
     }
-    return null;
   }
 
   @override

@@ -114,7 +114,11 @@ class SetupStore {
   }
 
   /// The bus name from the code, or null (set up by hand, or before codes).
-  Future<String?> fixedVehicleName() => _prefs.getString(_kFixedVehicleName);
+  Future<String?> fixedVehicleName() async {
+    // Kept by versions before vehicle-app#108.
+    await _prefs.remove(_kFixedOperatorName);
+    return _prefs.getString(_kFixedVehicleName);
+  }
 
   /// This phone's tracking ID for shifts (the `id` sent with positions). Made on
   /// first use and kept; the server binds it to the operator at the first

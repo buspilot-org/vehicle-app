@@ -140,7 +140,7 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
 | `supabaseKey` | yes | The **publishable** key. Secret keys (`sb_secret_…`) and JWTs whose role is not `anon` are refused. |
 | `traccarUrl` | yes | Where the phone sends positions: the Buspilot engine's position URL (`https://<engine>/v1/positions`, OsmAnd protocol). The key keeps its old name so that v1 stays compatible. Same `https://` rule. |
 | `operatorId` | yes | `operator.id`. After sign-in the app checks the person's `staff_role` there. |
-| `operatorName` | no | Shown only when confirming the setup (at most 100 characters); not kept on the phone. After sign-in the app shows the operator's current name from the server, in the app's language, and the name the operator's staff see for the person (`list_staff`), never a name from the setup or from the account's metadata (vehicle-app#108). |
+| `operatorName` | no | Shown only when confirming the setup (at most 100 characters); not kept on the phone. After sign-in the app shows the operator's current name from the server, in the app's language, and greets the person with their own name (`staff_profile`), else the one the operator gave (`staff_role.display_name`), never a name from the setup or from the account's metadata (vehicle-app#108). |
 | `phone` | no | `personal` (default) or `shelf` (signs out after each shift). Can be changed on the phone. |
 
 Unknown keys are ignored. The code holds no secrets. The same values can be typed in by hand ("Enter by hand").

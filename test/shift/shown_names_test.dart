@@ -4,9 +4,9 @@
 // from the account's metadata.
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
-import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
+import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -101,7 +101,7 @@ void main() {
   });
 
   group('screens', () {
-    testWidgets('check-in: the name staff see and the operator in the app language', (tester) async {
+    testWidgets('check-in: the own name and the operator in the app language', (tester) async {
       await pumpHome(tester, locale: const Locale('ja'));
       expect(findText('おはようございます、田中 一郎さん'), findsOneWidget);
       expect(findText('みなと交通'), findsOneWidget);
@@ -135,31 +135,32 @@ void main() {
     testWidgets('not staff: no operator name from the setup', (tester) async {
       api.role = null;
       await pumpHome(tester);
-      expect(findTextContaining('is not set up for this office yet'), findsOneWidget);
+      expect(findTextContaining('is not set up for this operator yet'), findsOneWidget);
       expect(findTextContaining('Old School Name'), findsNothing);
     });
   });
 
-  group('server answers', () {
-    test("list_staff: the own row's name, trimmed; none without one", () {
-      final rows = [
-        {'user_id': 'a', 'display_name': 'Sato', 'is_me': false},
-        {'user_id': 'b', 'display_name': ' 田中 ', 'is_me': true},
-      ];
-      expect(SupabaseShiftApi.ownNameFromStaffList(rows), '田中');
-      expect(
-        SupabaseShiftApi.ownNameFromStaffList([
-          {'display_name': null, 'is_me': true},
-        ]),
-        isNull,
-      );
-      expect(
-        SupabaseShiftApi.ownNameFromStaffList([
-          {'display_name': 'Sato', 'is_me': false},
-        ]),
-        isNull,
-      );
-      expect(SupabaseShiftApi.ownNameFromStaffList(null), isNull);
+  group('names', () {
+    test('own name first, else the one the operator gave; trimmed, blank is none', () {
+      const op = StaffOperator(id: operatorId, names: {'ja': 'みなと交通'}, role: StaffRole.driver);
+      expect(const StaffSelf(operator: op, ownName: '田中 一郎', givenName: '田中').name, '田中 一郎');
+      expect(const StaffSelf(operator: op, givenName: '田中').name, '田中');
+      expect(const StaffSelf(operator: op).name, isNull);
+      expect(cleanName('  田中 '), '田中');
+      expect(cleanName(' '), isNull);
+      expect(cleanName(3), isNull);
+    });
+
+    test('greeting with the given name; the record line only with an own name', () async {
+      api
+        ..displayName = null
+        ..givenName = '田中';
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.staffName, '田中');
+      // The server copies only the own name into checklist records.
+      expect(c.ownName, isNull);
     });
   });
 

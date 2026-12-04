@@ -1060,7 +1060,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get setupConfirmBodyNoName => 'この端末を、入力した事業者用に設定します。';
+  String get setupConfirmBodyNoName => 'この端末を、コードの事業者用に設定します。';
 
   @override
   String get setupConfirmButton => '設定する';

@@ -1108,7 +1108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupConfirmBodyNoName =>
-      'This phone will be set up for your office.';
+      'This phone will be set up for the operator in the code.';
 
   @override
   String get setupConfirmButton => 'Set up';
@@ -1577,7 +1577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notStaffBodyNoName(String email) {
-    return '$email is not set up for this office yet. Please ask your office to invite you, or sign out and use another account.';
+    return '$email is not set up for this operator yet. Please ask your office to invite you, or sign out and use another account.';
   }
 
   @override

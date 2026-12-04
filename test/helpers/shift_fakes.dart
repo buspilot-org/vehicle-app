@@ -68,8 +68,11 @@ class FakeShiftApi implements ShiftApi {
   @override
   String? get userEmail => user == null ? null : 'driver@example.org';
 
-  /// The name the operator's staff see for the person (list_staff).
+  /// The person's own name (`staff_profile`).
   String? displayName;
+
+  /// The name the operator gave the person (`staff_role.display_name`).
+  String? givenName;
 
   /// The operator's current names (`operator.name`).
   Map<String, String> operatorNames = const {'ja': 'みなと交通', 'en': 'Minato Transit'};
@@ -133,7 +136,8 @@ class FakeShiftApi implements ShiftApi {
     if (user == null || r == null) return null;
     return StaffSelf(
       operator: StaffOperator(id: operatorId, names: operatorNames, role: r),
-      name: displayName,
+      ownName: displayName,
+      givenName: givenName,
     );
   }
 

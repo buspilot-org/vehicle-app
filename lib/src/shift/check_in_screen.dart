@@ -223,7 +223,7 @@ class _PlanCard extends StatelessWidget {
 class _Welcome extends StatelessWidget {
   const _Welcome({required this.name, required this.operator, required this.now});
 
-  /// The name the operator's staff see for the person.
+  /// The person's own name, else the one the operator gave.
   final String? name;
 
   /// The operator's current name in the app's language.

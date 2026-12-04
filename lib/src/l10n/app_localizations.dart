@@ -1973,7 +1973,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupConfirmBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'This phone will be set up for your office.'**
+  /// **'This phone will be set up for the operator in the code.'**
   String get setupConfirmBodyNoName;
 
   /// No description provided for @setupConfirmButton.
@@ -2765,7 +2765,7 @@ abstract class AppLocalizations {
   /// No description provided for @notStaffBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'{email} is not set up for this office yet. Please ask your office to invite you, or sign out and use another account.'**
+  /// **'{email} is not set up for this operator yet. Please ask your office to invite you, or sign out and use another account.'**
   String notStaffBodyNoName(String email);
 
   /// No description provided for @fixedErrShiftCode.
