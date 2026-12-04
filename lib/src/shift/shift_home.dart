@@ -336,7 +336,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (!_introPending) return null;
     return AfterSignInIntro(
       key: ValueKey('intro-$userId'),
-      name: _c.api.userDisplayName,
+      name: _c.staffName,
       permissions: widget.permissions,
       practice: widget.practice,
       showPrivacy: _introPrivacy,
@@ -369,11 +369,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             body: ListView(
               padding: pagePadding,
               children: [
-                Notice(
-                  text: _c.setup.operatorName == null
-                      ? context.l10n.notStaffBodyNoName(_c.api.userEmail ?? '')
-                      : context.l10n.notStaffBody(_c.api.userEmail ?? '', _c.setup.operatorName!),
-                ),
+                // No operator name: the person cannot read the operator's
+                // record, and the one from the setup may be out of date.
+                Notice(text: context.l10n.notStaffBodyNoName(_c.api.userEmail ?? '')),
                 // The way out on the screen, not only in the menu.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),

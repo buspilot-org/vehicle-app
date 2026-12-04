@@ -68,10 +68,14 @@ class FakeShiftApi implements ShiftApi {
   @override
   String? get userEmail => user == null ? null : 'driver@example.org';
 
+  /// The person's own name (`staff_profile`).
   String? displayName;
 
-  @override
-  String? get userDisplayName => user == null ? null : displayName;
+  /// The name the operator gave the person (`staff_role.display_name`).
+  String? givenName;
+
+  /// The operator's current names (`operator.name`).
+  Map<String, String> operatorNames = const {'ja': 'みなと交通', 'en': 'Minato Transit'};
 
   @override
   Future<void> sendCode(String email, {String? captchaToken}) async {
@@ -120,15 +124,21 @@ class FakeShiftApi implements ShiftApi {
     return operators;
   }
 
-  /// Holds [staffRole], the first call of loading, until completed (tests
+  /// Holds [staffSelf], the first call of loading, until completed (tests
   /// of a slow first load).
-  Completer<void>? staffRoleGate;
+  Completer<void>? staffSelfGate;
 
   @override
-  Future<StaffRole?> staffRole(String operatorId) async {
-    await staffRoleGate?.future;
+  Future<StaffSelf?> staffSelf(String operatorId) async {
+    await staffSelfGate?.future;
     _maybeFail();
-    return role;
+    final r = role;
+    if (user == null || r == null) return null;
+    return StaffSelf(
+      operator: StaffOperator(id: operatorId, names: operatorNames, role: r),
+      ownName: displayName,
+      givenName: givenName,
+    );
   }
 
   @override

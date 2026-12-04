@@ -27,13 +27,13 @@ class ServiceConfig {
   final String positionsUrl;
 
   /// The setup for one operator of this service: the same as the operator's
-  /// setup code for a personal phone.
-  SetupPayload setupFor({required String operatorId, String? operatorName}) => SetupPayload.validated(
+  /// setup code for a personal phone, without the operator's name (read from
+  /// the server after sign-in, vehicle-app#108).
+  SetupPayload setupFor({required String operatorId}) => SetupPayload.validated(
     supabaseUrl: supabaseUrl,
     supabaseKey: supabaseKey,
     traccarUrl: positionsUrl,
     operatorId: operatorId,
-    operatorName: operatorName,
     // Already checked when parsed.
     allowHttp: true,
   );

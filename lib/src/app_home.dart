@@ -62,9 +62,8 @@ class _AppHomeState extends State<AppHome> {
   /// The on-the-road screen's engine calls, made once per setup (not per build).
   RoadApi? _roadApi;
 
-  /// The bus and operator of a phone set up with the bus's code.
+  /// The bus of a phone set up with the bus's code.
   String? _fixedVehicleName;
-  String? _fixedOperatorName;
 
   /// The Supabase project the client was initialised for (one per process).
   static String? _supabaseFor;
@@ -121,7 +120,6 @@ class _AppHomeState extends State<AppHome> {
     }
     if (mode == AppMode.dedicated) {
       _fixedVehicleName = await _store.fixedVehicleName();
-      _fixedOperatorName = await _store.fixedOperatorName();
     }
     if (mode == AppMode.shifts) {
       final setup = await _store.load();
@@ -204,7 +202,7 @@ class _AppHomeState extends State<AppHome> {
       MaterialPageRoute(builder: (_) => AccountSignInScreen(api: SupabaseShiftApi(client))),
     );
     if (op == null || !mounted) return;
-    await _setUp(service.setupFor(operatorId: op.id, operatorName: op.name(Localizations.localeOf(context).languageCode)));
+    await _setUp(service.setupFor(operatorId: op.id));
   });
 
   /// A sign-in or setup from the first screen is running: its buttons are
@@ -252,12 +250,11 @@ class _AppHomeState extends State<AppHome> {
     final config = tc.config;
     if (config == null) return;
     await tc.saveConfig(config.copyWith(serverUrl: payload.positionsUrl, deviceId: payload.deviceId));
-    await _store.saveFixedPhone(vehicleName: payload.vehicleName, operatorName: payload.operatorName);
+    await _store.saveFixedPhone(vehicleName: payload.vehicleName);
     if (!mounted) return;
     setState(() {
       _mode = AppMode.dedicated;
       _fixedVehicleName = payload.vehicleName;
-      _fixedOperatorName = payload.operatorName;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) showFixedPhoneDone(context, payload, sending: tc.running);
@@ -278,7 +275,6 @@ class _AppHomeState extends State<AppHome> {
     // phone fixed in one vehicle needs the vehicle's own.
     await _store.clearFixedPhone();
     _fixedVehicleName = null;
-    _fixedOperatorName = null;
     final tc = widget.trackingController;
     await _tracking.init();
     final config = tc.config;
@@ -322,7 +318,6 @@ class _AppHomeState extends State<AppHome> {
     await _store.setCurrentShiftId(null);
     await _store.clearFixedPhone();
     _fixedVehicleName = null;
-    _fixedOperatorName = null;
     await _store.setMode(AppMode.none);
     _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
     if (mounted) setState(() => _mode = AppMode.none);
@@ -390,13 +385,7 @@ class _AppHomeState extends State<AppHome> {
           onReviewSignIn: _reviewSetup == null ? null : _reviewSignIn,
         );
       case AppMode.dedicated:
-        return TrackingScreen(
-          controller: widget.trackingController,
-          onSetUpAgain: _setUpAgain,
-          onScanCode: _scanFixedAgain,
-          vehicleName: _fixedVehicleName,
-          operatorName: _fixedOperatorName,
-        );
+        return TrackingScreen(controller: widget.trackingController, onSetUpAgain: _setUpAgain, onScanCode: _scanFixedAgain, vehicleName: _fixedVehicleName);
       case AppMode.shifts:
         return ShiftHome(
           key: ObjectKey(_shift),

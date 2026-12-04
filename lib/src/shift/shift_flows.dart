@@ -109,7 +109,9 @@ Future<Checklist?> _shortAlcoholCheck(ShiftController controller, String vehicle
   }
 }
 
-String? _driverName(ShiftController controller) => controller.api.userDisplayName ?? controller.api.userEmail;
+/// The driver line of the alcohol check: the name the server records with it
+/// (the own name), else the email.
+String? _driverName(ShiftController controller) => controller.ownName ?? controller.api.userEmail;
 
 void showError(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

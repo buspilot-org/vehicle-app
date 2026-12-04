@@ -31,6 +31,8 @@ class SetupStore {
   static const _kSupabaseKey = 'setup.supabaseKey';
   static const _kTraccarUrl = 'setup.traccarUrl';
   static const _kOperatorId = 'setup.operatorId';
+  // Names once kept from the setup code (before vehicle-app#108): removed
+  // when read, so no name frozen at setup time is shown.
   static const _kOperatorName = 'setup.operatorName';
   static const _kPhone = 'setup.phone';
   static const _kFixedVehicleName = 'setup.fixedVehicleName';
@@ -60,12 +62,12 @@ class SetupStore {
     final traccar = await _prefs.getString(_kTraccarUrl);
     final op = await _prefs.getString(_kOperatorId);
     if (url == null || key == null || traccar == null || op == null) return null;
+    await _prefs.remove(_kOperatorName);
     return SetupPayload(
       supabaseUrl: url,
       supabaseKey: key,
       traccarUrl: traccar,
       operatorId: op,
-      operatorName: await _prefs.getString(_kOperatorName),
       phone: await _prefs.getString(_kPhone) == PhoneKind.shelf.name ? PhoneKind.shelf : PhoneKind.personal,
     );
   }
@@ -75,11 +77,9 @@ class SetupStore {
     await _prefs.setString(_kSupabaseKey, p.supabaseKey);
     await _prefs.setString(_kTraccarUrl, p.traccarUrl);
     await _prefs.setString(_kOperatorId, p.operatorId);
-    if (p.operatorName == null) {
-      await _prefs.remove(_kOperatorName);
-    } else {
-      await _prefs.setString(_kOperatorName, p.operatorName!);
-    }
+    // Not the operator's name: it is read from the server after sign-in
+    // (vehicle-app#108).
+    await _prefs.remove(_kOperatorName);
     await _prefs.setString(_kPhone, p.phone.name);
     await setMode(AppMode.shifts);
   }
@@ -93,12 +93,17 @@ class SetupStore {
   }
 
   /// A phone that stays in one bus, set up with the code from Office: the
-  /// names for display ("This phone is the phone of 2号車"). The address and
-  /// the ID are in the tracking settings.
-  Future<void> saveFixedPhone({String? vehicleName, String? operatorName}) async {
-    Future<void> put(String key, String? value) => value == null ? _prefs.remove(key) : _prefs.setString(key, value);
-    await put(_kFixedVehicleName, vehicleName);
-    await put(_kFixedOperatorName, operatorName);
+  /// bus name for display ("This phone is the phone of 2号車"; a new code
+  /// brings a new name). The address and the ID are in the tracking
+  /// settings. Not the operator's name: this phone cannot read the current
+  /// one (vehicle-app#108).
+  Future<void> saveFixedPhone({String? vehicleName}) async {
+    if (vehicleName == null) {
+      await _prefs.remove(_kFixedVehicleName);
+    } else {
+      await _prefs.setString(_kFixedVehicleName, vehicleName);
+    }
+    await _prefs.remove(_kFixedOperatorName);
     await setMode(AppMode.dedicated);
   }
 
@@ -109,9 +114,11 @@ class SetupStore {
   }
 
   /// The bus name from the code, or null (set up by hand, or before codes).
-  Future<String?> fixedVehicleName() => _prefs.getString(_kFixedVehicleName);
-
-  Future<String?> fixedOperatorName() => _prefs.getString(_kFixedOperatorName);
+  Future<String?> fixedVehicleName() async {
+    // Kept by versions before vehicle-app#108.
+    await _prefs.remove(_kFixedOperatorName);
+    return _prefs.getString(_kFixedVehicleName);
+  }
 
   /// This phone's tracking ID for shifts (the `id` sent with positions). Made on
   /// first use and kept; the server binds it to the operator at the first

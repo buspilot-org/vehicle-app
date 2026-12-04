@@ -82,9 +82,6 @@ abstract class ShiftApi {
   /// The signed-in user's email, for the account line.
   String? get userEmail;
 
-  /// The person's name from their account (set in Office), or null.
-  String? get userDisplayName;
-
   /// Sends a one-time code to [email]. Never creates an account (accounts
   /// are made by invitation in Office), and says nothing about whether one
   /// exists. [captchaToken]: a Turnstile token when the build has a site
@@ -99,8 +96,11 @@ abstract class ShiftApi {
 
   Future<void> signOut();
 
-  /// The user's role at [operatorId], or null when they are not staff there.
-  Future<StaffRole?> staffRole(String operatorId);
+  /// The signed-in person at [operatorId] (vehicle-app#108): their role,
+  /// the operator's current names and their names (their own, and the one
+  /// the operator gave); null when they are not staff there. Read on every load, never kept on the
+  /// phone, so a renamed operator or person shows the new name.
+  Future<StaffSelf?> staffSelf(String operatorId);
 
   /// The operators where the signed-in user is staff, for choosing one
   /// after sign-in without a setup code (vehicle-app#82).
@@ -175,17 +175,6 @@ class SupabaseShiftApi implements ShiftApi {
   @override
   String? get userEmail => _client.auth.currentUser?.email;
 
-  /// The same name as `private.staff_display_name()` on the server.
-  @override
-  String? get userDisplayName {
-    final meta = _client.auth.currentUser?.userMetadata;
-    for (final key in ['display_name', 'name']) {
-      final v = meta?[key];
-      if (v is String && v.trim().isNotEmpty) return v.trim();
-    }
-    return null;
-  }
-
   String get _uid => userId ?? (throw const ShiftApiException(ShiftApiError.signedOut));
 
   @override
@@ -211,15 +200,29 @@ class SupabaseShiftApi implements ShiftApi {
   }
 
   @override
-  Future<StaffRole?> staffRole(String operatorId) => _call(() async {
-    final row = await _client.from('staff_role').select('role').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle();
-    return switch (row?['role']) {
-      'owner' => StaffRole.owner,
-      'editor' => StaffRole.editor,
-      'driver' => StaffRole.driver,
-      _ => null,
-    };
-  });
+  Future<StaffSelf?> staffSelf(String operatorId) async {
+    // Row-level security: one's own staff role, with its operator and the
+    // name the operator gave.
+    final row = await _call(
+      () => _client.from('staff_role').select('role, display_name, operator:operator_id(id, name)').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle(),
+    );
+    final op = row == null ? null : StaffOperator.fromRow(row);
+    if (op == null) return null;
+    return StaffSelf(operator: op, ownName: await _ownName(), givenName: cleanName(row!['display_name']));
+  }
+
+  /// The person's own name (`staff_profile`, readable only by the person),
+  /// or null. Not Auth metadata: the server no longer keeps names there
+  /// (server#32). Its own short wait: when it cannot be read, the greeting
+  /// goes without it and the check-in still loads.
+  Future<String?> _ownName() async {
+    try {
+      final row = await _client.from('staff_profile').select('display_name').eq('user_id', _uid).maybeSingle().timeout(const Duration(seconds: 5));
+      return cleanName(row?['display_name']);
+    } on Exception {
+      return null;
+    }
+  }
 
   @override
   Future<List<StaffOperator>> myOperators() => _call(() async {

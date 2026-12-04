@@ -122,7 +122,7 @@ void main() {
       supabaseKey: testSetup.supabaseKey,
       traccarUrl: testSetup.traccarUrl,
       operatorId: operatorId,
-      operatorName: ja ? 'さくら幼稚園' : 'Sakura Kindergarten',
+      operatorName: ja ? 'みなと交通' : 'Minato Transit',
     );
     final driverName = ja ? '田中' : 'Tanaka';
     Shift shift({String? device, DateTime? endedAt, EndedHow? how}) =>

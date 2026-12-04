@@ -663,7 +663,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introPrivacyNotYou => '送るのはバスの位置です。あなた個人の動きを追うことはありません。';
 
   @override
-  String get introConnectTitle => 'バス会社・学校とつなぐ';
+  String get introConnectTitle => 'この端末を事務所とつなぐ';
 
   @override
   String get introNoCode => 'コードがありません';
@@ -715,7 +715,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introAllowed => '許可されました。ありがとうございます。';
 
   @override
-  String get introMorningTitle => 'いつもの朝';
+  String get introMorningTitle => '運行の流れ';
 
   @override
   String get introMorningBody => '4つのステップです。毎回アプリが案内します。';
@@ -989,23 +989,23 @@ class AppLocalizationsJa extends AppLocalizations {
       '事務所に置いて何人かで使う端末は、事務所の QR コードで設定します。パソコンで Buspilot Office を開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
 
   @override
-  String get pickOperatorTitle => 'バス会社・学校を選ぶ';
+  String get pickOperatorTitle => '事業者を選ぶ';
 
   @override
   String get pickOperatorBody =>
-      'このアカウントは、いくつかのバス会社・学校に登録されています。この端末で使うところを選んでください。あとで「設定をやり直す」から変えられます。';
+      'このアカウントは、いくつかの事業者に登録されています。この端末で使う事業者を選んでください。あとで「設定をやり直す」から変えられます。';
 
   @override
   String get noOperatorTitle => 'まだ登録されていません';
 
   @override
   String noOperatorBody(String email) {
-    return '$email は、まだどのバス会社・学校にも登録されていません。事務所に Buspilot への招待をお願いしてください。';
+    return '$email は、まだどの事業者にも登録されていません。事務所に Buspilot への招待をお願いしてください。';
   }
 
   @override
   String get noOperatorBodyNoEmail =>
-      'このアカウントは、まだどのバス会社・学校にも登録されていません。事務所に Buspilot への招待をお願いしてください。';
+      'このアカウントは、まだどの事業者にも登録されていません。事務所に Buspilot への招待をお願いしてください。';
 
   @override
   String get setupIntro =>
@@ -1060,7 +1060,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get setupConfirmBodyNoName => 'この端末を、入力した事業者用に設定します。';
+  String get setupConfirmBodyNoName => 'この端末を、コードの事業者用に設定します。';
 
   @override
   String get setupConfirmButton => '設定する';
@@ -1108,7 +1108,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signInIntro =>
-      'Buspilot で使っているメールアドレスでログインします。確認コードをメールでお送りします。パスワードは要りません。';
+      '事務所に登録してもらったメールアドレスでログインします。確認コードをメールでお送りします。パスワードは要りません。';
 
   @override
   String signInCodeIntro(String email) {
@@ -1151,11 +1151,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signOutMenu => 'ログアウト';
-
-  @override
-  String notStaffBody(String email, String operator) {
-    return '$email は、まだ$operatorで使えるように設定されていません。事務所に招待を頼むか、ログアウトして別のアカウントを使ってください。';
-  }
 
   @override
   String get greetingMorning => 'おはようございます';

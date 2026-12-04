@@ -9,6 +9,7 @@ import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -92,19 +93,25 @@ void main() {
   group('SetupStore: a phone that stays in one bus', () {
     setUp(() => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty());
 
-    test('keeps the names, sets the mode, forgets on clear', () async {
+    test('keeps the bus name, sets the mode, forgets on clear', () async {
       final store = SetupStore();
-      await store.saveFixedPhone(vehicleName: '2号車', operatorName: 'さくら幼稚園');
+      await store.saveFixedPhone(vehicleName: '2号車');
       expect(await store.mode(), AppMode.dedicated);
       expect(await store.fixedVehicleName(), '2号車');
-      expect(await store.fixedOperatorName(), 'さくら幼稚園');
       await store.saveFixedPhone(vehicleName: '3号車');
-      expect(await store.fixedOperatorName(), isNull);
+      expect(await store.fixedVehicleName(), '3号車');
       await store.clearFixedPhone();
       expect(await store.fixedVehicleName(), isNull);
       await store.saveFixedPhone(vehicleName: '2号車');
       await store.clear();
       expect(await store.fixedVehicleName(), isNull);
+    });
+
+    test('no operator name kept from the code (vehicle-app#108): an old one goes', () async {
+      final prefs = SharedPreferencesAsync();
+      await prefs.setString('setup.fixedOperatorName', 'Old school name');
+      await SetupStore().saveFixedPhone(vehicleName: '2号車');
+      expect(await prefs.getString('setup.fixedOperatorName'), isNull);
     });
   });
 

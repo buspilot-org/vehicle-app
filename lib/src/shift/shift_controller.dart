@@ -40,6 +40,21 @@ class ShiftController extends ChangeNotifier {
 
   ShiftPhase phase = ShiftPhase.loading;
   StaffRole? role;
+
+  /// The signed-in person at this phone's operator, from the server on each
+  /// load (vehicle-app#108): the shown names come from here, never from the
+  /// setup. Null while signed out, loading or not staff there.
+  StaffSelf? staff;
+
+  /// The operator's current name in [languageCode], or null.
+  String? operatorName(String languageCode) => cleanName(staff?.operator.name(languageCode));
+
+  /// The signed-in person's name for greetings: their own, else the one
+  /// the operator gave; null without one.
+  String? get staffName => staff?.name;
+
+  /// The person's own name, as the server copies it into checklist records.
+  String? get ownName => staff?.ownName;
   List<Vehicle> vehicles = const [];
   List<PlannedShift> plans = const [];
   String? lastVehicleId;
@@ -112,6 +127,7 @@ class ShiftController extends ChangeNotifier {
   Future<void> _loadInner() async {
     loadError = null;
     if (api.userId == null) {
+      staff = null;
       // Signed out with a shift still tracking (session lost): keep the
       // positions going; the shift is checked again after sign-in.
       phase = ShiftPhase.signedOut;
@@ -119,7 +135,8 @@ class ShiftController extends ChangeNotifier {
       return;
     }
     try {
-      role = await api.staffRole(setup.operatorId);
+      staff = await api.staffSelf(setup.operatorId);
+      role = staff?.operator.role;
       if (role == null) {
         phase = ShiftPhase.notStaff;
         notifyListeners();
@@ -249,6 +266,7 @@ class ShiftController extends ChangeNotifier {
   Future<void> signOut() async {
     await api.signOut();
     role = null;
+    staff = null;
     vehicles = const [];
     plans = const [];
     phase = ShiftPhase.signedOut;

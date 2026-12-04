@@ -28,7 +28,6 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = Theme.of(context);
     final c = widget.controller;
     final ended = c.endedElsewhere;
     return Scaffold(
@@ -40,10 +39,9 @@ class _SignInScreenState extends State<SignInScreen> {
             EndedNotice(shift: ended, onDismiss: c.dismissEndedNotice, margin: EdgeInsets.zero),
             const SizedBox(height: 16),
           ],
-          if (c.setup.operatorName != null) ...[
-            Text(c.setup.operatorName!, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-          ],
+          // No operator name before sign-in (vehicle-app#108): the operator's
+          // record is not readable yet, and a name kept from the setup may be
+          // out of date.
           // Keyed: the notice above may go away while a code is on its way.
           EmailCodeForm(key: const ValueKey('email-code'), sendCode: c.sendCode, verifyCode: c.verifyCode),
         ],
