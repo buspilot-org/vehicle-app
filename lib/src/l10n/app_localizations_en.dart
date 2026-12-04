@@ -1481,7 +1481,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errAnswerTooLong =>
-      'One of your answers is too long. Please make it a little shorter, then press Send again.';
+      'One of your answers is too long. Please make it shorter, then press Send again.';
 
   @override
   String get errLimitToday =>

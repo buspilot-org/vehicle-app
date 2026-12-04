@@ -521,7 +521,7 @@
   "errShiftNotOpen": "This drive has ended. If you are still on the bus, please ask the driver to show the code again.",
   "errTryAgain": "Please try again.",
   "errServer": "That did not work this time. Please try again in a moment; if it happens again, contact your office.",
-  "errAnswerTooLong": "One of your answers is too long. Please make it a little shorter, then press Send again.",
+  "errAnswerTooLong": "One of your answers is too long. Please make it shorter, then press Send again.",
   "errLimitToday": "This cannot be saved today. Please tell your office.",
   "errLimitReached": "This cannot be saved. Please tell your office.",
   "endShiftConfirmBodyNoTracking": "The end-of-drive check comes next.",

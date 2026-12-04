@@ -2603,7 +2603,7 @@ abstract class AppLocalizations {
   /// No description provided for @errAnswerTooLong.
   ///
   /// In en, this message translates to:
-  /// **'One of your answers is too long. Please make it a little shorter, then press Send again.'**
+  /// **'One of your answers is too long. Please make it shorter, then press Send again.'**
   String get errAnswerTooLong;
 
   /// No description provided for @errLimitToday.

@@ -444,7 +444,7 @@ class SupabaseShiftApi implements ShiftApi {
   /// Server limits (server#98, server#135): of Crew's writes today only a
   /// checklist text answer can reach one. `start_shift`,
   /// `change_shift_vehicle`, `join_shift`, `end_shift` and
-  /// `submit_checklist` insert no rows with a per-operator limit (live
+  /// `submit_checklist` insert no rows with a row limit (per operator, per day or per parent) (live
   /// trips come from the engine, which is not limited); `54000` is mapped
   /// so a later server change reads as a limit, not as a failure.
   @visibleForTesting

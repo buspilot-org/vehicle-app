@@ -418,6 +418,23 @@ void main() {
     expect(findText('End the drive'), findsOneWidget);
   });
 
+  testWidgets('an answer the server finds too long: a plain message, the answers stay (#91)', (tester) async {
+    api.checklists = [fullAlcoholCheck()];
+    api.prefill['c1'] = {'f2': 'video', 'f3': 'AL-100'};
+    serverRules();
+    await pumpHome(tester, tall: true);
+    await startOnBus2(tester);
+    await tester.tap(findText('No'));
+    await tester.enterText(find.byType(TextField).at(1), 'Suzuki');
+    await tester.pump();
+    api.failNext = const ShiftApiException(ShiftApiError.answerTooLong, 'answer too long (at most 1000 characters)');
+    await tester.tap(findWidgetWithText(FilledButton, 'Send'));
+    await tester.pumpAndSettle();
+    expect(findText('One of your answers is too long. Please make it shorter, then press Send again.'), findsOneWidget);
+    expect(find.text('Suzuki'), findsOneWidget);
+    expect(api.submitted, isEmpty);
+  });
+
   test('only a changed checklist counts as "changed"', () {
     expect(SupabaseShiftApi.checklistChanged('22023', 'answer for an unknown item'), isTrue);
     expect(SupabaseShiftApi.checklistChanged('22023', 'missing answer for item 0b3f'), isTrue);
