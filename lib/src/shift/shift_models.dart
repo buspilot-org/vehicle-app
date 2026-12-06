@@ -73,9 +73,9 @@ class StaffSelf {
   /// out): [ownName] is then null without meaning "no name".
   final bool ownNameRead;
 
-  /// The name the office suggested when inviting the person, or one the
-  /// operator gave before server#202 (`staff_role`), or null. Only a prefill
-  /// for their own name; never shown as their name.
+  /// The name the office suggested when inviting the person (`staff_role`,
+  /// server#202), or null. Only a prefill for their own name; never shown as
+  /// their name.
   final String? givenName;
 
   /// The same, with [name] as the person's own name (just saved).
