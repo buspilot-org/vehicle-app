@@ -419,6 +419,16 @@ password; the server refuses passwords for every other account
 
 Every pull request gets at least one thorough self-review before merge. The organisation has no automatic review bot.
 
+### File size
+
+Dart files in `lib/` stay under 500 lines (generated files and `lib/src/l10n/` aside). Large files tend to keep growing, because every feature adds to the file that is already there. CI checks each pull request against its base branch (`tool/check_file_sizes.dart`, #117):
+
+- a file over 500 lines that grows fails the check;
+- a file that crosses 500 lines for the first time, or a new file over it, only warns: say in the pull request how it will be split;
+- files already over 500 lines may shrink or stay the same.
+
+Run it locally with `dart run tool/check_file_sizes.dart origin/main`. To split a file, move a widget, a dialog or one concern (for example the API calls of one feature) into its own file next to it.
+
 ## License
 
 [GNU Affero General Public License v3.0](LICENSE)
