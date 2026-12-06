@@ -131,6 +131,7 @@ void main() {
         'Device status',
         'Shared phone',
         '—',
+        'Your name',
         'Sign out',
         'Set up again',
       ]);
@@ -148,6 +149,7 @@ void main() {
         '端末の状態',
         '共用の端末',
         '—',
+        'あなたの名前',
         'ログアウト',
         '設定をやり直す',
       ]);
@@ -191,6 +193,7 @@ void main() {
       'Settings': Icons.settings,
       'Device status': Icons.battery_std,
       'Shared phone': Icons.people,
+      'Your name': Icons.badge_outlined,
       'Sign out': Icons.logout,
       'Set up again': Icons.restart_alt,
     });
@@ -205,7 +208,7 @@ void main() {
     await pumpHome(tester);
     await openMenu(tester);
     final items = find.byWidgetPredicate((w) => w is PopupMenuItem).evaluate().toList();
-    expect(items, hasLength(8));
+    expect(items, hasLength(9));
     for (final item in items) {
       expect(item.size!.height, greaterThanOrEqualTo(tapTarget));
     }

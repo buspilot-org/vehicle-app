@@ -2144,6 +2144,66 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOutMenu;
 
+  /// No description provided for @myNameMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get myNameMenu;
+
+  /// No description provided for @nameAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your name'**
+  String get nameAskTitle;
+
+  /// No description provided for @nameAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The office sees it in the staff list and the shift log. You can change it later under “Your name” in the menu.'**
+  String get nameAskBody;
+
+  /// No description provided for @nameEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The office sees it in the staff list and the shift log.'**
+  String get nameEditBody;
+
+  /// No description provided for @nameField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameField;
+
+  /// No description provided for @nameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Taro Yamada'**
+  String get nameHint;
+
+  /// No description provided for @nameLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get nameLater;
+
+  /// No description provided for @nameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Please use at most 60 characters.'**
+  String get nameTooLong;
+
+  /// No description provided for @nameSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name could not be saved. Please try again where the signal is better.'**
+  String get nameSaveFailed;
+
+  /// No description provided for @nameRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This name cannot be used. Please check it.'**
+  String get nameRefused;
+
   /// From 4:00 to 10:59; greetingDay until 16:59, then greetingEvening.
   ///
   /// In en, this message translates to:

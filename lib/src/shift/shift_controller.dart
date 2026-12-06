@@ -55,10 +55,30 @@ class ShiftController extends ChangeNotifier {
   /// this person's (kept per user ID); none after sign-out or when not staff.
   String? _keptOwnName;
 
-  /// The signed-in person's name for greetings: their own, else the one
-  /// the operator gave (as `list_staff` shows the person to themself); null
-  /// without one.
-  String? get staffName => ownName ?? staff?.givenName;
+  /// The signed-in person's name for greetings: their own (server#202: each
+  /// person sets their own name); null without one.
+  String? get staffName => ownName;
+
+  bool _nameAsked = false;
+
+  /// Before a check-in: the person has no name of their own yet (read from
+  /// the server, not just unreadable) and was not asked since the app
+  /// started. "Later" is always fine; the next app start asks again.
+  bool get shouldAskName => !_nameAsked && staff != null && staff!.ownNameRead && staff!.ownName == null;
+
+  /// The name question was shown (answered or put off).
+  void nameAsked() => _nameAsked = true;
+
+  /// Saves the person's own name (null clears it) and keeps it on the phone
+  /// for loads that fail. Throws [ShiftApiException].
+  Future<void> saveOwnName(String? name) async {
+    final saved = await api.setOwnName(name);
+    staff = staff?.withOwnName(saved);
+    _keptOwnName = saved;
+    final uid = api.userId;
+    if (uid != null) await store.setOwnName(uid, saved);
+    notifyListeners();
+  }
 
   /// The person's own name, as the server copies it into checklist records;
   /// the one kept from the last load while it cannot be read.

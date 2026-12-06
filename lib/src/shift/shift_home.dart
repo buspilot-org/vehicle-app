@@ -14,6 +14,7 @@ import '../ui/widgets.dart';
 import '../update/update_gate.dart';
 import '../update/whats_new.dart';
 import 'check_in_screen.dart';
+import 'name_dialog.dart';
 import 'shift_api.dart';
 import 'shift_flows.dart' show openPhoneCheck, showError;
 import 'shift_texts.dart';
@@ -85,7 +86,7 @@ class ShiftHome extends StatefulWidget {
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { howItWorks, whatsNew, settings, deviceStatus, shelf, setUpAgain, signOut, appReview, licences }
+enum _Menu { howItWorks, whatsNew, settings, deviceStatus, shelf, myName, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
@@ -256,6 +257,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             case _Menu.shelf:
               await widget.onPhoneKind?.call(_c.setup.phone == PhoneKind.shelf ? PhoneKind.personal : PhoneKind.shelf);
               if (mounted) setState(() {});
+            case _Menu.myName:
+              await showNameDialog(context, controller: _c, ask: false);
             case _Menu.setUpAgain:
               widget.onSetUpAgain?.call();
             case _Menu.signOut:
@@ -300,6 +303,10 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               ),
           ],
           [
+            // One's own name (server#202), once the staff row is read; not
+            // during a shift (no typing while driving).
+            if (_c.staff != null && phase == ShiftPhase.checkIn)
+              CrewMenuEntry(value: _Menu.myName, icon: Icons.badge_outlined, label: l.myNameMenu),
             if (widget.reviewSignIn && phase == ShiftPhase.signedOut)
               CrewMenuEntry(value: _Menu.appReview, icon: Icons.login, label: l.appReviewMenu),
             if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)

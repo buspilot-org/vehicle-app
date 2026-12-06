@@ -68,10 +68,11 @@ class FakeShiftApi implements ShiftApi {
   @override
   String? get userEmail => user == null ? null : 'driver@example.org';
 
-  /// The person's own name (`staff_profile`).
-  String? displayName;
+  /// The person's own name (`staff_profile`). Set by default, so that
+  /// check-ins do not ask for it (server#202); null for those tests.
+  String? displayName = 'Aoki';
 
-  /// The name the operator gave the person (`staff_role.display_name`).
+  /// The name the office suggested (`staff_role.display_name`, server#202).
   String? givenName;
 
   /// The own name cannot be read (its short wait ran out); the rest loads.
@@ -148,6 +149,18 @@ class FakeShiftApi implements ShiftApi {
       ownNameRead: !ownNameUnreadable,
       givenName: givenName,
     );
+  }
+
+  /// Names saved with [setOwnName], in order.
+  final savedNames = <String?>[];
+
+  @override
+  Future<String?> setOwnName(String? name) async {
+    _maybeFail();
+    final clean = cleanName(name);
+    savedNames.add(clean);
+    displayName = clean;
+    return clean;
   }
 
   @override

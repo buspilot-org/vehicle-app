@@ -7,6 +7,7 @@ import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
 import 'checklist_screen.dart';
+import 'name_dialog.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_models.dart';
@@ -140,6 +141,14 @@ Future<bool> startShiftFlow(
   if (controller.startInProgress || controller.busy) return false;
   controller.startInProgress = true;
   try {
+    // First check-in without a name of one's own (server#202): asked once
+    // per app start, prefilled with the office's suggestion. "Later" or a
+    // failed save goes on with the check-in.
+    if (controller.shouldAskName) {
+      controller.nameAsked();
+      await showNameDialog(context, controller: controller, ask: true);
+      if (!context.mounted) return false;
+    }
     // Before the checks: a gentle question when today's plan or trips are on
     // another bus (vehicle-app#43). Keeping the chosen bus is always fine.
     final picked = await askOtherBus(context, controller: controller, chosen: vehicle, chosenPlanId: plannedShiftId);
