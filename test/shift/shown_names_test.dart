@@ -173,6 +173,20 @@ void main() {
       expect(c.shouldAskName, isFalse);
     });
 
+    test('on a shared phone the next person is asked too', () async {
+      api
+        ..displayName = null
+        ..givenName = '田中';
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      c.nameAsked();
+      expect(c.shouldAskName, isFalse);
+      api.user = 'u2';
+      await c.retry();
+      expect(c.shouldAskName, isTrue);
+    });
+
     test('saving the own name stores it on the server and shows it', () async {
       api
         ..displayName = null

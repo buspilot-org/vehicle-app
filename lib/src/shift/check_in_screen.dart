@@ -350,7 +350,7 @@ class _BookingCard extends StatelessWidget {
 class _Welcome extends StatelessWidget {
   const _Welcome({required this.name, required this.operator, required this.now});
 
-  /// The person's own name, else the one the operator gave.
+  /// The person's own name (server#202).
   final String? name;
 
   /// The operator's current name in the app's language.

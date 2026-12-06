@@ -4,6 +4,7 @@ import '../l10n/l10n.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_models.dart';
+import 'shift_texts.dart';
 
 /// Same limit as the server (`set_staff_display_name`).
 const nameMaxLength = 60;
@@ -44,10 +45,14 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   String get _clean => _text.text.replaceAll(RegExp(r'\s+'), ' ').trim();
-  bool get _tooLong => _clean.characters.length > nameMaxLength;
+  // Code points, as the server counts (char_length).
+  bool get _tooLong => _clean.runes.length > nameMaxLength;
+
+  // An empty name is "Later" or "Cancel", not a save.
+  bool get _canSave => !_saving && !_tooLong && _clean.isNotEmpty;
 
   Future<void> _save() async {
-    if (_saving || _tooLong) return;
+    if (!_canSave) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -57,9 +62,20 @@ class _NameDialogState extends State<_NameDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } on ShiftApiException catch (e) {
       if (!mounted) return;
+      final l = context.l10n;
       setState(() {
         _saving = false;
-        _error = e.error == ShiftApiError.refused ? context.l10n.nameRefused : context.l10n.nameSaveFailed;
+        _error = switch (e.error) {
+          ShiftApiError.network => l.nameSaveFailed,
+          ShiftApiError.refused => l.nameRefused,
+          _ => apiErrorText(l, e),
+        };
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = context.l10n.nameSaveFailed;
       });
     }
   }
@@ -95,7 +111,7 @@ class _NameDialogState extends State<_NameDialog> {
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
           child: Text(widget.ask ? l.nameLater : l.cancelButton),
         ),
-        FilledButton(key: const Key('own-name-save'), onPressed: _saving || _tooLong ? null : _save, child: Text(l.saveButton)),
+        FilledButton(key: const Key('own-name-save'), onPressed: _canSave ? _save : null, child: Text(l.saveButton)),
       ],
     );
   }

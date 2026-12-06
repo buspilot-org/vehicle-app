@@ -137,6 +137,7 @@ void main() {
       await tester.tap(findText('Start the drive on Bus 1'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('own-name-field')), 'Tanaka');
+      await tester.pump();
       api.failNext = const ShiftApiException(ShiftApiError.network);
       await tester.tap(find.byKey(const Key('own-name-save')));
       await tester.pumpAndSettle();
@@ -144,6 +145,44 @@ void main() {
       await tester.tap(find.byKey(const Key('own-name-later')));
       await tester.pumpAndSettle();
       expect(tracking.running, isTrue);
+    });
+
+    Future<void> openAsk(WidgetTester tester) async {
+      api
+        ..displayName = null
+        ..vehicleList = [bus1];
+      await pumpHome(tester);
+      await tester.tap(findText('Start the drive on Bus 1'));
+      await tester.pumpAndSettle();
+    }
+
+    FilledButton saveButton(WidgetTester tester) => tester.widget<FilledButton>(find.byKey(const Key('own-name-save')));
+
+    testWidgets('over 60 characters or empty: no save', (tester) async {
+      await openAsk(tester);
+      expect(saveButton(tester).onPressed, isNull, reason: 'empty');
+      await tester.enterText(find.byKey(const Key('own-name-field')), 'x' * 61);
+      await tester.pump();
+      expect(saveButton(tester).onPressed, isNull);
+      expect(findText('Please use at most 60 characters.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('own-name-field')), 'x' * 60);
+      await tester.pump();
+      expect(saveButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('says why the server refused the name', (tester) async {
+      await openAsk(tester);
+      await tester.enterText(find.byKey(const Key('own-name-field')), 'Tanaka');
+      await tester.pump();
+      api.failNext = const ShiftApiException(ShiftApiError.refused);
+      await tester.tap(find.byKey(const Key('own-name-save')));
+      await tester.pumpAndSettle();
+      expect(findTextContaining('characters that cannot be used'), findsOneWidget);
+      api.failNext = const ShiftApiException(ShiftApiError.notAllowed);
+      await tester.tap(find.byKey(const Key('own-name-save')));
+      await tester.pumpAndSettle();
+      expect(findTextContaining('Please ask your office'), findsOneWidget, reason: 'not "try where the signal is better"');
+      expect(api.savedNames, isEmpty);
     });
 
     testWidgets('no question with a name of one\'s own', (tester) async {

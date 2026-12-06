@@ -2201,7 +2201,7 @@ abstract class AppLocalizations {
   /// No description provided for @nameRefused.
   ///
   /// In en, this message translates to:
-  /// **'This name cannot be used. Please check it.'**
+  /// **'The name has characters that cannot be used. Please check it.'**
   String get nameRefused;
 
   /// From 4:00 to 10:59; greetingDay until 16:59, then greetingEvening.

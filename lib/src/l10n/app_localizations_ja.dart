@@ -1180,7 +1180,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get nameSaveFailed => '名前を保存できませんでした。電波のよいところで、もう一度お試しください。';
 
   @override
-  String get nameRefused => 'この名前は使えません。入力内容を確認してください。';
+  String get nameRefused => '使えない文字が入っています。入力内容を確認してください。';
 
   @override
   String get greetingMorning => 'おはようございます';

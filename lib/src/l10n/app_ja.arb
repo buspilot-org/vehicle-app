@@ -367,7 +367,7 @@
   "nameLater": "あとで",
   "nameTooLong": "60文字までにしてください。",
   "nameSaveFailed": "名前を保存できませんでした。電波のよいところで、もう一度お試しください。",
-  "nameRefused": "この名前は使えません。入力内容を確認してください。",
+  "nameRefused": "使えない文字が入っています。入力内容を確認してください。",
   "greetingMorning": "おはようございます",
   "greetingDay": "こんにちは",
   "greetingEvening": "こんばんは",

@@ -59,15 +59,16 @@ class ShiftController extends ChangeNotifier {
   /// person sets their own name); null without one.
   String? get staffName => ownName;
 
-  bool _nameAsked = false;
+  String? _nameAskedFor;
 
   /// Before a check-in: the person has no name of their own yet (read from
   /// the server, not just unreadable) and was not asked since the app
-  /// started. "Later" is always fine; the next app start asks again.
-  bool get shouldAskName => !_nameAsked && staff != null && staff!.ownNameRead && staff!.ownName == null;
+  /// started. "Later" is always fine; the next app start asks again. Per
+  /// person: on a shared phone the next one is asked too.
+  bool get shouldAskName => _nameAskedFor != api.userId && staff != null && staff!.ownNameRead && staff!.ownName == null;
 
-  /// The name question was shown (answered or put off).
-  void nameAsked() => _nameAsked = true;
+  /// The name question was shown to the signed-in person (answered or put off).
+  void nameAsked() => _nameAskedFor = api.userId;
 
   /// Saves the person's own name (null clears it) and keeps it on the phone
   /// for loads that fail. Throws [ShiftApiException].

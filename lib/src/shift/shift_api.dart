@@ -220,7 +220,7 @@ class SupabaseShiftApi implements ShiftApi {
   @override
   Future<StaffSelf?> staffSelf(String operatorId) async {
     // Row-level security: one's own staff role, with its operator and the
-    // name the operator gave.
+    // name the office suggested (server#202).
     final row = await _call(
       () => _client.from('staff_role').select('role, display_name, operator:operator_id(id, name)').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle(),
     );

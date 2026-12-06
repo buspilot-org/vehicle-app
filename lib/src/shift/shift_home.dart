@@ -258,6 +258,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               await widget.onPhoneKind?.call(_c.setup.phone == PhoneKind.shelf ? PhoneKind.personal : PhoneKind.shelf);
               if (mounted) setState(() {});
             case _Menu.myName:
+              // A shift may have started while the menu was open.
+              if (shiftMayBeRunning(_c)) return;
               await showNameDialog(context, controller: _c, ask: false);
             case _Menu.setUpAgain:
               widget.onSetUpAgain?.call();

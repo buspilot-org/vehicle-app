@@ -442,7 +442,7 @@
   "nameLater": "Later",
   "nameTooLong": "Please use at most 60 characters.",
   "nameSaveFailed": "Your name could not be saved. Please try again where the signal is better.",
-  "nameRefused": "This name cannot be used. Please check it.",
+  "nameRefused": "The name has characters that cannot be used. Please check it.",
   "greetingMorning": "Good morning",
   "greetingDay": "Hello",
   "greetingEvening": "Good evening",

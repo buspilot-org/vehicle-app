@@ -1237,7 +1237,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your name could not be saved. Please try again where the signal is better.';
 
   @override
-  String get nameRefused => 'This name cannot be used. Please check it.';
+  String get nameRefused =>
+      'The name has characters that cannot be used. Please check it.';
 
   @override
   String get greetingMorning => 'Good morning';
