@@ -144,7 +144,7 @@ void main() {
   });
 
   group('names', () {
-    test('own name first, else the one the operator gave; trimmed, blank is none', () async {
+    test('only the own name shows; the office\'s suggestion never does (server#202)', () async {
       final c = make();
       addTearDown(c.dispose);
       api
@@ -154,25 +154,61 @@ void main() {
       expect(c.staffName, '田中 一郎');
       api.displayName = null;
       await c.retry();
-      expect(c.staffName, '田中');
-      api.givenName = null;
-      await c.retry();
       expect(c.staffName, isNull);
+      expect(c.staff!.givenName, '田中');
       expect(cleanName('  田中 '), '田中');
       expect(cleanName(' '), isNull);
       expect(cleanName(3), isNull);
     });
 
-    test('greeting with the given name; the record line only with an own name', () async {
+    test('without an own name the person is asked once per app start', () async {
       api
         ..displayName = null
         ..givenName = '田中';
       final c = make();
       addTearDown(c.dispose);
       await c.init();
-      expect(c.staffName, '田中');
-      // The server copies only the own name into checklist records.
-      expect(c.ownName, isNull);
+      expect(c.shouldAskName, isTrue);
+      c.nameAsked();
+      expect(c.shouldAskName, isFalse);
+    });
+
+    test('on a shared phone the next person is asked too', () async {
+      api
+        ..displayName = null
+        ..givenName = '田中';
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      c.nameAsked();
+      expect(c.shouldAskName, isFalse);
+      api.user = 'u2';
+      await c.retry();
+      expect(c.shouldAskName, isTrue);
+    });
+
+    test('saving the own name stores it on the server and shows it', () async {
+      api
+        ..displayName = null
+        ..givenName = '田中';
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      await c.saveOwnName('田中 一郎');
+      expect(api.savedNames, ['田中 一郎']);
+      expect(c.ownName, '田中 一郎');
+      expect(c.staffName, '田中 一郎');
+      expect(c.shouldAskName, isFalse);
+    });
+
+    test('no question while the name cannot be read', () async {
+      api
+        ..displayName = null
+        ..ownNameUnreadable = true;
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.shouldAskName, isFalse);
     });
   });
 
@@ -289,14 +325,14 @@ void main() {
       expect(await SetupStore().ownName('u1'), '田中 一郎');
     });
 
-    test('own name unreadable, none kept: the name the operator gave', () async {
+    test('own name unreadable, none kept: no name, not the office\'s suggestion', () async {
       api
         ..ownNameUnreadable = true
         ..givenName = '田中';
       final c = make();
       addTearDown(c.dispose);
       await c.init();
-      expect(c.staffName, '田中');
+      expect(c.staffName, isNull);
       expect(c.ownName, isNull);
     });
 

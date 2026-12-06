@@ -1035,6 +1035,36 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get signOutMenu => _p(super.signOutMenu);
 
   @override
+  String get myNameMenu => _p(super.myNameMenu);
+
+  @override
+  String get nameAskTitle => _p(super.nameAskTitle);
+
+  @override
+  String get nameAskBody => _p(super.nameAskBody);
+
+  @override
+  String get nameEditBody => _p(super.nameEditBody);
+
+  @override
+  String get nameField => _p(super.nameField);
+
+  @override
+  String get nameHint => _p(super.nameHint);
+
+  @override
+  String get nameLater => _p(super.nameLater);
+
+  @override
+  String get nameTooLong => _p(super.nameTooLong);
+
+  @override
+  String get nameSaveFailed => _p(super.nameSaveFailed);
+
+  @override
+  String get nameRefused => _p(super.nameRefused);
+
+  @override
   String get greetingMorning => _p(super.greetingMorning);
 
   @override

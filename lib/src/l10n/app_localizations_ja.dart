@@ -1153,6 +1153,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signOutMenu => 'ログアウト';
 
   @override
+  String get myNameMenu => 'あなたの名前';
+
+  @override
+  String get nameAskTitle => 'あなたの名前を入力してください';
+
+  @override
+  String get nameAskBody => '事務所のスタッフ一覧や乗務記録に表示されます。あとから、メニューの「あなたの名前」で変えられます。';
+
+  @override
+  String get nameEditBody => '事務所のスタッフ一覧や乗務記録に表示されます。';
+
+  @override
+  String get nameField => '名前';
+
+  @override
+  String get nameHint => '例：山田 太郎';
+
+  @override
+  String get nameLater => 'あとで';
+
+  @override
+  String get nameTooLong => '60文字までにしてください。';
+
+  @override
+  String get nameSaveFailed => '名前を保存できませんでした。電波のよいところで、もう一度お試しください。';
+
+  @override
+  String get nameRefused => '使えない文字が入っています。入力内容を確認してください。';
+
+  @override
   String get greetingMorning => 'おはようございます';
 
   @override

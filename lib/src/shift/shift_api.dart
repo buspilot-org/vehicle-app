@@ -97,10 +97,18 @@ abstract class ShiftApi {
   Future<void> signOut();
 
   /// The signed-in person at [operatorId] (vehicle-app#108): their role,
-  /// the operator's current names and their names (their own, and the one
-  /// the operator gave); null when they are not staff there. Read on every load, never kept on the
+  /// the operator's current names and their names (their own, and the name
+  /// the office suggested when inviting them, server#202); null when they are
+  /// not staff there. Read on every load, never kept on the
   /// phone, so a renamed operator or person shows the new name.
   Future<StaffSelf?> staffSelf(String operatorId);
+
+  /// Sets (or with null, clears) the signed-in person's own name
+  /// (`set_staff_display_name`, server#202): the only name anyone sets.
+  /// Returns the stored name. [ShiftApiError.refused]: too long or with
+  /// characters that cannot be used; [ShiftApiError.notAllowed]: no longer
+  /// staff anywhere.
+  Future<String?> setOwnName(String? name);
 
   /// The operators where the signed-in user is staff, for choosing one
   /// after sign-in without a setup code (vehicle-app#82).
@@ -212,7 +220,7 @@ class SupabaseShiftApi implements ShiftApi {
   @override
   Future<StaffSelf?> staffSelf(String operatorId) async {
     // Row-level security: one's own staff role, with its operator and the
-    // name the operator gave.
+    // name the office suggested (server#202).
     final row = await _call(
       () => _client.from('staff_role').select('role, display_name, operator:operator_id(id, name)').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle(),
     );
@@ -234,6 +242,18 @@ class SupabaseShiftApi implements ShiftApi {
       return (name: null, read: false);
     }
   }
+
+  @override
+  Future<String?> setOwnName(String? name) => _call(() async {
+    try {
+      final saved = await _client.rpc<dynamic>('set_staff_display_name', params: {'p_user_id': _uid, 'p_display_name': name});
+      return cleanName(saved);
+    } on PostgrestException catch (e) {
+      // Too long or with control characters.
+      if (e.code == '22023') throw ShiftApiException(ShiftApiError.refused, e.message);
+      rethrow;
+    }
+  });
 
   @override
   Future<List<StaffOperator>> myOperators() => _call(() async {

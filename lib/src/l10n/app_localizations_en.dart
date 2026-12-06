@@ -1207,6 +1207,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutMenu => 'Sign out';
 
   @override
+  String get myNameMenu => 'Your name';
+
+  @override
+  String get nameAskTitle => 'Please enter your name';
+
+  @override
+  String get nameAskBody =>
+      'The office sees it in the staff list and the shift log. You can change it later under “Your name” in the menu.';
+
+  @override
+  String get nameEditBody =>
+      'The office sees it in the staff list and the shift log.';
+
+  @override
+  String get nameField => 'Name';
+
+  @override
+  String get nameHint => 'For example: Taro Yamada';
+
+  @override
+  String get nameLater => 'Later';
+
+  @override
+  String get nameTooLong => 'Please use at most 60 characters.';
+
+  @override
+  String get nameSaveFailed =>
+      'Your name could not be saved. Please try again where the signal is better.';
+
+  @override
+  String get nameRefused =>
+      'The name has characters that cannot be used. Please check it.';
+
+  @override
   String get greetingMorning => 'Good morning';
 
   @override
