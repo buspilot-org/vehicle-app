@@ -512,6 +512,19 @@ void main() {
       expect(controller.checkPending, isFalse);
     });
 
+    testWidgets('the check right after the start runs although the engine still counts a trip as running (vehicle-app#122)', (tester) async {
+      // The previous trip of the bus still runs in the engine (parked at its
+      // last stop), but the road shows no trip of this shift.
+      final check = FakeCheckApi([
+        const EngineCheck(followed: true, tripStatus: 'running', positionStatus: 'received', positionFrom: 'this_shift', ridersStatus: 'visible'),
+      ]);
+      await startShift(tester, checkApi: check, phone: FakePhone());
+      await tester.pumpAndSettle();
+      expect(find.byType(SystemCheckScreen), findsOneWidget);
+      expect(findText('The bus is on a trip. Check again when it has stopped.'), findsNothing);
+      expect(findText('Riders can see your bus'), findsWidgets);
+    });
+
     testWidgets('after the trip ends, the shift screen comes back by itself', (tester) async {
       roadApi.tripNow = demoTrip();
       await startShift(tester);

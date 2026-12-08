@@ -41,9 +41,11 @@ class ShiftScreen extends StatelessWidget {
   final RoadController? road;
   final VoidCallback? onOpenRoad;
 
-  /// Opens the phone check for the current shift.
-  Future<void> _openCheck(BuildContext context) =>
-      openPhoneCheck(context, controller: controller, api: checkApi, phone: phoneChecks, permissions: permissions);
+  /// Opens the phone check for the current shift. [atStop]: the bus stands
+  /// (right after check-in), so the check runs even while the engine still
+  /// counts a trip as running (vehicle-app#122).
+  Future<void> _openCheck(BuildContext context, {bool atStop = false}) =>
+      openPhoneCheck(context, controller: controller, api: checkApi, phone: phoneChecks, permissions: permissions, atStop: atStop);
 
   Future<void> _fixTracking(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));
@@ -89,7 +91,7 @@ class ShiftScreen extends StatelessWidget {
           // Right after check-in (the bus stands): once, without a tap.
           if (checkOffered && c.checkPending) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted && c.takeCheckPending()) _openCheck(context);
+              if (context.mounted && c.takeCheckPending()) _openCheck(context, atStop: true);
             });
           }
           final driver = c.crewRole == CrewRole.driver;
