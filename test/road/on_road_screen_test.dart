@@ -436,11 +436,11 @@ void main() {
       roadApi = FakeRoadApi();
     });
 
-    Future<void> startShift(WidgetTester tester, {SystemCheckApi? checkApi, PhoneChecks? phone}) async {
+    Future<void> startShift(WidgetTester tester, {SystemCheckApi? checkApi, PhoneChecks? phone, DateTime Function()? clock}) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
-      controller = ShiftController(api: shiftApi, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: () => t0);
+      controller = ShiftController(api: shiftApi, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: clock ?? () => t0);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         localizedApp(
@@ -523,6 +523,24 @@ void main() {
       expect(find.byType(SystemCheckScreen), findsOneWidget);
       expect(findText('The bus is on a trip. Check again when it has stopped.'), findsNothing);
       expect(findText('Riders can see your bus'), findsWidgets);
+    });
+
+    testWidgets('a check postponed by the road screen keeps the "on a trip" guard when it opens later (vehicle-app#122)', (tester) async {
+      var now = t0;
+      roadApi.tripNow = demoTrip(reached: 2);
+      final check = FakeCheckApi([
+        const EngineCheck(followed: true, tripStatus: 'running', positionStatus: 'received', positionFrom: 'this_shift', ridersStatus: 'visible'),
+      ]);
+      await startShift(tester, checkApi: check, phone: FakePhone(), clock: () => now);
+      expect(find.byKey(const Key('on-road')), findsOneWidget);
+      expect(controller.checkPending, isTrue, reason: 'the road screen postpones the check');
+      // Driving on; later the road drops the trip while the engine still runs it.
+      now = t0.add(const Duration(minutes: 5));
+      roadApi.tripNow = null;
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pumpAndSettle();
+      expect(find.byType(SystemCheckScreen), findsOneWidget);
+      expect(findText('The bus is on a trip. Check again when it has stopped.'), findsOneWidget);
     });
 
     testWidgets('after the trip ends, the shift screen comes back by itself', (tester) async {
