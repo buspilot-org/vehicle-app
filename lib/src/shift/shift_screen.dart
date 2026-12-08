@@ -16,6 +16,10 @@ import 'shift_texts.dart';
 
 /// During the shift: vehicle, since when, whether this phone sends
 /// positions, checklists, the join code for assistants, and the end.
+/// How soon after the start of a drive the automatic phone check counts the
+/// bus as standing (vehicle-app#122).
+const justStartedWithin = Duration(minutes: 2);
+
 class ShiftScreen extends StatelessWidget {
   const ShiftScreen({
     super.key,
@@ -41,9 +45,17 @@ class ShiftScreen extends StatelessWidget {
   final RoadController? road;
   final VoidCallback? onOpenRoad;
 
-  /// Opens the phone check for the current shift.
-  Future<void> _openCheck(BuildContext context) =>
-      openPhoneCheck(context, controller: controller, api: checkApi, phone: phoneChecks, permissions: permissions);
+  /// Opens the phone check for the current shift. [atStop]: the bus stands,
+  /// so the check runs even while the engine still counts a trip as running
+  /// (vehicle-app#122).
+  Future<void> _openCheck(BuildContext context, {bool atStop = false}) =>
+      openPhoneCheck(context, controller: controller, api: checkApi, phone: phoneChecks, permissions: permissions, atStop: atStop);
+
+  /// The bus stands when the automatic check opens: the drive started just
+  /// now and the road shows no running trip. A check postponed by the road
+  /// screen may open later, while driving: then the "on a trip" guard stays.
+  bool _justStarted(Shift s) =>
+      controller.now.difference(s.startedAt) < justStartedWithin && road?.trip?.active != true;
 
   Future<void> _fixTracking(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));
@@ -89,7 +101,7 @@ class ShiftScreen extends StatelessWidget {
           // Right after check-in (the bus stands): once, without a tap.
           if (checkOffered && c.checkPending) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted && c.takeCheckPending()) _openCheck(context);
+              if (context.mounted && c.takeCheckPending()) _openCheck(context, atStop: _justStarted(s));
             });
           }
           final driver = c.crewRole == CrewRole.driver;
