@@ -2182,4 +2182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roadMenuWhenStopped => 'Available when the bus has stopped.';
+
+  @override
+  String get endTripChanged => 'The trip has changed. Please look again.';
 }

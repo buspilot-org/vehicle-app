@@ -127,6 +127,8 @@ class ShiftScreen extends StatelessWidget {
           // The trip of the bus, running or due (vehicle-app#125): the crew
           // may end it here; the server says when only the office may.
           final endTrip = road?.trip;
+          // Not while the driver drives (ながら運転): the row stays, says when.
+          final endTripHeld = driver && road?.moving == true;
           return ListView(
             padding: pagePadding,
             children: [
@@ -147,9 +149,9 @@ class ShiftScreen extends StatelessWidget {
                     key: const Key('end-trip'),
                     leading: const TintIcon(Icons.do_not_disturb_on_outlined),
                     title: Text(l.endTripButton),
-                    subtitle: Text(endTrip.active ? l.endTripHintActive : l.endTripHintPlanned),
+                    subtitle: Text(endTripHeld ? l.roadMenuWhenStopped : endTrip.active ? l.endTripHintActive : l.endTripHintPlanned),
                     trailing: const Icon(Icons.chevron_right),
-                    enabled: !c.busy,
+                    enabled: !c.busy && !endTripHeld,
                     onTap: () => endTripFlow(context, c, road!),
                   ),
                 ),

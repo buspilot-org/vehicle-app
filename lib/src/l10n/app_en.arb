@@ -747,5 +747,6 @@
   "endTripDoneCompleted": "The trip is complete.",
   "endTripAlreadyEnded": "This trip has already ended.",
   "endTripNotAllowed": "Only the office can end this trip. Please contact the office.",
-  "roadMenuWhenStopped": "Available when the bus has stopped."
+  "roadMenuWhenStopped": "Available when the bus has stopped.",
+  "endTripChanged": "The trip has changed. Please look again."
 }

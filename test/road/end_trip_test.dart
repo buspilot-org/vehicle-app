@@ -112,4 +112,49 @@ void main() {
     expect(text('Only the office can end this trip. Please contact the office.'), findsOneWidget);
     expect(find.byKey(const Key('end-trip')), findsOneWidget);
   });
+
+  testWidgets('details opened at a stop: once the bus drives, the row is held for the driver', (tester) async {
+    roadApi.tripNow = demoTrip(reached: 3, standing: true);
+    await startShift(tester);
+    await openDetails(tester);
+    roadApi.tripNow = demoTrip(reached: 3);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(text('Available when the bus has stopped.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('end-trip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('end-trip-confirm')), findsNothing);
+  });
+
+  testWidgets('the trip starts while the dialog says "won\'t run": nothing is ended', (tester) async {
+    roadApi
+      ..tripNow = demoTrip(reached: 0, status: 'planned')
+      ..tripStatus = 'due';
+    await startShift(tester);
+    await tester.tap(find.byKey(const Key('end-trip')));
+    await tester.pumpAndSettle();
+    roadApi
+      ..tripNow = demoTrip(reached: 1, standing: true)
+      ..tripStatus = 'running';
+    await tester.pump(const Duration(seconds: 16));
+    await tester.tap(find.byKey(const Key('end-trip-confirm')));
+    await tester.pumpAndSettle();
+    expect(shiftApi.tripsEnded, isEmpty);
+    expect(text('The trip has changed. Please look again.'), findsOneWidget);
+  });
+
+  testWidgets('at the final stop: complete; a slow poll does not bring the trip back', (tester) async {
+    roadApi.tripNow = demoTrip(reached: 5, standing: true);
+    shiftApi.endTripStatus = 'completed';
+    await startShift(tester);
+    await openDetails(tester);
+    await tester.tap(find.byKey(const Key('end-trip')));
+    await tester.pumpAndSettle();
+    // The engine has not reloaded yet: it still reports the trip.
+    await tester.tap(find.byKey(const Key('end-trip-confirm')));
+    await tester.pumpAndSettle();
+    expect(text('The trip is complete.'), findsOneWidget);
+    expect(find.byKey(const Key('end-trip')), findsNothing);
+    expect(find.byKey(const Key('on-road')), findsNothing);
+  });
 }

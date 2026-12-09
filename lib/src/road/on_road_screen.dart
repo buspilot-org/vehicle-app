@@ -69,12 +69,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   /// No buttons while the bus moves (ながら運転): the shift details are
   /// offered at stops, and whenever the screen cannot tell (position
   /// missing, off route, no connection).
-  bool get _stopped {
-    final c = widget.controller;
-    final v = c.view;
-    if (v == null || c.offline || v.trip.stale || v.trip.offRoute) return true;
-    return !(v.ring == RingMode.driving && v.trip.active);
-  }
+  bool get _stopped => !widget.controller.moving;
 
   /// The shift details: at stops, and whenever the screen cannot tell;
   /// while the bus moves, a calm line instead (the way out stays visible).

@@ -4,7 +4,6 @@ import '../l10n/l10n.dart';
 import '../road/road_controller.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
-import 'shift_flows.dart' show showError;
 import 'shift_texts.dart';
 
 /// Why the crew ends a trip early; the server's `trip_end_reason`.
@@ -27,24 +26,34 @@ Future<void> endTripFlow(BuildContext context, ShiftController controller, RoadC
   final trip = road.trip;
   if (trip == null) return;
   final running = trip.active;
+  // The screen under the dialog may change meanwhile (a new trip shows the
+  // road screen): messages go to the app's messenger, not to that screen.
+  final messenger = ScaffoldMessenger.of(context);
+  final l = context.l10n;
   // null: back; else end it, with the reason chosen (or none).
   final choice = await showDialog<({EndTripReason? reason})>(
     context: context,
     builder: (_) => _EndTripDialog(running: running),
   );
-  if (choice == null || !context.mounted) return;
-  final l = context.l10n;
+  if (choice == null) return;
+  // The trip started, ended or changed while the dialog was open: what it
+  // said no longer holds. Nothing is ended; the driver looks again.
+  final now = road.trip;
+  if (now == null || now.id != trip.id || now.active != running) {
+    messenger.showSnackBar(SnackBar(content: Text(l.endTripChanged)));
+    return;
+  }
   try {
     final status = await controller.endTripEarly(trip.id, reason: choice.reason?.wire);
-    if (!context.mounted) return;
-    showError(context, switch (status) {
+    road.tripEnded(trip.id);
+    messenger.showSnackBar(SnackBar(content: Text(switch (status) {
       'cancelled' => l.endTripDoneCancelled,
       'completed' => l.endTripDoneCompleted,
       'already_ended' => l.endTripAlreadyEnded,
       _ => l.endTripDoneEnded,
-    });
+    })));
   } on ShiftApiException catch (e) {
-    if (context.mounted) showError(context, e.error == ShiftApiError.notAllowed ? l.endTripNotAllowed : apiErrorText(l, e));
+    messenger.showSnackBar(SnackBar(content: Text(e.error == ShiftApiError.notAllowed ? l.endTripNotAllowed : apiErrorText(l, e))));
   }
   // The trip is over (or the engine says what it is now).
   await road.refresh();

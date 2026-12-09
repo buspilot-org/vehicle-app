@@ -629,6 +629,7 @@
   "endTripDoneEnded": "この便の運行をここで終えました。待っている乗客にお知らせします。",
   "endTripDoneCompleted": "この便の運行は完了しました。",
   "endTripAlreadyEnded": "この便はすでに終わっています。",
-  "endTripNotAllowed": "この便は事務所でのみ終えられます。事務所に連絡してください。",
-  "roadMenuWhenStopped": "バスが止まってから使えます。"
+  "endTripNotAllowed": "この便は事務所で終えます。事務所に連絡してください。",
+  "roadMenuWhenStopped": "バスが止まってから使えます。",
+  "endTripChanged": "この便の状況が変わりました。もう一度確かめてください。"
 }

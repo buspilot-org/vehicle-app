@@ -3769,6 +3769,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Available when the bus has stopped.'**
   String get roadMenuWhenStopped;
+
+  /// No description provided for @endTripChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip has changed. Please look again.'**
+  String get endTripChanged;
 }
 
 class _AppLocalizationsDelegate

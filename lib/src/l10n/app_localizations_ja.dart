@@ -2051,8 +2051,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get endTripAlreadyEnded => 'この便はすでに終わっています。';
 
   @override
-  String get endTripNotAllowed => 'この便は事務所でのみ終えられます。事務所に連絡してください。';
+  String get endTripNotAllowed => 'この便は事務所で終えます。事務所に連絡してください。';
 
   @override
   String get roadMenuWhenStopped => 'バスが止まってから使えます。';
+
+  @override
+  String get endTripChanged => 'この便の状況が変わりました。もう一度確かめてください。';
 }
