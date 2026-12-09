@@ -2118,4 +2118,68 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bookingLogNotesTooLong =>
       'The notes are too long. Please shorten them a little.';
+
+  @override
+  String get endTripButton => 'End this trip';
+
+  @override
+  String get endTripHintPlanned => 'Before departure: the trip won\'t run';
+
+  @override
+  String get endTripHintActive => 'The trip ends where the bus is now';
+
+  @override
+  String get endTripTitlePlanned => 'Cancel this trip?';
+
+  @override
+  String get endTripTitleActive => 'End this trip here?';
+
+  @override
+  String get endTripBody =>
+      'Riders who follow this trip are told that the bus won\'t come.';
+
+  @override
+  String get endTripReason => 'Reason (optional)';
+
+  @override
+  String get endTripReasonBreakdown => 'Breakdown';
+
+  @override
+  String get endTripReasonAccident => 'Accident';
+
+  @override
+  String get endTripReasonRoadClosed => 'Road closed';
+
+  @override
+  String get endTripReasonOther => 'Other';
+
+  @override
+  String get endTripBack => 'Back';
+
+  @override
+  String get endTripConfirmPlanned => 'Cancel the trip';
+
+  @override
+  String get endTripConfirmActive => 'End here';
+
+  @override
+  String get endTripDoneCancelled =>
+      'The trip won\'t run. Riders who follow it are told.';
+
+  @override
+  String get endTripDoneEnded =>
+      'The trip ended here. Riders who follow it are told.';
+
+  @override
+  String get endTripDoneCompleted => 'The trip is complete.';
+
+  @override
+  String get endTripAlreadyEnded => 'This trip has already ended.';
+
+  @override
+  String get endTripNotAllowed =>
+      'Only the office can end this trip. Please contact the office.';
+
+  @override
+  String get roadMenuWhenStopped => 'Available when the bus has stopped.';
 }

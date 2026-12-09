@@ -1995,4 +1995,64 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get bookingLogNotesTooLong => 'メモが長すぎます。少し短くしてください。';
+
+  @override
+  String get endTripButton => 'この便を終える';
+
+  @override
+  String get endTripHintPlanned => '出発前：この便は運休になります';
+
+  @override
+  String get endTripHintActive => '今いる場所で運行を終えます';
+
+  @override
+  String get endTripTitlePlanned => 'この便を運休にしますか？';
+
+  @override
+  String get endTripTitleActive => 'この便の運行をここで終えますか？';
+
+  @override
+  String get endTripBody => 'この便を待っている乗客に、バスが来ないことをお知らせします。';
+
+  @override
+  String get endTripReason => '理由（任意）';
+
+  @override
+  String get endTripReasonBreakdown => '故障';
+
+  @override
+  String get endTripReasonAccident => '事故';
+
+  @override
+  String get endTripReasonRoadClosed => '通行止め';
+
+  @override
+  String get endTripReasonOther => 'その他';
+
+  @override
+  String get endTripBack => '戻る';
+
+  @override
+  String get endTripConfirmPlanned => '運休にする';
+
+  @override
+  String get endTripConfirmActive => 'ここで終える';
+
+  @override
+  String get endTripDoneCancelled => 'この便は運休になりました。待っている乗客にお知らせします。';
+
+  @override
+  String get endTripDoneEnded => 'この便の運行をここで終えました。待っている乗客にお知らせします。';
+
+  @override
+  String get endTripDoneCompleted => 'この便の運行は完了しました。';
+
+  @override
+  String get endTripAlreadyEnded => 'この便はすでに終わっています。';
+
+  @override
+  String get endTripNotAllowed => 'この便は事務所でのみ終えられます。事務所に連絡してください。';
+
+  @override
+  String get roadMenuWhenStopped => 'バスが止まってから使えます。';
 }

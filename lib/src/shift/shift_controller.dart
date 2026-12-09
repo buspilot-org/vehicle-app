@@ -608,6 +608,10 @@ class ShiftController extends ChangeNotifier {
     if (driver && phase == ShiftPhase.checkIn) _logPending = bookingToLog(s.vehicleId);
   });
 
+  /// Ends the vehicle's trip early (server#237); returns the server's status.
+  Future<String> endTripEarly(String tripInstanceId, {String? reason}) =>
+      _guarded(() => api.endTripEarly(tripInstanceId, reason: reason));
+
   /// The latest of today's bookings of [vehicleId] that has started, when it
   /// has no trip log yet; null for kept bookings (no connection).
   VehicleBooking? bookingToLog(String? vehicleId) {

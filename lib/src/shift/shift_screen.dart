@@ -9,6 +9,7 @@ import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'change_bus_screen.dart';
+import 'end_trip_flow.dart';
 import 'shift_controller.dart';
 import 'shift_flows.dart';
 import 'shift_models.dart';
@@ -123,6 +124,9 @@ class ShiftScreen extends StatelessWidget {
               ? NoticeTone.ok
               : NoticeTone.attention;
           final roadOffered = road?.trip != null && onOpenRoad != null;
+          // The trip of the bus, running or due (vehicle-app#125): the crew
+          // may end it here; the server says when only the office may.
+          final endTrip = road?.trip;
           return ListView(
             padding: pagePadding,
             children: [
@@ -135,6 +139,18 @@ class ShiftScreen extends StatelessWidget {
                     subtitle: Text(l.roadOpenHint),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: onOpenRoad,
+                  ),
+                ),
+              if (endTrip != null)
+                Card(
+                  child: ListTile(
+                    key: const Key('end-trip'),
+                    leading: const TintIcon(Icons.do_not_disturb_on_outlined),
+                    title: Text(l.endTripButton),
+                    subtitle: Text(endTrip.active ? l.endTripHintActive : l.endTripHintPlanned),
+                    trailing: const Icon(Icons.chevron_right),
+                    enabled: !c.busy,
+                    onTap: () => endTripFlow(context, c, road!),
                   ),
                 ),
               Card(
