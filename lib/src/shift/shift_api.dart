@@ -144,6 +144,13 @@ abstract class ShiftApi {
   /// Returns the status: `ended`, `left` or `already_ended`.
   Future<String> endShift(String shiftId);
 
+  /// Ends a trip early (`end_trip_early`, server#237): `cancelled` (not
+  /// started: it won't run), `ended` (ends here), `completed` (at the final
+  /// stop) or `already_ended`. [reason]: `breakdown`, `accident`,
+  /// `road_closed`, `other`, or null. Crew of the bus's open shift only
+  /// ([ShiftApiError.notAllowed] for a trip any bus may run).
+  Future<String> endTripEarly(String tripInstanceId, {String? reason});
+
   Future<Shift> joinShift(String shiftId);
 
   /// The shift, or null when the user may no longer see it.
@@ -355,6 +362,12 @@ class SupabaseShiftApi implements ShiftApi {
   @override
   Future<String> endShift(String shiftId) => _call(() async {
     final r = await _client.rpc('end_shift', params: {'p_shift_id': shiftId});
+    return (r as Map)['status'] as String;
+  });
+
+  @override
+  Future<String> endTripEarly(String tripInstanceId, {String? reason}) => _call(() async {
+    final r = await _client.rpc('end_trip_early', params: {'p_trip_instance_id': tripInstanceId, 'p_reason': reason});
     return (r as Map)['status'] as String;
   });
 

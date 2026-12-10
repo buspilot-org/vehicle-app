@@ -58,6 +58,26 @@ class RoadController extends ChangeNotifier {
 
   bool get polling => _poll != null;
 
+  /// The bus drives its running trip, as far as the screen can tell: no
+  /// buttons that need reading or choosing (ながら運転). Unknown (no view,
+  /// no connection, position missing, off route) counts as stopped.
+  bool get moving {
+    final v = view;
+    if (v == null || offline || v.trip.stale || v.trip.offRoute) return false;
+    return v.ring == RingMode.driving && v.trip.active;
+  }
+
+  /// Trips this phone ended (vehicle-app#125): not shown again, even when a
+  /// poll that started before the end still brings them.
+  final Set<String> _endedHere = {};
+
+  /// The crew ended [tripInstanceId] from this phone: it goes away now.
+  void tripEnded(String tripInstanceId) {
+    _endedHere.add(tripInstanceId);
+    if (trip?.id == tripInstanceId) trip = null;
+    _notify();
+  }
+
   /// Starts polling, with one call now; nothing when it already polls.
   void start() {
     if (_poll != null || _disposed) return;
@@ -80,7 +100,7 @@ class RoadController extends ChangeNotifier {
       final t = id == null ? null : await api.trip(id);
       if (_disposed) return;
       check = c;
-      trip = t == null || t.over ? null : t;
+      trip = t == null || t.over || _endedHere.contains(t.id) ? null : t;
       offline = false;
     } on EngineCheckException catch (e) {
       // Signed out or not allowed: nothing to show. Anything else (no

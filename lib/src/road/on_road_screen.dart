@@ -17,12 +17,24 @@ import 'road_trip.dart';
 /// only, readable at a glance, and calm: no red, no blinking, no countdown
 /// against a late bus, no push to hurry.
 class OnRoadScreen extends StatefulWidget {
-  const OnRoadScreen({super.key, required this.controller, this.onShiftDetails, this.onPhoneCheck, this.keepScreenOn});
+  const OnRoadScreen({
+    super.key,
+    required this.controller,
+    this.onShiftDetails,
+    this.onPhoneCheck,
+    this.keepScreenOn,
+    this.holdWhileMoving = true,
+  });
 
   final RoadController controller;
 
-  /// Opens the shift screen (checklists, join code, end of shift).
+  /// Opens the shift screen (checklists, join code, ending a trip, end of
+  /// shift). The button is always there (vehicle-app#125).
   final VoidCallback? onShiftDetails;
+
+  /// While the bus moves, the button only says "available when the bus has
+  /// stopped" (ながら運転). False for an assistant: their phone does not drive.
+  final bool holdWhileMoving;
 
   /// Opens the phone check from the status dash (only while stopped);
   /// null: the dash only shows.
@@ -57,14 +69,20 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   /// No buttons while the bus moves (ながら運転): the shift details are
   /// offered at stops, and whenever the screen cannot tell (position
   /// missing, off route, no connection).
-  bool get _stopped {
-    final c = widget.controller;
-    final v = c.view;
-    if (v == null || c.offline || v.trip.stale || v.trip.offRoute) return true;
-    return !(v.ring == RingMode.driving && v.trip.active);
-  }
+  bool get _stopped => !widget.controller.moving;
 
-  bool get _detailsOffered => widget.onShiftDetails != null && _stopped;
+  /// The shift details: at stops, and whenever the screen cannot tell;
+  /// while the bus moves, a calm line instead (the way out stays visible).
+  VoidCallback? get _onDetails {
+    final open = widget.onShiftDetails;
+    if (open == null) return null;
+    if (_stopped || !widget.holdWhileMoving) return open;
+    return () {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(key: const Key('road-when-stopped'), content: Text(context.l10n.roadMenuWhenStopped)));
+    };
+  }
 
   /// One phone check at a time (a quick double tap pushes it once).
   bool _checkOpen = false;
@@ -103,12 +121,12 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
                 ),
               ),
             ),
-            if (_detailsOffered)
+            if (widget.onShiftDetails != null)
               IconButton(
                 key: const Key('road-shift-details'),
                 tooltip: l.roadShiftDetails,
                 icon: const Icon(Icons.badge_outlined),
-                onPressed: widget.onShiftDetails,
+                onPressed: _onDetails,
               ),
           ],
         ),

@@ -51,6 +51,10 @@ class FakeShiftApi implements ShiftApi {
   ChecklistResult Function(String checklistId, Map<String, Object?> answers)? onSubmit;
   final List<(String, Map<String, Object?>, String?)> submitted = [];
   final List<String> ended = [];
+
+  /// end_trip_early calls (trip instance, reason) and the status it answers.
+  final List<(String, String?)> tripsEnded = [];
+  String endTripStatus = 'ended';
   final List<String> calls = [];
   ShiftApiException? failNext;
 
@@ -255,6 +259,13 @@ class FakeShiftApi implements ShiftApi {
     );
     shifts[shiftId] = moved;
     return ShiftStarted(moved);
+  }
+
+  @override
+  Future<String> endTripEarly(String tripInstanceId, {String? reason}) async {
+    _maybeFail();
+    tripsEnded.add((tripInstanceId, reason));
+    return endTripStatus;
   }
 
   @override

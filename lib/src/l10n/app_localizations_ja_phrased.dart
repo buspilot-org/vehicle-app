@@ -1786,4 +1786,67 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get bookingLogNotesTooLong => _p(super.bookingLogNotesTooLong);
+
+  @override
+  String get endTripButton => _p(super.endTripButton);
+
+  @override
+  String get endTripHintPlanned => _p(super.endTripHintPlanned);
+
+  @override
+  String get endTripHintActive => _p(super.endTripHintActive);
+
+  @override
+  String get endTripTitlePlanned => _p(super.endTripTitlePlanned);
+
+  @override
+  String get endTripTitleActive => _p(super.endTripTitleActive);
+
+  @override
+  String get endTripBody => _p(super.endTripBody);
+
+  @override
+  String get endTripReason => _p(super.endTripReason);
+
+  @override
+  String get endTripReasonBreakdown => _p(super.endTripReasonBreakdown);
+
+  @override
+  String get endTripReasonAccident => _p(super.endTripReasonAccident);
+
+  @override
+  String get endTripReasonRoadClosed => _p(super.endTripReasonRoadClosed);
+
+  @override
+  String get endTripReasonOther => _p(super.endTripReasonOther);
+
+  @override
+  String get endTripBack => _p(super.endTripBack);
+
+  @override
+  String get endTripConfirmPlanned => _p(super.endTripConfirmPlanned);
+
+  @override
+  String get endTripConfirmActive => _p(super.endTripConfirmActive);
+
+  @override
+  String get endTripDoneCancelled => _p(super.endTripDoneCancelled);
+
+  @override
+  String get endTripDoneEnded => _p(super.endTripDoneEnded);
+
+  @override
+  String get endTripDoneCompleted => _p(super.endTripDoneCompleted);
+
+  @override
+  String get endTripAlreadyEnded => _p(super.endTripAlreadyEnded);
+
+  @override
+  String get endTripNotAllowed => _p(super.endTripNotAllowed);
+
+  @override
+  String get roadMenuWhenStopped => _p(super.roadMenuWhenStopped);
+
+  @override
+  String get endTripChanged => _p(super.endTripChanged);
 }

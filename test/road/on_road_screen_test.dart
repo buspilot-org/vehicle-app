@@ -135,6 +135,7 @@ void main() {
       Future<void> Function()? onCheck,
       String position = 'received',
       String riders = 'visible',
+      bool holdWhileMoving = true,
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
@@ -146,7 +147,13 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         localizedApp(
-          OnRoadScreen(controller: road, onShiftDetails: onDetails, onPhoneCheck: onCheck, keepScreenOn: awake == null ? null : (on) async => awake.add(on)),
+          OnRoadScreen(
+            controller: road,
+            onShiftDetails: onDetails,
+            onPhoneCheck: onCheck,
+            keepScreenOn: awake == null ? null : (on) async => awake.add(on),
+            holdWhileMoving: holdWhileMoving,
+          ),
           branded: true,
         ),
       );
@@ -317,14 +324,24 @@ void main() {
       expect(findText('Stop 3'), findsOneWidget);
     });
 
-    testWidgets('no button while the bus moves; shift details at a stop', (tester) async {
-      await pumpRoad(tester, demoTrip(), onDetails: () {});
-      expect(find.byKey(const Key('road-shift-details')), findsNothing);
-      await pumpRoad(tester, demoTrip(reached: 3, standing: true), onDetails: () {});
-      expect(find.byKey(const Key('road-shift-details')), findsOneWidget);
+    testWidgets('the menu button is always there; while the bus moves it only says when it is available', (tester) async {
+      var opened = 0;
+      await pumpRoad(tester, demoTrip(), onDetails: () => opened++);
+      await tester.tap(find.byKey(const Key('road-shift-details')));
+      await tester.pump();
+      expect(opened, 0, reason: 'nothing to read or choose while driving (vehicle-app#125)');
+      expect(findText('Available when the bus has stopped.'), findsOneWidget);
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true), onDetails: () => opened++);
+      await tester.tap(find.byKey(const Key('road-shift-details')));
+      expect(opened, 1, reason: 'at a stop: the shift details');
       // Whenever the screen cannot tell where the bus is.
-      await pumpRoad(tester, demoTrip(stale: true), onDetails: () {});
-      expect(find.byKey(const Key('road-shift-details')), findsOneWidget);
+      await pumpRoad(tester, demoTrip(stale: true), onDetails: () => opened++);
+      await tester.tap(find.byKey(const Key('road-shift-details')));
+      expect(opened, 2);
+      // An assistant's phone does not drive: the menu opens while moving.
+      await pumpRoad(tester, demoTrip(), onDetails: () => opened++, holdWhileMoving: false);
+      await tester.tap(find.byKey(const Key('road-shift-details')));
+      expect(opened, 3);
     });
 
     group('status dash', () {

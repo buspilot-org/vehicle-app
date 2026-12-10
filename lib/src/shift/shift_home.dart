@@ -19,6 +19,7 @@ import 'shift_api.dart';
 import 'shift_flows.dart' show openPhoneCheck, showError;
 import 'shift_texts.dart';
 import 'shift_controller.dart';
+import 'shift_models.dart' show CrewRole;
 import 'shift_screen.dart';
 import 'review_sign_in_screen.dart';
 import 'sign_in_screen.dart';
@@ -394,6 +395,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             key: const Key('on-road'),
             controller: _road!,
             keepScreenOn: widget.keepScreenOn,
+            // An assistant's phone does not drive: their menu opens while moving.
+            holdWhileMoving: _c.crewRole != CrewRole.assistant,
             onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null
                 ? null
                 : () => openPhoneCheck(

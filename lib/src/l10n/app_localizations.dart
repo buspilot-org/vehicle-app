@@ -3649,6 +3649,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The notes are too long. Please shorten them a little.'**
   String get bookingLogNotesTooLong;
+
+  /// No description provided for @endTripButton.
+  ///
+  /// In en, this message translates to:
+  /// **'End this trip'**
+  String get endTripButton;
+
+  /// No description provided for @endTripHintPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Before departure: the trip won\'t run'**
+  String get endTripHintPlanned;
+
+  /// No description provided for @endTripHintActive.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip ends where the bus is now'**
+  String get endTripHintActive;
+
+  /// No description provided for @endTripTitlePlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this trip?'**
+  String get endTripTitlePlanned;
+
+  /// No description provided for @endTripTitleActive.
+  ///
+  /// In en, this message translates to:
+  /// **'End this trip here?'**
+  String get endTripTitleActive;
+
+  /// No description provided for @endTripBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders who follow this trip are told that the bus won\'t come.'**
+  String get endTripBody;
+
+  /// No description provided for @endTripReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get endTripReason;
+
+  /// No description provided for @endTripReasonBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown'**
+  String get endTripReasonBreakdown;
+
+  /// No description provided for @endTripReasonAccident.
+  ///
+  /// In en, this message translates to:
+  /// **'Accident'**
+  String get endTripReasonAccident;
+
+  /// No description provided for @endTripReasonRoadClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Road closed'**
+  String get endTripReasonRoadClosed;
+
+  /// No description provided for @endTripReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get endTripReasonOther;
+
+  /// No description provided for @endTripBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get endTripBack;
+
+  /// No description provided for @endTripConfirmPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the trip'**
+  String get endTripConfirmPlanned;
+
+  /// No description provided for @endTripConfirmActive.
+  ///
+  /// In en, this message translates to:
+  /// **'End here'**
+  String get endTripConfirmActive;
+
+  /// No description provided for @endTripDoneCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip won\'t run. Riders who follow it are told.'**
+  String get endTripDoneCancelled;
+
+  /// No description provided for @endTripDoneEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip ended here. Riders who follow it are told.'**
+  String get endTripDoneEnded;
+
+  /// No description provided for @endTripDoneCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip is complete.'**
+  String get endTripDoneCompleted;
+
+  /// No description provided for @endTripAlreadyEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip has already ended.'**
+  String get endTripAlreadyEnded;
+
+  /// No description provided for @endTripNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the office can end this trip. Please contact the office.'**
+  String get endTripNotAllowed;
+
+  /// No description provided for @roadMenuWhenStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Available when the bus has stopped.'**
+  String get roadMenuWhenStopped;
+
+  /// No description provided for @endTripChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip has changed. Please look again.'**
+  String get endTripChanged;
 }
 
 class _AppLocalizationsDelegate
