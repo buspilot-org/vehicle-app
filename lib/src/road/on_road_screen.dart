@@ -11,11 +11,16 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'road_controller.dart';
 import 'road_trip.dart';
+import 'stop_list_view.dart';
 
 /// What the driver sees while a trip runs (vehicle-app#19): a ring for the
 /// next stop and a strip of the trip's stops with the bus on it. Display
 /// only, readable at a glance, and calm: no red, no blinking, no countdown
 /// against a late bus, no push to hurry.
+///
+/// A swipe shows all stops (vehicle-app#126); the driving view comes back
+/// by itself after [listShownFor], and when the bus nears or reaches a
+/// stop, so the next-stop cue is never hidden when it matters.
 class OnRoadScreen extends StatefulWidget {
   const OnRoadScreen({
     super.key,
@@ -43,6 +48,12 @@ class OnRoadScreen extends StatefulWidget {
   /// Keeps the screen on while this screen is shown; null in tests.
   final Future<void> Function(bool on)? keepScreenOn;
 
+  /// How long the stop list stays without being scrolled.
+  static const listShownFor = Duration(seconds: 20);
+
+  /// How long it stays when the bus nears the next stop.
+  static const listShownNearStop = Duration(seconds: 5);
+
   @override
   State<OnRoadScreen> createState() => _OnRoadScreenState();
 }
@@ -52,18 +63,98 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   /// while this screen is shown.
   Timer? _tick;
 
+  final PageController _pages = PageController();
+
+  /// The view shown: 0 driving, 1 the stop list.
+  int _page = 0;
+
+  /// Brings the driving view back after a while on the stop list.
+  Timer? _back;
+
+  /// Which stop the next-stop cue is about and whether the bus stands
+  /// there (see [_cueOf]); a change brings the driving view back.
+  String? _cue;
+
+  /// The bus nears the next stop: the driving view comes back, and the
+  /// list stays only briefly.
+  bool _near = false;
+
   @override
   void initState() {
     super.initState();
     widget.keepScreenOn?.call(true).catchError((_) {});
-    _tick = Timer.periodic(const Duration(seconds: 5), (_) => setState(() {}));
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
+      _checkCue();
+      setState(() {});
+    });
+    widget.controller.addListener(_checkCue);
+    _checkCue();
+  }
+
+  @override
+  void didUpdateWidget(OnRoadScreen old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_checkCue);
+      widget.controller.addListener(_checkCue);
+      _cue = null;
+      _checkCue();
+    }
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    _back?.cancel();
+    widget.controller.removeListener(_checkCue);
+    _pages.dispose();
     widget.keepScreenOn?.call(false).catchError((_) {});
     super.dispose();
+  }
+
+  /// The next-stop cue, as far as it matters for the view shown: which
+  /// stop, and whether the bus stands or drives. Waiting and "go when
+  /// ready" count the same: the clock alone does not pull the list away.
+  static String? _cueOf(RoadView? v) {
+    if (v == null) return null;
+    final standing = v.ring != RingMode.driving && v.ring != RingMode.toFirstStop;
+    return '${v.ringStop?.sequence} $standing';
+  }
+
+  static bool _nearOf(RoadView? v) => v != null && v.ring == RingMode.driving && (v.ringStop?.state == StopState.approaching || v.fill >= 0.85);
+
+  void _checkCue() {
+    final view = widget.controller.view;
+    if (view == null) {
+      // The pages go away; they come back on the driving view.
+      _page = 0;
+      _back?.cancel();
+      _back = null;
+    }
+    final cue = _cueOf(view);
+    final near = _nearOf(view);
+    final changed = (_cue != null && cue != _cue) || (near && !_near);
+    _cue = cue;
+    _near = near;
+    if (changed && _page != 0) _showPage(0);
+  }
+
+  void _showPage(int page) {
+    if (!_pages.hasClients) return;
+    _pages.animateToPage(page, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+  }
+
+  void _onPage(int page) {
+    setState(() => _page = page);
+    _back?.cancel();
+    // Near a stop, the list stays only a moment: the cue matters now.
+    final shownFor = _near ? OnRoadScreen.listShownNearStop : OnRoadScreen.listShownFor;
+    _back = page == 0 ? null : Timer(shownFor, () => _showPage(0));
+  }
+
+  /// Scrolling the list: it stays a while longer.
+  void _stillLooking() {
+    if (_page != 0) _onPage(_page);
   }
 
   /// No buttons while the bus moves (ながら運転): the shift details are
@@ -135,7 +226,30 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
             builder: (context) {
               final view = widget.controller.view;
               if (view == null) return const Center(child: CircularProgressIndicator());
-              return _RoadBody(view: view, controller: widget.controller, onDash: _onDash);
+              return Column(
+                children: [
+                  Expanded(
+                    child: PageView(
+                      key: const Key('road-pages'),
+                      controller: _pages,
+                      onPageChanged: _onPage,
+                      // Each page keeps its own screen reader items, as
+                      // before the swipe (a page would merge them into one).
+                      children: [
+                        Semantics(
+                          explicitChildNodes: true,
+                          child: _RoadBody(view: view, controller: widget.controller, onDash: _onDash),
+                        ),
+                        Semantics(
+                          explicitChildNodes: true,
+                          child: StopListView(view: view, onDetails: _onDetails, onScroll: _stillLooking),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PageDots(page: _page, labels: [context.l10n.roadViewDriving, context.l10n.roadViewStops], onTap: _showPage),
+                ],
+              );
             },
           ),
         ),
@@ -240,6 +354,53 @@ class _RoadBody extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Small dots under the views, so drivers find the swipe; a tap shows the
+/// view too.
+class PageDots extends StatelessWidget {
+  const PageDots({super.key, required this.page, required this.labels, required this.onTap});
+
+  final int page;
+  final List<String> labels;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bp = context.brand;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          Semantics(
+            button: true,
+            selected: i == page,
+            label: labels[i],
+            onTap: () => onTap(i),
+            excludeSemantics: true,
+            child: InkWell(
+              key: Key('road-page-dot-$i'),
+              onTap: () => onTap(i),
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                // A wide target around a small dot; low, as phones in
+                // landscape have little height to spare.
+                width: 48,
+                height: 24,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: i == page ? 22 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: i == page ? bp.primary : bp.border, borderRadius: BorderRadius.circular(4)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

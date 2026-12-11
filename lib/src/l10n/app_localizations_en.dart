@@ -1961,6 +1961,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get roadListDone => 'Left';
+
+  @override
+  String get roadListPassed => 'Passed without stopping';
+
+  @override
+  String get roadListHere => 'The bus is here';
+
+  @override
+  String get roadListOnTheWay => 'On the way';
+
+  @override
+  String roadListOnTheWayTo(String name) {
+    return 'On the way to $name';
+  }
+
+  @override
+  String get roadViewDriving => 'Next stop';
+
+  @override
+  String get roadViewStops => 'All stops';
+
+  @override
   String otherBusTripsBody(String vehicle) {
     return 'Today\'s trips are on $vehicle. Drive $vehicle?';
   }

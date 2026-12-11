@@ -1847,6 +1847,29 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get roadListDone => '発車済み';
+
+  @override
+  String get roadListPassed => '停車せずに通過';
+
+  @override
+  String get roadListHere => 'いま停車中';
+
+  @override
+  String get roadListOnTheWay => '走行中';
+
+  @override
+  String roadListOnTheWayTo(String name) {
+    return '$name へ走行中';
+  }
+
+  @override
+  String get roadViewDriving => '次の停留所';
+
+  @override
+  String get roadViewStops => 'すべての停留所';
+
+  @override
   String otherBusTripsBody(String vehicle) {
     return '今日の便は$vehicleです。$vehicleで運転しますか？';
   }
