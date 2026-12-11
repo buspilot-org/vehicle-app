@@ -159,6 +159,11 @@ abstract class ShiftApi {
   /// The user's role on the shift, or null when not on its crew.
   Future<CrewRole?> crewRole(String shiftId);
 
+  /// The shift and the user's role on it, in one request (vehicle-app#132);
+  /// null when the user may no longer see the shift, a null role when they
+  /// are not on its crew.
+  Future<(Shift, CrewRole?)?> shiftAndRole(String shiftId);
+
   /// An open shift the user is on (for a phone that lost its state).
   Future<MyShift?> openShift(String operatorId);
 
@@ -377,10 +382,30 @@ class SupabaseShiftApi implements ShiftApi {
     return Shift.fromJson(Map<String, dynamic>.from((r as Map)['shift'] as Map));
   });
 
+  /// The columns [Shift.fromJson] reads, not all of the table's.
+  static const _shiftColumns = 'id,vehicle_id,vehicle_name,tracking_device_id,started_at,ended_at,ended_how,ended_by';
+
   @override
   Future<Shift?> shift(String shiftId) => _call(() async {
-    final r = await _client.from('shift').select().eq('id', shiftId).maybeSingle();
+    final r = await _client.from('shift').select(_shiftColumns).eq('id', shiftId).maybeSingle();
     return r == null ? null : Shift.fromJson(r);
+  });
+
+  @override
+  Future<(Shift, CrewRole?)?> shiftAndRole(String shiftId) => _call(() async {
+    // The crew rows filter the embed only: the shift comes without them
+    // when the user left its crew.
+    final r = await _client
+        .from('shift')
+        .select('$_shiftColumns,shift_crew(role)')
+        .eq('id', shiftId)
+        .eq('shift_crew.user_id', _uid)
+        .isFilter('shift_crew.left_at', null)
+        .maybeSingle();
+    if (r == null) return null;
+    final crew = (r['shift_crew'] as List?) ?? const [];
+    final role = crew.isEmpty ? null : _role((crew.first as Map)['role']);
+    return (Shift.fromJson(r), role);
   });
 
   @override
@@ -392,12 +417,14 @@ class SupabaseShiftApi implements ShiftApi {
         .eq('user_id', _uid)
         .isFilter('left_at', null)
         .maybeSingle();
-    return switch (r?['role']) {
-      'driver' => CrewRole.driver,
-      'assistant' => CrewRole.assistant,
-      _ => null,
-    };
+    return _role(r?['role']);
   });
+
+  static CrewRole? _role(Object? code) => switch (code) {
+    'driver' => CrewRole.driver,
+    'assistant' => CrewRole.assistant,
+    _ => null,
+  };
 
   @override
   Future<MyShift?> openShift(String operatorId) => _call(() async {

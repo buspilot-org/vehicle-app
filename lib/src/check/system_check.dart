@@ -75,6 +75,8 @@ class EngineCheck {
     this.tripName,
     this.tripStartsAt,
     this.ridersStatus = 'unknown',
+    this.shiftKnown = false,
+    this.openShiftId,
   });
 
   /// Parses the JSON body. Names (route, live trip title) are operator data in
@@ -100,6 +102,8 @@ class EngineCheck {
       tripName: name,
       tripStartsAt: DateTime.tryParse(trip['startsAt'] as String? ?? '')?.toLocal(),
       ridersStatus: riders['status'] as String? ?? 'unknown',
+      shiftKnown: json.containsKey('shift'),
+      openShiftId: _map(json['shift'])['id'] as String?,
     );
   }
 
@@ -120,6 +124,13 @@ class EngineCheck {
   final String? tripName;
   final DateTime? tripStartsAt;
   final String ridersStatus;
+
+  /// Whether the answer says which shift is open on the bus (the engine's
+  /// `shift`; vehicle-app#132).
+  final bool shiftKnown;
+
+  /// The bus's open shift; null: none (when [shiftKnown]).
+  final String? openShiftId;
 
   static Map<String, Object?> _map(Object? v) => v is Map ? v.cast<String, Object?>() : const {};
 

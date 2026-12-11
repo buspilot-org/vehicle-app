@@ -126,7 +126,15 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (rebuild && mounted) setState(() {});
   }
 
+  /// The engine check last passed on to the shift (each answer once).
+  EngineCheck? _toldCheck;
+
   void _roadChanged() {
+    final check = _road?.check;
+    if (check != null && !identical(check, _toldCheck)) {
+      _toldCheck = check;
+      if (check.shiftKnown) _c.engineSawShift(check.openShiftId);
+    }
     if (_road?.trip == null && (_detailsFor != null || _roadOpened)) {
       _detailsFor = null;
       _roadOpened = false;
@@ -218,9 +226,14 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _c.phase == ShiftPhase.inShift) _c.checkShift();
-    if (state == AppLifecycleState.resumed) _road?.start();
-    if (state == AppLifecycleState.paused) _road?.pause();
+    if (state == AppLifecycleState.resumed) {
+      _c.resume();
+      _road?.start();
+    }
+    if (state == AppLifecycleState.paused) {
+      _c.pause();
+      _road?.pause();
+    }
   }
 
   List<Widget> _menu(BuildContext context) {
