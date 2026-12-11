@@ -104,6 +104,9 @@ class RoadController extends ChangeNotifier {
 
   /// Starts polling, with a full call (the check too) now; nothing when it
   /// already polls.
+  /// A call still running from before a quick pause makes the first call
+  /// of the new run a no-op (see [refresh]); the check then comes with the
+  /// next one.
   void start() {
     if (_polling || _disposed) return;
     _polling = true;
@@ -133,12 +136,17 @@ class RoadController extends ChangeNotifier {
     try {
       final known = trip;
       final checkedAt = _checkedAt;
-      final checkDue = known == null || check == null || checkedAt == null || now.difference(checkedAt).abs() >= checkEvery;
+      // Only a running trip is followed on its own: a planned one may move
+      // to another bus or give way to another trip, which only the check
+      // tells (and the planned phase is short).
+      final checkDue = known == null || !known.active || check == null || checkedAt == null || now.difference(checkedAt).abs() >= checkEvery;
       if (!checkDue) {
         // Only the trip; the check again when it ends or goes away.
         final t = await api.trip(known.id);
         if (_disposed) return;
-        if (t != null && !t.over && !_endedHere.contains(t.id)) {
+        // Still running: keep it. Otherwise (over, gone, or back to another
+        // status) the check below says what runs now.
+        if (t != null && t.active && !_endedHere.contains(t.id)) {
           trip = t;
           offline = false;
           return;

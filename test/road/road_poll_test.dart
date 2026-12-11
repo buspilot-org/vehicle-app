@@ -34,6 +34,37 @@ void main() {
       expect(api.calls, ['check v2', 'trip $roadTripId'], reason: '3 min since the last check');
     });
 
+    test('a planned trip: the check every time, so a trip moved to another bus or replaced shows at once', () async {
+      final api = FakeRoadApi(tripNow: demoTrip(reached: 0, status: 'planned'), tripStatus: 'due');
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      api.calls.clear();
+      await c.refresh();
+      expect(api.calls, ['check v2', 'trip $roadTripId']);
+      // The office moves it to another bus: the check no longer names it.
+      api.tripStatus = 'none';
+      await c.refresh();
+      expect(c.trip, isNull);
+    });
+
+    test('the trip starts: the check comes with it (the status dash is fresh)', () async {
+      final api = FakeRoadApi(tripNow: demoTrip(reached: 0, status: 'planned'), tripStatus: 'due', riders: 'not_visible');
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(c.check!.ridersStatus, 'not_visible');
+      api.tripNow = demoTrip();
+      api.tripStatus = 'running';
+      api.riders = 'visible';
+      await c.refresh();
+      expect(c.trip!.active, isTrue);
+      expect(c.check!.ridersStatus, 'visible');
+      api.calls.clear();
+      await c.refresh();
+      expect(api.calls, ['trip $roadTripId'], reason: 'running now: only the trip');
+    });
+
     test('the trip ends or goes away: the check at once', () async {
       final api = FakeRoadApi(tripNow: demoTrip());
       final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
@@ -146,6 +177,30 @@ void main() {
       await a.trip(roadTripId);
       await a.trip('other');
       expect(seen, [null, '"t1"', null, null]);
+    });
+
+    test('after a 401 the retry sends the ETag too, and a 304 reuses the trip', () async {
+      final seen = <String>[];
+      var refreshed = 0;
+      final a = EngineRoadApi(
+        SupabaseClient('https://db.example.org', 'key'),
+        positionsUrl: 'https://engine.example.org/v1/positions',
+        accessToken: ({required bool refresh}) async {
+          if (refresh) refreshed++;
+          return refreshed > 0 ? 'new' : 'old';
+        },
+        httpClient: MockClient((req) async {
+          final token = req.headers['Authorization']!;
+          seen.add('$token ${req.headers['If-None-Match']}');
+          if (seen.length == 2) return http.Response('', 401);
+          if (req.headers['If-None-Match'] == '"t1"') return http.Response('', 304);
+          return http.Response(body, 200, headers: {'etag': '"t1"'});
+        }),
+      );
+      final first = await a.trip(roadTripId);
+      final second = await a.trip(roadTripId);
+      expect(seen, ['Bearer old null', 'Bearer old "t1"', 'Bearer new "t1"']);
+      expect(second, same(first));
     });
 
     test('a 304 without a trip it has is not trusted', () async {
