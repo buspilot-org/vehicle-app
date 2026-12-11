@@ -10,6 +10,7 @@ import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:buspilot_vehicle/src/ui/theme.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -198,10 +199,80 @@ void main() {
       }
       expect(find.descendant(of: list, matching: findText('07:40')), findsOneWidget);
       expect(find.descendant(of: list, matching: findText('07:48')), findsOneWidget);
-      expect(find.descendant(of: list, matching: findText('Done')), findsNWidgets(2));
+      expect(find.descendant(of: list, matching: findText('Left')), findsNWidgets(2));
       expect(find.descendant(of: list, matching: findText('On the way')), findsOneWidget);
       expect(find.descendant(of: list, matching: findText('Next stop')), findsOneWidget);
       expect(find.byKey(const Key('stop-list-bus')), findsOneWidget);
+      expect(find.bySemanticsLabel('On the way to Sannomiya'), findsOneWidget);
+    });
+
+    for (final landscape in [false, true]) {
+      testWidgets('the stop list at twice the text size${landscape ? ', landscape' : ''}: nothing overflows', (tester) async {
+        final trip = demoTrip(names: const ['Shin-Kobe Station North Exit', 'Kitano-zaka', 'Sannomiya', 'Motomachi', 'Kitano Gakuen School Main Gate']);
+        tester.view.physicalSize = landscape ? const Size(2400, 1080) : const Size(1080, 2400);
+        tester.view.devicePixelRatio = 2.75;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(
+          localizedApp(Scaffold(body: StopListView(view: RoadView.of(trip, t0.add(const Duration(minutes: 3))), onDetails: () {})), branded: true),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(findText('Kitano Gakuen School Main Gate'), findsOneWidget);
+      });
+    }
+
+    testWidgets('the page dots work with a screen reader', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      final handle = tester.ensureSemantics();
+      final node = tester.getSemantics(find.byKey(const Key('road-page-dot-1')));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      tester.semantics.tap(find.semantics.byLabel('All stops'));
+      await tester.pumpAndSettle();
+      expect(page(tester), 1);
+      handle.dispose();
+    });
+
+    testWidgets('near the next stop: the driving view comes back, and the list stays only briefly', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      await swipeToList(tester);
+      final near = demoTrip();
+      final stops = [...near.stops];
+      final s = stops[2];
+      stops[2] = RoadStop(sequence: s.sequence, name: s.name, state: StopState.approaching, scheduledArrival: s.scheduledArrival, scheduledDeparture: s.scheduledDeparture);
+      api.tripNow = RoadTrip(id: near.id, status: near.status, name: near.name, scheduledStart: near.scheduledStart, startedAt: near.startedAt, stops: stops);
+      await road.refresh();
+      await tester.pumpAndSettle();
+      expect(page(tester), 0, reason: 'the bus nears Sannomiya');
+      await swipeToList(tester);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(page(tester), 0, reason: 'near a stop the list stays 5 s');
+    });
+
+    testWidgets('at a stop, the departure time passing keeps the list', (tester) async {
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true), at: t0.add(const Duration(minutes: 4, seconds: 25)));
+      expect(findText('Wait here'), findsOneWidget);
+      await swipeToList(tester);
+      now = t0.add(const Duration(minutes: 4, seconds: 35));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(page(tester), 1, reason: 'wait turned into go; same stop');
+    });
+
+    testWidgets('a new controller (another bus) still brings the driving view back', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      final otherApi = FakeRoadApi(tripNow: demoTrip());
+      final other = RoadController(api: otherApi, vehicleId: 'v3', clock: () => now);
+      addTearDown(other.dispose);
+      await other.refresh();
+      await tester.pumpWidget(localizedApp(OnRoadScreen(controller: other), branded: true));
+      await swipeToList(tester);
+      otherApi.tripNow = demoTrip(reached: 3, standing: true);
+      await other.refresh();
+      await tester.pumpAndSettle();
+      expect(page(tester), 0);
     });
 
     testWidgets('the driving view comes back by itself after a while; scrolling keeps the list', (tester) async {
@@ -257,6 +328,10 @@ void main() {
         '3:next',
         '4:ahead',
       ]);
+      // Skipped: behind the bus, never reached (the engine leaves it upcoming).
+      final skipped = [...passed.stops];
+      skipped[1] = RoadStop(sequence: 2, name: skipped[1].name, state: StopState.upcoming);
+      expect(rows(RoadTrip(id: passed.id, status: passed.status, stops: skipped, startedAt: passed.startedAt)), ['0:done', '1:passed', '2:done', 'bus', '3:next', '4:ahead']);
     });
 
     testWidgets('only the plan and the clock: no delay, no early or late, no minutes counted', (tester) async {

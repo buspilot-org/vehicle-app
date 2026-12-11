@@ -1847,7 +1847,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get roadListDone => '済み';
+  String get roadListDone => '発車済み';
 
   @override
   String get roadListPassed => '停車せずに通過';
@@ -1857,6 +1857,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roadListOnTheWay => '走行中';
+
+  @override
+  String roadListOnTheWayTo(String name) {
+    return '$name へ走行中';
+  }
 
   @override
   String get roadViewDriving => '次の停留所';

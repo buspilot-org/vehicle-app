@@ -51,6 +51,9 @@ class OnRoadScreen extends StatefulWidget {
   /// How long the stop list stays without being scrolled.
   static const listShownFor = Duration(seconds: 20);
 
+  /// How long it stays when the bus nears the next stop.
+  static const listShownNearStop = Duration(seconds: 5);
+
   @override
   State<OnRoadScreen> createState() => _OnRoadScreenState();
 }
@@ -68,9 +71,13 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   /// Brings the driving view back after a while on the stop list.
   Timer? _back;
 
-  /// What the next-stop cue says (see [_cueOf]); a change brings the
-  /// driving view back.
+  /// Which stop the next-stop cue is about and whether the bus stands
+  /// there (see [_cueOf]); a change brings the driving view back.
   String? _cue;
+
+  /// The bus nears the next stop: the driving view comes back, and the
+  /// list stays only briefly.
+  bool _near = false;
 
   @override
   void initState() {
@@ -85,6 +92,17 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   }
 
   @override
+  void didUpdateWidget(OnRoadScreen old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_checkCue);
+      widget.controller.addListener(_checkCue);
+      _cue = null;
+      _checkCue();
+    }
+  }
+
+  @override
   void dispose() {
     _tick?.cancel();
     _back?.cancel();
@@ -95,18 +113,29 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   }
 
   /// The next-stop cue, as far as it matters for the view shown: which
-  /// stop, whether the bus stands or drives, and whether it is near.
+  /// stop, and whether the bus stands or drives. Waiting and "go when
+  /// ready" count the same: the clock alone does not pull the list away.
   static String? _cueOf(RoadView? v) {
     if (v == null) return null;
-    final stop = v.ringStop;
-    final near = v.ring == RingMode.driving && (stop?.state == StopState.approaching || v.fill >= 0.85);
-    return '${v.ring.name} ${stop?.sequence} $near';
+    final standing = v.ring != RingMode.driving && v.ring != RingMode.toFirstStop;
+    return '${v.ringStop?.sequence} $standing';
   }
 
+  static bool _nearOf(RoadView? v) => v != null && v.ring == RingMode.driving && (v.ringStop?.state == StopState.approaching || v.fill >= 0.85);
+
   void _checkCue() {
-    final cue = _cueOf(widget.controller.view);
-    final changed = _cue != null && cue != _cue;
+    final view = widget.controller.view;
+    if (view == null) {
+      // The pages go away; they come back on the driving view.
+      _page = 0;
+      _back?.cancel();
+      _back = null;
+    }
+    final cue = _cueOf(view);
+    final near = _nearOf(view);
+    final changed = (_cue != null && cue != _cue) || (near && !_near);
     _cue = cue;
+    _near = near;
     if (changed && _page != 0) _showPage(0);
   }
 
@@ -118,7 +147,9 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   void _onPage(int page) {
     setState(() => _page = page);
     _back?.cancel();
-    _back = page == 0 ? null : Timer(OnRoadScreen.listShownFor, () => _showPage(0));
+    // Near a stop, the list stays only a moment: the cue matters now.
+    final shownFor = _near ? OnRoadScreen.listShownNearStop : OnRoadScreen.listShownFor;
+    _back = page == 0 ? null : Timer(shownFor, () => _showPage(0));
   }
 
   /// Scrolling the list: it stays a while longer.
@@ -347,6 +378,7 @@ class PageDots extends StatelessWidget {
             button: true,
             selected: i == page,
             label: labels[i],
+            onTap: () => onTap(i),
             excludeSemantics: true,
             child: InkWell(
               key: Key('road-page-dot-$i'),

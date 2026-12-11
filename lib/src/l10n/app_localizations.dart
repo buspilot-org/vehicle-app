@@ -3389,7 +3389,7 @@ abstract class AppLocalizations {
   /// No description provided for @roadListDone.
   ///
   /// In en, this message translates to:
-  /// **'Done'**
+  /// **'Left'**
   String get roadListDone;
 
   /// No description provided for @roadListPassed.
@@ -3409,6 +3409,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On the way'**
   String get roadListOnTheWay;
+
+  /// No description provided for @roadListOnTheWayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way to {name}'**
+  String roadListOnTheWayTo(String name);
 
   /// No description provided for @roadViewDriving.
   ///

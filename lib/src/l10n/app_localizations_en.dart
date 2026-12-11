@@ -1961,7 +1961,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get roadListDone => 'Done';
+  String get roadListDone => 'Left';
 
   @override
   String get roadListPassed => 'Passed without stopping';
@@ -1971,6 +1971,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roadListOnTheWay => 'On the way';
+
+  @override
+  String roadListOnTheWayTo(String name) {
+    return 'On the way to $name';
+  }
 
   @override
   String get roadViewDriving => 'Next stop';

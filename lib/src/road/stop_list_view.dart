@@ -41,6 +41,10 @@ List<({int? stop, StopRowState state})> stopRows(RoadView view) {
       state = StopRowState.here;
     } else if (stops[i].reached) {
       state = stops[i].state == StopState.passed ? StopRowState.passed : StopRowState.done;
+    } else if (current >= 0 && i < current) {
+      // Behind the bus but never reached: skipped (the engine leaves it
+      // upcoming). Shown as passed, as the strip counts it done.
+      state = StopRowState.passed;
     } else if (i == current) {
       state = StopRowState.next;
     } else {
@@ -79,8 +83,13 @@ class _StopListViewState extends State<StopListView> {
     final rows = stopRows(view);
     // The bus's row: the bus between two stops, the stop it stands at, or
     // the next one.
-    final busRow = rows.indexWhere((r) => r.stop == null || r.state == StopRowState.here || r.state == StopRowState.next);
-    return NotificationListener<UserScrollNotification>(
+    var busRow = rows.indexWhere((r) => r.stop == null || r.state == StopRowState.here || r.state == StopRowState.next);
+    // After the last stop: the end of the list.
+    if (busRow < 0) busRow = rows.length - 1;
+    final next = view.ringStop;
+    final nextName = next == null ? '' : stopName(context, next, view.trip.stops.indexOf(next));
+    // Any scroll, by finger or by a screen reader, keeps the list a while.
+    return NotificationListener<ScrollUpdateNotification>(
       onNotification: (_) {
         widget.onScroll?.call();
         return false;
@@ -99,7 +108,7 @@ class _StopListViewState extends State<StopListView> {
                     KeyedSubtree(
                       key: i == busRow ? _current : null,
                       child: rows[i].stop == null
-                          ? _BusRow(label: l.roadListOnTheWay)
+                          ? _BusRow(label: l.roadListOnTheWay, spoken: l.roadListOnTheWayTo(nextName))
                           : _StopRow(
                               key: Key('stop-row-${rows[i].stop}'),
                               name: stopName(context, view.trip.stops[rows[i].stop!], rows[i].stop!),
@@ -120,7 +129,7 @@ class _StopListViewState extends State<StopListView> {
                 key: const Key('stop-list-details'),
                 onPressed: widget.onDetails,
                 icon: const Icon(Icons.badge_outlined),
-                label: Text(l.roadShiftDetails),
+                label: Text(l.roadShiftDetails, overflow: TextOverflow.ellipsis),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: bp.textMuted, textStyle: theme.textTheme.titleMedium),
               ),
             ),
@@ -171,13 +180,14 @@ class _StopRow extends StatelessWidget {
       maxLines: 1,
     )..layout()).height;
     const pad = 10.0;
+    final timeWidth = _timeWidthOf(context);
     return Semantics(
       label: [name, if (time != null) planTime(time!), ?stateText].join(', '),
       excludeSemantics: true,
       child: Stack(
         children: [
           Positioned(
-            left: _timeWidth,
+            left: timeWidth,
             width: _lineWidth,
             top: 0,
             bottom: 0,
@@ -192,7 +202,7 @@ class _StopRow extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: _timeWidth,
+            left: timeWidth,
             width: _lineWidth,
             top: pad + nameLine / 2 - 18,
             height: 36,
@@ -205,7 +215,7 @@ class _StopRow extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 SizedBox(
-                  width: _timeWidth,
+                  width: timeWidth,
                   child: Text(
                     time == null ? '' : planTime(time!),
                     style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted, fontFeatures: const [FontFeature.tabularFigures()]),
@@ -231,28 +241,32 @@ class _StopRow extends StatelessWidget {
   }
 }
 
-const double _timeWidth = 64;
+/// The time column: wide enough for "08:35" at the phone's text size.
+double _timeWidthOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(64).clamp(64.0, 160.0);
 const double _lineWidth = 40;
 
 /// The bus between two stops: on the line, with a word.
 class _BusRow extends StatelessWidget {
-  const _BusRow({required this.label});
+  const _BusRow({required this.label, required this.spoken});
 
   final String label;
+
+  /// For screen readers: where to.
+  final String spoken;
 
   @override
   Widget build(BuildContext context) {
     final bp = context.brand;
     final theme = Theme.of(context);
     return Semantics(
-      label: label,
+      label: spoken,
       excludeSemantics: true,
       child: SizedBox(
         height: 52,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(width: _timeWidth),
+            SizedBox(width: _timeWidthOf(context)),
             SizedBox(
               width: _lineWidth,
               child: CustomPaint(
@@ -273,8 +287,11 @@ class _BusRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Center(
-              child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: bp.primary)),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: bp.primary), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ),
           ],
         ),

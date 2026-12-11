@@ -1668,6 +1668,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get roadListOnTheWay => _p(super.roadListOnTheWay);
 
   @override
+  String roadListOnTheWayTo(String name) => _p(super.roadListOnTheWayTo(name));
+
+  @override
   String get roadViewDriving => _p(super.roadViewDriving);
 
   @override
