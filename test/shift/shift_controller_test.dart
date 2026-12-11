@@ -189,6 +189,17 @@ void main() {
       expect(api.shiftChecks, 2);
     });
 
+    test('the engine refuses its check: its word no longer counts, the shift is read', () async {
+      await tick(ShiftController.pollInterval);
+      c.engineSawShift(shiftId);
+      now = now.add(ShiftController.pollInterval);
+      c.engineCannotVouch();
+      await pumpEventQueue();
+      expect(api.shiftChecks, 2);
+      await tick(const Duration(seconds: 10));
+      expect(api.shiftChecks, 3, reason: 'no word, recent read: the tick still reads (every minute)');
+    });
+
     test('paused: no poll; back after a while: one read; back at once: none', () async {
       c.pause();
       expect(c.polling, isFalse);
@@ -204,6 +215,17 @@ void main() {
       expect(api.shiftChecks, 1);
       expect(c.polling, isTrue);
     });
+  });
+
+  test('a shift entered in the background does not poll there (vehicle-app#132)', () async {
+    final c = make();
+    await c.init();
+    c.pause();
+    await c.requestStart(bus2);
+    expect(c.phase, ShiftPhase.inShift);
+    expect(c.polling, isFalse);
+    c.resume();
+    expect(c.polling, isTrue);
   });
 
   test('offline during the shift: keeps tracking', () async {

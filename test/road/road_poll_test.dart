@@ -154,6 +154,20 @@ void main() {
     });
   });
 
+  test('a refused check is counted (the shift may have moved to another bus)', () async {
+    final api = FakeRoadApi(tripNow: demoTrip());
+    final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+    addTearDown(c.dispose);
+    await c.refresh();
+    expect(c.checkRefusals, 0);
+    api.fail = const EngineCheckException(null);
+    await c.refresh();
+    expect(c.checkRefusals, 0, reason: 'offline is not a refusal');
+    api.fail = const EngineCheckException(404);
+    await c.refresh();
+    expect(c.checkRefusals, 1);
+  });
+
   group('EngineCheck', () {
     test("the bus's open shift, when the answer says", () {
       final open = EngineCheck.fromJson({'v': 1, 'shift': {'id': 's1'}, 'vehicle': {'followed': false}}, 'ja');

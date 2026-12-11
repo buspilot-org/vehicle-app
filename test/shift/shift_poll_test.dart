@@ -1,3 +1,4 @@
+import 'package:buspilot_vehicle/src/check/system_check.dart' show EngineCheckException;
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
@@ -43,20 +44,57 @@ void main() {
     expect(controller.phase, ShiftPhase.inShift);
   }
 
-  testWidgets("the engine's check names another shift: the shift is read at once, and its end shows", (tester) async {
-    roadApi.openShiftId = shiftId;
+  testWidgets("while the engine vouches, no reads; when it names no shift, a read at once, between the poll's ticks", (tester) async {
+    // A planned trip: the engine's check comes every 15 s.
+    roadApi
+      ..tripNow = demoTrip(reached: 0, status: 'planned')
+      ..tripStatus = 'due'
+      ..openShiftId = shiftId;
     await startShift(tester);
     shiftApi.shiftChecks = 0;
-    // Office ends the shift; the engine's next check (no trip: every 60 s)
-    // names none.
+    Future<void> wait(int seconds) async {
+      for (var i = 0; i < seconds ~/ 15; i++) {
+        now = now.add(const Duration(seconds: 15));
+        await tester.pump(const Duration(seconds: 15));
+      }
+      await tester.pump();
+    }
+
+    // The first minute: the poll reads the shift (nothing read yet).
+    await wait(60);
+    expect(shiftApi.shiftChecks, 1);
+    // Three more minutes: the engine vouches, the poll skips its ticks.
+    await wait(180);
+    expect(shiftApi.shiftChecks, 1);
+    // Office ends the shift; the engine's next check names none, and the
+    // shift is read then, not at the next tick of the poll.
     shiftApi.shifts[shiftId] = testShift(device: shiftApi.shifts[shiftId]!.trackingDeviceId, endedAt: now, how: EndedHow.byHand);
     roadApi.openShiftId = null;
-    now = now.add(const Duration(seconds: 60));
-    await tester.pump(const Duration(seconds: 60));
-    await tester.pumpAndSettle();
-    expect(shiftApi.shiftChecks, 1);
+    await wait(15);
+    expect(shiftApi.shiftChecks, 2);
     expect(controller.phase, ShiftPhase.checkIn);
     expect(tracking.running, isFalse);
+  });
+
+  testWidgets('the engine refuses its check (the shift moved to another bus): the shift is read at once', (tester) async {
+    roadApi
+      ..tripNow = demoTrip(reached: 0, status: 'planned')
+      ..tripStatus = 'due'
+      ..openShiftId = shiftId;
+    await startShift(tester);
+    shiftApi.shiftChecks = 0;
+    for (var i = 0; i < 9; i++) {
+      now = now.add(const Duration(seconds: 15));
+      await tester.pump(const Duration(seconds: 15));
+    }
+    await tester.pump();
+    // Read at 1 min; at 2 min the engine vouched, so the tick skipped.
+    expect(shiftApi.shiftChecks, 1);
+    roadApi.fail = const EngineCheckException(404);
+    now = now.add(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(shiftApi.shiftChecks, 2, reason: 'at 2:30, not at the next tick');
   });
 
   testWidgets('in the background: no shift poll; back: it polls again', (tester) async {

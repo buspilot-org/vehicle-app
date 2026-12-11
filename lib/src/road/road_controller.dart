@@ -54,6 +54,11 @@ class RoadController extends ChangeNotifier {
   /// The last check; null before the first answer.
   EngineCheck? check;
 
+  /// How often the engine refused the check (401, 403, 404): it cannot
+  /// vouch for the shift then, for example after the shift moved to
+  /// another bus (vehicle-app#132).
+  int checkRefusals = 0;
+
   /// The running (or due) trip; null when there is none.
   RoadTrip? trip;
 
@@ -173,6 +178,7 @@ class RoadController extends ChangeNotifier {
         trip = null;
         _checkedAt = null;
         offline = false;
+        checkRefusals++;
       } else {
         offline = true;
       }

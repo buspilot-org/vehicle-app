@@ -574,6 +574,11 @@ class ShiftController extends ChangeNotifier {
 
   void _startPolling() {
     _poll?.cancel();
+    _poll = null;
+    // A shift entered in the background (an offline start that came back,
+    // a start still running when the driver switched away): the poll starts
+    // with [resume].
+    if (_inBackground) return;
     _poll = Timer.periodic(pollInterval, (_) => pollTick());
   }
 
@@ -598,17 +603,30 @@ class ShiftController extends ChangeNotifier {
       _engineSaidAt = _clock();
       return;
     }
+    engineCannotVouch();
+  }
+
+  /// The engine refused its check (the bus is no longer this shift's, for
+  /// example): its earlier word no longer counts; read now (at most once a
+  /// [pollInterval]).
+  void engineCannotVouch() {
+    if (shift == null) return;
     _engineSaidAt = null;
     if (_checkedAt == null || _clock().difference(_checkedAt!) >= pollInterval) checkShift();
   }
 
+  /// The app is in the background: no shift poll starts or runs there.
+  bool _inBackground = false;
+
   /// The app went to the background: no shift reads there.
   void pause() {
+    _inBackground = true;
     if (shift != null) stopPolling();
   }
 
   /// The app came back: the shift again, unless it was read just now.
   void resume() {
+    _inBackground = false;
     if (shift == null || phase != ShiftPhase.inShift) return;
     if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
     if (_poll == null) _startPolling();
