@@ -10,7 +10,7 @@ import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:buspilot_vehicle/src/ui/theme.dart';
-import 'package:buspilot_vehicle/src/ui/widgets.dart' show Notice;
+import 'package:buspilot_vehicle/src/ui/widgets.dart' show BrandMark, Notice;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -226,24 +226,28 @@ void main() {
     }
 
     for (final landscape in [false, true]) {
+      for (final scale in [2.0, 3.0]) {
       for (final (name, trip, at) in [
         ('driving', demoTrip(), null),
         ('waiting at a stop', demoTrip(reached: 3, standing: true), t0.add(const Duration(minutes: 4, seconds: 10))),
         ('a notice', demoTrip(stale: true), null),
       ]) {
-        testWidgets('the driving view at twice the text size, $name${landscape ? ', landscape' : ''}: nothing overflows', (tester) async {
-          tester.platformDispatcher.textScaleFactorTestValue = 2;
+        testWidgets('the driving view at ${scale == 2 ? 'twice' : 'three times'} the text size, $name${landscape ? ', landscape' : ''}: nothing overflows', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await pumpRoad(tester, trip, at: at, onDetails: () {}, onCheck: () async {}, landscape: landscape);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          // On screen: the ring, and the notice if there is one (it moves up
-          // when the room runs out); else the strip and the dash. (The test
+          // On screen: the ring, the strip and the dash; with a notice, the
+          // notice (it moves up when the room runs out) and at twice the ring. (The test
           // font is wider than the app's, so this is the harder case.)
           final screen = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
           final notice = find.byType(Notice);
-          final shown = notice.evaluate().isEmpty ? [find.byType(StopStrip), find.byType(StatusDash)] : [notice];
-          for (final f in [find.byType(NextStopRing), ...shown]) {
+          // At three times, the notice alone may fill the screen.
+          final shown = notice.evaluate().isEmpty
+              ? [find.byType(NextStopRing), find.byType(StopStrip), find.byType(StatusDash)]
+              : [if (scale == 2) find.byType(NextStopRing), notice];
+          for (final f in shown) {
             final r = tester.getRect(f);
             // A long notice may go on below; it starts on screen.
             final whole = f != notice;
@@ -252,6 +256,7 @@ void main() {
         });
       }
     }
+      }
 
     for (final landscape in [false, true]) {
       testWidgets('a small phone at twice the text size${landscape ? ', landscape' : ''}: the notice moves up into view, the view scrolls', (tester) async {
@@ -286,11 +291,16 @@ void main() {
         tester.view.physicalSize = Size(w, h);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        // The clock and the shift details button stay whole.
-        final clock = tester.getRect(find.byKey(const Key('road-clock')));
+        // The brand mark, the clock and the shift details button stay whole,
+        // side by side; the clock grows at most twice.
+        final clockText = find.byKey(const Key('road-clock'));
+        final clock = tester.getRect(clockText);
         final details = tester.getRect(find.byKey(const Key('road-shift-details')));
+        final mark = tester.getRect(find.byType(BrandMark));
+        expect(mark.left, greaterThanOrEqualTo(0));
+        expect(mark.right, lessThan(clock.left));
         expect(clock.right, lessThanOrEqualTo(details.left));
-        expect(details.right, lessThanOrEqualTo(w / 2.75));
+        expect(MediaQuery.textScalerOf(tester.element(clockText)).scale(16), lessThanOrEqualTo(32));
       });
     }
 
