@@ -10,6 +10,7 @@ import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:buspilot_vehicle/src/ui/theme.dart';
+import 'package:buspilot_vehicle/src/ui/widgets.dart' show Notice;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -138,13 +139,14 @@ void main() {
       String position = 'received',
       String riders = 'visible',
       bool holdWhileMoving = true,
+      bool landscape = false,
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
       road = RoadController(api: api, vehicleId: 'v2', clock: () => now);
       addTearDown(road.dispose);
       await road.refresh();
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = landscape ? const Size(2400, 1080) : const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -222,6 +224,65 @@ void main() {
         expect(findText('Kitano Gakuen School Main Gate'), findsOneWidget);
       });
     }
+
+    for (final landscape in [false, true]) {
+      for (final (name, trip, at) in [
+        ('driving', demoTrip(), null),
+        ('waiting at a stop', demoTrip(reached: 3, standing: true), t0.add(const Duration(minutes: 4, seconds: 10))),
+        ('a notice', demoTrip(stale: true), null),
+      ]) {
+        testWidgets('the driving view at twice the text size, $name${landscape ? ', landscape' : ''}: nothing overflows', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await pumpRoad(tester, trip, at: at, onDetails: () {}, onCheck: () async {}, landscape: landscape);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          // On screen: the ring, and the notice if there is one (it moves up
+          // when the room runs out); else the strip and the dash. (The test
+          // font is wider than the app's, so this is the harder case.)
+          final screen = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+          final notice = find.byType(Notice);
+          final shown = notice.evaluate().isEmpty ? [find.byType(StopStrip), find.byType(StatusDash)] : [notice];
+          for (final f in [find.byType(NextStopRing), ...shown]) {
+            final r = tester.getRect(f);
+            // A long notice may go on below; it starts on screen.
+            final whole = f != notice;
+            expect(screen.contains(r.topLeft) && (!whole || screen.contains(r.bottomRight - const Offset(0.01, 0.01))), isTrue, reason: '$f $r');
+          }
+        });
+      }
+    }
+
+    for (final landscape in [false, true]) {
+      testWidgets('a small phone at twice the text size${landscape ? ', landscape' : ''}: the notice moves up into view, the view scrolls', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpRoad(tester, demoTrip(stale: true), onDetails: () {}, onCheck: () async {});
+        // 320 × 568 dp, an older small phone.
+        tester.view.physicalSize = landscape ? const Size(1562, 880) : const Size(880, 1562);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final notice = find.text('Your position is not arriving. Please tell the office when you stop.', findRichText: true).first;
+        final screen = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+        // Without scrolling: its top is on screen, above the strip.
+        expect(screen.contains(tester.getRect(notice).topLeft), isTrue);
+        expect(tester.getRect(notice).top, lessThan(tester.getRect(find.byType(StopStrip)).top));
+        if (!landscape) {
+          expect(tester.getSize(find.byType(NextStopRing)).height, NextStopRing.minSize);
+          // The dash is further down; the view scrolls to it.
+          final scroll = find.byKey(const Key('road-driving-scroll'));
+          await tester.drag(scroll, const Offset(0, -2000));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(find.byType(StatusDash)).bottom, lessThanOrEqualTo(tester.getRect(scroll).bottom));
+        }
+      });
+    }
+
+    testWidgets('normal text on a common phone: the notice stays under the dash', (tester) async {
+      await pumpRoad(tester, demoTrip(stale: true));
+      final notice = find.text('Your position is not arriving. Please tell the office when you stop.', findRichText: true).first;
+      expect(tester.getRect(notice).top, greaterThan(tester.getRect(find.byType(StatusDash)).bottom));
+    });
 
     testWidgets('the page dots work with a screen reader', (tester) async {
       await pumpRoad(tester, demoTrip());
