@@ -60,7 +60,7 @@ class _AppHomeState extends State<AppHome> {
   ShiftController? _shift;
 
   /// The on-the-road screen's engine calls, made once per setup (not per build).
-  RoadApi? _roadApi;
+  EngineRoadApi? _roadApi;
 
   /// The bus of a phone set up with the bus's code.
   String? _fixedVehicleName;
@@ -398,9 +398,9 @@ class _AppHomeState extends State<AppHome> {
           onSetUpAgain: _setUpAgain,
           onPhoneKind: _phoneKind,
           // The phone check needs the engine's address (the setup's position URL).
-          checkApi: engineBaseFromPositionsUrl(_shift!.setup.traccarUrl).isEmpty
-              ? null
-              : SupabaseSystemCheckApi(Supabase.instance.client, positionsUrl: _shift!.setup.traccarUrl),
+          // The same API and connection as the on-the-road screen, made once
+          // per setup (vehicle-app#131).
+          checkApi: _roadApi?.checkApi,
           phoneChecks: DevicePhoneChecks(),
           // The on-the-road screen reads the trip from the engine as well.
           roadApi: _roadApi,

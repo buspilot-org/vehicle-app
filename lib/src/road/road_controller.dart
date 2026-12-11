@@ -6,9 +6,15 @@ import '../check/system_check.dart';
 import 'road_api.dart';
 import 'road_trip.dart';
 
-/// Follows the trip of the shift's vehicle for the on-the-road screen: asks
-/// the engine every [pollInterval] while the app is in front. The screen
-/// redraws itself so that the ring moves with the time.
+/// Follows the trip of the shift's vehicle for the on-the-road screen while
+/// the app is in front. The screen redraws itself so that the ring moves
+/// with the time.
+///
+/// Light on the engine and on mobile data (vehicle-app#131): while a trip is
+/// known, only the trip every [pollInterval] (the engine answers 304 while
+/// it is unchanged), and the engine's check every [checkEvery]; without a
+/// trip, the check every [idleInterval]. The check also runs at once when
+/// the trip ends or goes away, and on [start].
 class RoadController extends ChangeNotifier {
   RoadController({
     required this.api,
@@ -16,6 +22,8 @@ class RoadController extends ChangeNotifier {
     this.language = 'ja',
     DateTime Function()? clock,
     this.pollInterval = const Duration(seconds: 15),
+    this.idleInterval = const Duration(seconds: 60),
+    this.checkEvery = const Duration(minutes: 3),
   }) : _clock = clock ?? DateTime.now;
 
   final RoadApi api;
@@ -25,6 +33,16 @@ class RoadController extends ChangeNotifier {
   String language;
   final DateTime Function() _clock;
   final Duration pollInterval;
+
+  /// How often to look for a trip while there is none.
+  final Duration idleInterval;
+
+  /// How often the engine's check runs while a trip is followed (the status
+  /// dash: location, riders).
+  final Duration checkEvery;
+
+  /// When the last check answered; null: check on the next call.
+  DateTime? _checkedAt;
 
   DateTime get now => _clock();
 
@@ -56,7 +74,13 @@ class RoadController extends ChangeNotifier {
     return t == null ? null : RoadView.of(t, now);
   }
 
-  bool get polling => _poll != null;
+  bool get polling => _polling;
+
+  bool _polling = false;
+
+  /// Counts the starts and pauses, so that a call still running from before
+  /// a pause schedules nothing.
+  int _run = 0;
 
   /// The bus drives its running trip, as far as the screen can tell: no
   /// buttons that need reading or choosing (ながら運転). Unknown (no view,
@@ -78,15 +102,30 @@ class RoadController extends ChangeNotifier {
     _notify();
   }
 
-  /// Starts polling, with one call now; nothing when it already polls.
+  /// Starts polling, with a full call (the check too) now; nothing when it
+  /// already polls.
+  /// A call still running from before a quick pause makes the first call
+  /// of the new run a no-op (see [refresh]); the check then comes with the
+  /// next one.
   void start() {
-    if (_poll != null || _disposed) return;
-    _poll = Timer.periodic(pollInterval, (_) => refresh());
-    refresh();
+    if (_polling || _disposed) return;
+    _polling = true;
+    _checkedAt = null;
+    _cycle(++_run);
+  }
+
+  /// One call, then the next one at the interval that fits; [run] ends it
+  /// when the polling was paused (and maybe started again) meanwhile.
+  Future<void> _cycle(int run) async {
+    await refresh();
+    if (run != _run || !_polling || _disposed) return;
+    _poll = Timer(trip == null ? idleInterval : pollInterval, () => _cycle(run));
   }
 
   /// Stops polling (the app went to the background).
   void pause() {
+    _polling = false;
+    _run++;
     _poll?.cancel();
     _poll = null;
   }
@@ -95,11 +134,30 @@ class RoadController extends ChangeNotifier {
     if (_refreshing || _disposed) return;
     _refreshing = true;
     try {
+      final known = trip;
+      final checkedAt = _checkedAt;
+      // Only a running trip is followed on its own: a planned one may move
+      // to another bus or give way to another trip, which only the check
+      // tells (and the planned phase is short).
+      final checkDue = known == null || !known.active || check == null || checkedAt == null || now.difference(checkedAt).abs() >= checkEvery;
+      if (!checkDue) {
+        // Only the trip; the check again when it ends or goes away.
+        final t = await api.trip(known.id);
+        if (_disposed) return;
+        // Still running: keep it. Otherwise (over, gone, or back to another
+        // status) the check below says what runs now.
+        if (t != null && t.active && !_endedHere.contains(t.id)) {
+          trip = t;
+          offline = false;
+          return;
+        }
+      }
       final c = await api.check(vehicleId, language);
       final id = (c.tripStatus == 'running' || c.tripStatus == 'due') ? c.tripInstanceId : null;
       final t = id == null ? null : await api.trip(id);
       if (_disposed) return;
       check = c;
+      _checkedAt = now;
       trip = t == null || t.over || _endedHere.contains(t.id) ? null : t;
       offline = false;
     } on EngineCheckException catch (e) {
@@ -107,6 +165,7 @@ class RoadController extends ChangeNotifier {
       // connection, the engine busy, restarting or down): keep the last trip.
       if (e.status == 401 || e.status == 403 || e.status == 404) {
         trip = null;
+        _checkedAt = null;
         offline = false;
       } else {
         offline = true;
@@ -116,8 +175,8 @@ class RoadController extends ChangeNotifier {
       offline = true;
     } finally {
       _refreshing = false;
+      _notify();
     }
-    _notify();
   }
 
   void _notify() {
