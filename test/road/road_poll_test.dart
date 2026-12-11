@@ -1,0 +1,156 @@
+// The road poll, light on the engine and on mobile data (vehicle-app#131).
+import 'dart:convert';
+
+import 'package:buspilot_vehicle/src/check/system_check.dart';
+import 'package:buspilot_vehicle/src/road/road_api.dart';
+import 'package:buspilot_vehicle/src/road/road_controller.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../helpers/road_fakes.dart';
+
+void main() {
+  final t0 = DateTime(2026, 11, 30, 7, 43);
+
+  group('RoadController', () {
+    test('while a trip is known: only the trip; the check every 3 min', () async {
+      var now = t0;
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => now);
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(api.calls, ['check v2', 'trip $roadTripId']);
+      api.calls.clear();
+      for (var i = 0; i < 11; i++) {
+        now = now.add(const Duration(seconds: 15));
+        await c.refresh();
+      }
+      expect(api.calls, List.filled(11, 'trip $roadTripId'));
+      api.calls.clear();
+      now = now.add(const Duration(seconds: 15));
+      await c.refresh();
+      expect(api.calls, ['check v2', 'trip $roadTripId'], reason: '3 min since the last check');
+    });
+
+    test('the trip ends or goes away: the check at once', () async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      api.calls.clear();
+      api.tripNow = demoTrip(status: 'completed');
+      await c.refresh();
+      expect(api.calls, ['trip $roadTripId', 'check v2', 'trip $roadTripId']);
+      expect(c.trip, isNull);
+      api.calls.clear();
+      // No trip: the check each time (at the slower idle pace).
+      await c.refresh();
+      expect(api.calls.first, 'check v2');
+    });
+
+    test('offline while following a trip: keeps it, and asks only for the trip again', () async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      await c.refresh();
+      api.calls.clear();
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      expect(c.offline, isTrue);
+      expect(c.trip, isNotNull);
+      api.fail = null;
+      await c.refresh();
+      expect(c.offline, isFalse);
+      expect(api.calls, ['trip $roadTripId', 'trip $roadTripId']);
+    });
+
+    testWidgets('polls every 15 s with a trip, every 60 s without; start checks again', (tester) async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      addTearDown(c.dispose);
+      c.start();
+      await tester.pump();
+      expect(api.calls, ['check v2', 'trip $roadTripId']);
+      api.calls.clear();
+      await tester.pump(const Duration(seconds: 15));
+      expect(api.calls, ['trip $roadTripId']);
+      api.tripNow = null;
+      api.calls.clear();
+      await tester.pump(const Duration(seconds: 15));
+      expect(api.calls, ['trip $roadTripId', 'check v2']);
+      expect(c.trip, isNull);
+      api.calls.clear();
+      await tester.pump(const Duration(seconds: 59));
+      expect(api.calls, isEmpty, reason: 'no trip: every 60 s');
+      await tester.pump(const Duration(seconds: 1));
+      expect(api.calls, ['check v2']);
+      c.pause();
+      api.tripNow = demoTrip();
+      api.calls.clear();
+      await tester.pump(const Duration(minutes: 5));
+      expect(api.calls, isEmpty, reason: 'paused');
+      c.start();
+      await tester.pump();
+      expect(api.calls, ['check v2', 'trip $roadTripId']);
+      c.pause();
+    });
+  });
+
+  group('EngineRoadApi', () {
+    final body = jsonEncode({
+      'trip': {
+        'id': roadTripId,
+        'status': 'active',
+        'stops': [
+          {'sequence': 1, 'name': {'ja': 'A', 'en': 'A'}, 'state': 'departed'},
+          {'sequence': 2, 'name': {'ja': 'B', 'en': 'B'}, 'state': 'upcoming'},
+        ],
+      },
+    });
+
+    EngineRoadApi api(http.Client http) => EngineRoadApi(
+      SupabaseClient('https://db.example.org', 'key'),
+      positionsUrl: 'https://engine.example.org/v1/positions',
+      httpClient: http,
+      accessToken: ({required bool refresh}) async => 'token',
+    );
+
+    test('sends the last ETag; a 304 reuses the trip it has', () async {
+      final seen = <String?>[];
+      final a = api(MockClient((req) async {
+        seen.add(req.headers['If-None-Match']);
+        if (req.headers['If-None-Match'] == '"t1"') return http.Response('', 304);
+        return http.Response(body, 200, headers: {'etag': '"t1"', 'content-type': 'application/json'});
+      }));
+      final first = await a.trip(roadTripId);
+      final second = await a.trip(roadTripId);
+      expect(seen, [null, '"t1"']);
+      expect(second, same(first));
+      expect(second!.stops, hasLength(2));
+    });
+
+    test('a 404 forgets the trip; another trip gets no ETag', () async {
+      final seen = <String?>[];
+      var gone = false;
+      final a = api(MockClient((req) async {
+        seen.add(req.headers['If-None-Match']);
+        if (gone) return http.Response('{"error":"not found"}', 404);
+        return http.Response(body, 200, headers: {'etag': '"t1"'});
+      }));
+      await a.trip(roadTripId);
+      gone = true;
+      expect(await a.trip(roadTripId), isNull);
+      gone = false;
+      await a.trip(roadTripId);
+      await a.trip('other');
+      expect(seen, [null, '"t1"', null, null]);
+    });
+
+    test('a 304 without a trip it has is not trusted', () async {
+      final a = api(MockClient((req) async => http.Response('', 304)));
+      await expectLater(a.trip(roadTripId), throwsA(isA<EngineCheckException>()));
+    });
+  });
+}
