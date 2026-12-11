@@ -138,13 +138,14 @@ void main() {
       String position = 'received',
       String riders = 'visible',
       bool holdWhileMoving = true,
+      bool landscape = false,
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
       road = RoadController(api: api, vehicleId: 'v2', clock: () => now);
       addTearDown(road.dispose);
       await road.refresh();
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = landscape ? const Size(2400, 1080) : const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -222,6 +223,44 @@ void main() {
         expect(findText('Kitano Gakuen School Main Gate'), findsOneWidget);
       });
     }
+
+    for (final landscape in [false, true]) {
+      for (final (name, trip, at) in [
+        ('driving', demoTrip(), null),
+        ('waiting at a stop', demoTrip(reached: 3, standing: true), t0.add(const Duration(minutes: 4, seconds: 10))),
+        ('a notice', demoTrip(stale: true), null),
+      ]) {
+        testWidgets('the driving view at twice the text size, $name${landscape ? ', landscape' : ''}: nothing overflows', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await pumpRoad(tester, trip, at: at, onDetails: () {}, onCheck: () async {}, landscape: landscape);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          // The ring, the strip and the dash stay on screen.
+          final screen = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+          for (final f in [find.byType(NextStopRing), find.byType(StopStrip), find.byType(StatusDash)]) {
+            final r = tester.getRect(f);
+            expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight - const Offset(0.01, 0.01)), isTrue, reason: '$f $r');
+          }
+        });
+      }
+    }
+
+    testWidgets('a small phone at twice the text size: the view scrolls to the notice, the ring keeps its size', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpRoad(tester, demoTrip(stale: true), onDetails: () {}, onCheck: () async {});
+      // 320 × 568 dp, an older small phone.
+      tester.view.physicalSize = const Size(880, 1562);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(NextStopRing)).height, NextStopRing.minSize);
+      final scroll = find.byKey(const Key('road-driving-scroll'));
+      await tester.drag(scroll, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      final notice = tester.getRect(find.text('Your position is not arriving. Please tell the office when you stop.', findRichText: true).first);
+      expect(notice.bottom, lessThanOrEqualTo(tester.getRect(scroll).bottom));
+    });
 
     testWidgets('the page dots work with a screen reader', (tester) async {
       await pumpRoad(tester, demoTrip());

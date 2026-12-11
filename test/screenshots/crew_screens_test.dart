@@ -522,6 +522,7 @@ void main() {
         String position = 'received',
         String riders = 'visible',
         bool list = false,
+        double textScale = 1,
       }) async {
         final api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
         final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at);
@@ -534,6 +535,10 @@ void main() {
         tester.view.physicalSize = size * 3;
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
+        if (textScale != 1) {
+          tester.platformDispatcher.textScaleFactorTestValue = textScale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        }
         final theme = ThemeController();
         await tester.runAsync(() => theme.set(_themeMode));
         await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true, theme: theme)));
@@ -586,6 +591,23 @@ void main() {
 
       testWidgets('81 on the road, all stops, at a stop', skip: skip, (tester) async {
         await road(tester, '81-road-list-at-stop', demoTrip(names: stopNames, reached: 3, standing: true), t0.add(const Duration(minutes: 4, seconds: 12)), list: true);
+      });
+
+      // Twice the text size (vehicle-app#139): the ring's text shrinks to
+      // fit, and the view scrolls when the room runs out.
+      testWidgets('83 on the road, twice the text size, a notice', skip: skip, (tester) async {
+        await road(tester, '83-road-large-text', demoTrip(names: stopNames, reached: 1, stale: true), t0.add(const Duration(minutes: 5)), textScale: 2);
+      });
+
+      testWidgets('84 on the road, twice the text size, landscape', skip: skip, (tester) async {
+        await road(
+          tester,
+          '84-road-large-text-landscape',
+          demoTrip(names: stopNames, reached: 3, standing: true),
+          t0.add(const Duration(minutes: 4, seconds: 12)),
+          size: Size(_size.height, _size.width),
+          textScale: 2,
+        );
       });
 
       testWidgets('74 on the road, status dash waiting', skip: skip, (tester) async {

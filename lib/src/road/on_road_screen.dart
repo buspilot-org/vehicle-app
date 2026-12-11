@@ -337,21 +337,38 @@ class _RoadBody extends StatelessWidget {
             ),
           );
         }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ...top,
-              Expanded(
-                child: Center(child: NextStopRing(view: view)),
+        // The ring takes the room left. When large text leaves less than
+        // [NextStopRing.minSize] (vehicle-app#139), the view scrolls instead
+        // of cutting off the dash or a notice.
+        return CustomScrollView(
+          key: const Key('road-driving-scroll'),
+          physics: const ClampingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...top,
+                    Expanded(
+                      // The height counts only when measuring the column;
+                      // laid out, the ring gets all the room left.
+                      child: SizedBox(
+                        height: NextStopRing.minSize,
+                        child: Center(child: NextStopRing(view: view)),
+                      ),
+                    ),
+                    ...bottom,
+                    const SizedBox(height: 8),
+                    dash,
+                    ?noticeBox,
+                  ],
+                ),
               ),
-              ...bottom,
-              const SizedBox(height: 8),
-              dash,
-              ?noticeBox,
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
@@ -597,6 +614,9 @@ class NextStopRing extends StatelessWidget {
   final RoadView view;
   final double maxSize;
 
+  /// The smallest ring the driving view keeps; below it, the view scrolls.
+  static const double minSize = 180;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -620,6 +640,7 @@ class NextStopRing extends StatelessWidget {
         final size = math.min(maxSize, math.min(box.maxWidth, box.maxHeight.isFinite ? box.maxHeight : maxSize));
         final stroke = (size * 0.07).clamp(10.0, 22.0);
         final bigSize = (size * 0.11).clamp(20.0, 34.0);
+        final inset = stroke + size * 0.08;
         return Semantics(
           key: Key('ring-${view.ring.name}'),
           label: [small, big, ?below].where((t) => t.isNotEmpty).join(', '),
@@ -629,9 +650,16 @@ class NextStopRing extends StatelessWidget {
             child: CustomPaint(
               painter: _RingPainter(fill: view.fill, color: color, track: bp.border, stroke: stroke),
               child: Padding(
-                padding: EdgeInsets.all(stroke + size * 0.08),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                padding: EdgeInsets.all(inset),
+                // Large text shrinks to fit inside the ring (vehicle-app#139).
+                // Laid out up to 1.5 times wider first, so that a label is
+                // shrunk whole instead of cut off with "…".
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: math.max(0, size - 2 * inset) * (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 1.5),
+                    child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (small.isNotEmpty)
                       Text(
@@ -658,6 +686,8 @@ class NextStopRing extends StatelessWidget {
                         ),
                       ),
                   ],
+                    ),
+                  ),
                 ),
               ),
             ),
