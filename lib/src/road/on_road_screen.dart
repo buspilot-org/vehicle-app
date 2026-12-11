@@ -258,7 +258,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   }
 }
 
-class _RoadBody extends StatelessWidget {
+class _RoadBody extends StatefulWidget {
   const _RoadBody({required this.view, required this.controller, this.onDash});
 
   final RoadView view;
@@ -266,7 +266,26 @@ class _RoadBody extends StatelessWidget {
   final VoidCallback? onDash;
 
   @override
+  State<_RoadBody> createState() => _RoadBodyState();
+}
+
+class _RoadBodyState extends State<_RoadBody> {
+  /// The view is taller than the screen (large text on a small phone,
+  /// vehicle-app#139): the notice moves up under the heading, so that it is
+  /// never hidden below the part the driver sees.
+  bool _tall = false;
+
+  bool _onMetrics(ScrollMetricsNotification n) {
+    final tall = n.metrics.maxScrollExtent > 0;
+    if (tall != _tall) setState(() => _tall = tall);
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final view = widget.view;
+    final controller = widget.controller;
+    final onDash = widget.onDash;
     final l = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
     final theme = Theme.of(context);
@@ -303,9 +322,13 @@ class _RoadBody extends StatelessWidget {
       ),
     ];
     final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash);
-    final noticeBox = notice == null ? null : Notice(text: notice, tone: NoticeTone.attention, margin: const EdgeInsets.only(top: 12));
+    final noticeBox = notice == null ? null : Notice(text: notice, tone: NoticeTone.attention, margin: EdgeInsets.only(top: _tall ? 4 : 12, bottom: _tall ? 8 : 0));
+    final noticeTop = _tall ? noticeBox : null;
+    final noticeEnd = _tall ? null : noticeBox;
 
-    return LayoutBuilder(
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onMetrics,
+      child: LayoutBuilder(
       builder: (context, box) {
         final landscape = box.maxWidth > box.maxHeight;
         if (landscape) {
@@ -329,7 +352,7 @@ class _RoadBody extends StatelessWidget {
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [...top, const SizedBox(height: 12), ...bottom, ?noticeBox],
+                      children: [...top, ?noticeTop, const SizedBox(height: 12), ...bottom, ?noticeEnd],
                     ),
                   ),
                 ),
@@ -352,6 +375,7 @@ class _RoadBody extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ...top,
+                    ?noticeTop,
                     Expanded(
                       // The height counts only when measuring the column;
                       // laid out, the ring gets all the room left.
@@ -363,7 +387,7 @@ class _RoadBody extends StatelessWidget {
                     ...bottom,
                     const SizedBox(height: 8),
                     dash,
-                    ?noticeBox,
+                    ?noticeEnd,
                   ],
                 ),
               ),
@@ -371,6 +395,7 @@ class _RoadBody extends StatelessWidget {
           ],
         );
       },
+      ),
     );
   }
 }
@@ -615,7 +640,7 @@ class NextStopRing extends StatelessWidget {
   final double maxSize;
 
   /// The smallest ring the driving view keeps; below it, the view scrolls.
-  static const double minSize = 180;
+  static const double minSize = 220;
 
   @override
   Widget build(BuildContext context) {
@@ -652,8 +677,8 @@ class NextStopRing extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.all(inset),
                 // Large text shrinks to fit inside the ring (vehicle-app#139).
-                // Laid out up to 1.5 times wider first, so that a label is
-                // shrunk whole instead of cut off with "…".
+                // Laid out up to 1.5 times wider first, so that most labels
+                // are shrunk whole instead of cut off with "…".
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: SizedBox(
