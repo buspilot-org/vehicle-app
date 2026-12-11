@@ -5,6 +5,7 @@ import 'package:buspilot_vehicle/src/check/system_check_screen.dart';
 import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
 import 'package:buspilot_vehicle/src/road/road_controller.dart';
 import 'package:buspilot_vehicle/src/road/road_trip.dart';
+import 'package:buspilot_vehicle/src/road/stop_list_view.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
@@ -174,6 +175,88 @@ void main() {
       expect(findText('Riders can see your bus'), findsNothing);
       expect(find.byKey(const Key('strip-bus')), findsOneWidget);
       expect(find.bySemanticsLabel('2 of 5 stops done'), findsOneWidget);
+    });
+
+    double page(WidgetTester tester) => tester.widget<PageView>(find.byKey(const Key('road-pages'))).controller!.page!;
+
+    Future<void> swipeToList(WidgetTester tester) async {
+      await tester.fling(find.byKey(const Key('road-pages')), const Offset(-600, 0), 2000);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a swipe shows all stops with planned times; the bus between the last stop and the next', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      await swipeToList(tester);
+      expect(page(tester), 1);
+      final list = find.byKey(const Key('stop-list'));
+      for (final name in ['Shin-Kobe', 'Kitano-zaka', 'Sannomiya', 'Motomachi', 'School']) {
+        expect(
+          find.descendant(of: list, matching: findText(name)),
+          findsOneWidget,
+          reason: name,
+        );
+      }
+      expect(find.descendant(of: list, matching: findText('07:40')), findsOneWidget);
+      expect(find.descendant(of: list, matching: findText('07:48')), findsOneWidget);
+      expect(find.descendant(of: list, matching: findText('Done')), findsNWidgets(2));
+      expect(find.descendant(of: list, matching: findText('On the way')), findsOneWidget);
+      expect(find.descendant(of: list, matching: findText('Next stop')), findsOneWidget);
+      expect(find.byKey(const Key('stop-list-bus')), findsOneWidget);
+    });
+
+    testWidgets('the driving view comes back by itself after a while; scrolling keeps the list', (tester) async {
+      await pumpRoad(tester, demoTrip(names: [for (var i = 0; i < 14; i++) 'Stop $i'], reached: 6));
+      await swipeToList(tester);
+      await tester.pump(const Duration(seconds: 15));
+      await tester.drag(find.byKey(const Key('stop-list')), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 15));
+      expect(page(tester), 1, reason: 'scrolled 15 s ago');
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(page(tester), 0);
+    });
+
+    testWidgets('arriving at a stop brings the driving view back at once', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      await tester.tap(find.byKey(const Key('road-page-dot-1')));
+      await tester.pumpAndSettle();
+      expect(page(tester), 1);
+      api.tripNow = demoTrip(reached: 3, standing: true);
+      await road.refresh();
+      await tester.pumpAndSettle();
+      expect(page(tester), 0);
+      expect(findText('Wait here'), findsOneWidget);
+    });
+
+    testWidgets('at a stop, the list says where the bus is and offers the shift details', (tester) async {
+      var opened = 0;
+      await pumpRoad(tester, demoTrip(reached: 3, standing: true), at: t0.add(const Duration(minutes: 4, seconds: 10)), onDetails: () => opened++);
+      await swipeToList(tester);
+      final list = find.byKey(const Key('stop-list'));
+      expect(find.descendant(of: list, matching: findText('The bus is here')), findsOneWidget);
+      expect(find.descendant(of: list, matching: findText('On the way')), findsNothing);
+      await tester.tap(find.byKey(const Key('stop-list-details')));
+      expect(opened, 1);
+    });
+
+    test('rows: done, passed, here, next, ahead; the bus row only while driving', () {
+      List<String> rows(RoadTrip t) => [
+        for (final r in stopRows(RoadView.of(t, t0.add(const Duration(minutes: 3))))) r.stop == null ? 'bus' : '${r.stop}:${r.state.name}',
+      ];
+      expect(rows(demoTrip()), ['0:done', '1:done', 'bus', '2:next', '3:ahead', '4:ahead']);
+      expect(rows(demoTrip(reached: 3, standing: true)), ['0:done', '1:done', '2:here', '3:ahead', '4:ahead']);
+      final passed = demoTrip(reached: 3);
+      final stops = [...passed.stops];
+      stops[1] = RoadStop(sequence: 2, name: stops[1].name, state: StopState.passed);
+      expect(rows(RoadTrip(id: passed.id, status: passed.status, stops: stops, startedAt: passed.startedAt)), [
+        '0:done',
+        '1:passed',
+        '2:done',
+        'bus',
+        '3:next',
+        '4:ahead',
+      ]);
     });
 
     testWidgets('only the plan and the clock: no delay, no early or late, no minutes counted', (tester) async {

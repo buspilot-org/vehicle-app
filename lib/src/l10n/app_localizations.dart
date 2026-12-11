@@ -3386,6 +3386,42 @@ abstract class AppLocalizations {
   /// **'departs {time}'**
   String roadDeparts(String time);
 
+  /// No description provided for @roadListDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get roadListDone;
+
+  /// No description provided for @roadListPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed without stopping'**
+  String get roadListPassed;
+
+  /// No description provided for @roadListHere.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus is here'**
+  String get roadListHere;
+
+  /// No description provided for @roadListOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get roadListOnTheWay;
+
+  /// No description provided for @roadViewDriving.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop'**
+  String get roadViewDriving;
+
+  /// No description provided for @roadViewStops.
+  ///
+  /// In en, this message translates to:
+  /// **'All stops'**
+  String get roadViewStops;
+
   /// No description provided for @otherBusTripsBody.
   ///
   /// In en, this message translates to:

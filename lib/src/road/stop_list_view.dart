@@ -1,0 +1,347 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import '../ui/theme.dart';
+import 'on_road_screen.dart' show planTime, stopName;
+import 'road_trip.dart';
+
+/// All stops of the trip with their planned times, where the bus is, and
+/// each stop's state (vehicle-app#126): the second view of the on-the-road
+/// screen, to swipe to. Display only and calm, as the driving view: the
+/// plan's times, never compared with the bus's; no red.
+class StopListView extends StatefulWidget {
+  const StopListView({super.key, required this.view, this.onDetails, this.onScroll});
+
+  final RoadView view;
+
+  /// Opens the shift details (ending the trip); null: no button.
+  final VoidCallback? onDetails;
+
+  /// The driver scrolls the list (keeps it shown a while longer).
+  final VoidCallback? onScroll;
+
+  @override
+  State<StopListView> createState() => _StopListViewState();
+}
+
+/// Where a stop stands in the plan, as the list shows it.
+enum StopRowState { done, passed, here, next, ahead }
+
+/// The rows of the list: the stops, and while the bus drives between two of
+/// them, a row for the bus in between.
+List<({int? stop, StopRowState state})> stopRows(RoadView view) {
+  final stops = view.trip.stops;
+  final standing =
+      view.ring == RingMode.wait || view.ring == RingMode.go || (view.ring == RingMode.lastStop && stops.isNotEmpty && stops.last.state == StopState.arrived);
+  final current = view.ringStop == null ? -1 : stops.indexOf(view.ringStop!);
+  final rows = <({int? stop, StopRowState state})>[];
+  for (var i = 0; i < stops.length; i++) {
+    final StopRowState state;
+    if (i == current && standing) {
+      state = StopRowState.here;
+    } else if (stops[i].reached) {
+      state = stops[i].state == StopState.passed ? StopRowState.passed : StopRowState.done;
+    } else if (i == current) {
+      state = StopRowState.next;
+    } else {
+      state = StopRowState.ahead;
+    }
+    // The bus on its way to the next stop: between it and the one before.
+    if (state == StopRowState.next && view.ring == RingMode.driving && i > 0) {
+      rows.add((stop: null, state: StopRowState.next));
+    }
+    rows.add((stop: i, state: state));
+  }
+  return rows;
+}
+
+class _StopListViewState extends State<StopListView> {
+  final GlobalKey _current = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showCurrent());
+  }
+
+  /// Scrolls the bus's row into view, a little below the top.
+  void _showCurrent() {
+    final c = _current.currentContext;
+    if (c != null && mounted) Scrollable.ensureVisible(c, alignment: 0.2);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final bp = context.brand;
+    final view = widget.view;
+    final rows = stopRows(view);
+    // The bus's row: the bus between two stops, the stop it stands at, or
+    // the next one.
+    final busRow = rows.indexWhere((r) => r.stop == null || r.state == StopRowState.here || r.state == StopRowState.next);
+    return NotificationListener<UserScrollNotification>(
+      onNotification: (_) {
+        widget.onScroll?.call();
+        return false;
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              key: const Key('stop-list'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < rows.length; i++)
+                    KeyedSubtree(
+                      key: i == busRow ? _current : null,
+                      child: rows[i].stop == null
+                          ? _BusRow(label: l.roadListOnTheWay)
+                          : _StopRow(
+                              key: Key('stop-row-${rows[i].stop}'),
+                              name: stopName(context, view.trip.stops[rows[i].stop!], rows[i].stop!),
+                              time: _time(view.trip.stops[rows[i].stop!], rows[i].stop!, view.trip.stops.length),
+                              state: rows[i].state,
+                              first: rows[i].stop == 0,
+                              last: rows[i].stop == view.trip.stops.length - 1,
+                            ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (widget.onDetails != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: OutlinedButton.icon(
+                key: const Key('stop-list-details'),
+                onPressed: widget.onDetails,
+                icon: const Icon(Icons.badge_outlined),
+                label: Text(l.roadShiftDetails),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: bp.textMuted, textStyle: theme.textTheme.titleMedium),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The planned time at a stop: the departure at the first stop, else the
+  /// arrival; null when the plan has none.
+  static DateTime? _time(RoadStop stop, int index, int count) =>
+      index == 0 ? (stop.scheduledDeparture ?? stop.scheduledArrival) : (stop.scheduledArrival ?? stop.scheduledDeparture);
+}
+
+/// One stop: its planned time, a dot on the line, its name and state.
+class _StopRow extends StatelessWidget {
+  const _StopRow({super.key, required this.name, required this.time, required this.state, required this.first, required this.last});
+
+  final String name;
+  final DateTime? time;
+  final StopRowState state;
+  final bool first;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final bp = context.brand;
+    final behind = state == StopRowState.done || state == StopRowState.passed;
+    final strong = state == StopRowState.here || state == StopRowState.next;
+    final nameStyle = (strong ? theme.textTheme.titleLarge : theme.textTheme.titleMedium)?.copyWith(
+      color: behind ? bp.textMuted : null,
+      fontWeight: strong ? FontWeight.bold : null,
+    );
+    final String? stateText = switch (state) {
+      StopRowState.done => l.roadListDone,
+      StopRowState.passed => l.roadListPassed,
+      StopRowState.here => l.roadListHere,
+      StopRowState.next => l.roadNextStop,
+      StopRowState.ahead => null,
+    };
+    // The dot sits at the middle of the name's first line.
+    final nameLine = (TextPainter(
+      text: TextSpan(text: name.isEmpty ? ' ' : name.characters.first, style: nameStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout()).height;
+    const pad = 10.0;
+    return Semantics(
+      label: [name, if (time != null) planTime(time!), ?stateText].join(', '),
+      excludeSemantics: true,
+      child: Stack(
+        children: [
+          Positioned(
+            left: _timeWidth,
+            width: _lineWidth,
+            top: 0,
+            bottom: 0,
+            child: CustomPaint(
+              painter: _LinePainter(
+                // The line up to here is driven when this stop is behind
+                // the bus, or the bus stands here.
+                above: first ? null : (behind || state == StopRowState.here ? bp.primary : bp.border),
+                below: last ? null : (behind ? bp.primary : bp.border),
+                y: pad + nameLine / 2,
+              ),
+            ),
+          ),
+          Positioned(
+            left: _timeWidth,
+            width: _lineWidth,
+            top: pad + nameLine / 2 - 18,
+            height: 36,
+            child: Center(child: _Dot(state: state)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: pad),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                SizedBox(
+                  width: _timeWidth,
+                  child: Text(
+                    time == null ? '' : planTime(time!),
+                    style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted, fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ),
+                const SizedBox(width: _lineWidth + 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: nameStyle),
+                      if (stateText != null)
+                        Text(stateText, style: theme.textTheme.bodyMedium?.copyWith(color: strong ? bp.primary : bp.textMuted)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const double _timeWidth = 64;
+const double _lineWidth = 40;
+
+/// The bus between two stops: on the line, with a word.
+class _BusRow extends StatelessWidget {
+  const _BusRow({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final bp = context.brand;
+    final theme = Theme.of(context);
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(width: _timeWidth),
+            SizedBox(
+              width: _lineWidth,
+              child: CustomPaint(
+                painter: _LinePainter(above: bp.primary, below: bp.border, y: 26),
+                child: Center(
+                  child: Container(
+                    key: const Key('stop-list-bus'),
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: bp.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: bp.surface, width: 3),
+                    ),
+                    child: Icon(Icons.directions_bus, color: bp.onPrimary, size: 20),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Center(
+              child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: bp.primary)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A stop's dot: filled when behind the bus, the bus where it stands, a
+/// thick ring for the next stop, an outline for those ahead.
+class _Dot extends StatelessWidget {
+  const _Dot({required this.state});
+
+  final StopRowState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final bp = context.brand;
+    if (state == StopRowState.here) {
+      return Container(
+        key: const Key('stop-list-bus'),
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: bp.primary,
+          shape: BoxShape.circle,
+          border: Border.all(color: bp.surface, width: 3),
+        ),
+        child: Icon(Icons.directions_bus, color: bp.onPrimary, size: 20),
+      );
+    }
+    final behind = state == StopRowState.done || state == StopRowState.passed;
+    final next = state == StopRowState.next;
+    return Container(
+      width: next ? 22 : 18,
+      height: next ? 22 : 18,
+      decoration: BoxDecoration(
+        // Passed without stopping: a ring in the done colour, not a dot.
+        color: state == StopRowState.done ? bp.primary : bp.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: behind || next ? bp.primary : bp.unknown, width: next ? 5 : 3),
+      ),
+    );
+  }
+}
+
+/// The trip's line through the dots: [above] to the dot, [below] from it;
+/// null where the line ends.
+class _LinePainter extends CustomPainter {
+  _LinePainter({this.above, this.below, required this.y});
+
+  final Color? above;
+  final Color? below;
+
+  /// Where the dot is, from the top.
+  final double y;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2;
+    final paint = Paint()
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.butt;
+    if (above != null) canvas.drawLine(Offset(x, 0), Offset(x, y), paint..color = above!);
+    if (below != null) canvas.drawLine(Offset(x, y), Offset(x, size.height), paint..color = below!);
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) => old.above != above || old.below != below || old.y != y;
+}

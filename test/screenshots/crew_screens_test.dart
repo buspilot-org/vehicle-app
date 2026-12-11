@@ -521,6 +521,7 @@ void main() {
         bool offline = false,
         String position = 'received',
         String riders = 'visible',
+        bool list = false,
       }) async {
         final api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
         final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at);
@@ -538,6 +539,11 @@ void main() {
         await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true, theme: theme)));
         // Let the brand mark's image load before the shot.
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        if (list) {
+          // The stop list (vehicle-app#126): a tap on its page dot.
+          await tester.tap(find.byKey(const Key('road-page-dot-1')));
+          await tester.pumpAndSettle();
+        }
         await shot(tester, name);
       }
 
@@ -574,6 +580,14 @@ void main() {
         await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), size: Size(_size.height, _size.width), offline: true);
       });
 
+      testWidgets('80 on the road, all stops, driving', skip: skip, (tester) async {
+        await road(tester, '80-road-list-driving', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), list: true);
+      });
+
+      testWidgets('81 on the road, all stops, at a stop', skip: skip, (tester) async {
+        await road(tester, '81-road-list-at-stop', demoTrip(names: stopNames, reached: 3, standing: true), t0.add(const Duration(minutes: 4, seconds: 12)), list: true);
+      });
+
       testWidgets('74 on the road, status dash waiting', skip: skip, (tester) async {
         await road(
           tester,
@@ -592,6 +606,10 @@ void main() {
               ? (ja ? 'がっこう' : 'School')
               : (ja ? 'さくら ${i + 1}' : 'Sakura ${i + 1}'),
       ];
+      testWidgets('82 on the road, all stops, a long route', skip: skip, (tester) async {
+        await road(tester, '82-road-list-40-stops', demoTrip(names: longNames(40), reached: 23), t0.add(const Duration(minutes: 46, seconds: 20)), list: true);
+      });
+
       for (final (n, first) in [(20, 68), (40, 71)]) {
         testWidgets('$first on the road, $n stops, first stop', skip: skip, (tester) async {
           await road(
