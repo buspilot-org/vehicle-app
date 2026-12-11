@@ -278,6 +278,22 @@ void main() {
       });
     }
 
+    for (final (w, h) in [(1080.0, 2400.0), (880.0, 1562.0)]) {
+      testWidgets('three times the text size on a ${(w / 2.75).round()} dp phone (iOS accessibility sizes): nothing overflows', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpRoad(tester, demoTrip(), onDetails: () {}, onCheck: () async {});
+        tester.view.physicalSize = Size(w, h);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        // The clock and the shift details button stay whole.
+        final clock = tester.getRect(find.byKey(const Key('road-clock')));
+        final details = tester.getRect(find.byKey(const Key('road-shift-details')));
+        expect(clock.right, lessThanOrEqualTo(details.left));
+        expect(details.right, lessThanOrEqualTo(w / 2.75));
+      });
+    }
+
     testWidgets('normal text on a common phone: the notice stays under the dash', (tester) async {
       await pumpRoad(tester, demoTrip(stale: true));
       final notice = find.text('Your position is not arriving. Please tell the office when you stop.', findRichText: true).first;

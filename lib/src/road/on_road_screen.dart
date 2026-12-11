@@ -202,13 +202,18 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
           title: BrandTitle(l.roadTitle),
           actions: [
             // A dashboard clock, 24 h: the time of day only, nothing counted.
+            // At most twice the size, so that it leaves room for the title
+            // at the largest text sizes (vehicle-app#142).
             Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  planTime(widget.controller.now),
-                  key: const Key('road-clock'),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: context.brand.textMuted),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 2,
+                  child: Text(
+                    planTime(widget.controller.now),
+                    key: const Key('road-clock'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: context.brand.textMuted),
+                  ),
                 ),
               ),
             ),
