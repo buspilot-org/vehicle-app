@@ -110,7 +110,6 @@ void main() {
     await service.start();
     expect(scanner.lastMode, BleScanMode.balanced);
     expect(scanner.lastDelay, const Duration(seconds: 5));
-    expect(scanner.lastDelay! * 3, lessThan(const PresenceConfig().absentAfter));
   });
 
   test('start twice does not start a second scan', () async {

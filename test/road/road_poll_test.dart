@@ -183,6 +183,12 @@ void main() {
     api.fail = null;
     await c.refresh();
     expect(c.nextInterval, const Duration(seconds: 15));
+    // A refusal is no reason to wait longer: the bus may be this phone's
+    // again any moment (idle pace, 60 s).
+    api.fail = const EngineCheckException(404);
+    await c.refresh();
+    await c.refresh();
+    expect(c.nextInterval, const Duration(seconds: 60));
   });
 
   group('EngineCheck', () {

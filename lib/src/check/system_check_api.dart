@@ -66,8 +66,10 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
 ///
 /// Refreshes wait for each other (vehicle-app#135): at most one a
 /// [minGap], and after a failed one twice as long each time, up to
-/// [maxGap]. A session that cannot be refreshed then costs one token call
-/// every 15 min instead of two every poll. A refresh that works resets it.
+/// [maxGap]. A session that cannot be refreshed then costs a token call
+/// every few minutes at most, up to every 15, instead of two every poll. A
+/// refresh that works resets it; its token goes to the callers that ask
+/// within the gap.
 class EngineTokens {
   EngineTokens({
     required this.current,
@@ -97,6 +99,9 @@ class EngineTokens {
 
   DateTime? _refreshedAt;
   int _failures = 0;
+
+  /// The token the last refresh got; null when it failed.
+  String? _refreshed;
   Future<String?>? _running;
 
   /// How long after the last refresh the next one may run.
@@ -114,7 +119,11 @@ class EngineTokens {
     // A refresh already running (the check and the trip at once): wait
     // for it. Otherwise, while waiting: the token as it is (null after a
     // 401, so that no request is sent with a token just refused).
-    if (_running == null && !_mayRefresh) return refresh ? null : token;
+    if (_running == null && !_mayRefresh) {
+      // Another call has just refreshed: its token.
+      if (refresh && _refreshed != null && _refreshed == token) return token;
+      return refresh ? null : token;
+    }
     final running = _running ??= _refreshNow();
     try {
       return await running ?? (refresh ? null : token);
@@ -128,9 +137,11 @@ class EngineTokens {
     try {
       final t = await refresh();
       _failures = t == null ? _failures + 1 : 0;
+      _refreshed = t;
       return t;
     } on Object {
       _failures++;
+      _refreshed = null;
       return null;
     }
   }

@@ -58,6 +58,31 @@ void main() {
     expect(tokens.gap, EngineTokens.minGap);
   });
 
+  test('right after a refresh that worked: the new token, no second refresh', () async {
+    var current = 'old';
+    tokens = EngineTokens(
+      current: () => current,
+      expired: () => false,
+      refresh: () async {
+        refreshes++;
+        return current = 'new';
+      },
+      clock: () => now,
+    );
+    expect(await tokens.token(refresh: true), 'new');
+    now = now.add(const Duration(seconds: 5));
+    // The check had sent the old token and got a 401 meanwhile.
+    expect(await tokens.token(refresh: true), 'new');
+    expect(refreshes, 1);
+  });
+
+  test('an expired token while waiting: sent as it is (the engine says 401 then)', () async {
+    tokens = EngineTokens(current: () => 'old', expired: () => true, refresh: () async => null, clock: () => now);
+    expect(await tokens.token(refresh: false), 'old');
+    now = now.add(const Duration(seconds: 15));
+    expect(await tokens.token(refresh: false), 'old');
+  });
+
   test('a throw counts as a failed refresh', () async {
     tokens = EngineTokens(current: () => 'old', expired: () => false, refresh: () async => throw Exception('offline'), clock: () => now);
     expect(await tokens.token(refresh: true), isNull);

@@ -120,6 +120,7 @@ class RoadController extends ChangeNotifier {
   void start() {
     if (_polling || _disposed) return;
     _polling = true;
+    _failures = 0;
     final checkedAt = _checkedAt;
     if (checkedAt == null || now.difference(checkedAt) >= checkOnStartAfter) _checkedAt = null;
     _cycle(++_run);
@@ -133,8 +134,8 @@ class RoadController extends ChangeNotifier {
     _poll = Timer(nextInterval, () => _cycle(run));
   }
 
-  /// Calls that failed in a row (no connection, the engine busy or
-  /// refusing): the poll waits twice, then four times as long
+  /// Calls that failed in a row (no connection, the engine busy or down;
+  /// not a refusal): the poll waits twice, then four times as long
   /// (vehicle-app#135), until a call goes through.
   int _failures = 0;
 
@@ -182,7 +183,6 @@ class RoadController extends ChangeNotifier {
       offline = false;
       _failures = 0;
     } on EngineCheckException catch (e) {
-      _failures++;
       // Signed out or not allowed: nothing to show. Anything else (no
       // connection, the engine busy, restarting or down): keep the last trip.
       if (e.status == 401 || e.status == 403 || e.status == 404) {
@@ -190,8 +190,12 @@ class RoadController extends ChangeNotifier {
         _checkedAt = null;
         offline = false;
         checkRefusals++;
+        // No longer wait: the vehicle may become this phone's again any
+        // moment (a shift start, a bus change); the idle pace is slow enough.
+        _failures = 0;
       } else {
         offline = true;
+        _failures++;
       }
     } on Object {
       // An answer the app cannot read: as if offline, keep the last trip.

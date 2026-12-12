@@ -52,8 +52,26 @@ class ShiftWatch {
   DateTime? _lastAsked;
   bool _asking = false;
 
+  /// How long the app's word counts ([appWatches]).
+  static const appWordFor = Duration(minutes: 3);
+  DateTime? _appSaidAt;
+
+  /// The app is in front and has just learned that the shift is still open
+  /// (vehicle-app#135): no need to ask for [appWordFor]. Without the word
+  /// (the app went to the background, was closed or cannot check), the
+  /// checks go on as before.
+  void appWatches() => _appSaidAt = _clock();
+
+  bool get _appWatching {
+    final said = _appSaidAt;
+    if (said == null) return false;
+    final since = _clock().difference(said);
+    // A clock set back counts as no word.
+    return !since.isNegative && since < appWordFor;
+  }
+
   /// Whether a check is due now.
-  bool get due => _lastAsked == null || !_clock().isBefore(_lastAsked!.add(interval));
+  bool get due => !_appWatching && (_lastAsked == null || !_clock().isBefore(_lastAsked!.add(interval)));
 
   /// Asks the server if due (and not already asking); null when not due.
   Future<ShiftWatchResult?> tick() async {
