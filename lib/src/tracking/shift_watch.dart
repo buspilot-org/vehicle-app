@@ -25,7 +25,8 @@ enum ShiftWatchResult {
 /// open (server#33), without a user session: after a driver swipes the app
 /// away, the Traccar SDK keeps sending on its own, also after the server has
 /// ended the shift (automatically, by takeover or in Office). The UI checks
-/// while it is in front (vehicle-app#132); this covers the time it is not.
+/// while it is in front (vehicle-app#132) and says so; this covers the time
+/// it is not, every 5 min (vehicle-app#135).
 ///
 /// Calls `public.tracking_shift_open(p_device_id)` with the publishable key
 /// only (a second isolate refreshing the user's session would race the UI's
@@ -34,7 +35,7 @@ enum ShiftWatchResult {
 /// Phones that stay in one bus (dedicated mode) have no shift and are never
 /// stopped here.
 class ShiftWatch {
-  ShiftWatch({SetupStore? setup, ConfigStore? config, http.Client? client, DateTime Function()? clock, this.interval = const Duration(minutes: 3)})
+  ShiftWatch({SetupStore? setup, ConfigStore? config, http.Client? client, DateTime Function()? clock, this.interval = const Duration(minutes: 5)})
     : _setup = setup ?? SetupStore(),
       _config = config ?? ConfigStore(),
       _client = client ?? http.Client(),
@@ -51,8 +52,26 @@ class ShiftWatch {
   DateTime? _lastAsked;
   bool _asking = false;
 
+  /// How long the app's word counts ([appWatches]).
+  static const appWordFor = Duration(minutes: 3);
+  DateTime? _appSaidAt;
+
+  /// The app is in front and has just learned that the shift is still open
+  /// (vehicle-app#135): no need to ask for [appWordFor]. Without the word
+  /// (the app went to the background, was closed or cannot check), the
+  /// checks go on as before.
+  void appWatches() => _appSaidAt = _clock();
+
+  bool get _appWatching {
+    final said = _appSaidAt;
+    if (said == null) return false;
+    final since = _clock().difference(said);
+    // A clock set back counts as no word.
+    return !since.isNegative && since < appWordFor;
+  }
+
   /// Whether a check is due now.
-  bool get due => _lastAsked == null || !_clock().isBefore(_lastAsked!.add(interval));
+  bool get due => !_appWatching && (_lastAsked == null || !_clock().isBefore(_lastAsked!.add(interval)));
 
   /// Asks the server if due (and not already asking); null when not due.
   Future<ShiftWatchResult?> tick() async {

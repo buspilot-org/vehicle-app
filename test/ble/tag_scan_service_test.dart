@@ -13,6 +13,8 @@ class FakeScanner implements BuspilotBleScanner {
   StreamController<RawScanResult>? controller;
   BleScanFilter? lastFilter;
   int scans = 0;
+  BleScanMode? lastMode;
+  Duration? lastDelay;
 
   @override
   Future<bool> isBluetoothEnabled() async => enabled;
@@ -24,8 +26,11 @@ class FakeScanner implements BuspilotBleScanner {
   Stream<RawScanResult> scan({
     BleScanFilter filter = const BleScanFilter(),
     BleScanMode mode = BleScanMode.lowLatency,
+    Duration reportDelay = Duration.zero,
   }) {
     lastFilter = filter;
+    lastMode = mode;
+    lastDelay = reportDelay;
     scans++;
     controller = StreamController<RawScanResult>();
     return controller!.stream;
@@ -100,6 +105,12 @@ void main() {
       ]);
     },
   );
+
+  test('scans balanced and batched, well within the 30 s a tag counts as gone (vehicle-app#135)', () async {
+    await service.start();
+    expect(scanner.lastMode, BleScanMode.balanced);
+    expect(scanner.lastDelay, const Duration(seconds: 5));
+  });
 
   test('start twice does not start a second scan', () async {
     await service.start();

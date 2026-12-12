@@ -385,6 +385,12 @@ class FakeTracking implements ShiftTracking {
   @override
   final Listenable changes = ChangeNotifier();
 
+  /// How often the app told the service that it checks the shift.
+  int appWatches = 0;
+
+  @override
+  void appWatchesShift() => appWatches++;
+
   final List<String> log = [];
   bool startOk = true;
 

@@ -430,11 +430,15 @@ class SupabaseShiftApi implements ShiftApi {
   Future<MyShift?> openShift(String operatorId) => _call(() async {
     final rows = await _client
         .from('shift_crew')
-        .select('role,shift(*)')
+        // Only open shifts, the newest, with the columns the app reads
+        // (vehicle-app#135): the crew rows of every past shift stay.
+        .select('role,shift!inner($_shiftColumns)')
         .eq('operator_id', operatorId)
         .eq('user_id', _uid)
         .isFilter('left_at', null)
-        .order('joined_at', ascending: false);
+        .isFilter('shift.ended_at', null)
+        .order('joined_at', ascending: false)
+        .limit(1);
     for (final r in rows) {
       final s = r['shift'];
       if (s is Map<String, dynamic> && s['ended_at'] == null) {

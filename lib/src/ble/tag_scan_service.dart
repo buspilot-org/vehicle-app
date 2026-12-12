@@ -69,7 +69,8 @@ class TagScanService {
     PresenceTracker? tracker,
     BuspilotBleScanner? scanner,
     this.permissions = const BlePermissions(),
-    this.scanMode = BleScanMode.lowLatency,
+    this.scanMode = BleScanMode.balanced,
+    this.reportDelay = const Duration(seconds: 5),
     this.evictInterval = const Duration(seconds: 1),
     this.retryInterval = const Duration(seconds: 10),
     this.restartInterval = const Duration(minutes: 25),
@@ -81,7 +82,11 @@ class TagScanService {
   final TagFilter filter;
   final PresenceTracker tracker;
   final BlePermissions permissions;
+  /// Balanced and batched (vehicle-app#135): a tag counts as gone only after
+  /// [PresenceConfig.absentAfter] (30 s), so seeing it a few seconds later
+  /// changes nothing, and the radio and the CPU rest in between.
   final BleScanMode scanMode;
+  final Duration reportDelay;
   final Duration evictInterval;
 
   /// Android allows at most 5 scan starts per 30 s, so keep this well above 6 s.
@@ -203,7 +208,7 @@ class TagScanService {
       if (!_wanted) return; // Stopped while awaiting.
       _scanStarted = _clock();
       _sub = _scanner
-          .scan(filter: scanFilter, mode: scanMode)
+          .scan(filter: scanFilter, mode: scanMode, reportDelay: reportDelay)
           .listen(_onResult, onError: _onError, onDone: _onDone);
       _setState(TagScanStatus.scanning);
     } catch (e) {

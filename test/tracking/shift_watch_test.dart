@@ -97,6 +97,23 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test("the app's word: no asking for 3 min; then (app gone or stuck) asking again", () async {
+    await trackingShiftPhone();
+    var now = DateTime(2026, 12, 1, 8);
+    final watch = ShiftWatch(client: client(), clock: () => now);
+    watch.appWatches();
+    expect(await watch.tick(), isNull, reason: 'the app has just checked');
+    now = now.add(const Duration(minutes: 2, seconds: 45));
+    expect(await watch.tick(), isNull);
+    now = now.add(const Duration(seconds: 15));
+    expect(await watch.tick(), ShiftWatchResult.open);
+    expect(requests, hasLength(1));
+    // A clock set back does not make the word last longer.
+    final fresh = ShiftWatch(client: client(), clock: () => now)..appWatches();
+    now = now.subtract(const Duration(hours: 1));
+    expect(fresh.due, isTrue);
+  });
+
   test('asks every few minutes, not on every 15 s tick', () async {
     await trackingShiftPhone();
     var now = DateTime(2026, 12, 1, 8);
@@ -104,7 +121,10 @@ void main() {
     expect(await watch.tick(), ShiftWatchResult.open);
     now = now.add(const Duration(seconds: 15));
     expect(await watch.tick(), isNull);
-    now = now.add(const Duration(minutes: 3));
+    // Every 5 min (vehicle-app#135).
+    now = now.add(const Duration(minutes: 4));
+    expect(await watch.tick(), isNull);
+    now = now.add(const Duration(seconds: 45));
     expect(await watch.tick(), ShiftWatchResult.open);
     expect(requests, hasLength(2));
   });

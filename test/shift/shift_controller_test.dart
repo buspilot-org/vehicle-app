@@ -200,6 +200,29 @@ void main() {
       expect(api.shiftChecks, 3, reason: 'no word, recent read: the tick still reads (every minute)');
     });
 
+    test('the background service hears that the app watches only after a real answer (vehicle-app#135)', () async {
+      tracking.appWatches = 0;
+      await tick(ShiftController.pollInterval);
+      expect(tracking.appWatches, 1, reason: 'a read: the shift is open');
+      c.engineSawShift(shiftId);
+      expect(tracking.appWatches, 2, reason: "the engine's word");
+      await tick(ShiftController.pollInterval);
+      expect(tracking.appWatches, 2, reason: 'a skipped tick is no answer');
+    });
+
+    test('signed out or failing in front: the background service is not held off', () async {
+      tracking.appWatches = 0;
+      api.failNext = const ShiftApiException(ShiftApiError.signedOut);
+      await tick(ShiftController.pollInterval);
+      expect(c.phase, ShiftPhase.signedOut);
+      c.engineSawShift(shiftId);
+      await tick(ShiftController.pollInterval);
+      expect(tracking.appWatches, 0);
+      api.failNext = const ShiftApiException(ShiftApiError.network);
+      await tick(ShiftController.pollInterval);
+      expect(tracking.appWatches, 0);
+    });
+
     test('paused: no poll; back after a while: one read; back at once: none', () async {
       c.pause();
       expect(c.polling, isFalse);

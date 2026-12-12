@@ -601,6 +601,7 @@ class ShiftController extends ChangeNotifier {
     if (s == null) return;
     if (openShiftId == s.id) {
       _engineSaidAt = _clock();
+      _tellServiceAppWatches();
       return;
     }
     engineCannotVouch();
@@ -617,6 +618,14 @@ class ShiftController extends ChangeNotifier {
 
   /// The app is in the background: no shift poll starts or runs there.
   bool _inBackground = false;
+
+  /// The app has just learned that this phone's shift is still open (a
+  /// read, or the engine's word): the background service may skip its own
+  /// check for a while (vehicle-app#135). Only after a real answer, so that
+  /// an app stuck in front (signed out, failing) never holds it off.
+  void _tellServiceAppWatches() {
+    if (phase == ShiftPhase.inShift && tracksShift && !_inBackground) tracking.appWatchesShift();
+  }
 
   /// The app went to the background: no shift reads there.
   void pause() {
@@ -660,6 +669,7 @@ class ShiftController extends ChangeNotifier {
         await _ended(now ?? s, byMe: false);
       } else {
         shift = now;
+        _tellServiceAppWatches();
         if (tracksShift && !tracking.running && trackingError == null) {
           if (!await tracking.start(serverUrl: setup.traccarUrl, deviceId: await deviceId())) {
             trackingError = tracking.error ?? '';

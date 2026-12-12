@@ -41,6 +41,10 @@ const statusRequestMessage = 'companionStatusRequest';
 const endTripMessage = 'companionEndTrip';
 const tripEndedMessage = 'companionTripEnded';
 
+/// Message the UI sends while it is in front, each time it has learned that
+/// the shift is still open: [ShiftWatch] then waits (vehicle-app#135).
+const appWatchesShiftMessage = 'companionAppWatchesShift';
+
 /// Runs inside our foreground service, next to the Traccar Client SDK's own
 /// service (which sends the positions): scans for the operator's tags, reads
 /// the battery, turns both into vehicle events and sends them to the engine.
@@ -133,7 +137,10 @@ class CompanionTaskHandler extends TaskHandler {
   void _onHealth() {
     final health = _health;
     if (health == null) return;
-    _record(_healthEvents.onReading(health.snapshot, health.warnings));
+    // Without the engine (shift mode), health events would only pile up in
+    // the queue, never sent (vehicle-app#135); the UI still shows the
+    // battery and warnings.
+    if (_uploader?.configured ?? false) _record(_healthEvents.onReading(health.snapshot, health.warnings));
     _publish();
   }
 
@@ -233,6 +240,7 @@ class CompanionTaskHandler extends TaskHandler {
   void onReceiveData(Object data) {
     if (data == statusRequestMessage) _publish();
     if (data == endTripMessage) unawaited(_endTrip());
+    if (data == appWatchesShiftMessage) _shiftWatch?.appWatches();
   }
 
   /// Records which tags are still on board, stops scanning and tries to send

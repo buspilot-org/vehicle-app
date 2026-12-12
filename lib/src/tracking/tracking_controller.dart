@@ -130,6 +130,13 @@ class TrackingController extends ChangeNotifier {
     await refreshLogs();
   }
 
+  /// Tells the background service that the app is in front and checks the
+  /// shift itself, so it skips its own check for a while
+  /// ([appWatchesShiftMessage], vehicle-app#135).
+  void appWatchesShift() {
+    if (companionRunning) FlutterForegroundTask.sendDataToTask(appWatchesShiftMessage);
+  }
+
   /// Version 1 kept unsent positions in its own queue file and used its own
   /// notification channel. Positions now go through the SDK, so the file is
   /// never sent; delete it rather than keep location history on the phone.
