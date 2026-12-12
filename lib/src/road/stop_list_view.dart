@@ -68,10 +68,15 @@ class _StopListViewState extends State<StopListView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _showCurrent());
   }
 
-  /// Scrolls the bus's row into view, a little below the top.
+  /// Scrolls the bus's row into view, a little below the top. Only the
+  /// list itself: Scrollable.ensureVisible would also move the pages around
+  /// it (a tap on the map's dot would stop on the list, vehicle-app#127).
   void _showCurrent() {
     final c = _current.currentContext;
-    if (c != null && mounted) Scrollable.ensureVisible(c, alignment: 0.2);
+    if (c == null || !mounted) return;
+    final list = Scrollable.maybeOf(c);
+    final row = c.findRenderObject();
+    if (list != null && row != null) list.position.ensureVisible(row, alignment: 0.2);
   }
 
   @override

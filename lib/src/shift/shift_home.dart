@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
+import '../map/road_map_layer.dart';
 import '../onboarding/onboarding.dart';
 import '../road/on_road_screen.dart';
 import '../road/road_api.dart';
@@ -40,6 +41,7 @@ class ShiftHome extends StatefulWidget {
     this.phoneChecks,
     this.roadApi,
     this.keepScreenOn,
+    this.roadMap,
     this.intro = false,
     this.practice,
     this.reviewSignIn = false,
@@ -57,6 +59,9 @@ class ShiftHome extends StatefulWidget {
 
   /// Keeps the screen on while the on-the-road screen is shown.
   final Future<void> Function(bool on)? keepScreenOn;
+
+  /// Draws the on-the-road map view (vehicle-app#127); null: none.
+  final RoadMapBuilder? roadMap;
   final VoidCallback? onSettings;
   final VoidCallback? onDeviceStatus;
   final VoidCallback? onSetUpAgain;
@@ -416,6 +421,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             key: const Key('on-road'),
             controller: _road!,
             keepScreenOn: widget.keepScreenOn,
+            map: widget.roadMap,
             // An assistant's phone does not drive: their menu opens while moving.
             holdWhileMoving: _c.crewRole != CrewRole.assistant,
             onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null

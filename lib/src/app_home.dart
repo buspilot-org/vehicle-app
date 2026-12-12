@@ -1,8 +1,12 @@
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
+import 'map/map_style.dart' show mapsAvailable;
+import 'map/maplibre_road_map.dart';
 import 'onboarding/onboarding.dart';
 import 'device/device_status_screen.dart';
 import 'check/system_check.dart';
@@ -405,6 +409,9 @@ class _AppHomeState extends State<AppHome> {
           // The on-the-road screen reads the trip from the engine as well.
           roadApi: _roadApi,
           keepScreenOn: DeviceChannel().keepScreenOn,
+          // MapLibre on phones and tablets; the car screen brings its own
+          // map later (vehicle-app#137).
+          roadMap: mapsAvailable && (Platform.isAndroid || Platform.isIOS) ? maplibreRoadMap : null,
           intro: true,
           reviewSignIn: isReviewSetup(_reviewSetup, _shift!.setup),
           onReady: widget.onLoaded,

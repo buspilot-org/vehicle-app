@@ -573,6 +573,8 @@
   "roadListOnTheWayTo": "{name} へ走行中",
   "roadViewDriving": "次の停留所",
   "roadViewStops": "すべての停留所",
+  "roadViewMap": "地図",
+  "roadMapNone": "この便の地図はありません。",
   "otherBusTripsBody": "今日の便は{vehicle}です。{vehicle}で運転しますか？",
   "otherBusPlanBody": "今日の予定は{vehicle}です。{vehicle}で運転しますか？",
   "otherBusKeepNote": "予備の車両などで{vehicle}を使うときは、そのままで大丈夫です。",

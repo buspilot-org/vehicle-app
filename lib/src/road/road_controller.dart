@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../check/system_check.dart';
+import '../map/geo_point.dart';
 import 'road_api.dart';
 import 'road_trip.dart';
 
@@ -61,6 +62,39 @@ class RoadController extends ChangeNotifier {
 
   /// The running (or due) trip; null when there is none.
   RoadTrip? trip;
+
+  /// The route line of [lineFor] (vehicle-app#127); empty when the engine
+  /// has none. Loaded only once the map has been shown, once per trip.
+  List<GeoPoint>? line;
+  String? lineFor;
+  bool _lineWanted = false;
+  bool _lineLoading = false;
+
+  /// The map is shown: load the trip's line if it is not there yet.
+  void wantLine() {
+    _lineWanted = true;
+    _loadLine();
+  }
+
+  /// The line of the trip shown, if loaded.
+  List<GeoPoint>? get tripLine => trip != null && lineFor == trip!.id ? line : null;
+
+  Future<void> _loadLine() async {
+    final id = trip?.id;
+    if (!_lineWanted || _lineLoading || id == null || lineFor == id || _disposed) return;
+    _lineLoading = true;
+    try {
+      final l = await api.line(id);
+      if (_disposed) return;
+      line = l;
+      lineFor = id;
+      _notify();
+    } on Object {
+      // No connection: the stops stand in; the next poll tries again.
+    } finally {
+      _lineLoading = false;
+    }
+  }
 
   /// The last call failed (no connection, engine busy): the screen keeps the
   /// last trip and says once that it updates by itself.
@@ -204,6 +238,7 @@ class RoadController extends ChangeNotifier {
     } finally {
       _refreshing = false;
       _notify();
+      unawaited(_loadLine());
     }
   }
 

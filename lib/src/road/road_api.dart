@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../check/system_check.dart';
 import '../check/system_check_api.dart';
+import '../map/geo_point.dart';
 import 'road_trip.dart';
 
 /// The engine calls of the on-the-road screen. The phone computes nothing on
@@ -20,6 +21,11 @@ abstract class RoadApi {
   /// The trip from the live API; null when it is gone or not visible.
   /// Throws [EngineCheckException] when the engine cannot be reached.
   Future<RoadTrip?> trip(String tripInstanceId);
+
+  /// The trip's route line (`GET /v1/live/trips/:id/shape`, server#263);
+  /// empty when the engine has none (the map joins the stops). Throws
+  /// [EngineCheckException] when the engine cannot be reached.
+  Future<List<GeoPoint>> line(String tripInstanceId);
 }
 
 /// One connection to the engine for the check and the trip, kept open
@@ -61,8 +67,9 @@ class EngineRoadApi implements RoadApi {
   @override
   Future<RoadTrip?> trip(String tripInstanceId) async {
     if (_engine.isEmpty) throw const EngineCheckException(null);
-    var res = await _get(tripInstanceId, await _token(refresh: false));
-    if (res.statusCode == 401) res = await _get(tripInstanceId, await _token(refresh: true));
+    final etag = _last?.id == tripInstanceId ? _last!.etag : null;
+    var res = await _get(tripInstanceId, await _token(refresh: false), etag: etag);
+    if (res.statusCode == 401) res = await _get(tripInstanceId, await _token(refresh: true), etag: etag);
     final last = _last;
     if (res.statusCode == 304 && last != null && last.id == tripInstanceId) return last.trip;
     if (res.statusCode == 404) {
@@ -83,18 +90,38 @@ class EngineRoadApi implements RoadApi {
     }
   }
 
-  Future<http.Response> _get(String id, String? token) async {
+  Future<http.Response> _get(String id, String? token, {String path = '', String? etag}) async {
     if (token == null) throw const EngineCheckException(401);
     try {
       return await _http
           .get(
-            Uri.parse('$_engine/v1/live/trips/${Uri.encodeComponent(id)}'),
+            Uri.parse('$_engine/v1/live/trips/${Uri.encodeComponent(id)}$path'),
             headers: {
               'Authorization': 'Bearer $token',
-              if (_last?.id == id) 'If-None-Match': _last!.etag,
+              'If-None-Match': ?etag,
             },
           )
           .timeout(const Duration(seconds: 8));
+    } on Object {
+      throw const EngineCheckException(null);
+    }
+  }
+
+  /// Fetched once per trip (the map asks again only for another trip).
+  @override
+  Future<List<GeoPoint>> line(String tripInstanceId) async {
+    if (_engine.isEmpty) throw const EngineCheckException(null);
+    var res = await _get(tripInstanceId, await _token(refresh: false), path: '/shape');
+    if (res.statusCode == 401) res = await _get(tripInstanceId, await _token(refresh: true), path: '/shape');
+    // No line for this trip (or an engine from before server#263).
+    if (res.statusCode == 404) return const [];
+    if (res.statusCode != 200) throw EngineCheckException(res.statusCode);
+    try {
+      final body = jsonDecode(utf8.decode(res.bodyBytes));
+      final coordinates = body is Map ? body['coordinates'] : null;
+      if (coordinates is! List) throw const FormatException('no coordinates');
+      final line = [for (final c in coordinates) ?GeoPoint.fromLonLat(c)];
+      return line.length >= 2 ? line : const [];
     } on Object {
       throw const EngineCheckException(null);
     }

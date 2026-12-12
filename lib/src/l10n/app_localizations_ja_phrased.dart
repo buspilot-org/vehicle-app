@@ -1677,6 +1677,12 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get roadViewStops => _p(super.roadViewStops);
 
   @override
+  String get roadViewMap => _p(super.roadViewMap);
+
+  @override
+  String get roadMapNone => _p(super.roadMapNone);
+
+  @override
   String otherBusTripsBody(String vehicle) => _p(super.otherBusTripsBody(vehicle));
 
   @override

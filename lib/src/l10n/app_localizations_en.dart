@@ -1984,6 +1984,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadViewStops => 'All stops';
 
   @override
+  String get roadViewMap => 'Map';
+
+  @override
+  String get roadMapNone => 'No map for this trip.';
+
+  @override
   String otherBusTripsBody(String vehicle) {
     return 'Today\'s trips are on $vehicle. Drive $vehicle?';
   }

@@ -1870,6 +1870,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadViewStops => 'すべての停留所';
 
   @override
+  String get roadViewMap => '地図';
+
+  @override
+  String get roadMapNone => 'この便の地図はありません。';
+
+  @override
   String otherBusTripsBody(String vehicle) {
     return '今日の便は$vehicleです。$vehicleで運転しますか？';
   }
