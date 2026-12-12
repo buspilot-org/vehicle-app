@@ -81,11 +81,16 @@ class BuspilotBleScanner {
   /// `scan_failed`) arrive as [PlatformException]s on the stream.
   ///
   /// Only one scan can run at a time; listening again replaces the scan.
+  ///
+  /// [reportDelay] above zero lets the Bluetooth chip collect results and
+  /// hand them over in batches, which saves power; phones whose chip cannot
+  /// batch report each result at once instead.
   Stream<RawScanResult> scan({
     BleScanFilter filter = const BleScanFilter(),
     BleScanMode mode = BleScanMode.lowLatency,
+    Duration reportDelay = Duration.zero,
   }) {
-    final args = {...filter.toMap(), 'scanMode': mode.name};
+    final args = {...filter.toMap(), 'scanMode': mode.name, 'reportDelayMs': reportDelay.inMilliseconds};
     return _events.receiveBroadcastStream(args).map((event) {
       final map = event as Map<Object?, Object?>;
       return RawScanResult(

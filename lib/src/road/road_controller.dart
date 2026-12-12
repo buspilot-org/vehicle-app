@@ -130,8 +130,16 @@ class RoadController extends ChangeNotifier {
   Future<void> _cycle(int run) async {
     await refresh();
     if (run != _run || !_polling || _disposed) return;
-    _poll = Timer(trip == null ? idleInterval : pollInterval, () => _cycle(run));
+    _poll = Timer(nextInterval, () => _cycle(run));
   }
+
+  /// Calls that failed in a row (no connection, the engine busy or
+  /// refusing): the poll waits twice, then four times as long
+  /// (vehicle-app#135), until a call goes through.
+  int _failures = 0;
+
+  /// The wait before the next call.
+  Duration get nextInterval => (trip == null ? idleInterval : pollInterval) * (1 << _failures.clamp(0, 2));
 
   /// Stops polling (the app went to the background).
   void pause() {
@@ -160,6 +168,7 @@ class RoadController extends ChangeNotifier {
         if (t != null && t.active && !_endedHere.contains(t.id)) {
           trip = t;
           offline = false;
+          _failures = 0;
           return;
         }
       }
@@ -171,7 +180,9 @@ class RoadController extends ChangeNotifier {
       _checkedAt = now;
       trip = t == null || t.over || _endedHere.contains(t.id) ? null : t;
       offline = false;
+      _failures = 0;
     } on EngineCheckException catch (e) {
+      _failures++;
       // Signed out or not allowed: nothing to show. Anything else (no
       // connection, the engine busy, restarting or down): keep the last trip.
       if (e.status == 401 || e.status == 403 || e.status == 404) {
@@ -184,6 +195,7 @@ class RoadController extends ChangeNotifier {
       }
     } on Object {
       // An answer the app cannot read: as if offline, keep the last trip.
+      _failures++;
       offline = true;
     } finally {
       _refreshing = false;

@@ -586,6 +586,8 @@ class ShiftController extends ChangeNotifier {
   /// and it was read within [checkEvery].
   @visibleForTesting
   void pollTick() {
+    // In front, the app checks the shift: the service need not (vehicle-app#135).
+    if (tracksShift) tracking.appWatchesShift();
     final now = _clock();
     final engineSays = _engineSaidAt != null && now.difference(_engineSaidAt!) < engineWordFor;
     final recent = _checkedAt != null && now.difference(_checkedAt!) < checkEvery;
@@ -628,6 +630,7 @@ class ShiftController extends ChangeNotifier {
   void resume() {
     _inBackground = false;
     if (shift == null || phase != ShiftPhase.inShift) return;
+    if (tracksShift) tracking.appWatchesShift();
     if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
     if (_poll == null) _startPolling();
   }

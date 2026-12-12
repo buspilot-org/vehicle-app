@@ -168,6 +168,23 @@ void main() {
     expect(c.checkRefusals, 1);
   });
 
+  test('failed calls in a row: the poll waits twice, then four times as long; a call that works resets it (vehicle-app#135)', () async {
+    final api = FakeRoadApi(tripNow: demoTrip());
+    final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+    addTearDown(c.dispose);
+    await c.refresh();
+    expect(c.nextInterval, const Duration(seconds: 15));
+    api.fail = const EngineCheckException(503);
+    await c.refresh();
+    expect(c.nextInterval, const Duration(seconds: 30));
+    await c.refresh();
+    await c.refresh();
+    expect(c.nextInterval, const Duration(seconds: 60));
+    api.fail = null;
+    await c.refresh();
+    expect(c.nextInterval, const Duration(seconds: 15));
+  });
+
   group('EngineCheck', () {
     test("the bus's open shift, when the answer says", () {
       final open = EngineCheck.fromJson({'v': 1, 'shift': {'id': 's1'}, 'vehicle': {'followed': false}}, 'ja');

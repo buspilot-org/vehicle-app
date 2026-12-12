@@ -104,7 +104,10 @@ void main() {
     expect(await watch.tick(), ShiftWatchResult.open);
     now = now.add(const Duration(seconds: 15));
     expect(await watch.tick(), isNull);
-    now = now.add(const Duration(minutes: 3));
+    // Every 5 min (vehicle-app#135).
+    now = now.add(const Duration(minutes: 4));
+    expect(await watch.tick(), isNull);
+    now = now.add(const Duration(seconds: 45));
     expect(await watch.tick(), ShiftWatchResult.open);
     expect(requests, hasLength(2));
   });

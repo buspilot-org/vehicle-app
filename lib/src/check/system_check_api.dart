@@ -12,13 +12,15 @@ import 'system_check.dart';
 /// The engine's check (with the signed-in person's access token) and
 /// `record_shift_check` in Supabase.
 class SupabaseSystemCheckApi implements SystemCheckApi {
-  SupabaseSystemCheckApi(this._client, {required String positionsUrl, http.Client? httpClient})
+  SupabaseSystemCheckApi(this._client, {required String positionsUrl, http.Client? httpClient, EngineTokens? tokens})
     : _engine = engineBaseFromPositionsUrl(positionsUrl),
-      _http = httpClient ?? http.Client();
+      _http = httpClient ?? http.Client(),
+      _tokens = tokens ?? EngineTokens.of(_client);
 
   final SupabaseClient _client;
   final String _engine;
   final http.Client _http;
+  final EngineTokens _tokens;
 
   @override
   Future<EngineCheck> engineCheck(String vehicleId, String language) async {
@@ -37,7 +39,7 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
     }
   }
 
-  Future<String?> _token({required bool refresh}) => engineAccessToken(_client, refresh: refresh);
+  Future<String?> _token({required bool refresh}) => _tokens.token(refresh: refresh);
 
   Future<http.Response> _get(String vehicleId, String? token) async {
     if (token == null) throw const EngineCheckException(401);
@@ -59,19 +61,79 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
   }
 }
 
-/// The signed-in person's access token for the engine; [refresh] gets a new
-/// one (after a `401`). Null when signed out.
-Future<String?> engineAccessToken(SupabaseClient client, {required bool refresh}) async {
-  final session = client.auth.currentSession;
-  if (session == null) return null;
-  if (refresh || session.isExpired) {
+/// The signed-in person's access token for the engine; `refresh: true` gets
+/// a new one (after a `401`). Null when signed out.
+///
+/// Refreshes wait for each other (vehicle-app#135): at most one a
+/// [minGap], and after a failed one twice as long each time, up to
+/// [maxGap]. A session that cannot be refreshed then costs one token call
+/// every 15 min instead of two every poll. A refresh that works resets it.
+class EngineTokens {
+  EngineTokens({
+    required this.current,
+    required this.expired,
+    required this.refresh,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  factory EngineTokens.of(SupabaseClient client) => EngineTokens(
+    current: () => client.auth.currentSession?.accessToken,
+    expired: () => client.auth.currentSession?.isExpired ?? true,
+    refresh: () async => (await client.auth.refreshSession()).session?.accessToken,
+  );
+
+  static const minGap = Duration(minutes: 1);
+  static const maxGap = Duration(minutes: 15);
+
+  /// The session's access token; null when signed out.
+  final String? Function() current;
+
+  /// Whether that token has expired.
+  final bool Function() expired;
+
+  /// A new token from the auth server; null or a throw when it failed.
+  final Future<String?> Function() refresh;
+  final DateTime Function() _clock;
+
+  DateTime? _refreshedAt;
+  int _failures = 0;
+  Future<String?>? _running;
+
+  /// How long after the last refresh the next one may run.
+  Duration get gap {
+    final g = minGap * (1 << _failures.clamp(0, 4));
+    return g > maxGap ? maxGap : g;
+  }
+
+  bool get _mayRefresh => _refreshedAt == null || _clock().difference(_refreshedAt!) >= gap;
+
+  Future<String?> token({required bool refresh}) async {
+    final token = current();
+    if (token == null) return null;
+    if (!refresh && !expired()) return token;
+    // A refresh already running (the check and the trip at once): wait
+    // for it. Otherwise, while waiting: the token as it is (null after a
+    // 401, so that no request is sent with a token just refused).
+    if (_running == null && !_mayRefresh) return refresh ? null : token;
+    final running = _running ??= _refreshNow();
     try {
-      return (await client.auth.refreshSession()).session?.accessToken;
-    } on Object {
-      return refresh ? null : session.accessToken;
+      return await running ?? (refresh ? null : token);
+    } finally {
+      if (identical(_running, running)) _running = null;
     }
   }
-  return session.accessToken;
+
+  Future<String?> _refreshNow() async {
+    _refreshedAt = _clock();
+    try {
+      final t = await refresh();
+      _failures = t == null ? _failures + 1 : 0;
+      return t;
+    } on Object {
+      _failures++;
+      return null;
+    }
+  }
 }
 
 /// Permissions and battery from Android; the test position from the SDK.

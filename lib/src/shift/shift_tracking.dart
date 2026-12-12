@@ -23,6 +23,10 @@ abstract class ShiftTracking {
 
   /// Why the last start or stop failed, in the phone's language.
   String? get error;
+
+  /// The app is in front and checks the shift itself: the background
+  /// service skips its own check for a while (vehicle-app#135).
+  void appWatchesShift();
 }
 
 class TrackingShiftTracking implements ShiftTracking {
@@ -89,4 +93,7 @@ class TrackingShiftTracking implements ShiftTracking {
 
   @override
   String? get error => controller.startError;
+
+  @override
+  void appWatchesShift() => controller.appWatchesShift();
 }

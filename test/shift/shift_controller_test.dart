@@ -200,6 +200,14 @@ void main() {
       expect(api.shiftChecks, 3, reason: 'no word, recent read: the tick still reads (every minute)');
     });
 
+    test('each tick tells the background service that the app checks the shift (vehicle-app#135)', () async {
+      tracking.appWatches = 0;
+      await tick(ShiftController.pollInterval);
+      c.engineSawShift(shiftId);
+      await tick(ShiftController.pollInterval);
+      expect(tracking.appWatches, 2, reason: 'also when the engine vouched and nothing was read');
+    });
+
     test('paused: no poll; back after a while: one read; back at once: none', () async {
       c.pause();
       expect(c.polling, isFalse);

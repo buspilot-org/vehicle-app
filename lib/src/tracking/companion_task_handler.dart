@@ -41,6 +41,13 @@ const statusRequestMessage = 'companionStatusRequest';
 const endTripMessage = 'companionEndTrip';
 const tripEndedMessage = 'companionTripEnded';
 
+/// Message the UI sends about every minute while it is in front and checks
+/// the shift itself: [ShiftWatch] then waits (vehicle-app#135). Without it
+/// for [appWatchCounts] (the app went to the background or was closed), the
+/// service checks again.
+const appWatchesShiftMessage = 'companionAppWatchesShift';
+const appWatchCounts = Duration(minutes: 3);
+
 /// Runs inside our foreground service, next to the Traccar Client SDK's own
 /// service (which sends the positions): scans for the operator's tags, reads
 /// the battery, turns both into vehicle events and sends them to the engine.
@@ -62,6 +69,9 @@ class CompanionTaskHandler extends TaskHandler {
   /// when the server has ended it while the UI was not running.
   ShiftWatch? _shiftWatch;
   bool _stoppingForEndedShift = false;
+
+  /// When the app last said that it checks the shift itself.
+  DateTime? _appWatchedAt;
 
   /// Texts for the UI (sent as strings in [CompanionStatus]): this isolate
   /// has no BuildContext, so they are looked up for the phone's language,
@@ -133,7 +143,10 @@ class CompanionTaskHandler extends TaskHandler {
   void _onHealth() {
     final health = _health;
     if (health == null) return;
-    _record(_healthEvents.onReading(health.snapshot, health.warnings));
+    // Without the engine (shift mode), health events would only pile up in
+    // the queue, never sent (vehicle-app#135); the UI still shows the
+    // battery and warnings.
+    if (_uploader?.configured ?? false) _record(_healthEvents.onReading(health.snapshot, health.warnings));
     _publish();
   }
 
@@ -204,6 +217,8 @@ class CompanionTaskHandler extends TaskHandler {
   Future<void> _watchShift() async {
     final watch = _shiftWatch;
     if (watch == null || _stopping || _stoppingForEndedShift) return;
+    final appWatched = _appWatchedAt;
+    if (appWatched != null && DateTime.now().difference(appWatched) < appWatchCounts) return;
     final result = await watch.tick();
     if (result != ShiftWatchResult.ended || _stopping) return;
     _stoppingForEndedShift = true;
@@ -233,6 +248,7 @@ class CompanionTaskHandler extends TaskHandler {
   void onReceiveData(Object data) {
     if (data == statusRequestMessage) _publish();
     if (data == endTripMessage) unawaited(_endTrip());
+    if (data == appWatchesShiftMessage) _appWatchedAt = DateTime.now();
   }
 
   /// Records which tags are still on board, stops scanning and tries to send

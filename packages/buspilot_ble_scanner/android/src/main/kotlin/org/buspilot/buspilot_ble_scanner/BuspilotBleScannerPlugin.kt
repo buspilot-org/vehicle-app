@@ -99,10 +99,14 @@ class BuspilotBleScannerPlugin :
             events.error("invalid_filter", "No beacon format selected", null)
             return
         }
+        // Batched results save power where the chip can hold them; elsewhere a delay would make
+        // the scan fail, so results come one by one as before.
+        val wantedDelay = (args["reportDelayMs"] as? Number)?.toLong() ?: 0L
+        val reportDelay = if (wantedDelay > 0 && adapter.isOffloadedScanBatchingSupported) wantedDelay else 0L
         val settings = ScanSettings.Builder()
             .setScanMode(scanMode(args["scanMode"] as? String))
             .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
-            .setReportDelay(0)
+            .setReportDelay(reportDelay)
             .build()
         val cb = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) = emit(this, result)
