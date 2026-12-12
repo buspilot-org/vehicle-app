@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
@@ -36,9 +37,25 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   bool _drawing = false;
   bool _again = false;
 
-  /// The line drawn last (the source changes only with another trip).
+  /// What was drawn last: the map is told only about changes (the screen
+  /// rebuilds every few seconds for its clock).
   List<GeoPoint>? _drawnLine;
+  bool? _drawnStraight;
+  String? _drawnStops;
+  GeoPoint? _drawnBus;
+  bool _busDrawn = false;
   GeoPoint? _cameraAt;
+  bool _framed = false;
+
+  void _forget() {
+    _drawnLine = null;
+    _drawnStraight = null;
+    _drawnStops = null;
+    _drawnBus = null;
+    _busDrawn = false;
+    _cameraAt = null;
+    _framed = false;
+  }
 
   @override
   void didUpdateWidget(MapLibreRoadMap old) {
@@ -52,45 +69,63 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
 
   static List<double> _lonLat(GeoPoint p) => [p.lon, p.lat];
 
-  Future<void> _addLayers(MapLibreMapController c) async {
+  /// White edges in both themes: they show on the light and the dark map.
+  static const _edge = '#ffffff';
+
+  /// Each layer on its own: one that fails is logged, the others still draw.
+  Future<bool> _addLayers(MapLibreMapController c) async {
     final bp = context.brand;
     final empty = _collection(const []);
-    for (final id in [_srcLine, _srcStops, _srcBus]) {
-      await c.addGeoJsonSource(id, empty);
+    var ok = true;
+    Future<void> step(String what, Future<void> Function() add) async {
+      try {
+        await add();
+      } on Object catch (e) {
+        ok = false;
+        debugPrint('road map: $what failed: $e');
+      }
     }
-    await c.addLineLayer(
-      _srcLine,
-      'bp-line-casing',
-      LineLayerProperties(lineColor: _hex(bp.surface), lineWidth: 10, lineJoin: 'round', lineCap: 'round'),
+
+    for (final id in [_srcLine, _srcStops, _srcBus]) {
+      await step('source $id', () => c.addGeoJsonSource(id, empty));
+    }
+    await step(
+      'line casing',
+      () => c.addLineLayer(_srcLine, 'bp-line-casing', const LineLayerProperties(lineColor: _edge, lineWidth: 10, lineJoin: 'round', lineCap: 'round')),
     );
-    await c.addLineLayer(
-      _srcLine,
-      'bp-line',
-      LineLayerProperties(
-        lineColor: _hex(bp.primary),
-        lineWidth: 6,
-        lineJoin: 'round',
-        lineCap: 'round',
-        // Straight lines between the stops (no line from the engine): dashed.
-        lineDasharray: ['case', ['get', 'straight'], ['literal', [1.5, 1.5]], ['literal', [1, 0]]],
+    // The engine's line solid; straight lines between the stops (no line
+    // from the engine) dashed. Two layers with a constant dash each: a dash
+    // from a feature property is not drawn on Android and iOS.
+    final line = LineLayerProperties(lineColor: _hex(bp.primary), lineWidth: 6, lineJoin: 'round', lineCap: 'round');
+    await step('line', () => c.addLineLayer(_srcLine, 'bp-line', line, filter: ['!=', ['get', 'straight'], true]));
+    await step(
+      'straight line',
+      () => c.addLineLayer(
+        _srcLine,
+        'bp-line-straight',
+        LineLayerProperties(lineColor: _hex(bp.primary), lineWidth: 6, lineJoin: 'round', lineDasharray: const [1.5, 1.5]),
+        filter: ['==', ['get', 'straight'], true],
       ),
     );
     // Passed stops small and muted; the next one large in the accent.
-    await c.addCircleLayer(
-      _srcStops,
-      'bp-stops',
-      CircleLayerProperties(
-        circleRadius: ['match', ['get', 'kind'], 'next', 11, 'passed', 5, 7],
-        circleColor: ['match', ['get', 'kind'], 'next', _hex(bp.accent), 'passed', _hex(bp.unknown), _hex(bp.surface)],
-        circleStrokeColor: ['match', ['get', 'kind'], 'passed', _hex(bp.unknown), _hex(bp.primary)],
-        circleStrokeWidth: 3,
+    await step(
+      'stops',
+      () => c.addCircleLayer(
+        _srcStops,
+        'bp-stops',
+        CircleLayerProperties(
+          circleRadius: ['match', ['get', 'kind'], 'next', 11, 'passed', 5, 7],
+          circleColor: ['match', ['get', 'kind'], 'next', _hex(bp.accent), 'passed', _hex(bp.unknown), _edge],
+          circleStrokeColor: ['match', ['get', 'kind'], 'passed', _edge, _hex(bp.primary)],
+          circleStrokeWidth: 3,
+        ),
       ),
     );
-    await c.addCircleLayer(
-      _srcBus,
-      'bp-bus',
-      CircleLayerProperties(circleRadius: 12, circleColor: _hex(bp.primary), circleStrokeColor: _hex(bp.onPrimary), circleStrokeWidth: 4),
+    await step(
+      'bus',
+      () => c.addCircleLayer(_srcBus, 'bp-bus', CircleLayerProperties(circleRadius: 12, circleColor: _hex(bp.primary), circleStrokeColor: _edge, circleStrokeWidth: 4)),
     );
+    return ok;
   }
 
   /// One drawing at a time; a change meanwhile draws once more after it.
@@ -107,8 +142,11 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
         _again = false;
         await _drawNow(c);
       } while (_again && mounted);
-    } on Object {
-      // The map went away meanwhile (page swiped off): nothing to draw on.
+    } on Object catch (e) {
+      // The map went away meanwhile (page swiped off), or the style is
+      // changing: the next change or style load draws again.
+      debugPrint('road map: drawing failed: $e');
+      _forget();
     } finally {
       _drawing = false;
     }
@@ -116,8 +154,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
 
   Future<void> _drawNow(MapLibreMapController c) async {
     final d = widget.data;
-    if (!identical(_drawnLine, d.line)) {
-      _drawnLine = d.line;
+    if (!(identical(_drawnLine, d.line) || listEquals(_drawnLine, d.line)) || _drawnStraight != d.lineFromStops) {
       await c.setGeoJsonSource(
         _srcLine,
         _collection([
@@ -129,30 +166,41 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
             },
         ]),
       );
+      // Only once it is drawn: a failed update is tried again.
+      _drawnLine = d.line;
+      _drawnStraight = d.lineFromStops;
     }
-    await c.setGeoJsonSource(
-      _srcStops,
-      _collection([
-        for (final s in d.stops)
-          {
-            'type': 'Feature',
-            'properties': {'kind': s.kind.name},
-            'geometry': {'type': 'Point', 'coordinates': _lonLat(s.point)},
-          },
-      ]),
-    );
+    final stopsKey = [for (final s in d.stops) '${s.sequence}:${s.kind.name}:${s.point.lat},${s.point.lon}'].join(' ');
+    if (stopsKey != _drawnStops) {
+      await c.setGeoJsonSource(
+        _srcStops,
+        _collection([
+          for (final s in d.stops)
+            {
+              'type': 'Feature',
+              'properties': {'kind': s.kind.name},
+              'geometry': {'type': 'Point', 'coordinates': _lonLat(s.point)},
+            },
+        ]),
+      );
+      _drawnStops = stopsKey;
+    }
     final bus = d.bus;
-    await c.setGeoJsonSource(
-      _srcBus,
-      _collection([
-        if (bus != null)
-          {
-            'type': 'Feature',
-            'properties': const <String, Object?>{},
-            'geometry': {'type': 'Point', 'coordinates': _lonLat(bus)},
-          },
-      ]),
-    );
+    if (!_busDrawn || bus != _drawnBus) {
+      await c.setGeoJsonSource(
+        _srcBus,
+        _collection([
+          if (bus != null)
+            {
+              'type': 'Feature',
+              'properties': const <String, Object?>{},
+              'geometry': {'type': 'Point', 'coordinates': _lonLat(bus)},
+            },
+        ]),
+      );
+      _drawnBus = bus;
+      _busDrawn = true;
+    }
     await _moveCamera(c, d);
   }
 
@@ -163,13 +211,17 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       if (bus == _cameraAt) return;
       final first = _cameraAt == null;
       _cameraAt = bus;
+      _framed = false;
       final update = CameraUpdate.newLatLngZoom(LatLng(bus.lat, bus.lon), MapLibreRoadMap.followZoom);
       await (first ? c.moveCamera(update) : c.animateCamera(update, duration: const Duration(milliseconds: 800)));
       return;
     }
+    // Without a bus: the whole line, once (again when the bus goes away).
+    if (_framed && _cameraAt == null) return;
     _cameraAt = null;
     final points = d.line.isNotEmpty ? d.line : [for (final s in d.stops) s.point];
     if (points.isEmpty) return;
+    _framed = true;
     if (points.length == 1) {
       await c.moveCamera(CameraUpdate.newLatLngZoom(LatLng(points.first.lat, points.first.lon), MapLibreRoadMap.followZoom));
       return;
@@ -206,13 +258,11 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       onStyleLoadedCallback: () async {
         final c = _c;
         if (c == null || !mounted) return;
-        _drawnLine = null;
-        _cameraAt = null;
-        try {
-          await _addLayers(c);
-        } on Object {
-          return;
-        }
+        _forget();
+        _ready = false;
+        // Draw what could be added; a missing layer was logged.
+        await _addLayers(c);
+        if (!mounted) return;
         _ready = true;
         await _draw();
       },

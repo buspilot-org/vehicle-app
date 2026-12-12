@@ -50,15 +50,18 @@ class RoadMapData {
   static RoadMapData of(RoadView view, List<GeoPoint>? line) {
     final trip = view.trip;
     final next = view.ringStop?.sequence;
+    final nextIndex = next == null ? -1 : trip.stops.indexWhere((s) => s.sequence == next);
     final stops = [
-      for (final s in trip.stops)
+      for (final (i, s) in trip.stops.indexed)
         if (s.location != null)
           MapStop(
             sequence: s.sequence,
             point: s.location!,
             kind: s.sequence == next
                 ? MapStopKind.next
-                : s.reached
+                // Behind the bus but never reached (skipped): passed, as in
+                // the stop list.
+                : s.reached || (nextIndex >= 0 && i < nextIndex)
                 ? MapStopKind.passed
                 : MapStopKind.ahead,
           ),

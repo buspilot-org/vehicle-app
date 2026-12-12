@@ -256,7 +256,11 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
                           explicitChildNodes: true,
                           child: StopListView(view: view, onDetails: _onDetails, onScroll: _stillLooking),
                         ),
-                        if (widget.map != null) RoadMapView(view: view, controller: widget.controller, map: widget.map!),
+                        if (widget.map != null)
+                          Semantics(
+                            explicitChildNodes: true,
+                            child: RoadMapView(view: view, controller: widget.controller, map: widget.map!),
+                          ),
                       ],
                     ),
                   ),

@@ -623,12 +623,12 @@ void main() {
 
       // Three times the text size, iOS accessibility sizes (vehicle-app#142):
       // the clock stays at twice, so the title keeps its room.
-      testWidgets('86 on the road, the map', skip: skip, (tester) async {
-        await road(tester, '86-road-map', demoTrip(names: stopNames, located: true), t0.add(const Duration(minutes: 3, seconds: 20)), map: true);
-      });
-
       testWidgets('85 on the road, three times the text size', skip: skip, (tester) async {
         await road(tester, '85-road-text-3x', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), textScale: 3);
+      });
+
+      testWidgets('86 on the road, the map', skip: skip, (tester) async {
+        await road(tester, '86-road-map', demoTrip(names: stopNames, located: true), t0.add(const Duration(minutes: 3, seconds: 20)), map: true);
       });
 
       testWidgets('74 on the road, status dash waiting', skip: skip, (tester) async {

@@ -64,15 +64,18 @@ class RoadController extends ChangeNotifier {
   RoadTrip? trip;
 
   /// The route line of [lineFor] (vehicle-app#127); empty when the engine
-  /// has none. Loaded only once the map has been shown, once per trip.
+  /// has none. Loaded only for a trip whose map has been shown, once.
   List<GeoPoint>? line;
   String? lineFor;
-  bool _lineWanted = false;
+
+  /// The trip whose map has been shown.
+  String? _lineWantedFor;
   bool _lineLoading = false;
 
-  /// The map is shown: load the trip's line if it is not there yet.
+  /// The map of the trip shown is on screen: load its line if it is not
+  /// there yet (again after a failure, at the next poll).
   void wantLine() {
-    _lineWanted = true;
+    _lineWantedFor = trip?.id;
     _loadLine();
   }
 
@@ -81,7 +84,7 @@ class RoadController extends ChangeNotifier {
 
   Future<void> _loadLine() async {
     final id = trip?.id;
-    if (!_lineWanted || _lineLoading || id == null || lineFor == id || _disposed) return;
+    if (id == null || _lineWantedFor != id || _lineLoading || lineFor == id || _disposed) return;
     _lineLoading = true;
     try {
       final l = await api.line(id);

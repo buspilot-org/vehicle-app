@@ -35,6 +35,13 @@ class _RoadMapViewState extends State<RoadMapView> {
   }
 
   @override
+  void didUpdateWidget(RoadMapView old) {
+    super.didUpdateWidget(old);
+    // Another trip while the map is shown: its line.
+    if (old.view.trip.id != widget.view.trip.id) widget.controller.wantLine();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final bp = context.brand;
@@ -45,40 +52,50 @@ class _RoadMapViewState extends State<RoadMapView> {
     final next = view.ringStop;
     final from = next == null ? stops.indexWhere((s) => !s.reached) : stops.indexOf(next);
     final named = from < 0 ? const <int>[] : [for (var i = from; i < stops.length && i < from + RoadMapView.namedStops; i++) i];
+    // Little height (landscape, large text): only the next stop, so that
+    // the card never fills the page; its text at most twice the size.
+    final rows = MediaQuery.sizeOf(context).height < 500 ? named.take(1).toList() : named;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (named.isNotEmpty)
-          Container(
+        if (rows.isNotEmpty)
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 2,
+            child: Container(
             key: const Key('road-map-stops'),
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             color: bp.surface,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (n, i) in named.indexed)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      children: [
-                        Icon(n == 0 ? Icons.radio_button_checked : Icons.circle_outlined, size: n == 0 ? 22 : 16, color: n == 0 ? bp.accent : bp.textMuted),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            stopName(context, stops[i], i),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: (n == 0 ? theme.textTheme.titleLarge : theme.textTheme.bodyLarge)?.copyWith(
-                              color: n == 0 ? bp.text : bp.textMuted,
-                              fontWeight: n == 0 ? FontWeight.w700 : null,
+                for (final (n, i) in rows.indexed)
+                  // One item each; the first says it is the next stop.
+                  MergeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          Icon(n == 0 ? Icons.radio_button_checked : Icons.circle_outlined, size: n == 0 ? 22 : 16, color: n == 0 ? bp.accent : bp.textMuted),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              stopName(context, stops[i], i),
+                              semanticsLabel: n == 0 ? '${l.roadViewDriving}: ${stopName(context, stops[i], i)}' : null,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: (n == 0 ? theme.textTheme.titleLarge : theme.textTheme.bodyLarge)?.copyWith(
+                                color: n == 0 ? bp.text : bp.textMuted,
+                                fontWeight: n == 0 ? FontWeight.w700 : null,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
               ],
             ),
+          ),
           ),
         Expanded(
           child: data.drawable

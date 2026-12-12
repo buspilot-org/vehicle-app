@@ -83,6 +83,17 @@ void main() {
       expect(RoadMapData.of(RoadView.of(liveTrip(), t0), null).lineFromStops, isTrue);
     });
 
+    test('a stop behind the bus never reached (skipped): passed, as in the stop list', () {
+      final body = liveBody();
+      final stops = ((body['trip']! as Map)['stops']! as List).cast<Map<String, Object?>>();
+      // Stop 3 skipped: the bus left stop 4 and drives to stop 5.
+      stops[3]
+        ..['state'] = 'departed'
+        ..['departedAt'] = t0.add(const Duration(minutes: 6)).toUtc().toIso8601String();
+      final d = RoadMapData.of(RoadView.of(RoadTrip.fromLiveJson(body), t0.add(const Duration(minutes: 7))), null);
+      expect(d.stops.map((s) => s.kind), [MapStopKind.passed, MapStopKind.passed, MapStopKind.passed, MapStopKind.passed, MapStopKind.next]);
+    });
+
     test('no places at all: nothing to draw', () {
       final d = RoadMapData.of(RoadView.of(liveTrip(bus: false, locations: false), t0), null);
       expect(d.drawable, isFalse);
@@ -133,6 +144,17 @@ void main() {
       await road.refresh();
       await pumpEventQueue();
       expect(api.calls.where((c) => c.startsWith('line')), hasLength(2), reason: 'not again for the same trip');
+      // The next trip: its line only once its map is shown.
+      final next = RoadTrip.fromLiveJson(liveBody()..['trip'] = {...(liveBody()['trip']! as Map), 'id': 'next-trip'});
+      api.tripNow = next;
+      road.trip = next;
+      await road.refresh();
+      await pumpEventQueue();
+      expect(api.calls.where((c) => c == 'line next-trip'), isEmpty);
+      expect(road.tripLine, isNull, reason: "not the last trip's line");
+      road.wantLine();
+      await pumpEventQueue();
+      expect(road.tripLine, line);
     });
   });
 
@@ -216,6 +238,31 @@ void main() {
       await swipe(tester);
       expect(find.byKey(const Key('road-map-none')), findsOneWidget);
       expect(find.byKey(const Key('fake-map')), findsNothing);
+    });
+
+    for (final landscape in [false, true]) {
+      testWidgets('the map at three times the text size${landscape ? ', landscape' : ''}: nothing overflows', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpRoad(tester, liveTrip());
+        if (landscape) {
+          tester.view.physicalSize = const Size(2400, 1080);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byKey(const Key('road-page-dot-2')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('fake-map')), findsOneWidget);
+        expect(find.descendant(of: find.byKey(const Key('road-map-stops')), matching: find.text('Sannomiya')), findsOneWidget);
+      });
+    }
+
+    testWidgets('the next stop is read as the next stop', (tester) async {
+      await pumpRoad(tester, liveTrip());
+      await tester.tap(find.byKey(const Key('road-page-dot-2')));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Next stop: Sannomiya'), findsOneWidget);
+      expect(find.bySemanticsLabel('Motomachi'), findsOneWidget);
     });
 
     testWidgets('a build without maps: two views as before', (tester) async {
