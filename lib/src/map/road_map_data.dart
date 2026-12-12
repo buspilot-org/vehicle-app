@@ -1,0 +1,78 @@
+import '../road/road_trip.dart';
+import 'geo_point.dart';
+
+/// How a stop shows on the map.
+enum MapStopKind {
+  /// The bus has been there.
+  passed,
+
+  /// The stop the driving view is about.
+  next,
+
+  /// Still to come.
+  ahead,
+}
+
+class MapStop {
+  const MapStop({required this.sequence, required this.point, required this.kind});
+
+  final int sequence;
+  final GeoPoint point;
+  final MapStopKind kind;
+}
+
+/// What the map view draws (vehicle-app#127). Plain data, so that the
+/// phone's map and the car screen's map (vehicle-app#137) draw the same.
+class RoadMapData {
+  const RoadMapData({required this.line, required this.stops, this.lineFromStops = false, this.bus, this.heading});
+
+  /// The route line; at least two points, or empty.
+  final List<GeoPoint> line;
+
+  /// The engine has no line for the trip: straight lines between the stops.
+  final bool lineFromStops;
+
+  /// The stops with a place, in order.
+  final List<MapStop> stops;
+
+  /// Where the bus is; null when the engine does not show it (not running,
+  /// no fresh position, off the route).
+  final GeoPoint? bus;
+
+  /// Degrees from north, clockwise; null when unknown.
+  final double? heading;
+
+  /// Something to draw.
+  bool get drawable => line.length >= 2 || stops.isNotEmpty || bus != null;
+
+  /// From the screen's view and the line the engine has for the trip
+  /// (null: not loaded yet or none; the stops then stand in).
+  static RoadMapData of(RoadView view, List<GeoPoint>? line) {
+    final trip = view.trip;
+    final next = view.ringStop?.sequence;
+    final nextIndex = next == null ? -1 : trip.stops.indexWhere((s) => s.sequence == next);
+    final stops = [
+      for (final (i, s) in trip.stops.indexed)
+        if (s.location != null)
+          MapStop(
+            sequence: s.sequence,
+            point: s.location!,
+            kind: s.sequence == next
+                ? MapStopKind.next
+                // Behind the bus but never reached (skipped): passed, as in
+                // the stop list.
+                : s.reached || (nextIndex >= 0 && i < nextIndex)
+                ? MapStopKind.passed
+                : MapStopKind.ahead,
+          ),
+    ];
+    final own = line != null && line.length >= 2;
+    return RoadMapData(
+      line: own ? line : (stops.length >= 2 ? [for (final s in stops) s.point] : const []),
+      lineFromStops: !own,
+      stops: stops,
+      bus: trip.bus,
+      heading: trip.heading,
+    );
+  }
+}

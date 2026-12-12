@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../map/geo_point.dart';
 import '../shift/shift_models.dart' show i18nText;
 
 /// One trip as the engine's live API shows it (`GET /v1/live/trips/:id`,
@@ -29,6 +30,7 @@ class RoadStop {
     this.arrivedAt,
     this.departedAt,
     this.passedAt,
+    this.location,
   });
 
   factory RoadStop.fromJson(Map<String, Object?> j) {
@@ -36,6 +38,7 @@ class RoadStop {
     return RoadStop(
       sequence: (j['sequence'] as num?)?.toInt() ?? 0,
       name: stop is Map ? stop['name'] : null,
+      location: stop is Map ? GeoPoint.fromLonLat(stop['location']) : null,
       state: _state(j['state']),
       scheduledArrival: _time(j['scheduledArrival']),
       scheduledDeparture: _time(j['scheduledDeparture']),
@@ -58,6 +61,9 @@ class RoadStop {
   final DateTime? departedAt;
   final DateTime? passedAt;
 
+  /// Where the stop is; null when the viewer may not see it on a map.
+  final GeoPoint? location;
+
   /// The bus has been here (it may still stand here).
   bool get reached => state == StopState.arrived || state == StopState.departed || state == StopState.passed;
 
@@ -76,6 +82,8 @@ class RoadTrip {
     this.startedAt,
     this.atStartStopSince,
     this.atStartStop = false,
+    this.bus,
+    this.heading,
   });
 
   /// Parses `{ v, generatedAt, operator, route, trip }`.
@@ -90,6 +98,10 @@ class RoadTrip {
         if (s is Map) RoadStop.fromJson(s.cast<String, Object?>()),
     ]..sort((a, b) => a.sequence.compareTo(b.sequence));
     final short = route['shortName'];
+    final vehicle = trip['vehicle'];
+    final lon = vehicle is Map ? vehicle['lon'] : null;
+    final lat = vehicle is Map ? vehicle['lat'] : null;
+    final heading = vehicle is Map ? vehicle['heading'] : null;
     return RoadTrip(
       id: trip['id'] as String,
       status: trip['status'] as String? ?? 'planned',
@@ -102,6 +114,8 @@ class RoadTrip {
       startedAt: _time(trip['startedAt']),
       atStartStop: at is Map,
       atStartStopSince: at is Map ? _time(at['since']) : null,
+      bus: lon is num && lat is num ? GeoPoint(lat.toDouble(), lon.toDouble()) : null,
+      heading: heading is num ? heading.toDouble() : null,
     );
   }
 
@@ -121,6 +135,13 @@ class RoadTrip {
   /// A planned trip whose bus waits at its first stop.
   final bool atStartStop;
   final DateTime? atStartStopSince;
+
+  /// Where the bus is: only while the trip runs on its route with a fresh
+  /// position (the engine leaves it out otherwise).
+  final GeoPoint? bus;
+
+  /// Degrees from north, clockwise.
+  final double? heading;
 
   bool get active => status == 'active';
   bool get over => status == 'completed' || status == 'cancelled';

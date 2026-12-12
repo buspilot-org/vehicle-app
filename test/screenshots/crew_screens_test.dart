@@ -54,6 +54,7 @@ import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
 import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
 import '../helpers/road_fakes.dart';
+import '../helpers/sketch_map.dart';
 import '../helpers/shift_fakes.dart';
 
 final _outDir = Platform.environment['SCREENSHOTS_DIR'];
@@ -522,9 +523,10 @@ void main() {
         String position = 'received',
         String riders = 'visible',
         bool list = false,
+        bool map = false,
         double textScale = 1,
       }) async {
-        final api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
+        final api = FakeRoadApi(tripNow: trip, position: position, riders: riders)..lineNow = demoLine(trip.stops.length);
         final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at);
         addTearDown(c.dispose);
         await tester.runAsync(c.refresh);
@@ -541,13 +543,22 @@ void main() {
         }
         final theme = ThemeController();
         await tester.runAsync(() => theme.set(_themeMode));
-        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}), locale: locale, branded: true, theme: theme)));
+        await tester.pumpWidget(RepaintBoundary(key: _boundary, child: localizedApp(OnRoadScreen(controller: c, onShiftDetails: () {}, map: map ? sketchMap : null), locale: locale, branded: true, theme: theme)));
         // Let the brand mark's image load before the shot.
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         if (list) {
           // The stop list (vehicle-app#126): a tap on its page dot.
           await tester.tap(find.byKey(const Key('road-page-dot-1')));
           await tester.pumpAndSettle();
+        }
+        if (map) {
+          // The map view (vehicle-app#127), drawn by a sketch: MapLibre does
+          // not draw in tests.
+          await tester.tap(find.byKey(const Key('road-page-dot-2')));
+          await tester.pumpAndSettle();
+          // The line loads once the map is shown.
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+          await tester.pump();
         }
         await shot(tester, name);
       }
@@ -614,6 +625,10 @@ void main() {
       // the clock stays at twice, so the title keeps its room.
       testWidgets('85 on the road, three times the text size', skip: skip, (tester) async {
         await road(tester, '85-road-text-3x', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), textScale: 3);
+      });
+
+      testWidgets('86 on the road, the map', skip: skip, (tester) async {
+        await road(tester, '86-road-map', demoTrip(names: stopNames, located: true), t0.add(const Duration(minutes: 3, seconds: 20)), map: true);
       });
 
       testWidgets('74 on the road, status dash waiting', skip: skip, (tester) async {

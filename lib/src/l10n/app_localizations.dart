@@ -3428,6 +3428,18 @@ abstract class AppLocalizations {
   /// **'All stops'**
   String get roadViewStops;
 
+  /// No description provided for @roadViewMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get roadViewMap;
+
+  /// No description provided for @roadMapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No map for this trip.'**
+  String get roadMapNone;
+
   /// No description provided for @otherBusTripsBody.
   ///
   /// In en, this message translates to:

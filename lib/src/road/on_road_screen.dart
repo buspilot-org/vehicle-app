@@ -6,10 +6,12 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../map/road_map_layer.dart';
 import '../shift/shift_models.dart' show i18nText;
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'road_controller.dart';
+import 'road_map_view.dart';
 import 'road_trip.dart';
 import 'stop_list_view.dart';
 
@@ -18,9 +20,10 @@ import 'stop_list_view.dart';
 /// only, readable at a glance, and calm: no red, no blinking, no countdown
 /// against a late bus, no push to hurry.
 ///
-/// A swipe shows all stops (vehicle-app#126); the driving view comes back
-/// by itself after [listShownFor], and when the bus nears or reaches a
-/// stop, so the next-stop cue is never hidden when it matters.
+/// A swipe shows all stops (vehicle-app#126), another one the map
+/// (vehicle-app#127); the driving view comes back by itself after
+/// [listShownFor], and when the bus nears or reaches a stop, so the
+/// next-stop cue is never hidden when it matters.
 class OnRoadScreen extends StatefulWidget {
   const OnRoadScreen({
     super.key,
@@ -29,9 +32,13 @@ class OnRoadScreen extends StatefulWidget {
     this.onPhoneCheck,
     this.keepScreenOn,
     this.holdWhileMoving = true,
+    this.map,
   });
 
   final RoadController controller;
+
+  /// Draws the map view; null: no map view (a build without maps, tests).
+  final RoadMapBuilder? map;
 
   /// Opens the shift screen (checklists, join code, ending a trip, end of
   /// shift). The button is always there (vehicle-app#125).
@@ -65,7 +72,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
 
   final PageController _pages = PageController();
 
-  /// The view shown: 0 driving, 1 the stop list.
+  /// The view shown: 0 driving, 1 the stop list, 2 the map.
   int _page = 0;
 
   /// Brings the driving view back after a while on the stop list.
@@ -249,10 +256,19 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
                           explicitChildNodes: true,
                           child: StopListView(view: view, onDetails: _onDetails, onScroll: _stillLooking),
                         ),
+                        if (widget.map != null)
+                          Semantics(
+                            explicitChildNodes: true,
+                            child: RoadMapView(view: view, controller: widget.controller, map: widget.map!),
+                          ),
                       ],
                     ),
                   ),
-                  PageDots(page: _page, labels: [context.l10n.roadViewDriving, context.l10n.roadViewStops], onTap: _showPage),
+                  PageDots(
+                    page: _page,
+                    labels: [context.l10n.roadViewDriving, context.l10n.roadViewStops, if (widget.map != null) context.l10n.roadViewMap],
+                    onTap: _showPage,
+                  ),
                 ],
               );
             },

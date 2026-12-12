@@ -675,6 +675,8 @@
   "@roadListOnTheWayTo": {"placeholders": {"name": {"type": "String"}}},
   "roadViewDriving": "Next stop",
   "roadViewStops": "All stops",
+  "roadViewMap": "Map",
+  "roadMapNone": "No map for this trip.",
   "otherBusTripsBody": "Today's trips are on {vehicle}. Drive {vehicle}?",
   "@otherBusTripsBody": {"placeholders": {"vehicle": {"type": "String"}}},
   "otherBusPlanBody": "Today's plan is {vehicle}. Drive {vehicle}?",
