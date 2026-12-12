@@ -14,7 +14,7 @@ import 'road_trip.dart';
 /// known, only the trip every [pollInterval] (the engine answers 304 while
 /// it is unchanged), and the engine's check every [checkEvery]; without a
 /// trip, the check every [idleInterval]. The check also runs at once when
-/// the trip ends or goes away, and on [start].
+/// the trip ends or goes away, and on [start] unless it ran just now.
 class RoadController extends ChangeNotifier {
   RoadController({
     required this.api,
@@ -24,6 +24,7 @@ class RoadController extends ChangeNotifier {
     this.pollInterval = const Duration(seconds: 15),
     this.idleInterval = const Duration(seconds: 60),
     this.checkEvery = const Duration(minutes: 3),
+    this.checkOnStartAfter = const Duration(seconds: 30),
   }) : _clock = clock ?? DateTime.now;
 
   final RoadApi api;
@@ -41,6 +42,10 @@ class RoadController extends ChangeNotifier {
   /// dash: location, riders).
   final Duration checkEvery;
 
+  /// [start] runs the check again only when the last one is older
+  /// (vehicle-app#132: a quick look at another app costs nothing).
+  final Duration checkOnStartAfter;
+
   /// When the last check answered; null: check on the next call.
   DateTime? _checkedAt;
 
@@ -48,6 +53,11 @@ class RoadController extends ChangeNotifier {
 
   /// The last check; null before the first answer.
   EngineCheck? check;
+
+  /// How often the engine refused the check (401, 403, 404): it cannot
+  /// vouch for the shift then, for example after the shift moved to
+  /// another bus (vehicle-app#132).
+  int checkRefusals = 0;
 
   /// The running (or due) trip; null when there is none.
   RoadTrip? trip;
@@ -102,15 +112,16 @@ class RoadController extends ChangeNotifier {
     _notify();
   }
 
-  /// Starts polling, with a full call (the check too) now; nothing when it
-  /// already polls.
+  /// Starts polling, with a call now (the check too, unless it ran within
+  /// [checkOnStartAfter]); nothing when it already polls.
   /// A call still running from before a quick pause makes the first call
   /// of the new run a no-op (see [refresh]); the check then comes with the
   /// next one.
   void start() {
     if (_polling || _disposed) return;
     _polling = true;
-    _checkedAt = null;
+    final checkedAt = _checkedAt;
+    if (checkedAt == null || now.difference(checkedAt) >= checkOnStartAfter) _checkedAt = null;
     _cycle(++_run);
   }
 
@@ -167,6 +178,7 @@ class RoadController extends ChangeNotifier {
         trip = null;
         _checkedAt = null;
         offline = false;
+        checkRefusals++;
       } else {
         offline = true;
       }

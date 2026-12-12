@@ -13,6 +13,10 @@ class FakeRoadApi implements RoadApi {
   String riders;
   String position;
 
+  /// The bus's open shift in the check's answer, once set ([shiftKnown]).
+  bool shiftKnown = false;
+  String? openShiftId;
+
   /// Thrown by the next calls while set.
   EngineCheckException? fail;
   final List<String> calls = [];
@@ -28,6 +32,8 @@ class FakeRoadApi implements RoadApi {
       tripInstanceId: t?.id,
       ridersStatus: riders,
       positionStatus: position,
+      shiftKnown: shiftKnown,
+      openShiftId: openShiftId,
     );
   }
 

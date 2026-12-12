@@ -129,6 +129,56 @@ void main() {
     });
   });
 
+  group('back from the background (vehicle-app#132)', () {
+    test('within 30 s: only the trip; later: the check too', () async {
+      var now = t0;
+      final api = FakeRoadApi(tripNow: demoTrip());
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => now);
+      addTearDown(c.dispose);
+      c.start();
+      await pumpEventQueue();
+      expect(api.calls, ['check v2', 'trip $roadTripId']);
+      c.pause();
+      api.calls.clear();
+      now = now.add(const Duration(seconds: 20));
+      c.start();
+      await pumpEventQueue();
+      expect(api.calls, ['trip $roadTripId'], reason: 'a quick look at another app');
+      c.pause();
+      api.calls.clear();
+      now = now.add(const Duration(seconds: 30));
+      c.start();
+      await pumpEventQueue();
+      expect(api.calls, ['check v2', 'trip $roadTripId']);
+      c.pause();
+    });
+  });
+
+  test('a refused check is counted (the shift may have moved to another bus)', () async {
+    final api = FakeRoadApi(tripNow: demoTrip());
+    final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+    addTearDown(c.dispose);
+    await c.refresh();
+    expect(c.checkRefusals, 0);
+    api.fail = const EngineCheckException(null);
+    await c.refresh();
+    expect(c.checkRefusals, 0, reason: 'offline is not a refusal');
+    api.fail = const EngineCheckException(404);
+    await c.refresh();
+    expect(c.checkRefusals, 1);
+  });
+
+  group('EngineCheck', () {
+    test("the bus's open shift, when the answer says", () {
+      final open = EngineCheck.fromJson({'v': 1, 'shift': {'id': 's1'}, 'vehicle': {'followed': false}}, 'ja');
+      expect((open.shiftKnown, open.openShiftId), (true, 's1'));
+      final none = EngineCheck.fromJson({'v': 1, 'shift': null, 'vehicle': {'followed': false}}, 'ja');
+      expect((none.shiftKnown, none.openShiftId), (true, null));
+      final older = EngineCheck.fromJson({'v': 1, 'vehicle': {'followed': false}}, 'ja');
+      expect(older.shiftKnown, isFalse);
+    });
+  });
+
   group('EngineRoadApi', () {
     final body = jsonEncode({
       'trip': {

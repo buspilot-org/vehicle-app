@@ -123,6 +123,111 @@ void main() {
     expect(await store.currentShiftId(), isNull);
   });
 
+  group('the shift poll (vehicle-app#132)', () {
+    late DateTime now;
+    late ShiftController c;
+
+    setUp(() async {
+      now = DateTime(2026, 11, 30, 7);
+      c = ShiftController(api: api, store: store, setup: testSetup, tracking: tracking, clock: () => now);
+      await c.init();
+      await c.requestStart(bus2);
+      api.shiftChecks = 0;
+    });
+
+    Future<void> tick(Duration after) async {
+      now = now.add(after);
+      c.pollTick();
+      await pumpEventQueue();
+    }
+
+    test('without the engine: every minute, one request each', () async {
+      await tick(ShiftController.pollInterval);
+      await tick(ShiftController.pollInterval);
+      expect(api.shiftChecks, 2);
+    });
+
+    test('the engine vouches for the shift: read only every 5 minutes', () async {
+      await tick(ShiftController.pollInterval);
+      expect(api.shiftChecks, 1);
+      for (var i = 0; i < 4; i++) {
+        c.engineSawShift(shiftId);
+        await tick(ShiftController.pollInterval);
+      }
+      expect(api.shiftChecks, 1);
+      c.engineSawShift(shiftId);
+      await tick(ShiftController.pollInterval);
+      expect(api.shiftChecks, 2);
+    });
+
+    test("the engine's word runs out after 4 minutes", () async {
+      await tick(ShiftController.pollInterval);
+      c.engineSawShift(shiftId);
+      await tick(const Duration(minutes: 3));
+      expect(api.shiftChecks, 1);
+      await tick(const Duration(minutes: 1));
+      expect(api.shiftChecks, 2);
+    });
+
+    test('another shift or none on the bus: read now, at most once a minute', () async {
+      api.shifts[shiftId] = testShift(device: await store.deviceId(), endedAt: DateTime(2026, 11, 30, 7, 30), how: EndedHow.byHand);
+      c.engineSawShift(null);
+      await pumpEventQueue();
+      expect(api.shiftChecks, 1);
+      expect(c.phase, ShiftPhase.checkIn);
+      expect(tracking.running, isFalse);
+    });
+
+    test('a mismatch right after a read waits for the next tick', () async {
+      await tick(ShiftController.pollInterval);
+      c.engineSawShift('other');
+      await pumpEventQueue();
+      expect(api.shiftChecks, 1);
+      now = now.add(ShiftController.pollInterval);
+      c.engineSawShift('other');
+      await pumpEventQueue();
+      expect(api.shiftChecks, 2);
+    });
+
+    test('the engine refuses its check: its word no longer counts, the shift is read', () async {
+      await tick(ShiftController.pollInterval);
+      c.engineSawShift(shiftId);
+      now = now.add(ShiftController.pollInterval);
+      c.engineCannotVouch();
+      await pumpEventQueue();
+      expect(api.shiftChecks, 2);
+      await tick(const Duration(seconds: 10));
+      expect(api.shiftChecks, 3, reason: 'no word, recent read: the tick still reads (every minute)');
+    });
+
+    test('paused: no poll; back after a while: one read; back at once: none', () async {
+      c.pause();
+      expect(c.polling, isFalse);
+      now = now.add(const Duration(minutes: 10));
+      c.resume();
+      await pumpEventQueue();
+      expect(api.shiftChecks, 1);
+      expect(c.polling, isTrue);
+      c.pause();
+      now = now.add(const Duration(seconds: 10));
+      c.resume();
+      await pumpEventQueue();
+      expect(api.shiftChecks, 1);
+      expect(c.polling, isTrue);
+    });
+  });
+
+  test('a shift entered in the background does not poll there (vehicle-app#132)', () async {
+    final c = make();
+    await c.init();
+    c.pause();
+    await c.requestStart(bus2);
+    expect(c.phase, ShiftPhase.inShift);
+    expect(c.polling, isFalse);
+    c.resume();
+    expect(c.polling, isTrue);
+  });
+
   test('offline during the shift: keeps tracking', () async {
     final c = make();
     await c.init();

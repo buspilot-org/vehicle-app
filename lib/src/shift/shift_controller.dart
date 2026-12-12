@@ -135,6 +135,25 @@ class ShiftController extends ChangeNotifier {
   Timer? _poll;
   static const pollInterval = Duration(seconds: 60);
 
+  /// Light on the database (vehicle-app#132): while the engine's check says
+  /// the bus's open shift is still this one ([engineSawShift]), the shift
+  /// is read from Buspilot only every [checkEvery]; without the engine's
+  /// word, every [pollInterval] as before. Never in the background:
+  /// [ShiftWatch] covers a phone that sends positions there.
+  static const checkEvery = Duration(minutes: 5);
+
+  /// How long the engine's word counts (its check runs at least every
+  /// 3 min while the on-the-road screen shows).
+  static const engineWordFor = Duration(minutes: 4);
+
+  /// After this, coming back to the app reads the shift again.
+  static const checkOnResumeAfter = Duration(seconds: 30);
+
+  /// The last read of the shift, and the last time the engine said its
+  /// open shift is this one.
+  DateTime? _checkedAt;
+  DateTime? _engineSaidAt;
+
   String? _deviceId;
 
   /// This phone's tracking ID for shifts.
@@ -535,6 +554,9 @@ class ShiftController extends ChangeNotifier {
       // Another phone tracks this shift, or nobody (installed tracker).
       await tracking.stop();
     }
+    // The engine's word was about the shift before.
+    _engineSaidAt = null;
+    _checkedAt = null;
     _startPolling();
     notifyListeners();
   }
@@ -552,8 +574,66 @@ class ShiftController extends ChangeNotifier {
 
   void _startPolling() {
     _poll?.cancel();
-    _poll = Timer.periodic(pollInterval, (_) => checkShift());
+    _poll = null;
+    // A shift entered in the background (an offline start that came back,
+    // a start still running when the driver switched away): the poll starts
+    // with [resume].
+    if (_inBackground) return;
+    _poll = Timer.periodic(pollInterval, (_) => pollTick());
   }
+
+  /// One tick of the poll: reads the shift unless the engine vouched for it
+  /// and it was read within [checkEvery].
+  @visibleForTesting
+  void pollTick() {
+    final now = _clock();
+    final engineSays = _engineSaidAt != null && now.difference(_engineSaidAt!) < engineWordFor;
+    final recent = _checkedAt != null && now.difference(_checkedAt!) < checkEvery;
+    if (engineSays && recent) return;
+    checkShift();
+  }
+
+  /// The engine's check names the bus's open shift ([openShiftId], null:
+  /// none). The same as this one: no need to read it for a while. Another
+  /// one or none: read it now (at most once a [pollInterval]).
+  void engineSawShift(String? openShiftId) {
+    final s = shift;
+    if (s == null) return;
+    if (openShiftId == s.id) {
+      _engineSaidAt = _clock();
+      return;
+    }
+    engineCannotVouch();
+  }
+
+  /// The engine refused its check (the bus is no longer this shift's, for
+  /// example): its earlier word no longer counts; read now (at most once a
+  /// [pollInterval]).
+  void engineCannotVouch() {
+    if (shift == null) return;
+    _engineSaidAt = null;
+    if (_checkedAt == null || _clock().difference(_checkedAt!) >= pollInterval) checkShift();
+  }
+
+  /// The app is in the background: no shift poll starts or runs there.
+  bool _inBackground = false;
+
+  /// The app went to the background: no shift reads there.
+  void pause() {
+    _inBackground = true;
+    if (shift != null) stopPolling();
+  }
+
+  /// The app came back: the shift again, unless it was read just now.
+  void resume() {
+    _inBackground = false;
+    if (shift == null || phase != ShiftPhase.inShift) return;
+    if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
+    if (_poll == null) _startPolling();
+  }
+
+  /// Whether the shift poll runs (not in the background).
+  bool get polling => _poll != null;
 
   void stopPolling() {
     _poll?.cancel();
@@ -568,9 +648,11 @@ class ShiftController extends ChangeNotifier {
     final s = shift;
     if (s == null || _busy || _checking) return;
     _checking = true;
+    _checkedAt = _clock();
     try {
-      final now = await api.shift(s.id);
-      final r = now == null ? null : await api.crewRole(s.id);
+      final answer = await api.shiftAndRole(s.id);
+      final now = answer?.$1;
+      final r = answer?.$2;
       // The shift may have changed meanwhile (ended and a new one started,
       // or another person signed in).
       if (shift?.id != s.id || _busy || await store.currentShiftId() != s.id) return;

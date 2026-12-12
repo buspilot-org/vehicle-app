@@ -114,6 +114,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _road?.removeListener(_roadChanged);
     _road?.dispose();
     _road = null;
+    _toldRefusals = 0;
     _detailsFor = null;
     _roadOpened = false;
     if (api != null && vehicleId != null) {
@@ -126,7 +127,22 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (rebuild && mounted) setState(() {});
   }
 
+  /// The engine check last passed on to the shift (each answer once), and
+  /// the refusals counted so far.
+  EngineCheck? _toldCheck;
+  int _toldRefusals = 0;
+
   void _roadChanged() {
+    final road = _road;
+    final check = road?.check;
+    if (check != null && !identical(check, _toldCheck)) {
+      _toldCheck = check;
+      if (check.shiftKnown) _c.engineSawShift(check.openShiftId);
+    }
+    if (road != null && road.checkRefusals != _toldRefusals) {
+      _toldRefusals = road.checkRefusals;
+      _c.engineCannotVouch();
+    }
     if (_road?.trip == null && (_detailsFor != null || _roadOpened)) {
       _detailsFor = null;
       _roadOpened = false;
@@ -218,9 +234,14 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _c.phase == ShiftPhase.inShift) _c.checkShift();
-    if (state == AppLifecycleState.resumed) _road?.start();
-    if (state == AppLifecycleState.paused) _road?.pause();
+    if (state == AppLifecycleState.resumed) {
+      _c.resume();
+      _road?.start();
+    }
+    if (state == AppLifecycleState.paused) {
+      _c.pause();
+      _road?.pause();
+    }
   }
 
   List<Widget> _menu(BuildContext context) {

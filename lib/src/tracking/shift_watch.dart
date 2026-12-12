@@ -25,7 +25,7 @@ enum ShiftWatchResult {
 /// open (server#33), without a user session: after a driver swipes the app
 /// away, the Traccar SDK keeps sending on its own, also after the server has
 /// ended the shift (automatically, by takeover or in Office). The UI checks
-/// every minute while it runs; this covers the time it does not.
+/// while it is in front (vehicle-app#132); this covers the time it is not.
 ///
 /// Calls `public.tracking_shift_open(p_device_id)` with the publishable key
 /// only (a second isolate refreshing the user's session would race the UI's

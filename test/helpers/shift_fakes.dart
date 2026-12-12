@@ -312,6 +312,16 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<CrewRole?> crewRole(String id) async => crew[id];
 
+  /// How often the shift poll asked (shiftAndRole).
+  int shiftChecks = 0;
+
+  @override
+  Future<(Shift, CrewRole?)?> shiftAndRole(String id) async {
+    shiftChecks++;
+    final s = await shift(id);
+    return s == null ? null : (s, crew[id]);
+  }
+
   @override
   Future<MyShift?> openShift(String operatorId) async => open;
 
