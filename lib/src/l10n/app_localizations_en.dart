@@ -1157,6 +1157,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The camera cannot be used right now. You can enter the values by hand instead.';
 
   @override
+  String get codePasteHint =>
+      'This screen has no camera. Paste or type the code\'s text here.';
+
+  @override
+  String get codePasteLabel => 'Code';
+
+  @override
+  String get codePasteUse => 'Use this code';
+
+  @override
   String get signInTitle => 'Sign in';
 
   @override

@@ -990,6 +990,15 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get cameraUnavailable => _p(super.cameraUnavailable);
 
   @override
+  String get codePasteHint => _p(super.codePasteHint);
+
+  @override
+  String get codePasteLabel => _p(super.codePasteLabel);
+
+  @override
+  String get codePasteUse => _p(super.codePasteUse);
+
+  @override
   String get signInTitle => _p(super.signInTitle);
 
   @override

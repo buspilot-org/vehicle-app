@@ -2054,6 +2054,24 @@ abstract class AppLocalizations {
   /// **'The camera cannot be used right now. You can enter the values by hand instead.'**
   String get cameraUnavailable;
 
+  /// No description provided for @codePasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen has no camera. Paste or type the code\'s text here.'**
+  String get codePasteHint;
+
+  /// No description provided for @codePasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get codePasteLabel;
+
+  /// No description provided for @codePasteUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this code'**
+  String get codePasteUse;
+
   /// No description provided for @signInTitle.
   ///
   /// In en, this message translates to:

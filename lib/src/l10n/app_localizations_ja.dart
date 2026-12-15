@@ -1104,6 +1104,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cameraUnavailable => '今はカメラを使えません。代わりに手入力で設定できます。';
 
   @override
+  String get codePasteHint => 'この画面にはカメラがありません。コードの文字をここに貼り付けるか入力してください。';
+
+  @override
+  String get codePasteLabel => 'コード';
+
+  @override
+  String get codePasteUse => 'このコードを使う';
+
+  @override
   String get signInTitle => 'ログイン';
 
   @override
