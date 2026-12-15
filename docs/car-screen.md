@@ -9,14 +9,31 @@ Crew can run on the centre screen of a car with Automotive Grade Linux, through 
 `carScreen` (`lib/src/car/car_screen.dart`) is true on Linux. There Crew leaves out what only
 Android has (vehicle-app#150):
 
-- no Traccar Client SDK and no foreground service: the shift runs, and the device sends no
-  positions of its own yet (the car's position comes over KUKSA, vehicle-app#151);
+- no Traccar Client SDK and no foreground service. The bus's position comes from the car over
+  the KUKSA Databroker instead (vehicle-app#151), see below;
 - no permission screen, no phone check, no screen lock control, no phone status and no position
   settings;
 - no camera: a setup or join code is pasted or typed instead of scanned;
 - no web view, so no captcha: the email sign-in only works against a project without captcha (a
   local stack). The real car screen signs in as its bus (vehicle-app#154);
 - no "phone that stays in one bus" setup.
+
+## The bus's position from the car
+
+During a shift, `CarScreenTracking` (`lib/src/car/car_tracking.dart`) reads
+`Vehicle.CurrentLocation.Latitude`, `.Longitude`, `.Heading` and `Vehicle.Speed` from the KUKSA
+Databroker, with the Dart client of [maplibre-ivi](https://github.com/dkastl/maplibre-ivi)
+(`maplibre_ivi_vehicle`, BSD-2-Clause, pinned to a commit). It sends them to the engine like a
+phone does: OsmAnd to `/v1/positions` with the shift's device ID, every 10 s.
+
+- The broker's address is `KUKSA_ADDRESS`, else `127.0.0.1:55555`.
+- A car standing still writes the same values again; the broker passes on only changes, so the
+  last position is sent again with the current time as long as the car still writes it (checked
+  every 30 s).
+- When the car writes nothing, or there is no broker, nothing is sent. The shift screen says
+  calmly that the car is not sending its location right now, and Office shows the bus as
+  "position missing". It goes on by itself once the car sends again.
+- Positions that cannot be sent (offline) are not kept: the next one is newer.
 
 ## Build and run
 

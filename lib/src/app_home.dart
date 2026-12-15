@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'car/car_screen.dart';
+import 'car/car_tracking.dart';
 import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
 import 'map/map_style.dart' show mapsAvailable;

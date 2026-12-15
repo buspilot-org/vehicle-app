@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../check/system_check.dart';
 import '../car/car_screen.dart';
+import '../car/car_tracking.dart';
 import '../l10n/l10n.dart';
 import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
@@ -107,12 +108,16 @@ class ShiftScreen extends StatelessWidget {
             });
           }
           final driver = c.crewRole == CrewRole.driver;
-          // A car screen sends no positions of its own yet (vehicle-app#151):
-          // said calmly, with nothing to fix.
+          // A car screen shares the car's own position (vehicle-app#151).
+          // When the car sends none, that is said calmly: nothing to fix
+          // on the screen, it goes on by itself.
+          final carTracks = c.tracksShift && carScreen;
+          final carTracking = c.tracking;
+          final carSilent = carTracks && (!c.trackingRunning || (carTracking is CarScreenTracking && carTracking.silent));
           final tracking = c.tracksShift && !carScreen;
           final String trackingText;
-          if (c.tracksShift && carScreen) {
-            trackingText = l.shiftTrackingCarScreen;
+          if (carTracks) {
+            trackingText = carSilent ? l.shiftTrackingCarSilent : l.shiftTrackingCar;
           } else if (tracking) {
             trackingText = c.trackingRunning ? l.shiftTrackingOn : l.shiftTrackingFailed;
           } else if (s.trackingDeviceId != null) {
@@ -120,10 +125,12 @@ class ShiftScreen extends StatelessWidget {
           } else {
             trackingText = l.shiftNoTracking;
           }
-          final trackingOk = c.trackingRunning;
+          final trackingOk = c.trackingRunning && !carSilent;
           // Calm colours only: a problem is said once, in soft amber, with
           // what to do; nothing blinks or asks for haste.
-          final trackingTone = !tracking
+          final trackingTone = carTracks
+              ? (carSilent ? NoticeTone.info : NoticeTone.ok)
+              : !tracking
               ? NoticeTone.info
               : trackingOk
               ? NoticeTone.ok
