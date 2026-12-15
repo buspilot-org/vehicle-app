@@ -1,0 +1,867 @@
+{
+  "spec_version": 1,
+  "repository": "https://github.com/buspilot-org/vehicle-app",
+  "commit": "c745e5fddc0df90e217e73ce1251ea9f3f0cd323",
+  "date": "2026-12-16",
+  "scope_subpath": null,
+  "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
+  "confidence": {
+    "documented": 170,
+    "inferred": 49
+  },
+  "components": [
+    {
+      "name": "staff-sign-in",
+      "entry_points": [
+        "email code form",
+        "review sign-in",
+        "captcha web view",
+        "shared phone"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "lib/src/shift/sign_in_screen.dart header"
+    },
+    {
+      "name": "shift-app",
+      "entry_points": [
+        "code for assistants",
+        "Supabase answers",
+        "Engine answers",
+        "app_version_policy",
+        "checklists",
+        "map style at run time"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README \"Shifts\""
+    },
+    {
+      "name": "phone-setup",
+      "entry_points": [
+        "setup code (scan or typed)",
+        "setup code",
+        "build service",
+        "bus phone code",
+        "settings screen"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README \"Phone setup QR code\""
+    },
+    {
+      "name": "position-sending",
+      "entry_points": [
+        "tracking_shift_open",
+        "app storage"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README \"Positions\""
+    },
+    {
+      "name": "bus-screen",
+      "entry_points": [
+        "bus screen code",
+        "bus screen"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "lib/src/shift/bus_screen_api.dart header"
+    },
+    {
+      "name": "dedicated-phone",
+      "entry_points": [],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "docs/dedicated-phone.md"
+    },
+    {
+      "name": "car-screen",
+      "entry_points": [
+        "car screen"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "docs/car-screen.md"
+    },
+    {
+      "name": "release",
+      "entry_points": [
+        "release: dependencies",
+        "release: source",
+        "release: pull requests from forks"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README \"Release (Android)\""
+    }
+  ],
+  "out_of_scope": [
+    {
+      "item": "tests-and-tooling",
+      "reason": "not shipped, per §1.3",
+      "provenance": "documented",
+      "source": "README \"File size\""
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "component": "staff-sign-in",
+      "boundary": "Person to Supabase Auth through the sign-in screens: an email address and a one-time code (a captcha token first when the build has a site key); the session is then kept in the app's storage.",
+      "provenance": "documented",
+      "reachability_precondition": "anyone who holds a phone with the app, for any email address"
+    },
+    {
+      "component": "shift-app",
+      "boundary": "Phone to Supabase and the Engine: the publishable key and the person's access token; the server decides every shift, checklist and trip action; the token also goes to the Engine origin taken from the setup's positions URL.",
+      "provenance": "documented",
+      "reachability_precondition": "a signed-in staff member, and whoever holds a phone that is still signed in"
+    },
+    {
+      "component": "phone-setup",
+      "boundary": "QR code or typed text to the phone's setup: the setup code, a bus phone's code or the settings name the Supabase project and the positions URL that every later connection uses.",
+      "provenance": "documented",
+      "reachability_precondition": "whoever sets the phone up or puts a QR code in front of its camera at setup; the settings by anyone with the phone outside a shift"
+    },
+    {
+      "component": "position-sending",
+      "boundary": "Phone to the Engine's position route: each fix with the phone's device ID in the form body and no other credential, buffered on the phone while offline.",
+      "provenance": "documented",
+      "reachability_precondition": "runs on its own while tracking is on; reachable from the network only through the answers of the Engine and Supabase"
+    },
+    {
+      "component": "bus-screen",
+      "boundary": "Bus screen code to the build's own bus-screen-sign-in function; afterwards anyone at the screen taps a name on today's crew and the screen acts for that person through the bus functions.",
+      "provenance": "documented",
+      "reachability_precondition": "whoever holds a bus screen code within its 30 minutes, and anyone in front of a set-up screen"
+    },
+    {
+      "component": "dedicated-phone",
+      "boundary": "Person in the bus to a dedicated phone: kiosk mode can be left with a long press, and the settings hold the vehicle's device ID and token.",
+      "provenance": "documented",
+      "reachability_precondition": "anyone in the bus with the phone"
+    },
+    {
+      "component": "car-screen",
+      "boundary": "Car to car screen: positions come from the car's KUKSA Databroker and are sent with the shift's device ID; the trip is written back to the driver's screen.",
+      "provenance": "documented",
+      "reachability_precondition": "whatever writes to the car's KUKSA Databroker, and the people at the car's screen"
+    },
+    {
+      "component": "release",
+      "boundary": "GitHub main to Google Play: the maintainer builds from main, signs with the upload key and uploads; Google re-signs with the app signing key; pull requests reach only the read-only check.",
+      "provenance": "documented",
+      "reachability_precondition": "whoever can push to main, hold the upload key and run the upload script; pull requests reach only the read-only check"
+    }
+  ],
+  "entry_points": [
+    {
+      "entry_point": "email code form",
+      "parameter": "email address",
+      "attacker_controllable": "yes",
+      "component": "staff-sign-in",
+      "caller_must_enforce": "none — Supabase Auth's limits and captcha apply; the app never creates accounts",
+      "provenance": "documented",
+      "source": "lib/src/shift/sign_in_screen.dart header: \"nobody can sign up here\""
+    },
+    {
+      "entry_point": "email code form",
+      "parameter": "the one-time code",
+      "attacker_controllable": "yes",
+      "component": "staff-sign-in",
+      "caller_must_enforce": "none — checked by Supabase Auth",
+      "provenance": "documented",
+      "source": "README \"Shifts\", **Sign-in**"
+    },
+    {
+      "entry_point": "review sign-in",
+      "parameter": "the review account's address and secret",
+      "attacker_controllable": "yes",
+      "component": "staff-sign-in",
+      "caller_must_enforce": "none — server P-PASSWORD-SIGNIN-REVIEW-ONLY",
+      "provenance": "documented",
+      "source": "README \"Sign-in for app review\""
+    },
+    {
+      "entry_point": "captcha web view",
+      "parameter": "the page and the frames it loads",
+      "attacker_controllable": "no",
+      "component": "staff-sign-in",
+      "caller_must_enforce": "none — P-CAPTCHA-VIEW-CONFINED",
+      "provenance": "documented",
+      "source": "lib/src/ui/captcha_view.dart comment: \"Only the captcha page and Cloudflare's challenge frames load here;\""
+    },
+    {
+      "entry_point": "setup code (scan or typed)",
+      "parameter": "supabaseUrl, traccarUrl",
+      "attacker_controllable": "yes",
+      "component": "phone-setup",
+      "caller_must_enforce": "none — D-SETUP-IS-TRUSTED-CONFIG; the app checks only the form (HTTPS, a host)",
+      "provenance": "documented",
+      "source": "lib/src/setup/setup_payload.dart _checkUrl"
+    },
+    {
+      "entry_point": "setup code",
+      "parameter": "supabaseKey",
+      "attacker_controllable": "yes",
+      "component": "phone-setup",
+      "caller_must_enforce": "none — P-NO-SECRET-KEY-ON-PHONE",
+      "provenance": "documented",
+      "source": "lib/src/setup/setup_payload.dart comment: \"so the app never stores one, even if a wrong code was printed\""
+    },
+    {
+      "entry_point": "setup code",
+      "parameter": "operatorId, operatorName, phone, v, t",
+      "attacker_controllable": "yes",
+      "component": "phone-setup",
+      "caller_must_enforce": "none — UUID checked; the name shown only when confirming, cut to 100 characters, not kept; the operator's staff role checked after sign-in",
+      "provenance": "documented",
+      "source": "README \"Phone setup QR code\""
+    },
+    {
+      "entry_point": "build service",
+      "parameter": "BUSPILOT_SERVICE values",
+      "attacker_controllable": "no",
+      "component": "phone-setup",
+      "caller_must_enforce": "trusted (R-BUILD-CONFIG)",
+      "provenance": "documented",
+      "source": "lib/src/setup/service_config.dart header: \"Like the setup code, it holds no secrets.\""
+    },
+    {
+      "entry_point": "bus phone code",
+      "parameter": "positionsUrl, deviceId, vehicleName",
+      "attacker_controllable": "yes",
+      "component": "phone-setup",
+      "caller_must_enforce": "none — D-SETUP-IS-TRUSTED-CONFIG; the ID must be 16–64 characters",
+      "provenance": "documented",
+      "source": "README \"Code for a phone that stays in one bus\""
+    },
+    {
+      "entry_point": "bus screen code",
+      "parameter": "the 12-character code",
+      "attacker_controllable": "yes",
+      "component": "bus-screen",
+      "caller_must_enforce": "none — server P-BUS-SCREEN-CODE; sent only to the build's service",
+      "provenance": "documented",
+      "source": "lib/src/shift/bus_screen_api.dart comment: \"The function waits at least a second per answer.\""
+    },
+    {
+      "entry_point": "code for assistants",
+      "parameter": "shift",
+      "attacker_controllable": "yes",
+      "component": "shift-app",
+      "caller_must_enforce": "none — server checks join_shift",
+      "provenance": "documented",
+      "source": "README \"Code for a phone that stays in one bus\", last paragraph"
+    },
+    {
+      "entry_point": "settings screen",
+      "parameter": "Buspilot address, device ID (on a shift phone its tracking ID), engine URL, vehicle token",
+      "attacker_controllable": "yes",
+      "component": "phone-setup",
+      "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER",
+      "provenance": "inferred",
+      "source": "open question Q7"
+    },
+    {
+      "entry_point": "Supabase answers",
+      "parameter": "rows and RPC results (vehicles, planned shifts, checklists, names, trips)",
+      "attacker_controllable": "no",
+      "component": "shift-app",
+      "caller_must_enforce": "none — rendered as Flutter text, never as markup or code",
+      "provenance": "inferred",
+      "source": "open question Q1"
+    },
+    {
+      "entry_point": "Supabase answers",
+      "parameter": "another operator's rows",
+      "attacker_controllable": "no",
+      "component": "shift-app",
+      "caller_must_enforce": "trusted",
+      "provenance": "documented",
+      "source": "README \"First start: sign in first\": \"allowed by row-level security\""
+    },
+    {
+      "entry_point": "Engine answers",
+      "parameter": "trip, stops, times, shape, system check",
+      "attacker_controllable": "no",
+      "component": "shift-app",
+      "caller_must_enforce": "trusted for content; a page that is not the Engine's answer counts as no connection",
+      "provenance": "documented",
+      "source": "lib/src/road/road_api.dart header: \"the trip, the stop states and the times come from the engine.\""
+    },
+    {
+      "entry_point": "tracking_shift_open",
+      "parameter": "true or false",
+      "attacker_controllable": "no",
+      "component": "position-sending",
+      "caller_must_enforce": "trusted",
+      "provenance": "documented",
+      "source": "lib/src/tracking/shift_watch.dart header"
+    },
+    {
+      "entry_point": "app_version_policy",
+      "parameter": "min_build, latest_build",
+      "attacker_controllable": "no",
+      "component": "shift-app",
+      "caller_must_enforce": "trusted; a failed read never blocks",
+      "provenance": "documented",
+      "source": "README \"Minimum supported build\""
+    },
+    {
+      "entry_point": "bus screen",
+      "parameter": "the person tapped",
+      "attacker_controllable": "yes",
+      "component": "bus-screen",
+      "caller_must_enforce": "none — D-BUS-SCREEN-PICK-NOT-AUTHENTICATED; server P-BUS-SCREEN-OWN-BUS",
+      "provenance": "documented",
+      "source": "lib/src/shift/bus_screen_api.dart header"
+    },
+    {
+      "entry_point": "checklists",
+      "parameter": "answers, the alcohol detector reading, who confirmed",
+      "attacker_controllable": "yes",
+      "component": "shift-app",
+      "caller_must_enforce": "none — the server checks each item and blocks a failed blocking item (server model)",
+      "provenance": "documented",
+      "source": "lib/src/shift/checklist_screen.dart header: \"the person enters the result, the reading and who confirmed\""
+    },
+    {
+      "entry_point": "shared phone",
+      "parameter": "the signed-in session",
+      "attacker_controllable": "yes",
+      "component": "staff-sign-in",
+      "caller_must_enforce": "none — D-SHARED-PHONE-HOLDER",
+      "provenance": "inferred",
+      "source": "open question Q8"
+    },
+    {
+      "entry_point": "car screen",
+      "parameter": "latitude, longitude, heading, speed from KUKSA",
+      "attacker_controllable": "no",
+      "component": "car-screen",
+      "caller_must_enforce": "trusted — D-CAR-BROKER-TRUSTED",
+      "provenance": "inferred",
+      "source": "open question Q13"
+    },
+    {
+      "entry_point": "app storage",
+      "parameter": "setup, shift state, session, IDs",
+      "attacker_controllable": "no",
+      "component": "position-sending",
+      "caller_must_enforce": "none — D-CREDENTIALS-IN-APP-STORAGE",
+      "provenance": "inferred",
+      "source": "open question Q6"
+    },
+    {
+      "entry_point": "map style at run time",
+      "parameter": "style JSON, sprites, glyphs, tiles",
+      "attacker_controllable": "no",
+      "component": "shift-app",
+      "caller_must_enforce": "trusted",
+      "provenance": "documented",
+      "source": "docs/car-screen.md, \"The map\""
+    },
+    {
+      "entry_point": "release: dependencies",
+      "parameter": "packages from pub.dev and two git dependencies pinned to a commit",
+      "attacker_controllable": "no",
+      "component": "release",
+      "caller_must_enforce": "trusted (§1.9)",
+      "provenance": "documented",
+      "source": "pubspec.yaml comment on maplibre_ivi_vehicle: \"both pinned to the same commit\""
+    },
+    {
+      "entry_point": "release: source",
+      "parameter": "the commit on main the maintainer builds",
+      "attacker_controllable": "no",
+      "component": "release",
+      "caller_must_enforce": "trusted (D-MAIN-IS-RELEASE)",
+      "provenance": "documented",
+      "source": "README \"Release (Android"
+    },
+    {
+      "entry_point": "release: pull requests from forks",
+      "parameter": "the fork's code",
+      "attacker_controllable": "yes",
+      "component": "release",
+      "caller_must_enforce": "none — nothing built from a pull request reaches Play",
+      "provenance": "documented",
+      "source": ".github/workflows/check.yml header: \"No secrets; read-only token.\""
+    }
+  ],
+  "environment": {
+    "assumes": [
+      "**Background**: two foreground services in the app's process (the SDK's and the app's own), restarted after a reboot or an update; the SDK keeps unsent positions in SQLite and the app keeps unsent vehicle events in a file.",
+      "**Concurrency**: one shift per phone; the server settles takeovers and concurrent ends.",
+      "**Device storage**: `shared_preferences` (keys `setup.*`, `shift.*`, `intro.*`, the tracking settings, the Supabase session); the SDK's SQLite position buffer; the event queue file in the app support folder (`lib/src/tracking/companion_task_handler.dart:87`); the kiosk flag in the native preferences `buspilot_device`; on a car screen the map style and tile cache in the app's cache folder.",
+      "**Sensors and radios**: location in the background, physical activity (stop detection), Bluetooth scanning for tags, the battery."
+    ],
+    "does_not": [
+      "**Runtime**: Android phones and tablets (Google Play build); Automotive Grade Linux through the ivi-homescreen Flutter embedder for the car screen, without the SDK, the camera and a web view, built with `--debug` today. No iPhone build.",
+      "**Transport**: HTTPS to Supabase and the Engine in release builds; debug builds accept `http`. TLS is the platform's, with no pinning.",
+      "**Storage**: the setup, the shift state and the settings are in `shared_preferences`, which is app-private storage; the Supabase session is in the same store under Supabase's own key. Nothing is encrypted by the app, and the manifest sets no backup rule, so Android's defaults for backup and device transfer apply.",
+      "**Dedicated phones**: no screen lock, ideally the app as device owner, kiosk mode on.",
+      "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` Edge Function, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker. No analytics or crash reporting: `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
+      "**Device administration**: device owner only when set with `adb`; the app requests no device-admin policy.",
+      "**Child processes, servers, scheduled jobs**: none in the app; timers only while a screen or the background service runs.",
+      "**Logs**: `debugPrint` of errors only, no token or ID by the app's own code: `grep -rnE 'debugPrint|developer\\.log' lib` — error texts of the theme store, the Japanese phrase model, the captcha, the road map, the car map and car positions, and the car route (errors, and the name of a stop it left out). The SDK's log is shown on the tracking screen."
+    ],
+    "provenance": "inferred"
+  },
+  "build_variants": [
+    {
+      "name": "config/service.json (BUSPILOT_SERVICE)",
+      "default": "none: setup code only",
+      "effect": "preserves P-BUS-SCREEN-BUILD-SERVICE-ONLY; preserves P-NO-SECRET-KEY-ON-PHONE",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README \"Build config\": \"Both hold no secrets.\""
+    },
+    {
+      "name": "TURNSTILE_SITE_KEY",
+      "default": "empty: no captcha",
+      "effect": "preserves P-CAPTCHA-VIEW-CONFINED",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README \"Build config\""
+    },
+    {
+      "name": "config/review.json (REVIEW_SETUP)",
+      "default": "none: no review entry",
+      "effect": "preserves P-SESSION-OWN-RIGHTS",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README \"Sign-in for app review\""
+    },
+    {
+      "name": "debug vs release build",
+      "default": "release for Play; the car screen is built with --debug today",
+      "effect": "narrows P-NO-SECRET-KEY-ON-PHONE",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "android/app/src/debug/AndroidManifest.xml comment"
+    },
+    {
+      "name": "upload key (BUSPILOT_UPLOAD_*, android/key.properties)",
+      "default": "none: release signed with the debug key",
+      "effect": "voids P-RELEASE-UPLOAD-KEY",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "android/app/build.gradle.kts comment: \"Release signing with the Play upload key\""
+    },
+    {
+      "name": "app mode (shifts, dedicated, busScreen)",
+      "default": "none until set up",
+      "effect": "narrows P-POSITIONS-ONLY-IN-SHIFT",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "lib/src/setup/setup_store.dart AppMode"
+    },
+    {
+      "name": "phone kind (personal, shelf)",
+      "default": "personal",
+      "effect": "voids P-SHELF-PHONE-SIGNS-OUT",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README \"Phone setup QR code\""
+    },
+    {
+      "name": "settings: Buspilot address and device ID",
+      "default": "from the bus phone code",
+      "effect": "narrows P-DEVICE-ID-RANDOM",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README \"Code for a phone that stays in one bus\""
+    },
+    {
+      "name": "settings: engine URL and vehicle token",
+      "default": "empty: no vehicle events",
+      "effect": "preserves P-EVENTS-NO-PERSONAL-DATA",
+      "discouraged": true,
+      "provenance": "inferred",
+      "source": "open question Q2"
+    },
+    {
+      "name": "device owner, kiosk mode",
+      "default": "off",
+      "effect": "no effect on claimed properties",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "docs/dedicated-phone.md, sections 2 and 3"
+    },
+    {
+      "name": "KUKSA_ADDRESS, MAPLIBRE_IVI_LIBRARY",
+      "default": "127.0.0.1:55555; the library path",
+      "effect": "preserves P-POSITIONS-ONLY-IN-SHIFT",
+      "discouraged": true,
+      "provenance": "documented",
+      "source": "docs/car-screen.md"
+    },
+    {
+      "name": "min_build / latest_build",
+      "default": "0",
+      "effect": "preserves P-UPDATE-NEVER-MID-SHIFT",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README \"Minimum supported build\""
+    }
+  ],
+  "adversaries": {
+    "in_scope": [
+      "staff-of-another-operator",
+      "person-at-a-shared-phone-or-bus-screen",
+      "person-with-a-dedicated-phone",
+      "person-who-replaces-or-shows-a-qr-code",
+      "holder-of-a-device-id",
+      "person-who-sees-a-bus-screen-code"
+    ],
+    "out_of_scope": [
+      "thief-of-a-phone",
+      "network-attacker-between-the-phone-and-supabase-or-the-engin",
+      "another-app-on-the-same-phone",
+      "whatever-writes-to-the-car-s-kuksa-databroker",
+      "holder-of-a-staff-member-s-mailbox",
+      "contributor-without-write-access",
+      "operator-of-the-deployment-merge-rights-on-main-the-upload-k",
+      "google-supabase-cloudflare-the-traccar-client-sdk-the-map-ho"
+    ],
+    "provenance": "inferred"
+  },
+  "properties_provided": [
+    {
+      "property": "P-SESSION-OWN-RIGHTS",
+      "violation_symptom": "integrity-bypass, info-leak",
+      "severity_tier": "security",
+      "conditions": "only the publishable key and the person's or bus account's own session; no secret key; no account creation; shift actions are single server calls",
+      "provenance": "documented",
+      "source": "lib/src/shift/sign_in_screen.dart header: \"nobody can sign up here\"; README \"First start: sign in first\": \"allowed by row-level security\""
+    },
+    {
+      "property": "P-NO-SECRET-KEY-ON-PHONE",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "secret keys, non-anon JWTs and, in release builds, non-https URLs are refused in setup codes, typed setups and the build service",
+      "provenance": "documented",
+      "source": "lib/src/setup/setup_payload.dart comment: \"so the app never stores one, even if a wrong code was printed\""
+    },
+    {
+      "property": "P-TOKEN-IN-HEADER-ONLY",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "the access token only in the Authorization header, to the setup's Supabase project and the Engine origin from its positions URL",
+      "provenance": "documented",
+      "source": "server model R-CLIENT-TOKENS; lib/src/road/road_api.dart:108; lib/src/check/system_check_api.dart:50"
+    },
+    {
+      "property": "P-DEVICE-ID-RANDOM",
+      "violation_symptom": "integrity-bypass",
+      "severity_tier": "security",
+      "conditions": "tracking IDs are bpv- plus 128 secure random bits, never from hardware IDs, sent in the form body",
+      "provenance": "documented",
+      "source": "lib/src/config/tracking_config.dart header: \"never derived from IMEI\"; README \"Positions\", **No token**"
+    },
+    {
+      "property": "P-POSITIONS-ONLY-IN-SHIFT",
+      "violation_symptom": "x-tracking-outside-shift",
+      "severity_tier": "security",
+      "conditions": "positions only during a shift and only from the driver's phone; a shift the server ended stops tracking",
+      "provenance": "documented",
+      "source": "README \"Shifts\": \"Positions are sent only during a shift, and only by the driver's phone.\"; lib/src/tracking/shift_watch.dart header"
+    },
+    {
+      "property": "P-SHELF-PHONE-SIGNS-OUT",
+      "violation_symptom": "x-session-left-behind",
+      "severity_tier": "security",
+      "conditions": "a shelf phone signs out after each shift; a bus screen forgets the person picked; set up again signs out",
+      "provenance": "documented",
+      "source": "README \"Shifts\", **Sign-in**; README \"First start: sign in first\", **Set up again**; lib/src/shift/bus_screen_api.dart header"
+    },
+    {
+      "property": "P-CAPTCHA-VIEW-CONFINED",
+      "violation_symptom": "x-script-injection",
+      "severity_tier": "security",
+      "conditions": "the captcha web view loads only its own page and Cloudflare's challenge frames",
+      "provenance": "documented",
+      "source": "lib/src/ui/captcha_view.dart comment: \"Only the captcha page and Cloudflare's challenge frames load here;\""
+    },
+    {
+      "property": "P-BUS-SCREEN-BUILD-SERVICE-ONLY",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "bus screen codes go only to the build's own service; the screen keeps the bus account's session",
+      "provenance": "documented",
+      "source": "lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:246"
+    },
+    {
+      "property": "P-EVENTS-NO-PERSONAL-DATA",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "vehicle events carry only tag IDs with RSSI and battery values; none in shift mode",
+      "provenance": "documented",
+      "source": "lib/src/events/vehicle_event.dart comment: \"never names, MAC\"; lib/src/shift/shift_tracking.dart comment: \"No vehicle events in shift mode\""
+    },
+    {
+      "property": "P-RELEASE-UPLOAD-KEY",
+      "violation_symptom": "integrity-bypass",
+      "severity_tier": "correctness",
+      "conditions": "release bundles must be signed with the upload key; the upload script checks the signer",
+      "provenance": "documented",
+      "source": "README \"Release (Android"
+    },
+    {
+      "property": "P-UPDATE-NEVER-MID-SHIFT",
+      "violation_symptom": "x-tracking-interrupted",
+      "severity_tier": "correctness",
+      "conditions": "the minimum-build screen never shows during a shift; a failed read never blocks",
+      "provenance": "documented",
+      "source": "README \"Minimum supported build\": \"never blocks\""
+    }
+  ],
+  "properties_not_provided": [
+    {
+      "property": "D-CLIENT-CHECKS-ADVISORY",
+      "reason": "shift-app, staff-sign-in; server P-TENANT-RLS. Basis: absence (to be ruled on)",
+      "false_friend": true,
+      "provenance": "inferred",
+      "source": "open question Q1"
+    },
+    {
+      "property": "D-SETUP-IS-TRUSTED-CONFIG",
+      "reason": "phone-setup, position-sending, shift-app; a phone set up by \"sign in first\" or as a bus screen uses the build's service. Basis: absence (to be ruled on)",
+      "false_friend": true,
+      "provenance": "inferred",
+      "source": "open question Q5"
+    },
+    {
+      "property": "D-DEVICE-ID-IS-CREDENTIAL",
+      "reason": "position-sending, dedicated-phone, bus-screen, car-screen; server D-POSITION-ID-IS-CREDENTIAL. Basis: stated",
+      "false_friend": true,
+      "provenance": "documented",
+      "source": "README \"Positions\", **No token**: \"the long random ID is the phone's credential.\""
+    },
+    {
+      "property": "D-CREDENTIALS-IN-APP-STORAGE",
+      "reason": "staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: absence (to be ruled on)",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q6"
+    },
+    {
+      "property": "D-DEDICATED-PHONE-HOLDER",
+      "reason": "dedicated-phone, position-sending; whoever holds the phone holds the bus's credential (a shift phone's ID works only while its shift is open). Basis: stated for kiosk mode; absence for the settings",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "docs/dedicated-phone.md: \"This is not protected by a PIN yet, so anyone in the bus who knows it can do it.\""
+    },
+    {
+      "property": "D-SHARED-PHONE-HOLDER",
+      "reason": "shift-app, staff-sign-in. Basis: absence (to be ruled on)",
+      "false_friend": true,
+      "provenance": "inferred",
+      "source": "open question Q8"
+    },
+    {
+      "property": "D-BUS-SCREEN-PICK-NOT-AUTHENTICATED",
+      "reason": "bus-screen; server P-BUS-SCREEN-OWN-BUS limits it to the screen's bus and today's crew. Basis: stated",
+      "false_friend": true,
+      "provenance": "documented",
+      "source": "lib/src/shift/bus_screen_api.dart header; the ruling in buspilot-org/server#269, tap the name with no PIN; server model, buspilot-org/server#275"
+    },
+    {
+      "property": "D-CHECK-NOT-VERIFIED",
+      "reason": "shift-app, bus-screen. Basis: absence (to be ruled on)",
+      "false_friend": true,
+      "provenance": "inferred",
+      "source": "open question Q8"
+    },
+    {
+      "property": "D-POSITIONS-BUFFERED",
+      "reason": "position-sending. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README \"Positions\""
+    },
+    {
+      "property": "D-NO-CERT-PINNING",
+      "reason": "all network families. Basis: absence (to be ruled on)",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q10"
+    },
+    {
+      "property": "D-MAIN-IS-RELEASE",
+      "reason": "release. Basis: absence (read from GitHub on 2026-12-16)",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q11"
+    },
+    {
+      "property": "D-CAR-BROKER-TRUSTED",
+      "reason": "car-screen. Basis: absence (to be ruled on)",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q13"
+    },
+    {
+      "property": "D-REVIEW-ENTRY-VISIBLE",
+      "reason": "staff-sign-in; server P-PASSWORD-SIGNIN-REVIEW-ONLY. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README \"Sign-in for app review\": \"so every driver can see the link\""
+    }
+  ],
+  "attack_classes": [
+    "read or change another operator's shifts, vehicles or checks through Crew",
+    "answer a check (the alcohol check) or start or end a shift in someone else's name",
+    "send positions for the bus from elsewhere",
+    "stop the phone sending",
+    "receive positions, the device ID and the access token on their own host",
+    "have a phone sign in to another project",
+    "fake a bus's position (server D-POSITION-ID-IS-CREDENTIAL)",
+    "take over the bus screen (server P-BUS-SCREEN-CODE)"
+  ],
+  "downstream_responsibilities": [
+    "treat a device ID, a bus phone's code and a bus screen's session as the bus's credential; replace the code in Office when one leaked .",
+    "set phones up only with a code taken from Office (or \"sign in first\"), and replace a pinned setup code that may have been changed .",
+    "set a phone that several drivers share as shelf, so it signs out after each shift .",
+    "set dedicated phones up as the guide says: no accounts on the phone, the app as device owner, kiosk mode on .",
+    "when a phone or bus screen is lost: end its open shift and revoke the bus screen ; replace a bus phone's code ; remove the person's staff role if their phone stays signed in .",
+    "put only the publishable key and HTTPS URLs of the service in config/service.json and the review operator's setup code in config/review.json .",
+    "keep the upload keystore and its secret outside the repository; build from a commit on main; ask Google for an upload key reset if it leaked *\", Upload key)*."
+  ],
+  "known_misuse": [
+    {
+      "pattern": "a shared phone set up as personal",
+      "why_unsafe": "**A shared phone set up as `personal`**: the next driver acts as the last one (`R-SHARED-PHONE-AS-SHELF`).",
+      "instead": "set it up as shelf"
+    },
+    {
+      "pattern": "photographing a bus phone code or a bus screen code and sending it in a chat",
+      "why_unsafe": "**Photographing a bus phone's code or a bus screen code** and sending it in a chat: whoever holds it sends positions for the bus or takes over its screen (`R-DEVICE-ID-SECRET`).",
+      "instead": "show it only to the device it is for; replace it if it leaked"
+    },
+    {
+      "pattern": "scanning a setup code that someone else pinned",
+      "why_unsafe": "**Scanning a setup code that someone else pinned**: the phone signs in and sends where the code says (`D-SETUP-IS-TRUSTED-CONFIG`).",
+      "instead": "take the code from Office or sign in first"
+    },
+    {
+      "pattern": "a dedicated phone without device owner and screen pinning",
+      "why_unsafe": "**A dedicated phone without device owner and without screen pinning**: anyone in the bus can leave the app (`R-DEDICATED-PHONE-SETUP`).",
+      "instead": "follow docs/dedicated-phone.md"
+    },
+    {
+      "pattern": "a debug build on a bus",
+      "why_unsafe": "**A debug build on a bus**: it accepts `http` URLs (§1.6).",
+      "instead": "use the Play build"
+    }
+  ],
+  "known_non_findings": [
+    {
+      "reported_as": "the Supabase URL and key are in the setup code, the build config or the app",
+      "why_safe": "Covers phone-setup, release; symptom 'info-leak'. Exact-match conditions (§1.15): the key is the project's publishable key and the report shows no read or write beyond what the server allows that key.",
+      "cites": "properties_provided[0]",
+      "suppression": "the key is the project's publishable key and the report shows no read or write beyond what the server allows that key"
+    },
+    {
+      "reported_as": "a scanner flags JavaScriptMode.unrestricted in the captcha view",
+      "why_safe": "Covers staff-sign-in; symptom 'x-script-injection'. Exact-match conditions (§1.15): navigations other than the captcha page, `about:`, `data:` and Cloudflare's challenge host are refused.",
+      "cites": "properties_provided[6]",
+      "suppression": "navigations other than the captcha page, about:, data: and Cloudflare's challenge host are refused"
+    },
+    {
+      "reported_as": "a contributor's release build is signed with the debug key",
+      "why_safe": "Covers release; symptom 'integrity-bypass'. Exact-match conditions (§1.15): Play rejects such bundles; the release script refuses them.",
+      "cites": "properties_provided[9]",
+      "suppression": "Play rejects such bundles; the release script refuses them"
+    }
+  ],
+  "dispositions": [
+    "valid",
+    "valid_hardening",
+    "out_of_model_trusted_input",
+    "out_of_model_adversary",
+    "out_of_model_unsupported_component",
+    "out_of_model_non_default_build",
+    "by_design_disclaimed",
+    "known_non_finding",
+    "model_gap"
+  ],
+  "open_questions": [
+    {
+      "claim": "Q1: Is Crew a client of the server model whose own checks are for the person only?",
+      "field": "description",
+      "proposed": "yes. Crew holds the signed-in person's session (or a bus account's, or a device ID) and nothing more; who may start, join or end a shift, answer or confirm a checklist, or end a trip is decided by the server; Crew renders server text as plain Flutter text and runs no code from the server or the map style; the roles are those in §1.2."
+    },
+    {
+      "claim": "Q2: Which builds are supported?",
+      "field": "description",
+      "proposed": "the Play build (with `config/service.json` and `config/review.json`) is supported; a build without a service (self-hosted) is supported on the same terms; debug builds are dev-only; the car screen (AGL) is a demo, `OUT-OF-MODEL: unsupported-component` for production use until it ships; the engine URL and vehicle token in the settings are unsupported until the Engine has the vehicle event route."
+    },
+    {
+      "claim": "Q3: Is the side-effects inventory in §1.5 complete?",
+      "field": "environment",
+      "proposed": "yes: Supabase, the Engine, the captcha page and Cloudflare's challenge frames, the map hosts, the Play listing and the \"what's new\" page in the browser, and on a car screen the KUKSA Databroker; no analytics, crash reporting or push."
+    },
+    {
+      "claim": "Q4: Policy and reporting.",
+      "field": "§1.1",
+      "proposed": "triage policy `strict`; private vulnerability reporting (already enabled) is the channel; add a `SECURITY.md` that links this model once the wave is answered; the organisation's shared security workflows are outside the model."
+    },
+    {
+      "claim": "Q5: Is a forged setup code out of scope, or a disclaimed limit? Today a setup code (or a bus phone code, or the settings) can name any HTTPS Supabase URL and positions URL; the phone then signs in there, sends positions and the device ID there, and sends the person's access token to the Engine origin taken from the positions URL, even when the Supabase URL is the real one.",
+      "field": "entry_points",
+      "proposed": "a stated limit (`D-SETUP-IS-TRUSTED-CONFIG`, security-critical), with `R-SETUP-CODE-FROM-OFFICE` for operators, and an issue to check a setup code's hosts against the build's service (buspilot-org/vehicle-app#161)."
+    },
+    {
+      "claim": "Q6: Is it a stated limit that the session, the tracking ID and the setup sit unencrypted in app storage, with Android's default backup and device-transfer rules?",
+      "field": "environment",
+      "proposed": "yes for the sandbox (another app cannot read it; out of scope), and a stated limit for backups, with an issue to keep the session and IDs out of backups (buspilot-org/vehicle-app#162)."
+    },
+    {
+      "claim": "Q7: May anyone who holds a phone open the settings and read or change the device ID and vehicle token (on a dedicated phone after leaving kiosk mode; on a shift phone, also signed out, its tracking ID)?",
+      "field": "entry_points",
+      "proposed": "yes, a stated limit like kiosk mode's long press (`D-DEDICATED-PHONE-HOLDER`), with an issue to hide the ID behind the same protection as leaving kiosk mode (buspilot-org/vehicle-app#163)."
+    },
+    {
+      "claim": "Q8: On a phone that is signed in, does a checklist answer (the alcohol check included) only say who was signed in, not who answered, and does the app check no detector or identity?",
+      "field": "entry_points",
+      "proposed": "yes to both, stated limits (`D-SHARED-PHONE-HOLDER`, `D-CHECK-NOT-VERIFIED`), as for bus screens."
+    },
+    {
+      "claim": "Q9: Is theft of a phone out of layer for Crew too, with §1.12 and `R-LOST-DEVICE` saying what to revoke?",
+      "field": "out_of_scope",
+      "proposed": "yes, as in the server model."
+    },
+    {
+      "claim": "Q10: Is TLS with the platform's trust store, without pinning, the intended transport?",
+      "field": "environment",
+      "proposed": "yes, a stated limit (`D-NO-CERT-PINNING`); a network attacker against release builds is out of scope."
+    },
+    {
+      "claim": "Q11: Is the release path as read from GitHub right: no branch protection on `main`, the check not required, the maintainer builds and uploads from their own machine, Dependabot security updates, secret scanning with push protection and code scanning on?",
+      "field": "properties_not_provided",
+      "proposed": "yes, a stated limit (`D-MAIN-IS-RELEASE`); the maintainer's GitHub and Google accounts use two-factor sign-in."
+    },
+    {
+      "claim": "Q12: Are the two git dependencies from the maplibre-ivi repository, pinned to a commit and used only on a car screen, trusted collaborators like the pub.dev packages?",
+      "field": "§1.9",
+      "proposed": "yes (§1.9)."
+    },
+    {
+      "claim": "Q13: On a car screen, is the car (its KUKSA Databroker and whatever writes the position signals) trusted?",
+      "field": "entry_points",
+      "proposed": "yes: the broker is on the car and unauthenticated; whatever can write to it already controls the car's screens (`D-CAR-BROKER-TRUSTED`)."
+    }
+  ]
+}
