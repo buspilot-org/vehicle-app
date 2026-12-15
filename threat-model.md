@@ -29,45 +29,52 @@
   (GitHub Actions, for the repository's check and the release scripts), F
   (infrastructure, used for the Android manifest and the device-owner setup)
   and G (meta). No MCP servers were used; a fresh read-only subagent reviewed
-  the text before the draft pull request.
+  the text before the draft pull request, and another after the maintainer's
+  answers were applied.
 - **Reporting cross-reference**: a finding that violates a §1.11 property
   is reported privately through GitHub's private vulnerability reporting for
   this repository, which is enabled; not in a public issue. A finding that
-  lands in §1.3 or §1.12 is closed citing this document.
-- **Status**: draft, under maintainer review. The open questions are in
-  §1.18 (Q1–Q13, three waves, to be answered in one batch). Closure
+  lands in §1.3 or §1.12 is closed citing this document. `SECURITY.md`
+  at the repository root says the same for reporters and links this model.
+- **Status**: accepted, 2026-12-16. The maintainer answered the three
+  question waves (Q1–Q13) in one batch on 2026-12-16, accepting every
+  proposed answer; the claims they ratified carry *(maintainer, 2026-12)*
+  and no **inferred** or **assumption** tag remains. The questions and their
+  answers are recorded in `docs/threat-model-pilot-notes.md`. Closure
   constraint: an **inferred** claim may escalate a report but never close
   it, and an **assumption** closes only what the triage policy below
   permits.
-- **Triage policy**: `strict` (proposed, Q4). Under it an **assumption**
-  escalates and never closes. See §1.17.
+- **Triage policy**: `strict` (by maintainer ruling, 2026-12). Should an
+  **assumption** be added in a later revision, it escalates and never
+  closes. See §1.17.
 - **Provenance legend**: *(documented, source)* = stated in the named source
   of this repository (README, `docs/`, a source file's header comment, a
   manifest or build-file comment) or of a sibling model; *(maintainer,
-  YYYY-MM)* = confirmed by the maintainer in answer to this process (none
-  yet); *(assumption, QN)* = a conservative default the author applies now,
-  to be ratified by question `QN` in §1.18; *(inferred, QN)* = reasoned from
-  code, settings or the platform's documented behaviour without a committed
-  statement, open as question `QN` in §1.18. The design notes in the private
+  YYYY-MM)* = confirmed by the maintainer in answer to this process;
+  *(assumption, QN)* = a conservative default the author applies now, to be
+  ratified by question `QN` in §1.18 (none present in this revision);
+  *(inferred, QN)* = reasoned from code, settings or the platform's
+  documented behaviour without a committed statement, open as question `QN`
+  in §1.18 (none present in this revision). The design notes in the private
   repository buspilot-org/internal are not cited: a reader of this public
   repository cannot check them. README sources are cited by their heading
   (for example README "Positions"); a bold bullet label inside a section is
   given after it ("Positions", **No token**).
 - **Glossary**: a short plain-language glossary is at the end of this
   document (Appendix A).
-- **Confidence**: 170 documented / 0 maintainer / 32 inferred / 17
+- **Confidence**: 170 documented / 52 maintainer / 0 inferred / 0
   assumption. Counted as the plugin's validator counts, over §1.2 to §1.19:
   one count per parenthesised tag, by its first kind; the tags in this header
   and its legend are not counted.
-- **Backtest note**: no historical corpus was available; the backtest routed N synthesized cases only (N = 20). The repository has no advisories, no issues labelled security and no code-scanning alerts; no issue was closed as "by design" on a security ground. The 20 cases cover all 8 in-scope families, the out-of-scope seed (the server), and both project-specific dimensions, in 19 clusters. Dispositions: 5 `VALID`, 0 `VALID-HARDENING`, 3 `KNOWN-NON-FINDING`, 6 `BY-DESIGN: property-disclaimed`, 2 `OUT-OF-MODEL: adversary-not-in-scope`, 1 `OUT-OF-MODEL: trusted-input`, 1 `OUT-OF-MODEL: non-default-build`, 1 `OUT-OF-MODEL: dependency-contract`, 1 `OUT-OF-MODEL: unsupported-component`, 0 `MODEL-GAP`. Fail-safe figure: 0 of 0 historically-fixed items route to a closing disposition (there are none). Of the 15 closing routes, 9 close, each licensed by a **documented** claim, and 6 escalate because the claim that would license them is **inferred** or an **assumption** (a forged setup code, the session in backups, the settings of a phone, the alcohol check on a shared phone, a stolen phone, the car's broker); each names its blocking question. No contradictions, because there is no historical call to contradict. The routing table is producer-side (`.threat-model/backtest.md`, ignored by git); the figures here are its only published part.
+- **Backtest note**: no historical corpus was available; the backtest routed N synthesized cases only (N = 23). The repository has no advisories, no issues labelled security and no code-scanning alerts; no issue was closed as "by design" on a security ground. The 23 cases cover all 8 in-scope families, the out-of-scope seed (the server), and both project-specific dimensions, in 22 clusters. Dispositions: 5 `VALID`, 0 `VALID-HARDENING`, 3 `KNOWN-NON-FINDING`, 7 `BY-DESIGN: property-disclaimed`, 3 `OUT-OF-MODEL: adversary-not-in-scope`, 1 `OUT-OF-MODEL: trusted-input`, 1 `OUT-OF-MODEL: non-default-build`, 1 `OUT-OF-MODEL: dependency-contract`, 2 `OUT-OF-MODEL: unsupported-component`, 0 `MODEL-GAP`. Fail-safe figure: 0 of 0 historically-fixed items route to a closing disposition (there are none). 18 of 23 close outright, each licensed by a **documented** or **maintainer** claim; none escalates. The six that escalated in the draft (a forged setup code, the session in backups, the settings of a phone, the alcohol check on a shared phone, a stolen phone, the car's broker) close since the maintainer's answers; the cases were routed again after the answers, and three cases were added for the areas the answers changed (a car screen in a production bus, another app on the phone, a certificate the app does not pin). No contradictions, because there is no historical call to contradict. The routing table is producer-side (`.threat-model/backtest.md`, ignored by git); the figures here are its only published part.
 - **Sibling models**: the server model in buspilot-org/server
   (`threat-model.md`, accepted 2026-12-02 in buspilot-org/server#83; its
-  bus-screen revision is open as buspilot-org/server#275) covers everything
+  bus-screen revision merged in buspilot-org/server#275) covers everything
   Crew reaches on the server: row-level security, the shift and checklist
   functions, the `bus_*` functions and the `bus-screen-sign-in` Edge
   Function, the Engine's position route and its staff endpoints. The Office
   model in buspilot-org/office (`threat-model.md`, accepted 2026-12-02 in
-  buspilot-org/office#63; its bus-screen revision is open as
+  buspilot-org/office#63; its bus-screen revision merged in
   buspilot-org/office#135) describes the QR codes Crew scans from Office's
   side. This model cites both by property ID (for example "server
   `P-POSITION-SENDER-BOUND`", "Office `P-SETUP-QR-NO-SECRET`") and does not
@@ -85,7 +92,7 @@ checklist or end which trip is decided by the server (server
 person's session or a bus's credential and nothing more.
 
 > **Triager quick-start.** Given an inbound finding:
-> 0. Read the triage policy above (`strict`, proposed). It decides what an
+> 0. Read the triage policy above (`strict`). It decides what an
 >    **assumption** may do in step 8.
 > 1. Locate the sink → look up its row in the §1.7 input-trust table (or the
 >    §1.8 output statement, for "downstream may assume X" findings).
@@ -146,17 +153,21 @@ sends positions and with which ID; how a shared phone, a phone that stays in
 one bus and a bus screen behave towards the people who pick them up; what it
 does on a car screen; and how a Play build is signed and uploaded. Whether a
 person may start, join or end a shift, answer or confirm a checklist, or end
-a trip is decided by the server *(inferred, Q1)*. A report that a person can
+a trip is decided by the server *(maintainer, 2026-12)*. A report that a person can
 do more on the server than their role allows is a server report even when it
 is found through Crew (§1.3).
 
 Crew is AGPL and can be built for another Buspilot service; a build without
 `config/service.json` offers only the setup code from Office *(documented,
-README "First start: sign in first": "A build without a service")*. Whether
-such a build, and the car-screen build, are supported on the same terms as
-the Play build is open *(inferred, Q2)*.
+README "First start: sign in first": "A build without a service")*. The
+Play build (with `config/service.json` and `config/review.json`) is
+supported, and a build without a service (self-hosted) is supported on the
+same terms; debug builds are for development only; the car screen (AGL) is a
+demo and unsupported for production use until it ships (§1.3); the engine URL
+and vehicle token in the settings are unsupported until the Engine has the
+vehicle event route *(maintainer, 2026-12)*.
 
-Roles, as this model uses them *(assumption, Q1)*:
+Roles, as this model uses them *(maintainer, 2026-12)*:
 
 - **Staff member**: a Supabase Auth user with a staff role at an operator,
   signed in on a phone with an email code; the app never creates accounts
@@ -191,7 +202,7 @@ Roles, as this model uses them *(assumption, Q1)*:
 | `position-sending` | `lib/src/tracking/` (the Traccar Client SDK, the app's own background service, the shift watch, the permission screen) | the Engine's `/v1/positions`; Supabase `tracking_shift_open` | yes |
 | `bus-screen` | `lib/src/shift/bus_screen.dart`, `lib/src/shift/bus_screen_api.dart`: the code from Office, today's crew list, the `bus_*` functions | the build's Supabase project (`bus-screen-sign-in`, `bus_*` RPCs) | yes |
 | `dedicated-phone` | `lib/src/device/` and `android/app/src/main/kotlin/…/device/` (kiosk mode, device owner, start on boot, battery health), `lib/src/ble/` and `lib/src/events/` (tag scanning, the vehicle event queue and upload) | the Engine's `/v1/vehicle-events`, when an engine URL is set | yes |
-| `car-screen` | `lib/src/car/` (positions from the KUKSA Databroker, the trip handed to the driver's screen, the map through maplibre-ivi) | the KUKSA Databroker; the Engine | yes |
+| `car-screen` | `lib/src/car/` (positions from the KUKSA Databroker, the trip handed to the driver's screen, the map through maplibre-ivi) | the KUKSA Databroker; the Engine | yes (a demo; production use is out of scope, §1.3) |
 | `release` | `android/app/build.gradle.kts` (signing), `tool/build_android_release.sh`, `tool/play_upload.sh`, the build config files, `.github/workflows/check.yml`, `.github/dependabot.yml` | Google Play's publishing API; pub.dev and GitHub (dependencies) | yes |
 | tests and tooling | `test/`, `tool/check_file_sizes.dart`, `tool/gen_ja_phrased.dart`, `tool/subset_fonts.py`, `tool/launcher_icons.py` | none | no (§1.3) |
 
@@ -209,7 +220,14 @@ Roles, as this model uses them *(assumption, Q1)*:
 - **Theft or loss of a phone**: out of layer, as in the server model; what
   a stolen phone can still do with what Crew stored is described in §1.12
   so that the operator knows what to revoke, as the server model does for
-  its layer *(assumption, Q9)*.
+  its layer *(maintainer, 2026-12)*.
+- **The car screen in production use**: the car-screen build (AGL) is a
+  demo until it ships; a finding that needs it in a production bus is
+  `OUT-OF-MODEL: unsupported-component` *(maintainer, 2026-12)*. The
+  `car-screen` family describes it so that a demo finding can be routed.
+- **The organisation's shared security workflows**: the checks that the
+  buspilot-org organisation runs across its repositories are outside this
+  model *(maintainer, 2026-12)*.
 - **Tests and tooling** (`test/`, the scripts that check file sizes, build
   the phrased Japanese texts, subset the font and draw the launcher icons):
   not shipped. A finding there is `OUT-OF-MODEL: unsupported-component`.
@@ -310,7 +328,7 @@ Reachability preconditions:
 - **Transport**: HTTPS to Supabase and the Engine in release builds; debug
   builds accept `http` *(documented, `android/app/src/debug/AndroidManifest.xml`
   comment: "Release builds require HTTPS."; `lib/src/setup/setup_payload.dart:184`)*.
-  TLS is the platform's, with no pinning *(inferred, Q10)*.
+  TLS is the platform's, with no pinning *(maintainer, 2026-12)*.
 - **Storage**: the setup, the shift state and the settings are in
   `shared_preferences`, which is app-private storage *(documented,
   `lib/src/config/config_store.dart` header)*; the Supabase session is in
@@ -318,7 +336,7 @@ Reachability preconditions:
   `lib/src/app_home.dart` comment on `_ForgetStoredSession`: "Supabase's own
   session storage")*. Nothing is encrypted by the app, and the manifest sets
   no backup rule, so Android's defaults for backup and device transfer apply
-  *(inferred, Q6)*.
+  *(maintainer, 2026-12)*.
 - **Background**: two foreground services in the app's process (the SDK's
   and the app's own), restarted after a reboot or an update; the SDK keeps
   unsent positions in SQLite and the app keeps unsent vehicle events in a
@@ -341,7 +359,7 @@ modeled tree.
   captcha page loaded as `https://buspilot.org/` with Cloudflare's
   challenge frames; the map style and its tile hosts; the Play listing and
   the "what's new" page, opened in the phone's browser; on a car screen the
-  KUKSA Databroker *(assumption, Q3)*. No analytics or crash reporting:
+  KUKSA Databroker *(maintainer, 2026-12)*. No analytics or crash reporting:
   `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts`
   — 0 hits.
 - **Device storage**: `shared_preferences` (keys `setup.*`, `shift.*`,
@@ -381,14 +399,14 @@ configuration is in-model even when the configuration is not the default.
 | `config/service.json` (`BUSPILOT_SERVICE`) | `--dart-define-from-file` at build | none: setup code only | the Supabase project, publishable key and positions URL that "sign in first" and bus screens use | supported; required for a Play build | *(documented, README "Build config": "Both hold no secrets.")* |
 | `TURNSTILE_SITE_KEY` | `config/service.json` | empty: no captcha | the email code request and the review sign-in get a Turnstile token first | supported | *(documented, README "Build config")* |
 | `config/review.json` (`REVIEW_SETUP`) | `--dart-define-from-file` at build | none: no review entry | a quiet link on the first screen to the review account's sign-in, set up for the demo operator | supported for the Play build only | *(documented, README "Sign-in for app review")* |
-| debug vs release build | `flutter run` / `flutter build` | release for Play; the car screen is built with `--debug` today | debug builds accept `http` URLs and cleartext traffic (`lib/src/tracking/tracking_controller.dart:61`), so a car screen does too | debug is dev-only; the car screen's posture is Q2 | *(documented, `android/app/src/debug/AndroidManifest.xml` comment)* |
+| debug vs release build | `flutter run` / `flutter build` | release for Play; the car screen is built with `--debug` today | debug builds accept `http` URLs and cleartext traffic (`lib/src/tracking/tracking_controller.dart:61`), so a car screen does too | debug is dev-only; the car screen is a demo, unsupported for production use (§1.3) | *(documented, `android/app/src/debug/AndroidManifest.xml` comment)* |
 | upload key (`BUSPILOT_UPLOAD_*`, `android/key.properties`) | the maintainer's machine | none: release signed with the debug key | only an upload-key signed bundle can go to Play | debug-signed release builds are for contributors only | *(documented, `android/app/build.gradle.kts` comment: "Release signing with the Play upload key")* |
 | app mode (`shifts`, `dedicated`, `busScreen`) | setup on the phone | none until set up | which credential the phone holds and who may act | supported | *(documented, `lib/src/setup/setup_store.dart` `AppMode`)* |
 | phone kind (`personal`, `shelf`) | setup code or the phone | `personal` | a shelf phone signs out at the end of each shift | supported | *(documented, README "Phone setup QR code")* |
 | settings: Buspilot address and device ID | settings screen, "Advanced" | from the bus phone code | where a dedicated phone sends and with which ID; a short ID with the engine address is refused | supported, for the Buspilot team | *(documented, README "Code for a phone that stays in one bus")* |
-| settings: engine URL and vehicle token | settings screen | empty: no vehicle events | a dedicated phone sends vehicle events with that token; cleared in shift mode | the Engine has no vehicle event route yet; to be decided | *(inferred, Q2)* |
+| settings: engine URL and vehicle token | settings screen | empty: no vehicle events | a dedicated phone sends vehicle events with that token; cleared in shift mode | unsupported until the Engine has the vehicle event route | *(maintainer, 2026-12)* |
 | device owner, kiosk mode | `adb shell dpm set-device-owner`; the status screen | off | lock task on every start; leaving needs a long press | supported for dedicated phones | *(documented, `docs/dedicated-phone.md`, sections 2 and 3)* |
-| `KUKSA_ADDRESS`, `MAPLIBRE_IVI_LIBRARY` | environment on the car | `127.0.0.1:55555`; the library path | where the car screen reads positions; which native map library it loads | car screen only; support to be decided | *(documented, `docs/car-screen.md`)*; posture *(inferred, Q2)* |
+| `KUKSA_ADDRESS`, `MAPLIBRE_IVI_LIBRARY` | environment on the car | `127.0.0.1:55555`; the library path | where the car screen reads positions; which native map library it loads | car screen only; a demo, unsupported for production use | *(documented, `docs/car-screen.md`)*; posture *(maintainer, 2026-12)* |
 | `min_build` / `latest_build` | server table `app_version_policy` | 0 | below `min_build` the app asks for an update, never during a shift | supported | *(documented, README "Minimum supported build")* |
 
 ## 1.7 Assumptions about inputs
@@ -407,26 +425,26 @@ own inputs are in the server model.
 | email code form | the one-time code | yes: anyone with the phone | data, rate | none — checked by Supabase Auth | *(documented, README "Shifts", **Sign-in**)* |
 | review sign-in | the review account's address and secret | yes: anyone with a Play build | data, rate | none — server `P-PASSWORD-SIGNIN-REVIEW-ONLY` | *(documented, README "Sign-in for app review")* |
 | captcha web view | the page and the frames it loads | no: the page is the app's own HTML; frames only from Cloudflare's challenge host | collaborator-implementation | none — `P-CAPTCHA-VIEW-CONFINED` | *(documented, `lib/src/ui/captcha_view.dart` comment: "Only the captcha page and Cloudflare's challenge frames load here;")* |
-| setup code (scan or typed) | `supabaseUrl`, `traccarUrl` | yes: whoever puts a code in front of the camera at setup | data | none — `D-SETUP-IS-TRUSTED-CONFIG`; the app checks only the form (HTTPS, a host) | *(documented, `lib/src/setup/setup_payload.dart` `_checkUrl`)*; the trust *(inferred, Q5)* |
+| setup code (scan or typed) | `supabaseUrl`, `traccarUrl` | yes: whoever puts a code in front of the camera at setup | data | none — `D-SETUP-IS-TRUSTED-CONFIG`; the app checks only the form (HTTPS, a host) | *(documented, `lib/src/setup/setup_payload.dart` `_checkUrl`)*; the trust *(maintainer, 2026-12)* |
 | setup code | `supabaseKey` | yes | data | none — `P-NO-SECRET-KEY-ON-PHONE` | *(documented, `lib/src/setup/setup_payload.dart` comment: "so the app never stores one, even if a wrong code was printed")* |
 | setup code | `operatorId`, `operatorName`, `phone`, `v`, `t` | yes | data | none — UUID checked; the name shown only when confirming, cut to 100 characters, not kept; the operator's staff role checked after sign-in | *(documented, README "Phone setup QR code")* |
 | build service | `BUSPILOT_SERVICE` values | no: the build's operator | data | trusted (`R-BUILD-CONFIG`) | *(documented, `lib/src/setup/service_config.dart` header: "Like the setup code, it holds no secrets.")* |
 | bus phone code | `positionsUrl`, `deviceId`, `vehicleName` | yes: whoever puts a code in front of the camera | data | none — `D-SETUP-IS-TRUSTED-CONFIG`; the ID must be 16–64 characters | *(documented, README "Code for a phone that stays in one bus")* |
 | bus screen code | the 12-character code | yes: whoever types it | data | none — server `P-BUS-SCREEN-CODE`; sent only to the build's service | *(documented, `lib/src/shift/bus_screen_api.dart` comment: "The function waits at least a second per answer.")* |
 | code for assistants | `shift` | yes: whoever shows a code | resource-name | none — server checks `join_shift` | *(documented, README "Code for a phone that stays in one bus", last paragraph)* |
-| settings screen | Buspilot address, device ID (on a shift phone its tracking ID), engine URL, vehicle token | yes: anyone with the phone outside a shift, also on a signed-out shift phone (not on a bus screen or a car screen) | data | none — `D-DEDICATED-PHONE-HOLDER` | *(inferred, Q7)* |
-| Supabase answers | rows and RPC results (vehicles, planned shifts, checklists, names, trips) | text written by staff of the operator | data | none — rendered as Flutter text, never as markup or code | *(inferred, Q1)* |
+| settings screen | Buspilot address, device ID (on a shift phone its tracking ID), engine URL, vehicle token | yes: anyone with the phone outside a shift, also on a signed-out shift phone (not on a bus screen or a car screen) | data | none — `D-DEDICATED-PHONE-HOLDER` | *(maintainer, 2026-12)* |
+| Supabase answers | rows and RPC results (vehicles, planned shifts, checklists, names, trips) | text written by staff of the operator | data | none — rendered as Flutter text, never as markup or code | *(maintainer, 2026-12)* |
 | Supabase answers | another operator's rows | no: the server refuses them (server `P-TENANT-RLS`) | — | trusted | *(documented, README "First start: sign in first": "allowed by row-level security")* |
 | Engine answers | trip, stops, times, shape, system check | no: the Engine, a trusted collaborator | collaborator-implementation | trusted for content; a page that is not the Engine's answer counts as no connection | *(documented, `lib/src/road/road_api.dart` header: "the trip, the stop states and the times come from the engine.")* |
 | `tracking_shift_open` | true or false | no: the server | collaborator-implementation | trusted | *(documented, `lib/src/tracking/shift_watch.dart` header)* |
 | `app_version_policy` | `min_build`, `latest_build` | no: the server | collaborator-implementation | trusted; a failed read never blocks | *(documented, README "Minimum supported build")* |
 | bus screen | the person tapped | yes: anyone at the screen | data | none — `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED`; server `P-BUS-SCREEN-OWN-BUS` | *(documented, `lib/src/shift/bus_screen_api.dart` header)* |
 | checklists | answers, the alcohol detector reading, who confirmed | yes: the person answering | data | none — the server checks each item and blocks a failed blocking item (server model) | *(documented, `lib/src/shift/checklist_screen.dart` header: "the person enters the result, the reading and who confirmed")* |
-| shared phone | the signed-in session | yes: whoever picks the phone up while signed in | serialized-state | none — `D-SHARED-PHONE-HOLDER` | *(assumption, Q8)* |
-| car screen | latitude, longitude, heading, speed from KUKSA | no: the car, trusted | collaborator-implementation | trusted — `D-CAR-BROKER-TRUSTED` | *(inferred, Q13)* |
-| app storage | setup, shift state, session, IDs | only by code running as the app or by the device's owner | serialized-state | none — `D-CREDENTIALS-IN-APP-STORAGE` | *(inferred, Q6)* |
+| shared phone | the signed-in session | yes: whoever picks the phone up while signed in | serialized-state | none — `D-SHARED-PHONE-HOLDER` | *(maintainer, 2026-12)* |
+| car screen | latitude, longitude, heading, speed from KUKSA | no: the car, trusted | collaborator-implementation | trusted — `D-CAR-BROKER-TRUSTED` | *(maintainer, 2026-12)* |
+| app storage | setup, shift state, session, IDs | only by code running as the app or by the device's owner | serialized-state | none — `D-CREDENTIALS-IN-APP-STORAGE` | *(maintainer, 2026-12)* |
 | map style at run time | style JSON, sprites, glyphs, tiles | no: the style host is trusted | collaborator-implementation | trusted | *(documented, `docs/car-screen.md`, "The map")* |
-| release: dependencies | packages from pub.dev and two git dependencies pinned to a commit | no: trusted collaborators | collaborator-implementation | trusted (§1.9) | the pin *(documented, `pubspec.yaml` comment on `maplibre_ivi_vehicle`: "both pinned to the same commit")*; the trust *(assumption, Q12)* |
+| release: dependencies | packages from pub.dev and two git dependencies pinned to a commit | no: trusted collaborators | collaborator-implementation | trusted (§1.9) | the pin *(documented, `pubspec.yaml` comment on `maplibre_ivi_vehicle`: "both pinned to the same commit")*; the trust *(maintainer, 2026-12)* |
 | release: source | the commit on `main` the maintainer builds | push to `main`: no (trusted) | data | trusted (`D-MAIN-IS-RELEASE`) | *(documented, README "Release (Android)", **Version**)* |
 | release: pull requests from forks | the fork's code | yes, in the check only: read-only token, no secrets | data | none — nothing built from a pull request reaches Play | *(documented, `.github/workflows/check.yml` header: "No secrets; read-only token.")* |
 
@@ -460,17 +478,17 @@ that decides where sign-in, positions and the access token go). A
 | --- | --- | --- | --- | --- | --- |
 | staff-sign-in | numeric domain | N/A — an email address and a code | — | — | *(documented, `lib/src/shift/sign_in_screen.dart` header)* |
 | staff-sign-in | failure atomicity | claimed | leaving "sign in first" before an operator is chosen signs out again | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, `lib/src/setup/account_sign_in_screen.dart` header: "Leaving without one signs out")* |
-| staff-sign-in | recursive/cyclic topology | N/A — flat form fields | — | — | *(assumption, Q1)* |
+| staff-sign-in | recursive/cyclic topology | N/A — flat form fields | — | — | *(maintainer, 2026-12)* |
 | staff-sign-in | callback execution | claimed | the captcha web view runs Cloudflare's script and loads nothing else | §1.11 `P-CAPTCHA-VIEW-CONFINED` | *(documented, `lib/src/ui/captcha_view.dart` comment)* |
 | staff-sign-in | serialization/reconstruction | N/A — Supabase Auth's own session format | — | — | *(documented, `lib/src/app_home.dart` comment on `_ForgetStoredSession`)* |
 | staff-sign-in | reference lifecycle | claimed | a shelf phone signs out at the end of each shift; "set up again" signs out and forgets the operator | §1.11 `P-SHELF-PHONE-SIGNS-OUT` | *(documented, README "First start: sign in first", **Set up again**)* |
-| staff-sign-in | concurrency/reentrancy | N/A — one sign-in at a time | — | — | *(assumption, Q1)* |
+| staff-sign-in | concurrency/reentrancy | N/A — one sign-in at a time | — | — | *(maintainer, 2026-12)* |
 | staff-sign-in | resource complexity | N/A — limits are Supabase Auth's | — | — | *(documented, server model §1.7)* |
-| staff-sign-in | x-credential-at-rest | disclaimed | the session stays in app storage on a personal phone | §1.12 `D-CREDENTIALS-IN-APP-STORAGE` | *(inferred, Q6)* |
-| shift-app | numeric domain | disclaimed | readings, kilometres and litres are checked in the form for the person; the server decides | §1.12 `D-CLIENT-CHECKS-ADVISORY` | *(inferred, Q1)* |
+| staff-sign-in | x-credential-at-rest | disclaimed | the session stays in app storage on a personal phone | §1.12 `D-CREDENTIALS-IN-APP-STORAGE` | *(maintainer, 2026-12)* |
+| shift-app | numeric domain | disclaimed | readings, kilometres and litres are checked in the form for the person; the server decides | §1.12 `D-CLIENT-CHECKS-ADVISORY` | *(maintainer, 2026-12)* |
 | shift-app | failure atomicity | claimed | a shift start, takeover or end is one server call; a blocking check stops the start until the office confirms | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, README "Shifts", **Check-in**)* |
-| shift-app | recursive/cyclic topology | N/A — flat rows from the server | — | — | *(assumption, Q1)* |
-| shift-app | callback execution | N/A — no code from the server or the map style is run | — | — | *(inferred, Q1)* |
+| shift-app | recursive/cyclic topology | N/A — flat rows from the server | — | — | *(maintainer, 2026-12)* |
+| shift-app | callback execution | N/A — no code from the server or the map style is run | — | — | *(maintainer, 2026-12)* |
 | shift-app | serialization/reconstruction | claimed | JSON from Supabase and the Engine is parsed as data and shown as text | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, `lib/src/road/road_api.dart` header)* |
 | shift-app | reference lifecycle | claimed | a shift the server ended stops tracking when the app is in front or within 5 minutes in the background | §1.11 `P-POSITIONS-ONLY-IN-SHIFT` | *(documented, `lib/src/tracking/shift_watch.dart` header)* |
 | shift-app | concurrency/reentrancy | claimed | takeovers ask first; the server settles them | §1.11 `P-SESSION-OWN-RIGHTS` | *(documented, README "Shifts", **Check-in**)* |
@@ -482,9 +500,9 @@ that decides where sign-in, positions and the access token go). A
 | phone-setup | callback execution | N/A — a code is parsed, never run | — | — | *(documented, `lib/src/setup/qr_scan_screen.dart` header)* |
 | phone-setup | serialization/reconstruction | claimed | JSON with fixed keys; other QR codes are ignored | §1.11 `P-NO-SECRET-KEY-ON-PHONE` | *(documented, README "Phone setup QR code")* |
 | phone-setup | reference lifecycle | claimed | "set up again" forgets the operator and stops tracking; names from a code are not kept | §1.11 `P-SHELF-PHONE-SIGNS-OUT` | *(documented, README "First start: sign in first")* |
-| phone-setup | concurrency/reentrancy | N/A — one setup at a time | — | — | *(assumption, Q1)* |
+| phone-setup | concurrency/reentrancy | N/A — one setup at a time | — | — | *(maintainer, 2026-12)* |
 | phone-setup | resource complexity | N/A — one QR code | — | — | *(documented, `lib/src/setup/qr_scan_screen.dart` header)* |
-| phone-setup | x-configured-endpoint | disclaimed | the setup code's URLs are trusted configuration | §1.12 `D-SETUP-IS-TRUSTED-CONFIG` | *(inferred, Q5)* |
+| phone-setup | x-configured-endpoint | disclaimed | the setup code's URLs are trusted configuration | §1.12 `D-SETUP-IS-TRUSTED-CONFIG` | *(maintainer, 2026-12)* |
 | position-sending | numeric domain | N/A — fixes from the platform; the Engine checks ranges | — | — | *(documented, server model §1.7, `/v1/positions`)* |
 | position-sending | failure atomicity | disclaimed | unsent positions wait in the SDK's buffer on the phone and are sent later | §1.12 `D-POSITIONS-BUFFERED` | *(documented, README "Positions")* |
 | position-sending | recursive/cyclic topology | N/A | — | — | *(documented, README "Positions")* |
@@ -497,33 +515,33 @@ that decides where sign-in, positions and the access token go). A
 | bus-screen | numeric domain | claimed | the code is 12 letters and digits; anything else is not sent | §1.11 `P-BUS-SCREEN-BUILD-SERVICE-ONLY` | *(documented, `lib/src/shift/bus_screen_api.dart` `normalizeBusScreenCode`)* |
 | bus-screen | failure atomicity | claimed | a refused code (`400`) sets nothing; after the function took a code, any later failure needs a new code | §1.11 `P-BUS-SCREEN-BUILD-SERVICE-ONLY` | *(documented, `lib/src/app_home.dart` comment: "The code is used up now: anything failing from here needs a")* |
 | bus-screen | recursive/cyclic topology | N/A — flat JSON | — | — | *(documented, `lib/src/shift/bus_screen_api.dart` `BusScreenSignIn`)* |
-| bus-screen | callback execution | N/A | — | — | *(assumption, Q1)* |
+| bus-screen | callback execution | N/A | — | — | *(maintainer, 2026-12)* |
 | bus-screen | serialization/reconstruction | claimed | the function's answer is parsed for the refresh token, device ID, vehicle and operator, else refused | §1.11 `P-BUS-SCREEN-BUILD-SERVICE-ONLY` | *(documented, `lib/src/shift/bus_screen_api.dart:419`)* |
 | bus-screen | reference lifecycle | disclaimed | the screen stays signed in as its bus until revoked; a person picked stays picked until the shift ends | §1.12 `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED` | *(documented, `lib/src/shift/bus_screen_api.dart` header)* |
 | bus-screen | concurrency/reentrancy | N/A — the server takes a code once | — | — | *(documented, server model, buspilot-org/server#275, `P-BUS-SCREEN-CODE`)* |
 | bus-screen | resource complexity | N/A — the list is read when the screen comes back, no timer | — | — | *(documented, `lib/src/shift/bus_screen.dart` comment: "no timer")* |
-| bus-screen | x-credential-at-rest | disclaimed | the bus account's session and the screen's device ID stay in app storage | §1.12 `D-CREDENTIALS-IN-APP-STORAGE` | *(inferred, Q6)* |
+| bus-screen | x-credential-at-rest | disclaimed | the bus account's session and the screen's device ID stay in app storage | §1.12 `D-CREDENTIALS-IN-APP-STORAGE` | *(maintainer, 2026-12)* |
 | dedicated-phone | numeric domain | N/A — battery values from Android | — | — | *(documented, `docs/dedicated-phone.md`, section 7)* |
 | dedicated-phone | failure atomicity | claimed | the event queue is rewritten through a temporary file, so a crash leaves no half-written queue | §1.11 `P-EVENTS-NO-PERSONAL-DATA` | *(documented, `lib/src/events/jsonl_queue.dart` header)* |
-| dedicated-phone | recursive/cyclic topology | N/A | — | — | *(assumption, Q1)* |
+| dedicated-phone | recursive/cyclic topology | N/A | — | — | *(maintainer, 2026-12)* |
 | dedicated-phone | callback execution | N/A — the boot receiver only starts the app's own screen | — | — | *(documented, `android/app/src/main/kotlin/org/buspilot/vehicle/device/BootReceiver.kt` header)* |
 | dedicated-phone | serialization/reconstruction | claimed | events are queued in their wire format; tag events hold only the tag ID and RSSI | §1.11 `P-EVENTS-NO-PERSONAL-DATA` | *(documented, `lib/src/events/vehicle_event.dart` comment)* |
 | dedicated-phone | reference lifecycle | disclaimed | kiosk mode can be left with a long press, without a PIN | §1.12 `D-DEDICATED-PHONE-HOLDER` | *(documented, `docs/dedicated-phone.md`, section 3)* |
 | dedicated-phone | concurrency/reentrancy | N/A — one queue owner | — | — | *(documented, `lib/src/events/jsonl_queue.dart` header)* |
 | dedicated-phone | resource complexity | N/A — backoff up to 5 minutes | — | — | *(documented, `lib/src/events/event_uploader.dart` `Backoff`)* |
-| dedicated-phone | x-credential-at-rest | disclaimed | the vehicle's device ID and token are readable in the settings by anyone with the phone | §1.12 `D-DEDICATED-PHONE-HOLDER` | *(inferred, Q7)* |
+| dedicated-phone | x-credential-at-rest | disclaimed | the vehicle's device ID and token are readable in the settings by anyone with the phone | §1.12 `D-DEDICATED-PHONE-HOLDER` | *(maintainer, 2026-12)* |
 | car-screen | numeric domain | N/A — values from the car | — | — | *(documented, `docs/car-screen.md`)* |
 | car-screen | failure atomicity | disclaimed | when the car writes nothing, nothing is sent | §1.12 `D-CAR-BROKER-TRUSTED` | *(documented, `docs/car-screen.md`, "The bus's position from the car")* |
-| car-screen | recursive/cyclic topology | N/A | — | — | *(assumption, Q2)* |
+| car-screen | recursive/cyclic topology | N/A | — | — | *(maintainer, 2026-12)* |
 | car-screen | callback execution | N/A — the native map library is loaded from the car's image | — | — | *(documented, `docs/car-screen.md`, "The map")* |
 | car-screen | serialization/reconstruction | claimed | positions are sent as the OsmAnd form body with the shift's device ID | §1.11 `P-DEVICE-ID-RANDOM` | *(documented, `docs/car-screen.md`: "OsmAnd to `/v1/positions` with the shift's device ID")* |
 | car-screen | reference lifecycle | claimed | the route handed to the driver's screen is cleared when the trip or the shift ends | §1.11 `P-POSITIONS-ONLY-IN-SHIFT` | *(documented, `docs/car-screen.md`, "The trip on the driver's screen")* |
-| car-screen | concurrency/reentrancy | N/A — one sender per shift | — | — | *(assumption, Q2)* |
+| car-screen | concurrency/reentrancy | N/A — one sender per shift | — | — | *(maintainer, 2026-12)* |
 | car-screen | resource complexity | N/A — one send every 10 seconds; unsent positions are dropped | — | — | *(documented, `docs/car-screen.md`: "Positions that cannot be sent (offline) are not kept: the next one is newer.")* |
 | release | numeric domain | N/A | — | — | *(documented, README "Release (Android)")* |
 | release | failure atomicity | claimed | the build script fails unless the bundle is signed with the upload key; the upload script checks it again | §1.11 `P-RELEASE-UPLOAD-KEY` | *(documented, README "Release (Android)", **Upload**)* |
 | release | recursive/cyclic topology | N/A | — | — | *(documented, README "Release (Android)")* |
-| release | callback execution | disclaimed | whatever is on `main` when the maintainer builds goes into the bundle; dependencies' build code runs on the maintainer's machine | §1.12 `D-MAIN-IS-RELEASE` | *(inferred, Q11)* |
+| release | callback execution | disclaimed | whatever is on `main` when the maintainer builds goes into the bundle; dependencies' build code runs on the maintainer's machine | §1.12 `D-MAIN-IS-RELEASE` | *(maintainer, 2026-12)* |
 | release | serialization/reconstruction | N/A | — | — | *(documented, README "Release (Android)")* |
 | release | reference lifecycle | N/A — version codes only grow | — | — | *(documented, README "Release (Android)", **Version**)* |
 | release | concurrency/reentrancy | N/A | — | — | *(documented, README "Release (Android)")* |
@@ -551,7 +569,9 @@ Runtime dependencies (`pubspec.yaml` `dependencies`): `supabase_flutter`,
 `path_provider`, `budoux_dart`, the two local plugins
 (`packages/buspilot_ble_scanner`, `packages/buspilot_battery`) and, for the
 car screen, `maplibre_ivi_vehicle` and `maplibre_ivi` pinned to a commit
-*(documented, `pubspec.yaml`)*.
+*(documented, `pubspec.yaml`)*. The two git dependencies from the
+maplibre-ivi repository, used only on a car screen, are trusted
+collaborators like the pub.dev packages *(maintainer, 2026-12)*.
 
 | Dependency | Relied on for | Violation routes to | Provenance |
 | --- | --- | --- | --- |
@@ -572,8 +592,9 @@ upstream. Crew misusing a dependency (a token put in a URL, a web view that
 loads any page) is in model. Dependabot keeps the Dart packages and the
 workflow actions current *(documented, `.github/dependabot.yml` header)*;
 Dependabot security updates, secret scanning with push protection and code
-scanning's default setup are on, read from GitHub on 2026-12-16
-*(inferred, Q11)*.
+scanning's default setup are on, read from GitHub on 2026-12-16, and the
+maintainer's GitHub and Google accounts use two-factor sign-in
+*(maintainer, 2026-12)*.
 
 ## 1.10 Adversary model
 
@@ -585,15 +606,15 @@ first": "these are the same for every operator of one service")*.
 | Actor | In scope? | Capabilities held | Capabilities excluded | Goals | Provenance |
 | --- | --- | --- | --- | --- | --- |
 | **Staff of another operator** (the co-tenant) | yes | a valid staff session; any request Crew can send, changed at will on their own phone | a role at the target operator; another phone's tracking ID | read or change another operator's shifts, vehicles or checks through Crew | *(documented, server model §1.10)* |
-| **Person at a shared phone or bus screen** (a colleague, anyone in the bus) | yes | the session that is on the phone, or any name on today's crew of a bus screen | the mailbox of the person signed in; another bus | answer a check (the alcohol check) or start or end a shift in someone else's name | *(documented, `lib/src/shift/bus_screen_api.dart` header)*; shared phones *(assumption, Q8)* |
+| **Person at a shared phone or bus screen** (a colleague, anyone in the bus) | yes | the session that is on the phone, or any name on today's crew of a bus screen | the mailbox of the person signed in; another bus | answer a check (the alcohol check) or start or end a shift in someone else's name | *(documented, `lib/src/shift/bus_screen_api.dart` header)*; shared phones *(maintainer, 2026-12)* |
 | **Person with a dedicated phone** (anyone in the bus) | yes | leave kiosk mode with a long press; open the settings; read the device ID | a staff session | send positions for the bus from elsewhere; stop the phone sending | *(documented, `docs/dedicated-phone.md`: "This is not protected by a PIN yet, so anyone in the bus who knows it can do it.")* |
-| **Person who replaces or shows a QR code** (a forged setup code pinned in the depot, a forged bus phone code) | yes | a code with URLs of their choice in front of the camera at setup | the real operator's Supabase key; a staff mailbox | receive positions, the device ID and the access token on their own host; have a phone sign in to another project | *(inferred, Q5)* |
+| **Person who replaces or shows a QR code** (a forged setup code pinned in the depot, a forged bus phone code) | yes | a code with URLs of their choice in front of the camera at setup | the real operator's Supabase key; a staff mailbox | receive positions, the device ID and the access token on their own host; have a phone sign in to another project | *(maintainer, 2026-12)* |
 | **Holder of a device ID** (from a phone, a QR code, the settings) | yes | send positions for that vehicle while it may send | another vehicle's ID | fake a bus's position (server `D-POSITION-ID-IS-CREDENTIAL`) | *(documented, README "Positions", **No token**)* |
 | **Person who sees a bus screen code** | yes | redeem it once within 30 minutes | used or expired codes | take over the bus screen (server `P-BUS-SCREEN-CODE`) | *(documented, `lib/src/l10n/app_en.arb` `busScreenSetupBody`: "The code works once, for 30 minutes.")* |
-| **Thief of a phone** | no — theft and loss are out of layer (§1.3); §1.12 says what the phone still holds | everything on the phone | — | — | *(assumption, Q9)* |
-| **Network attacker between the phone and Supabase or the Engine** | no, for release builds — HTTPS with the platform's trust store; a debug build's `http` is dev-only | read and change plain-HTTP traffic | breaking TLS; a certificate the phone trusts | read positions, codes or tokens | *(documented, `android/app/src/debug/AndroidManifest.xml` comment)*; no pinning *(inferred, Q10)* |
-| **Another app on the same phone** | no — Android keeps app storage private; the exported receivers act only on system actions | send intents to exported components | read app storage; hold a device-admin role | start or stop tracking; read the session | *(inferred, Q6)* |
-| **Whatever writes to the car's KUKSA Databroker** | no — the car is trusted | write any signal | — | fake the bus's position | *(inferred, Q13)* |
+| **Thief of a phone** | no — theft and loss are out of layer (§1.3); §1.12 says what the phone still holds | everything on the phone | — | — | *(maintainer, 2026-12)* |
+| **Network attacker between the phone and Supabase or the Engine** | no, for release builds — HTTPS with the platform's trust store; a debug build's `http` is dev-only | read and change plain-HTTP traffic | breaking TLS; a certificate the phone trusts | read positions, codes or tokens | *(documented, `android/app/src/debug/AndroidManifest.xml` comment)*; no pinning *(maintainer, 2026-12)* |
+| **Another app on the same phone** | no — Android keeps app storage private; the exported receivers act only on system actions | send intents to exported components | read app storage; hold a device-admin role | start or stop tracking; read the session | *(maintainer, 2026-12)* |
+| **Whatever writes to the car's KUKSA Databroker** | no — the car is trusted: the broker is on the car and unauthenticated, and whatever can write to it already controls the car's screens | write any signal | — | fake the bus's position | *(maintainer, 2026-12)* |
 | **Holder of a staff member's mailbox** | no — owns that account's sign-in (Office `D-SINGLE-FACTOR-SIGN-IN`) | receive the sign-in codes | — | — | *(documented, Office model §1.12)* |
 | **Contributor without write access** (a pull request from a fork) | no — the fork's code runs only in the read-only check; nothing built from it reaches Play | open a pull request; run code in the check | merging; the upload key; the Play Console | run code in a release | *(documented, `.github/workflows/check.yml` header)* |
 | **Operator of the deployment: merge rights on `main`, the upload key, the Play Console and its publishing service account, the Supabase project** | no — has already won | everything | — | — | *(documented, README "Release (Android)")* |
@@ -628,7 +649,7 @@ carries its status; `VALID` takes none.
 | A setup code with an `sb_secret_` key is accepted and stored | setup code parser | a printed code | `info-leak` | `VALID` | `P-NO-SECRET-KEY-ON-PHONE` |
 | The Supabase key in the build config is public | the built app | nothing | `info-leak` | `KNOWN-NON-FINDING` **(closed)** | `KNF-PUBLISHABLE-KEY` |
 | Anyone at a bus screen can answer the alcohol check in a driver's name | bus screen | access to the screen | `integrity-bypass` | `BY-DESIGN: property-disclaimed` **(closed)** | `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED`, a stated limit (`lib/src/shift/bus_screen_api.dart`) |
-| A forged setup code sends the access token to another host | setup code, Engine reads | a code in front of the camera | `info-leak` | `BY-DESIGN: property-disclaimed` **(escalated, Q5)** | `D-SETUP-IS-TRUSTED-CONFIG`, inferred |
+| A forged setup code sends the access token to another host | setup code, Engine reads | a code in front of the camera | `info-leak` | `BY-DESIGN: property-disclaimed` **(closed)** | `D-SETUP-IS-TRUSTED-CONFIG`, a stated limit by maintainer ruling 2026-12 |
 
 ## 1.12 Security properties the project does *not* provide
 
@@ -638,18 +659,18 @@ statement. A disclaimer on absence never closes a security-critical report.
 
 | ID | The project does not provide | Conditions / boundary | Tier | False friend? | Provenance |
 | --- | --- | --- | --- | --- | --- |
-| `D-CLIENT-CHECKS-ADVISORY` | access control or validation in the app: which buttons a person sees, which vehicles are offered and the form checks help the person; the server decides | `shift-app`, `staff-sign-in`; server `P-TENANT-RLS`. Basis: absence (to be ruled on) | security-critical | yes: a hidden button looks like a refused action | *(inferred, Q1)* |
-| `D-SETUP-IS-TRUSTED-CONFIG` | a check of where a setup sends things: the setup code, the bus phone code and the settings name the Supabase project, the positions URL and with it the Engine origin that gets the access token; the app checks only their form (HTTPS, a host, a publishable key) | `phone-setup`, `position-sending`, `shift-app`; a phone set up by "sign in first" or as a bus screen uses the build's service. Basis: absence (to be ruled on) | security-critical | yes: a code from the depot wall looks like it came from the office | *(inferred, Q5)* |
+| `D-CLIENT-CHECKS-ADVISORY` | access control or validation in the app: which buttons a person sees, which vehicles are offered and the form checks help the person; the server decides | `shift-app`, `staff-sign-in`; server `P-TENANT-RLS`. Basis: stated, by maintainer ruling 2026-12 | security-critical | yes: a hidden button looks like a refused action | *(maintainer, 2026-12)* |
+| `D-SETUP-IS-TRUSTED-CONFIG` | a check of where a setup sends things: the setup code, the bus phone code and the settings name the Supabase project, the positions URL and with it the Engine origin that gets the access token; the app checks only their form (HTTPS, a host, a publishable key) | `phone-setup`, `position-sending`, `shift-app`; a phone set up by "sign in first" or as a bus screen uses the build's service. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#161 | security-critical | yes: a code from the depot wall looks like it came from the office | *(maintainer, 2026-12)* |
 | `D-DEVICE-ID-IS-CREDENTIAL` | authentication of positions beyond the device ID: whoever reads a phone's tracking ID, a bus phone's ID or a bus screen's ID can send positions for its vehicle while it may send | `position-sending`, `dedicated-phone`, `bus-screen`, `car-screen`; server `D-POSITION-ID-IS-CREDENTIAL`. Basis: stated | security-critical | yes: the ID looks like a name | *(documented, README "Positions", **No token**: "the long random ID is the phone's credential.")* |
-| `D-CREDENTIALS-IN-APP-STORAGE` | protection of what the app stores beyond Android's app sandbox: the session with its refresh token, the tracking ID, a vehicle token and the setup are kept unencrypted in app storage, and no backup rule keeps them out of Android's backup or device transfer | `staff-sign-in`, `position-sending`, `bus-screen`, `dedicated-phone`. Basis: absence (to be ruled on) | security-critical | no | *(inferred, Q6)* |
-| `D-DEDICATED-PHONE-HOLDER` | protection of a phone's settings from whoever holds it: on a dedicated phone kiosk mode can be left with a long press and no PIN, and outside it the settings show and change the address, the device ID and the vehicle token; a shift phone's settings, also when signed out, show its tracking ID | `dedicated-phone`, `position-sending`; whoever holds the phone holds the bus's credential (a shift phone's ID works only while its shift is open). Basis: stated for kiosk mode; absence for the settings | security-critical | no | *(documented, `docs/dedicated-phone.md`: "This is not protected by a PIN yet, so anyone in the bus who knows it can do it.")*; the settings *(inferred, Q7)* |
-| `D-SHARED-PHONE-HOLDER` | authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until the shift ends on a shelf phone and until "sign out" on a personal one; a checklist answer, the alcohol check included, names the signed-in person | `shift-app`, `staff-sign-in`. Basis: absence (to be ruled on) | security-critical | yes: a record looks signed by the person it names | *(assumption, Q8)* |
+| `D-CREDENTIALS-IN-APP-STORAGE` | protection of what the app stores beyond Android's app sandbox: the session with its refresh token, the tracking ID, a vehicle token and the setup are kept unencrypted in app storage, and no backup rule keeps them out of Android's backup or device transfer | `staff-sign-in`, `position-sending`, `bus-screen`, `dedicated-phone`. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#162 | security-critical | no | *(maintainer, 2026-12)* |
+| `D-DEDICATED-PHONE-HOLDER` | protection of a phone's settings from whoever holds it: on a dedicated phone kiosk mode can be left with a long press and no PIN, and outside it the settings show and change the address, the device ID and the vehicle token; a shift phone's settings, also when signed out, show its tracking ID | `dedicated-phone`, `position-sending`; whoever holds the phone holds the bus's credential (a shift phone's ID works only while its shift is open). Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#163 | security-critical | no | *(documented, `docs/dedicated-phone.md`: "This is not protected by a PIN yet, so anyone in the bus who knows it can do it.")*; the settings *(maintainer, 2026-12)* |
+| `D-SHARED-PHONE-HOLDER` | authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until the shift ends on a shelf phone and until "sign out" on a personal one; a checklist answer, the alcohol check included, names the signed-in person | `shift-app`, `staff-sign-in`. Basis: stated, by maintainer ruling 2026-12 | security-critical | yes: a record looks signed by the person it names | *(maintainer, 2026-12)* |
 | `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED` | authentication of the person on a bus screen: anyone at the screen can tap any name on today's crew and act for them, the alcohol check included; the records name the person picked | `bus-screen`; server `P-BUS-SCREEN-OWN-BUS` limits it to the screen's bus and today's crew. Basis: stated | security-critical | yes | *(documented, `lib/src/shift/bus_screen_api.dart` header; the ruling in buspilot-org/server#269, tap the name with no PIN; server model, buspilot-org/server#275)* |
-| `D-CHECK-NOT-VERIFIED` | a check that an answer is true: the alcohol check records what the person enters (the result, the detector reading, who confirmed); the app reads no detector and checks no identity | `shift-app`, `bus-screen`. Basis: absence (to be ruled on) | security-critical | yes: a record looks like a measured result | *(inferred, Q8)* |
+| `D-CHECK-NOT-VERIFIED` | a check that an answer is true: the alcohol check records what the person enters (the result, the detector reading, who confirmed); the app reads no detector and checks no identity | `shift-app`, `bus-screen`. Basis: stated, by maintainer ruling 2026-12 | security-critical | yes: a record looks like a measured result | *(maintainer, 2026-12)* |
 | `D-POSITIONS-BUFFERED` | deletion of unsent positions: the SDK keeps them on the phone while offline and sends them later, also after the shift has ended on the server | `position-sending`. Basis: stated | correctness-only | no | *(documented, README "Positions")* |
-| `D-NO-CERT-PINNING` | certificate pinning: TLS uses the platform's trust store | all network families. Basis: absence (to be ruled on) | security-critical | no | *(inferred, Q10)* |
-| `D-MAIN-IS-RELEASE` | a gate between `main` and a release other than the maintainer: `main` has no branch protection or ruleset, the check runs on pull requests but no merge waits for it, and the maintainer builds and uploads from their own machine | `release`. Basis: absence (read from GitHub on 2026-12-16) | security-critical | no | *(inferred, Q11)* |
-| `D-CAR-BROKER-TRUSTED` | a check of the car's positions: whatever writes the position signals to the KUKSA Databroker decides where the bus is | `car-screen`. Basis: absence (to be ruled on) | security-critical | no | *(inferred, Q13)* |
+| `D-NO-CERT-PINNING` | certificate pinning: TLS uses the platform's trust store | all network families. Basis: stated, by maintainer ruling 2026-12 | security-critical | no | *(maintainer, 2026-12)* |
+| `D-MAIN-IS-RELEASE` | a gate between `main` and a release other than the maintainer: `main` has no branch protection or ruleset, the check runs on pull requests but no merge waits for it, and the maintainer builds and uploads from their own machine | `release`. Basis: stated, by maintainer ruling 2026-12; the settings read from GitHub on 2026-12-16 | security-critical | no | *(maintainer, 2026-12)* |
+| `D-CAR-BROKER-TRUSTED` | a check of the car's positions: whatever writes the position signals to the KUKSA Databroker decides where the bus is; the broker is on the car and unauthenticated, and whatever can write to it already controls the car's screens | `car-screen`. Basis: stated, by maintainer ruling 2026-12 | security-critical | no | *(maintainer, 2026-12)* |
 | `D-REVIEW-ENTRY-VISIBLE` | hiding the app review entry: the Play build shows it to every driver; only the review account can sign in through it | `staff-sign-in`; server `P-PASSWORD-SIGNIN-REVIEW-ONLY`. Basis: stated | correctness-only | no | *(documented, README "Sign-in for app review": "so every driver can see the link")* |
 
 Well-known attack classes the project leaves to others: denial of service
@@ -667,7 +688,7 @@ operators must do for §1.5–§1.11 to hold.
   when one leaked *(documented, server model `R-DEVICE-ID-SECRET`)*.
 - **`R-SETUP-CODE-FROM-OFFICE`** — set phones up only with a code taken
   from Office (or "sign in first"), and replace a pinned setup code that may
-  have been changed *(inferred, Q5)*.
+  have been changed *(maintainer, 2026-12)*.
 - **`R-SHARED-PHONE-AS-SHELF`** — set a phone that several drivers share
   as `shelf`, so it signs out after each shift *(documented, README "Phone
   setup QR code")*.
@@ -678,7 +699,7 @@ operators must do for §1.5–§1.11 to hold.
   shift and revoke the bus screen *(documented, server model,
   buspilot-org/server#275, `R-BUS-SCREEN-CODE`)*; replace a bus phone's code
   *(documented, README "Code for a phone that stays in one bus")*; remove
-  the person's staff role if their phone stays signed in *(assumption, Q9)*.
+  the person's staff role if their phone stays signed in *(maintainer, 2026-12)*.
 - **`R-BUILD-CONFIG`** — put only the publishable key and HTTPS URLs of the
   service in `config/service.json` and the review operator's setup code in
   `config/review.json` *(documented, README "Build config")*.
@@ -763,7 +784,7 @@ Precedence (first matching rule wins):
 Closure constraint, all statuses: a disposition that closes a report against
 the reporter (`OUT-OF-MODEL: *`, `BY-DESIGN: *`, `KNOWN-NON-FINDING`) must be
 licensed by a **documented** or **maintainer** claim. An **inferred** claim
-only escalates, under every policy. Under `strict` (this model, proposed) an
+only escalates, under every policy. Under `strict` (this model, by maintainer ruling 2026-12) an
 **assumption** also only escalates. Under `relaxed` an **assumption** may
 license a provisional close for `trusted-input`, `adversary-not-in-scope`,
 `unsupported-component`, `non-default-build` or a non-security-critical
@@ -775,7 +796,7 @@ absence of a statement never closes a security-critical report. `VALID` and
 
 Every closing disposition carries a status: `closed` (licensed by a
 **documented** or **maintainer** claim), `provisional` (a `relaxed`-policy
-**assumption** close; cite the `QN`, keep the §1.18 item open, re-open on
+**assumption** close; cite the `QN`, keep the §1.18 item open (none is open in this revision), re-open on
 challenge) or `escalated` (the route is right but its claim cannot close yet;
 hand to the maintainer with the intended disposition and the blocking `QN`).
 Report both, as `DISPOSITION (status)`. An escalated finding is not a
@@ -783,57 +804,7 @@ Report both, as `DISPOSITION (status)`. An escalated finding is not a
 
 ## 1.18 Open questions for the maintainers
 
-Answer in one batch ("Q1 yes, Q2 no, …"); a "yes" accepts the proposed
-answer. Each answer promotes the tags that cite it to maintainer tags
-dated 2026-12.
-
-**Wave 1 — scope, configuration, side effects, policy**
-
-- **Q1** — Is Crew a client of the server model whose own checks are for the person only?
-  - Proposed answer: yes. Crew holds the signed-in person's session (or a bus account's, or a device ID) and nothing more; who may start, join or end a shift, answer or confirm a checklist, or end a trip is decided by the server; Crew renders server text as plain Flutter text and runs no code from the server or the map style; the roles are those in §1.2.
-  - Lands in: §1.2 roles, §1.7 rows on Supabase answers, `D-CLIENT-CHECKS-ADVISORY` (becomes a stated limit), the N/A matrix rows that cite Q1.
-- **Q2** — Which builds are supported?
-  - Proposed answer: the Play build (with `config/service.json` and `config/review.json`) is supported; a build without a service (self-hosted) is supported on the same terms; debug builds are dev-only; the car screen (AGL) is a demo, `OUT-OF-MODEL: unsupported-component` for production use until it ships; the engine URL and vehicle token in the settings are unsupported until the Engine has the vehicle event route.
-  - Lands in: §1.2, §1.6 postures, `car-screen` rows.
-- **Q3** — Is the side-effects inventory in §1.5 complete?
-  - Proposed answer: yes: Supabase, the Engine, the captcha page and Cloudflare's challenge frames, the map hosts, the Play listing and the "what's new" page in the browser, and on a car screen the KUKSA Databroker; no analytics, crash reporting or push.
-  - Lands in: §1.5.
-- **Q4** — Policy and reporting.
-  - Proposed answer: triage policy `strict`; private vulnerability reporting (already enabled) is the channel; add a `SECURITY.md` that links this model once the wave is answered; the organisation's shared security workflows are outside the model.
-  - Lands in: §1.1, §1.17, `SECURITY.md`.
-
-**Wave 2 — inputs and credentials on the device**
-
-- **Q5** — Is a forged setup code out of scope, or a disclaimed limit? Today a setup code (or a bus phone code, or the settings) can name any HTTPS Supabase URL and positions URL; the phone then signs in there, sends positions and the device ID there, and sends the person's access token to the Engine origin taken from the positions URL, even when the Supabase URL is the real one.
-  - Proposed answer: a stated limit (`D-SETUP-IS-TRUSTED-CONFIG`, security-critical), with `R-SETUP-CODE-FROM-OFFICE` for operators, and an issue to check a setup code's hosts against the build's service (buspilot-org/vehicle-app#161).
-  - Lands in: §1.7, §1.10, §1.12, §1.13.
-- **Q6** — Is it a stated limit that the session, the tracking ID and the setup sit unencrypted in app storage, with Android's default backup and device-transfer rules?
-  - Proposed answer: yes for the sandbox (another app cannot read it; out of scope), and a stated limit for backups, with an issue to keep the session and IDs out of backups (buspilot-org/vehicle-app#162).
-  - Lands in: §1.5, §1.10, `D-CREDENTIALS-IN-APP-STORAGE`.
-- **Q7** — May anyone who holds a phone open the settings and read or change the device ID and vehicle token (on a dedicated phone after leaving kiosk mode; on a shift phone, also signed out, its tracking ID)?
-  - Proposed answer: yes, a stated limit like kiosk mode's long press (`D-DEDICATED-PHONE-HOLDER`), with an issue to hide the ID behind the same protection as leaving kiosk mode (buspilot-org/vehicle-app#163).
-  - Lands in: §1.7, §1.12.
-- **Q8** — On a phone that is signed in, does a checklist answer (the alcohol check included) only say who was signed in, not who answered, and does the app check no detector or identity?
-  - Proposed answer: yes to both, stated limits (`D-SHARED-PHONE-HOLDER`, `D-CHECK-NOT-VERIFIED`), as for bus screens.
-  - Lands in: §1.7, §1.8, §1.10, §1.12.
-- **Q9** — Is theft of a phone out of layer for Crew too, with §1.12 and `R-LOST-DEVICE` saying what to revoke?
-  - Proposed answer: yes, as in the server model.
-  - Lands in: §1.3, §1.10, §1.13.
-
-**Wave 3 — network, release, platform**
-
-- **Q10** — Is TLS with the platform's trust store, without pinning, the intended transport?
-  - Proposed answer: yes, a stated limit (`D-NO-CERT-PINNING`); a network attacker against release builds is out of scope.
-  - Lands in: §1.5, §1.10, §1.12.
-- **Q11** — Is the release path as read from GitHub right: no branch protection on `main`, the check not required, the maintainer builds and uploads from their own machine, Dependabot security updates, secret scanning with push protection and code scanning on?
-  - Proposed answer: yes, a stated limit (`D-MAIN-IS-RELEASE`); the maintainer's GitHub and Google accounts use two-factor sign-in.
-  - Lands in: §1.9, §1.12.
-- **Q12** — Are the two git dependencies from the maplibre-ivi repository, pinned to a commit and used only on a car screen, trusted collaborators like the pub.dev packages?
-  - Proposed answer: yes (§1.9).
-  - Lands in: §1.9.
-- **Q13** — On a car screen, is the car (its KUKSA Databroker and whatever writes the position signals) trusted?
-  - Proposed answer: yes: the broker is on the car and unauthenticated; whatever can write to it already controls the car's screens (`D-CAR-BROKER-TRUSTED`).
-  - Lands in: §1.7, §1.10, §1.12.
+Not applicable — the maintainer answered the three waves (Q1–Q13) on 2026-12-16, accepting every proposed answer; the claims they ratified carry maintainer tags dated 2026-12, the questions and their answers are recorded in `docs/threat-model-pilot-notes.md`, and the questions were retired as the procedure requires.
 
 ## 1.19 Machine-readable companions
 
@@ -852,7 +823,7 @@ tag kind.
 
 ## Appendix: prior security-policy back-map
 
-Not applicable — the repository had no `SECURITY.md` and no document titled threat model at the bound commit; the change that adds this model will add a `SECURITY.md` derived from it once wave 1 is answered; the statements mined for this model come from the README, `docs/`, manifest and build-file comments and source-file header comments, each cited inline, and from the sibling server and Office models.
+Not applicable — the repository had no `SECURITY.md` and no document titled threat model at the bound commit; the change that adds this model also adds a `SECURITY.md` derived from it, written after the maintainer answered the questions; the statements mined for this model come from the README, `docs/`, manifest and build-file comments and source-file header comments, each cited inline, and from the sibling server and Office models.
 
 ## Appendix A: glossary
 

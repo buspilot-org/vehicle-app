@@ -8,9 +8,9 @@ mode: the agent wrote version 1 from the repository and collected the open
 questions for the maintainer in §1.18. This is the third Buspilot model
 (buspilot-org/internal#29; this repository's issue is
 buspilot-org/vehicle-app#76), after the server's (buspilot-org/server#83)
-and Office's (buspilot-org/office#63), which it cites as siblings. The model
-is a *draft, under maintainer review*: 13 questions in three waves wait for
-one batch of answers.
+and Office's (buspilot-org/office#63), which it cites as siblings. The
+maintainer answered all 13 questions (three waves) in one batch on
+2026-12-16, accepting every proposed answer, and the model is *accepted*.
 
 ## Time spent
 
@@ -20,7 +20,8 @@ one batch of answers.
 | Recon and surface pass | about 30 min | About 32,000 lines of Dart. The README, `docs/`, the manifest, the Gradle signing block, the setup and bus-screen parsers, the session storage, the tracking and event code, the captcha view, the release scripts and the workflow were read directly; the GitHub settings with `gh api`. |
 | Draft | about 30 min | Most claims are **documented**: the README and the source-file headers state the contract. The inferred claims are where the code does something no text states (where a setup code may send the token, what is in backups, the settings of a dedicated phone). |
 | Backtest, sidecar, JSON export, validator | about 15 min | Synthesized only. The Office sidecar generator was reused with Crew's families, properties and mappings. |
-| Fresh-subagent review and fixes | see the pull request | |
+| Fresh-subagent review and fixes | about 20 min | No blocking finding; 17 corrections applied before the draft pull request. |
+| Applying the answers, second review | about 30 min | 49 tags promoted, the open wording (supported builds, the car screen, the settings fields) restated as ruled, the backtest routed again with three added cases, `SECURITY.md` added, then a second fresh-subagent review. |
 
 ## Question-bank sections used
 
@@ -95,11 +96,73 @@ The scripts that regenerate the companions (`gen_sidecar.py` adapted for
 Crew, `complete_json.py`, a recount of the tags) were kept outside the
 repository.
 
-## Wave questions (open)
+## Waves 1–3 (answered 2026-12-16)
 
-The 13 questions and their proposed answers are in §1.18 of the model. Once
-answered, they move here with the answers, the tags are promoted, §1.18 is
-retired and `SECURITY.md` is added.
+The maintainer answered all 13 in one batch: every proposed answer as
+written. What each answer settled:
+
+- **Q1** (plugin scope question; Geolonia Q40, Q60): Crew is a client of
+  the server model. It holds the signed-in person's session, a bus account's
+  session or a device ID and nothing more; who may start, join or end a
+  shift, answer or confirm a checklist, or end a trip is the server's
+  decision. Server text is rendered as plain Flutter text, and no code from
+  the server or the map style runs. `D-CLIENT-CHECKS-ADVISORY` is a stated
+  limit; the N/A matrix rows are as written.
+- **Q2** (plugin configuration question): the Play build (with
+  `config/service.json` and `config/review.json`) is supported, and
+  a build without a service (self-hosted) on the same terms; debug builds
+  are for development; the car screen (AGL) is a demo,
+  `OUT-OF-MODEL: unsupported-component` for production use until it ships
+  (a new §1.3 bullet); the engine URL and vehicle token in the settings are
+  unsupported until the Engine has the vehicle event route.
+- **Q3** (plugin side-effects question): the outbound list in §1.5 is
+  complete: Supabase, the Engine, the captcha page and Cloudflare's
+  challenge frames, the map hosts, the Play listing and the "what's new"
+  page in the browser, and on a car screen the KUKSA Databroker. No analytics, crash
+  reporting or push.
+- **Q4** (Geolonia Q111, Q112): policy `strict`; private vulnerability
+  reporting is the channel; `SECURITY.md` added, linking the model; the
+  organisation's shared security workflows are outside the model (a §1.3
+  bullet).
+- **Q5**: a forged setup code (or bus phone code, or settings) that names
+  another host is a stated, security-critical limit
+  (`D-SETUP-IS-TRUSTED-CONFIG`), with `R-SETUP-CODE-FROM-OFFICE` for the
+  operators; the fix is buspilot-org/vehicle-app#161.
+- **Q6** (Geolonia F): another app cannot read Crew's storage (Android's
+  sandbox; out of scope). Backups and device transfer are a stated limit
+  (`D-CREDENTIALS-IN-APP-STORAGE`); the fix is
+  buspilot-org/vehicle-app#162.
+- **Q7** (Geolonia F): whoever holds a phone can read and change the device
+  ID and vehicle token in the settings (a dedicated phone after leaving kiosk
+  mode; a shift phone also when signed out): a stated limit
+  (`D-DEDICATED-PHONE-HOLDER`); the fix is buspilot-org/vehicle-app#163.
+- **Q8**: on a signed-in phone a checklist answer, the alcohol check
+  included, names whoever is signed in, not who answered, and the app reads
+  no detector and checks no identity: both stated limits
+  (`D-SHARED-PHONE-HOLDER`, `D-CHECK-NOT-VERIFIED`), as for bus screens.
+- **Q9**: theft of a phone is out of layer for Crew too; §1.12 and
+  `R-LOST-DEVICE` say what to revoke.
+- **Q10**: TLS with the platform's trust store and no pinning is intended
+  (`D-NO-CERT-PINNING`); a network attacker against release builds is out
+  of scope.
+- **Q11** (Geolonia Q52, E): the release path is as read from GitHub on
+  2026-12-16 (no branch protection on `main`, the check not required, the
+  maintainer builds and uploads from their own machine; Dependabot security
+  updates, secret scanning with push protection and code scanning on), a
+  stated limit (`D-MAIN-IS-RELEASE`); the maintainer's GitHub and Google
+  accounts use two-factor sign-in.
+- **Q12**: the two git dependencies from the maplibre-ivi repository,
+  pinned to a commit and used only on a car screen, are trusted
+  collaborators like the pub.dev packages.
+- **Q13**: on a car screen the car is trusted: its KUKSA Databroker and
+  whatever writes the position signals (`D-CAR-BROKER-TRUSTED`): the broker
+  is on the car and unauthenticated, and whatever can write to it already
+  controls the car's screens.
+
+After the answers the six escalated backtest cases close, and three cases
+were added for the areas the answers changed (a car screen in a production
+bus, another app on the phone, a certificate the app does not pin): 23
+cases, 18 closing routes, all closed.
 
 ## Candidate issues (kept out of the model)
 
@@ -110,7 +173,7 @@ The model describes the app as it is. These were filed as issues instead:
 - buspilot-org/vehicle-app#162 — keep the session and the phone's IDs out of
   Android backups and device transfer (Q6).
 - buspilot-org/vehicle-app#163 — protect the device ID and vehicle token in
-  a dedicated phone's settings (Q7).
+  a phone's settings, on dedicated and shift phones (Q7).
 
 Not filed, because they are already tracked or are the server's: a PIN for
 shared phones and bus screens (buspilot-org/vehicle-app#24 for shared

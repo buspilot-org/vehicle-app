@@ -1,14 +1,14 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:aefe4ab83adef70674419e92efb325e51e6cd8636d796f07251761813d8acc86
-model_status: draft
+prose_version: threat-model.md@sha256:ebf0328c1b484318e187977a1373f4bebdf01ddd7532dc501c86f7b07ce55573
+model_status: accepted
 triage_policy: strict
 confidence:
   documented: 170
-  maintainer: 0
-  inferred: 32
-  assumption: 17
+  maintainer: 52
+  inferred: 0
+  assumption: 0
 generation:
   model: Claude Opus 5.5 (claude-opus-5-5)
   effort: default
@@ -93,8 +93,8 @@ host_side_effects:
     hosts, the Play listing and what's-new page in the browser, the KUKSA Databroker on a car screen; no analytics or crash
     reporting
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - effect: device-storage
   stance: present
   components:
@@ -279,8 +279,8 @@ entry_points:
     - data
     caller_must_enforce: none — D-DEDICATED-PHONE-HOLDER
     provenance:
-      kind: inferred
-      question_id: Q7
+      kind: maintainer
+      date: 2026-12
 - id: Supabase answers
   component: shift-app
   parameters:
@@ -290,8 +290,8 @@ entry_points:
     - data
     caller_must_enforce: none — rendered as Flutter text, never as markup or code
     provenance:
-      kind: inferred
-      question_id: Q1
+      kind: maintainer
+      date: 2026-12
     obligation_id: ob-none-rendered-as-flutter-text-never-as-markup-or
   - name: another operator's rows
     attacker_controllable: false
@@ -370,8 +370,8 @@ entry_points:
     - serialized-state
     caller_must_enforce: none — D-SHARED-PHONE-HOLDER
     provenance:
-      kind: assumption
-      question_id: Q8
+      kind: maintainer
+      date: 2026-12
 - id: car screen
   component: car-screen
   parameters:
@@ -381,8 +381,8 @@ entry_points:
     - collaborator-implementation
     caller_must_enforce: trusted — D-CAR-BROKER-TRUSTED
     provenance:
-      kind: inferred
-      question_id: Q13
+      kind: maintainer
+      date: 2026-12
     obligation_id: ob-trusted-d-car-broker-trusted
 - id: app storage
   component: position-sending
@@ -393,8 +393,8 @@ entry_points:
     - serialized-state
     caller_must_enforce: none — D-CREDENTIALS-IN-APP-STORAGE
     provenance:
-      kind: inferred
-      question_id: Q6
+      kind: maintainer
+      date: 2026-12
 - id: map style at run time
   component: shift-app
   parameters:
@@ -464,8 +464,8 @@ contract_dimensions:
   status: not-applicable
   conditions: flat form fields
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: staff-sign-in
   dimension: callback-execution
   status: claimed
@@ -494,8 +494,8 @@ contract_dimensions:
   status: not-applicable
   conditions: one sign-in at a time
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: staff-sign-in
   dimension: resource-complexity
   status: not-applicable
@@ -509,16 +509,16 @@ contract_dimensions:
   conditions: the session stays in app storage on a personal phone
   property_id: D-CREDENTIALS-IN-APP-STORAGE
   provenance:
-    kind: inferred
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - component: shift-app
   dimension: numeric-domain
   status: disclaimed
   conditions: readings, kilometres and litres are checked in the form for the person; the server decides
   property_id: D-CLIENT-CHECKS-ADVISORY
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: shift-app
   dimension: failure-atomicity
   status: claimed
@@ -532,15 +532,15 @@ contract_dimensions:
   status: not-applicable
   conditions: flat rows from the server
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: shift-app
   dimension: callback-execution
   status: not-applicable
   conditions: no code from the server or the map style is run
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: shift-app
   dimension: serialization-reconstruction
   status: claimed
@@ -632,8 +632,8 @@ contract_dimensions:
   status: not-applicable
   conditions: one setup at a time
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: phone-setup
   dimension: resource-complexity
   status: not-applicable
@@ -647,8 +647,8 @@ contract_dimensions:
   conditions: the setup code's URLs are trusted configuration
   property_id: D-SETUP-IS-TRUSTED-CONFIG
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - component: position-sending
   dimension: numeric-domain
   status: not-applicable
@@ -744,8 +744,8 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: bus-screen
   dimension: serialization-reconstruction
   status: claimed
@@ -782,8 +782,8 @@ contract_dimensions:
   conditions: the bus account's session and the screen's device ID stay in app storage
   property_id: D-CREDENTIALS-IN-APP-STORAGE
   provenance:
-    kind: inferred
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - component: dedicated-phone
   dimension: numeric-domain
   status: not-applicable
@@ -804,8 +804,8 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - component: dedicated-phone
   dimension: callback-execution
   status: not-applicable
@@ -849,8 +849,8 @@ contract_dimensions:
   conditions: the vehicle's device ID and token are readable in the settings by anyone with the phone
   property_id: D-DEDICATED-PHONE-HOLDER
   provenance:
-    kind: inferred
-    question_id: Q7
+    kind: maintainer
+    date: 2026-12
 - component: car-screen
   dimension: numeric-domain
   status: not-applicable
@@ -871,8 +871,8 @@ contract_dimensions:
   status: not-applicable
   conditions: not applicable
   provenance:
-    kind: assumption
-    question_id: Q2
+    kind: maintainer
+    date: 2026-12
 - component: car-screen
   dimension: callback-execution
   status: not-applicable
@@ -901,8 +901,8 @@ contract_dimensions:
   status: not-applicable
   conditions: one sender per shift
   provenance:
-    kind: assumption
-    question_id: Q2
+    kind: maintainer
+    date: 2026-12
 - component: car-screen
   dimension: resource-complexity
   status: not-applicable
@@ -939,8 +939,8 @@ contract_dimensions:
     machine
   property_id: D-MAIN-IS-RELEASE
   provenance:
-    kind: inferred
-    question_id: Q11
+    kind: maintainer
+    date: 2026-12
 - component: release
   dimension: serialization-reconstruction
   status: not-applicable
@@ -1110,8 +1110,8 @@ adversaries:
   - receive positions, the device ID and the access token on their own host
   - have a phone sign in to another project
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - name: holder-of-a-device-id
   scope: in
   capabilities:
@@ -1141,8 +1141,8 @@ adversaries:
   excluded_capabilities: []
   goals: []
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - name: network-attacker-between-the-phone-and-supabase-or-the-engin
   scope: out
   capabilities:
@@ -1166,8 +1166,8 @@ adversaries:
   - start or stop tracking
   - read the session
   provenance:
-    kind: inferred
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - name: whatever-writes-to-the-car-s-kuksa-databroker
   scope: out
   capabilities:
@@ -1176,8 +1176,8 @@ adversaries:
   goals:
   - fake the bus's position
   provenance:
-    kind: inferred
-    question_id: Q13
+    kind: maintainer
+    date: 2026-12
 - name: holder-of-a-staff-member-s-mailbox
   scope: out
   capabilities:
@@ -1425,13 +1425,13 @@ build_flags:
 - name: 'settings: engine URL and vehicle token'
   default: 'empty: no vehicle events'
   security_relevant: true
-  maintainer_stance: discouraged
+  maintainer_stance: supported
   affects_properties:
   - property_id: P-EVENTS-NO-PERSONAL-DATA
     effect: preserves
   provenance:
-    kind: inferred
-    question_id: Q2
+    kind: maintainer
+    date: 2026-12
 - name: device owner, kiosk mode
   default: 'off'
   security_relevant: false
@@ -1443,7 +1443,7 @@ build_flags:
 - name: KUKSA_ADDRESS, MAPLIBRE_IVI_LIBRARY
   default: 127.0.0.1:55555; the library path
   security_relevant: true
-  maintainer_stance: discouraged
+  maintainer_stance: supported
   affects_properties:
   - property_id: P-POSITIONS-ONLY-IN-SHIFT
     effect: preserves
@@ -1607,12 +1607,12 @@ properties_disclaimed:
   - staff-sign-in
   statement: 'access control or validation in the app: which buttons a person sees, which vehicles are offered and the form
     checks help the person; the server decides'
-  conditions: 'shift-app, staff-sign-in; server P-TENANT-RLS. Basis: absence (to be ruled on)'
+  conditions: 'shift-app, staff-sign-in; server P-TENANT-RLS. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical
   false_friend: true
   provenance:
-    kind: inferred
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - id: D-SETUP-IS-TRUSTED-CONFIG
   components:
   - phone-setup
@@ -1622,12 +1622,12 @@ properties_disclaimed:
     project, the positions URL and with it the Engine origin that gets the access token; the app checks only their form (HTTPS,
     a host, a publishable key)'
   conditions: 'phone-setup, position-sending, shift-app; a phone set up by "sign in first" or as a bus screen uses the build''s
-    service. Basis: absence (to be ruled on)'
+    service. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#161'
   tier: security-critical
   false_friend: true
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - id: D-DEVICE-ID-IS-CREDENTIAL
   components:
   - position-sending
@@ -1651,12 +1651,13 @@ properties_disclaimed:
   statement: 'protection of what the app stores beyond Android''s app sandbox: the session with its refresh token, the tracking
     ID, a vehicle token and the setup are kept unencrypted in app storage, and no backup rule keeps them out of Android''s
     backup or device transfer'
-  conditions: 'staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: absence (to be ruled on)'
+  conditions: 'staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12;
+    the improvement is tracked in buspilot-org/vehicle-app#162'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - id: D-DEDICATED-PHONE-HOLDER
   components:
   - dedicated-phone
@@ -1665,7 +1666,8 @@ properties_disclaimed:
     long press and no PIN, and outside it the settings show and change the address, the device ID and the vehicle token; a
     shift phone''s settings, also when signed out, show its tracking ID'
   conditions: 'dedicated-phone, position-sending; whoever holds the phone holds the bus''s credential (a shift phone''s ID
-    works only while its shift is open). Basis: stated for kiosk mode; absence for the settings'
+    works only while its shift is open). Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12;
+    the improvement is tracked in buspilot-org/vehicle-app#163'
   tier: security-critical
   false_friend: false
   provenance:
@@ -1678,12 +1680,12 @@ properties_disclaimed:
   statement: 'authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until
     the shift ends on a shelf phone and until "sign out" on a personal one; a checklist answer, the alcohol check included,
     names the signed-in person'
-  conditions: 'shift-app, staff-sign-in. Basis: absence (to be ruled on)'
+  conditions: 'shift-app, staff-sign-in. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical
   false_friend: true
   provenance:
-    kind: assumption
-    question_id: Q8
+    kind: maintainer
+    date: 2026-12
 - id: D-BUS-SCREEN-PICK-NOT-AUTHENTICATED
   components:
   - bus-screen
@@ -1702,12 +1704,12 @@ properties_disclaimed:
   - bus-screen
   statement: 'a check that an answer is true: the alcohol check records what the person enters (the result, the detector reading,
     who confirmed); the app reads no detector and checks no identity'
-  conditions: 'shift-app, bus-screen. Basis: absence (to be ruled on)'
+  conditions: 'shift-app, bus-screen. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical
   false_friend: true
   provenance:
-    kind: inferred
-    question_id: Q8
+    kind: maintainer
+    date: 2026-12
 - id: D-POSITIONS-BUFFERED
   components:
   - position-sending
@@ -1728,34 +1730,34 @@ properties_disclaimed:
   - dedicated-phone
   - car-screen
   statement: 'certificate pinning: TLS uses the platform''s trust store'
-  conditions: 'all network families. Basis: absence (to be ruled on)'
+  conditions: 'all network families. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q10
+    kind: maintainer
+    date: 2026-12
 - id: D-MAIN-IS-RELEASE
   components:
   - release
   statement: 'a gate between main and a release other than the maintainer: main has no branch protection or ruleset, the check
     runs on pull requests but no merge waits for it, and the maintainer builds and uploads from their own machine'
-  conditions: 'release. Basis: absence (read from GitHub on 2026-12-16)'
+  conditions: 'release. Basis: stated, by maintainer ruling 2026-12; the settings read from GitHub on 2026-12-16'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q11
+    kind: maintainer
+    date: 2026-12
 - id: D-CAR-BROKER-TRUSTED
   components:
   - car-screen
   statement: 'a check of the car''s positions: whatever writes the position signals to the KUKSA Databroker decides where
-    the bus is'
-  conditions: 'car-screen. Basis: absence (to be ruled on)'
+    the bus is; the broker is on the car and unauthenticated, and whatever can write to it already controls the car''s screens'
+  conditions: 'car-screen. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical
   false_friend: false
   provenance:
-    kind: inferred
-    question_id: Q13
+    kind: maintainer
+    date: 2026-12
 - id: D-REVIEW-ENTRY-VISIBLE
   components:
   - staff-sign-in
@@ -1782,8 +1784,8 @@ downstream_responsibilities:
     have been changed .
   enforces: []
   provenance:
-    kind: inferred
-    question_id: Q5
+    kind: maintainer
+    date: 2026-12
 - id: R-SHARED-PHONE-AS-SHELF
   component: staff-sign-in
   statement: set a phone that several drivers share as shelf, so it signs out after each shift .

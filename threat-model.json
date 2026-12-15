@@ -6,8 +6,8 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 170,
-    "inferred": 49
+    "documented": 222,
+    "inferred": 0
   },
   "components": [
     {
@@ -269,8 +269,8 @@
       "attacker_controllable": "yes",
       "component": "phone-setup",
       "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER",
-      "provenance": "inferred",
-      "source": "open question Q7"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "Supabase answers",
@@ -278,8 +278,8 @@
       "attacker_controllable": "no",
       "component": "shift-app",
       "caller_must_enforce": "none — rendered as Flutter text, never as markup or code",
-      "provenance": "inferred",
-      "source": "open question Q1"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "Supabase answers",
@@ -341,8 +341,8 @@
       "attacker_controllable": "yes",
       "component": "staff-sign-in",
       "caller_must_enforce": "none — D-SHARED-PHONE-HOLDER",
-      "provenance": "inferred",
-      "source": "open question Q8"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "car screen",
@@ -350,8 +350,8 @@
       "attacker_controllable": "no",
       "component": "car-screen",
       "caller_must_enforce": "trusted — D-CAR-BROKER-TRUSTED",
-      "provenance": "inferred",
-      "source": "open question Q13"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "app storage",
@@ -359,8 +359,8 @@
       "attacker_controllable": "no",
       "component": "position-sending",
       "caller_must_enforce": "none — D-CREDENTIALS-IN-APP-STORAGE",
-      "provenance": "inferred",
-      "source": "open question Q6"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "map style at run time",
@@ -416,7 +416,7 @@
       "**Child processes, servers, scheduled jobs**: none in the app; timers only while a screen or the background service runs.",
       "**Logs**: `debugPrint` of errors only, no token or ID by the app's own code: `grep -rnE 'debugPrint|developer\\.log' lib` — error texts of the theme store, the Japanese phrase model, the captcha, the road map, the car map and car positions, and the car route (errors, and the name of a stop it left out). The SDK's log is shown on the tracking screen."
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "build_variants": [
     {
@@ -487,9 +487,9 @@
       "name": "settings: engine URL and vehicle token",
       "default": "empty: no vehicle events",
       "effect": "preserves P-EVENTS-NO-PERSONAL-DATA",
-      "discouraged": true,
-      "provenance": "inferred",
-      "source": "open question Q2"
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "name": "device owner, kiosk mode",
@@ -503,7 +503,7 @@
       "name": "KUKSA_ADDRESS, MAPLIBRE_IVI_LIBRARY",
       "default": "127.0.0.1:55555; the library path",
       "effect": "preserves P-POSITIONS-ONLY-IN-SHIFT",
-      "discouraged": true,
+      "discouraged": false,
       "provenance": "documented",
       "source": "docs/car-screen.md"
     },
@@ -535,7 +535,7 @@
       "operator-of-the-deployment-merge-rights-on-main-the-upload-k",
       "google-supabase-cloudflare-the-traccar-client-sdk-the-map-ho"
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "properties_provided": [
     {
@@ -630,17 +630,17 @@
   "properties_not_provided": [
     {
       "property": "D-CLIENT-CHECKS-ADVISORY",
-      "reason": "shift-app, staff-sign-in; server P-TENANT-RLS. Basis: absence (to be ruled on)",
+      "reason": "shift-app, staff-sign-in; server P-TENANT-RLS. Basis: stated, by maintainer ruling 2026-12",
       "false_friend": true,
-      "provenance": "inferred",
-      "source": "open question Q1"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-SETUP-IS-TRUSTED-CONFIG",
-      "reason": "phone-setup, position-sending, shift-app; a phone set up by \"sign in first\" or as a bus screen uses the build's service. Basis: absence (to be ruled on)",
+      "reason": "phone-setup, position-sending, shift-app; a phone set up by \"sign in first\" or as a bus screen uses the build's service. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#161",
       "false_friend": true,
-      "provenance": "inferred",
-      "source": "open question Q5"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-DEVICE-ID-IS-CREDENTIAL",
@@ -651,24 +651,24 @@
     },
     {
       "property": "D-CREDENTIALS-IN-APP-STORAGE",
-      "reason": "staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: absence (to be ruled on)",
+      "reason": "staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#162",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q6"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-DEDICATED-PHONE-HOLDER",
-      "reason": "dedicated-phone, position-sending; whoever holds the phone holds the bus's credential (a shift phone's ID works only while its shift is open). Basis: stated for kiosk mode; absence for the settings",
+      "reason": "dedicated-phone, position-sending; whoever holds the phone holds the bus's credential (a shift phone's ID works only while its shift is open). Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#163",
       "false_friend": false,
       "provenance": "documented",
       "source": "docs/dedicated-phone.md: \"This is not protected by a PIN yet, so anyone in the bus who knows it can do it.\""
     },
     {
       "property": "D-SHARED-PHONE-HOLDER",
-      "reason": "shift-app, staff-sign-in. Basis: absence (to be ruled on)",
+      "reason": "shift-app, staff-sign-in. Basis: stated, by maintainer ruling 2026-12",
       "false_friend": true,
-      "provenance": "inferred",
-      "source": "open question Q8"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-BUS-SCREEN-PICK-NOT-AUTHENTICATED",
@@ -679,10 +679,10 @@
     },
     {
       "property": "D-CHECK-NOT-VERIFIED",
-      "reason": "shift-app, bus-screen. Basis: absence (to be ruled on)",
+      "reason": "shift-app, bus-screen. Basis: stated, by maintainer ruling 2026-12",
       "false_friend": true,
-      "provenance": "inferred",
-      "source": "open question Q8"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-POSITIONS-BUFFERED",
@@ -693,24 +693,24 @@
     },
     {
       "property": "D-NO-CERT-PINNING",
-      "reason": "all network families. Basis: absence (to be ruled on)",
+      "reason": "all network families. Basis: stated, by maintainer ruling 2026-12",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q10"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-MAIN-IS-RELEASE",
-      "reason": "release. Basis: absence (read from GitHub on 2026-12-16)",
+      "reason": "release. Basis: stated, by maintainer ruling 2026-12; the settings read from GitHub on 2026-12-16",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q11"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-CAR-BROKER-TRUSTED",
-      "reason": "car-screen. Basis: absence (to be ruled on)",
+      "reason": "car-screen. Basis: stated, by maintainer ruling 2026-12",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q13"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-REVIEW-ENTRY-VISIBLE",
@@ -797,71 +797,5 @@
     "known_non_finding",
     "model_gap"
   ],
-  "open_questions": [
-    {
-      "claim": "Q1: Is Crew a client of the server model whose own checks are for the person only?",
-      "field": "description",
-      "proposed": "yes. Crew holds the signed-in person's session (or a bus account's, or a device ID) and nothing more; who may start, join or end a shift, answer or confirm a checklist, or end a trip is decided by the server; Crew renders server text as plain Flutter text and runs no code from the server or the map style; the roles are those in §1.2."
-    },
-    {
-      "claim": "Q2: Which builds are supported?",
-      "field": "description",
-      "proposed": "the Play build (with `config/service.json` and `config/review.json`) is supported; a build without a service (self-hosted) is supported on the same terms; debug builds are dev-only; the car screen (AGL) is a demo, `OUT-OF-MODEL: unsupported-component` for production use until it ships; the engine URL and vehicle token in the settings are unsupported until the Engine has the vehicle event route."
-    },
-    {
-      "claim": "Q3: Is the side-effects inventory in §1.5 complete?",
-      "field": "environment",
-      "proposed": "yes: Supabase, the Engine, the captcha page and Cloudflare's challenge frames, the map hosts, the Play listing and the \"what's new\" page in the browser, and on a car screen the KUKSA Databroker; no analytics, crash reporting or push."
-    },
-    {
-      "claim": "Q4: Policy and reporting.",
-      "field": "§1.1",
-      "proposed": "triage policy `strict`; private vulnerability reporting (already enabled) is the channel; add a `SECURITY.md` that links this model once the wave is answered; the organisation's shared security workflows are outside the model."
-    },
-    {
-      "claim": "Q5: Is a forged setup code out of scope, or a disclaimed limit? Today a setup code (or a bus phone code, or the settings) can name any HTTPS Supabase URL and positions URL; the phone then signs in there, sends positions and the device ID there, and sends the person's access token to the Engine origin taken from the positions URL, even when the Supabase URL is the real one.",
-      "field": "entry_points",
-      "proposed": "a stated limit (`D-SETUP-IS-TRUSTED-CONFIG`, security-critical), with `R-SETUP-CODE-FROM-OFFICE` for operators, and an issue to check a setup code's hosts against the build's service (buspilot-org/vehicle-app#161)."
-    },
-    {
-      "claim": "Q6: Is it a stated limit that the session, the tracking ID and the setup sit unencrypted in app storage, with Android's default backup and device-transfer rules?",
-      "field": "environment",
-      "proposed": "yes for the sandbox (another app cannot read it; out of scope), and a stated limit for backups, with an issue to keep the session and IDs out of backups (buspilot-org/vehicle-app#162)."
-    },
-    {
-      "claim": "Q7: May anyone who holds a phone open the settings and read or change the device ID and vehicle token (on a dedicated phone after leaving kiosk mode; on a shift phone, also signed out, its tracking ID)?",
-      "field": "entry_points",
-      "proposed": "yes, a stated limit like kiosk mode's long press (`D-DEDICATED-PHONE-HOLDER`), with an issue to hide the ID behind the same protection as leaving kiosk mode (buspilot-org/vehicle-app#163)."
-    },
-    {
-      "claim": "Q8: On a phone that is signed in, does a checklist answer (the alcohol check included) only say who was signed in, not who answered, and does the app check no detector or identity?",
-      "field": "entry_points",
-      "proposed": "yes to both, stated limits (`D-SHARED-PHONE-HOLDER`, `D-CHECK-NOT-VERIFIED`), as for bus screens."
-    },
-    {
-      "claim": "Q9: Is theft of a phone out of layer for Crew too, with §1.12 and `R-LOST-DEVICE` saying what to revoke?",
-      "field": "out_of_scope",
-      "proposed": "yes, as in the server model."
-    },
-    {
-      "claim": "Q10: Is TLS with the platform's trust store, without pinning, the intended transport?",
-      "field": "environment",
-      "proposed": "yes, a stated limit (`D-NO-CERT-PINNING`); a network attacker against release builds is out of scope."
-    },
-    {
-      "claim": "Q11: Is the release path as read from GitHub right: no branch protection on `main`, the check not required, the maintainer builds and uploads from their own machine, Dependabot security updates, secret scanning with push protection and code scanning on?",
-      "field": "properties_not_provided",
-      "proposed": "yes, a stated limit (`D-MAIN-IS-RELEASE`); the maintainer's GitHub and Google accounts use two-factor sign-in."
-    },
-    {
-      "claim": "Q12: Are the two git dependencies from the maplibre-ivi repository, pinned to a commit and used only on a car screen, trusted collaborators like the pub.dev packages?",
-      "field": "§1.9",
-      "proposed": "yes (§1.9)."
-    },
-    {
-      "claim": "Q13: On a car screen, is the car (its KUKSA Databroker and whatever writes the position signals) trusted?",
-      "field": "entry_points",
-      "proposed": "yes: the broker is on the car and unauthenticated; whatever can write to it already controls the car's screens (`D-CAR-BROKER-TRUSTED`)."
-    }
-  ]
+  "open_questions": []
 }
