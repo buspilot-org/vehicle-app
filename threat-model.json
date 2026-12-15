@@ -616,7 +616,7 @@
       "severity_tier": "security",
       "conditions": "nothing the app stores goes into Android's cloud backup or a device transfer (vehicle-app#162)",
       "provenance": "documented",
-      "source": "android/app/src/main/res/xml/data_extraction_rules.xml comment: \"nothing of this app goes into the cloud backup\""
+      "source": "android/app/src/main/AndroidManifest.xml comment: \"No backups and no device transfer\""
     },
     {
       "property": "P-RELEASE-UPLOAD-KEY",

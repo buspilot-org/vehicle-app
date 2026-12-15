@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:37027cd2dc3f4424045e66360f8771698a6ae55d5d43dc743e8a1f3da0160993
+prose_version: threat-model.md@sha256:1970c42ce194314c57715d25086784873773ec34e3ce54c4d3e2ee64a2199ee2
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -1591,7 +1591,7 @@ properties_claimed:
   - info-leak
   provenance:
     kind: documented
-    source: 'android/app/src/main/res/xml/data_extraction_rules.xml comment: "nothing of this app goes into the cloud backup"'
+    source: 'android/app/src/main/AndroidManifest.xml comment: "No backups and no device transfer"'
 - id: P-RELEASE-UPLOAD-KEY
   kind: integrity
   components:

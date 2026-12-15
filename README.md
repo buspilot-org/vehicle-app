@@ -194,8 +194,10 @@ vehicle's device ID and token, the setup, the SDK's position buffer and the
 event queue. None of it goes into Android's backup or to a new phone in a
 device transfer (`android:allowBackup="false"` and
 `android/app/src/main/res/xml/data_extraction_rules.xml`), because a copy
-would work on another phone. A restored or new phone starts signed out and
-is set up again with its code.
+would work on another phone. A restored or new phone starts at the first
+screen again: sign in with the email code, or scan the phone's setup code.
+The welcome pages, the language and the screen colours are back to their
+defaults too.
 
 ### Minimum supported build
 
