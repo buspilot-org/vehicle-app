@@ -2328,4 +2328,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get busScreenOtherPerson => 'Back to the names';
+
+  @override
+  String get settingsLockedNote =>
+      'The office sets where this phone sends positions, and its ID. Only the end of the ID is shown; the token is hidden.';
+
+  @override
+  String get settingsUnlockLongPress => 'Show and change (press and hold)';
+
+  @override
+  String get settingsUnlockHint => 'Press and hold to show them.';
+
+  @override
+  String get settingsUnlockTitle => 'Show the ID and the token?';
+
+  @override
+  String get settingsUnlockBody =>
+      'With them, positions can be sent for this bus. Show them only when the office asks you to. After a change, positions may stop arriving.';
+
+  @override
+  String get settingsUnlockButton => 'Show';
 }

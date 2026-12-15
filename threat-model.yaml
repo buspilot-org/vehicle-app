@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:bdc06b203b0b17344b290460582f1b386265151aea7042ee49dda86ebd3ef5dd
+prose_version: threat-model.md@sha256:6252582315b5db9c5fc560a8f189a4a94b763c161d0b96455ddf4fc6aa9888f0
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 175
+  documented: 178
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -281,7 +281,8 @@ entry_points:
     attacker_controllable: true
     control_kinds:
     - data
-    caller_must_enforce: none — D-DEDICATED-PHONE-HOLDER
+    caller_must_enforce: none — D-DEDICATED-PHONE-HOLDER; while the ID or the token holds a value, the ID shows only its end,
+      the token stays hidden and none of the four can be changed until a press and hold and a confirmation
     provenance:
       kind: maintainer
       date: 2026-12
@@ -852,7 +853,8 @@ contract_dimensions:
 - component: dedicated-phone
   dimension: x-credential-at-rest
   status: disclaimed
-  conditions: the vehicle's device ID and token are readable in the settings by anyone with the phone
+  conditions: the vehicle's device ID and token are readable in the settings by anyone with the phone who knows the press
+    and hold; otherwise only the ID's last four characters show
   property_id: D-DEDICATED-PHONE-HOLDER
   provenance:
     kind: maintainer
@@ -1097,7 +1099,7 @@ adversaries:
   capabilities:
   - leave kiosk mode with a long press
   - open the settings
-  - read the device ID
+  - read the device ID after a press and hold and a confirmation
   excluded_capabilities:
   - a staff session
   goals:
@@ -1703,11 +1705,14 @@ properties_disclaimed:
   - dedicated-phone
   - position-sending
   statement: 'protection of a phone''s settings from whoever holds it: on a dedicated phone kiosk mode can be left with a
-    long press and no PIN, and outside it the settings show and change the address, the device ID and the vehicle token; a
-    shift phone''s settings, also when signed out, show its tracking ID'
-  conditions: 'dedicated-phone, position-sending; whoever holds the phone holds the bus''s credential (a shift phone''s ID
-    works only while its shift is open). Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12;
-    the improvement is tracked in buspilot-org/vehicle-app#163'
+    long press and no PIN, and the settings (open in kiosk mode too) show and change the address, the device ID and the vehicle
+    token after a press and hold and a confirmation, with no PIN; a shift phone''s settings, also when signed out, do the
+    same for its tracking ID'
+  conditions: 'dedicated-phone, position-sending; whoever holds the phone and knows the step holds the bus''s credential (a
+    shift phone''s ID works only while its shift is open). Since buspilot-org/vehicle-app#163 the settings show the ID only
+    by its last four characters and the token hidden, and change none of the addresses, the ID or the token, until that step:
+    this keeps them from a passing look, not from someone who knows the step. Basis: stated for kiosk mode, and for the settings
+    by maintainer ruling 2026-12; a PIN for both is a later improvement'
   tier: security-critical
   false_friend: false
   provenance:

@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 227,
+    "documented": 230,
     "inferred": 0
   },
   "components": [
@@ -268,7 +268,7 @@
       "parameter": "Buspilot address, device ID (on a shift phone its tracking ID), engine URL, vehicle token",
       "attacker_controllable": "yes",
       "component": "phone-setup",
-      "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER",
+      "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER; while the ID or the token holds a value, the ID shows only its end, the token stays hidden and none of the four can be changed until a press and hold and a confirmation",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },
@@ -674,7 +674,7 @@
     },
     {
       "property": "D-DEDICATED-PHONE-HOLDER",
-      "reason": "dedicated-phone, position-sending; whoever holds the phone holds the bus's credential (a shift phone's ID works only while its shift is open). Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#163",
+      "reason": "dedicated-phone, position-sending; whoever holds the phone and knows the step holds the bus's credential (a shift phone's ID works only while its shift is open). Since buspilot-org/vehicle-app#163 the settings show the ID only by its last four characters and the token hidden, and change none of the addresses, the ID or the token, until that step: this keeps them from a passing look, not from someone who knows the step. Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; a PIN for both is a later improvement",
       "false_friend": false,
       "provenance": "documented",
       "source": "docs/dedicated-phone.md: \"This is not protected by a PIN yet, so anyone in the bus who knows it can do it.\""

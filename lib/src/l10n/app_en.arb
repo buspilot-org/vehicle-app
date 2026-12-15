@@ -793,5 +793,11 @@
   "busScreenShiftOpenNoName": "Someone is on a shift with this bus.",
   "busScreenInactive": "This bus is not in use in Buspilot Office. Shifts can start once the office puts it back in use.",
   "busScreenDisconnected": "This screen is no longer connected to the bus. To use it again, make a new code in Buspilot Office and set up again.",
-  "busScreenOtherPerson": "Back to the names"
+  "busScreenOtherPerson": "Back to the names",
+  "settingsLockedNote": "The office sets where this phone sends positions, and its ID. Only the end of the ID is shown; the token is hidden.",
+  "settingsUnlockLongPress": "Show and change (press and hold)",
+  "settingsUnlockHint": "Press and hold to show them.",
+  "settingsUnlockTitle": "Show the ID and the token?",
+  "settingsUnlockBody": "With them, positions can be sent for this bus. Show them only when the office asks you to. After a change, positions may stop arriving.",
+  "settingsUnlockButton": "Show"
 }
