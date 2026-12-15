@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:9c9a297d837da5de4c70c2711851f24e0f9232969fe10985bce1f97851a3a751
+prose_version: threat-model.md@sha256:beea77f81a280b8c7d72e86c68a72a9150cb39f307ccb956ba65113d71eca5e9
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -650,7 +650,7 @@ contract_dimensions:
   dimension: x-configured-endpoint
   status: claimed
   conditions: in a build with a service, a code for another project or engine is refused before anything is saved; without
-    a service, the code's URLs are trusted configuration and its hosts are shown before use (§1.12 D-SETUP-IS-TRUSTED-CONFIG)
+    a service, the code's URLs are trusted configuration and the setup code's hosts are shown before use (§1.12 D-SETUP-IS-TRUSTED-CONFIG)
   property_id: P-SETUP-FOR-BUILD-SERVICE
   provenance:
     kind: documented
@@ -1024,7 +1024,8 @@ outputs:
   invariants: []
   downstream_must_not_assume:
   - id: nma-requests-to-the-engine-s-trip-and-check
-    statement: that the Engine origin was checked against the Supabase project
+    statement: that the Engine origin was checked, in a build without a service (D-SETUP-IS-TRUSTED-CONFIG); with one it is
+      the service's engine (P-SETUP-FOR-BUILD-SERVICE)
     provenance:
       kind: documented
       source: lib/src/road/road_api.dart:119
@@ -1587,7 +1588,7 @@ properties_claimed:
   - info-leak
   provenance:
     kind: documented
-    source: lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:246
+    source: lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:262
 - id: P-EVENTS-NO-PERSONAL-DATA
   kind: confidentiality
   components:
@@ -1642,8 +1643,9 @@ properties_disclaimed:
   - shift-app
   statement: 'a check of where a setup sends things in a build without a service (self-hosted): there the setup code, the
     bus phone code and the settings name the Supabase project, the positions URL and with it the Engine origin that gets the
-    access token; the app checks their form (HTTPS, a host, a publishable key) and shows the code''s hosts before it is used.
-    In every build the settings can change where positions go, not where the token goes'
+    access token; the app checks their form (HTTPS, a host, a publishable key); it shows the hosts of the operator''s setup
+    code, scanned or typed, before it is used, while a bus phone code is taken in one step and the settings show none. In
+    every build the settings can change where positions go, not where the token goes'
   conditions: 'phone-setup, position-sending, shift-app; a build with a service checks codes against it (P-SETUP-FOR-BUILD-SERVICE),
     and a phone set up by "sign in first" or as a bus screen uses the build''s service. Basis: stated, by maintainer ruling
     2026-12; narrowed to builds without a service by buspilot-org/vehicle-app#161'

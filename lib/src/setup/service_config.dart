@@ -79,7 +79,9 @@ String originOf(String url) {
   final u = Uri.tryParse(url.trim());
   if (u == null || u.host.isEmpty || !(u.scheme == 'https' || u.scheme == 'http')) return '';
   final port = u.hasPort && u.port != (u.scheme == 'https' ? 443 : 80) ? ':${u.port}' : '';
-  return '${u.scheme}://${u.host.toLowerCase()}$port';
+  final host = u.host.toLowerCase();
+  // An IPv6 address keeps its brackets, so its colons and the port's differ.
+  return '${u.scheme}://${host.contains(':') ? '[$host]' : host}$port';
 }
 
 /// Whether [a] and [b] have the same, non-empty origin.
@@ -98,13 +100,13 @@ void checkSetupForService(SetupPayload setup, ServiceConfig? service) {
   if (service == null) return;
   // The field that differs, for the form typed by hand.
   if (!sameOrigin(setup.supabaseUrl, service.supabaseUrl)) throw const SetupException(SetupError.otherService, 'supabaseUrl');
-  if (!sameOrigin(setup.traccarUrl, service.positionsUrl)) throw const SetupException(SetupError.otherService, 'traccarUrl');
+  checkPositionsForService(setup.traccarUrl, service, field: 'traccarUrl');
 }
 
 /// The positions URL of the bus's code in a build with a [service]: it must
 /// be the service's engine (the bus's ID and positions go there). Throws
 /// [SetupException] with [SetupError.otherService].
-void checkPositionsForService(String positionsUrl, ServiceConfig? service) {
+void checkPositionsForService(String positionsUrl, ServiceConfig? service, {String field = 'positionsUrl'}) {
   if (service == null) return;
-  if (!sameOrigin(positionsUrl, service.positionsUrl)) throw const SetupException(SetupError.otherService);
+  if (!sameOrigin(positionsUrl, service.positionsUrl)) throw SetupException(SetupError.otherService, field);
 }

@@ -158,11 +158,14 @@ could be printed and pinned in the depot, and someone could replace it, so:
   same holds for values typed by hand and for the code of a phone that stays
   in one bus (its `positionsUrl`).
 - The access token goes only to the engine of the build's service: the app
-  makes no engine call when the setup's engine is another origin, also for a
-  setup stored before this check existed.
-- A self-hosted build (no service) takes any code, as before; before it is
-  used, the confirmation shows the hosts the code connects to, so a code
-  from somewhere else can be noticed. There, the engine that gets the access
+  makes no engine call when the setup's engine is another origin. A setup
+  for another service saved before this check existed is not started; the
+  phone asks for a code again.
+- A self-hosted build (no service) takes any code, as before; before the
+  operator's setup code (scanned or typed) is used, the confirmation shows
+  the hosts it connects to, so a code from somewhere else can be noticed.
+  The code of a phone that stays in one bus is taken in one step, as
+  before. There, the engine that gets the access
   token is the one of the setup the person confirmed, never one from the
   settings.
 

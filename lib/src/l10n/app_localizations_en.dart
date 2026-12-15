@@ -1155,6 +1155,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This code cannot be used with this app. It is for another service. Please ask your office for a new code.';
 
   @override
+  String get setupErrOtherAddress =>
+      'This address cannot be used with this app. Please check with your office.';
+
+  @override
   String get setUpAgainMenu => 'Set up again';
 
   @override

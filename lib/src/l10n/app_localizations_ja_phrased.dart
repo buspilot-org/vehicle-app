@@ -987,6 +987,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get setupErrOtherService => _p(super.setupErrOtherService);
 
   @override
+  String get setupErrOtherAddress => _p(super.setupErrOtherAddress);
+
+  @override
   String get setUpAgainMenu => _p(super.setUpAgainMenu);
 
   @override

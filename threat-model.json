@@ -608,7 +608,7 @@
       "severity_tier": "security",
       "conditions": "bus screen codes go only to the build's own service; the screen keeps the bus account's session",
       "provenance": "documented",
-      "source": "lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:246"
+      "source": "lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:262"
     },
     {
       "property": "P-EVENTS-NO-PERSONAL-DATA",

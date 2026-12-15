@@ -62,6 +62,18 @@ void main() {
       expect(sameOrigin('https://engine.example.org:8443', 'https://engine.example.org'), isFalse);
       expect(sameOrigin('', ''), isFalse);
     });
+
+    test('a look-alike with user info or a backslash is the other host', () {
+      expect(originOf('https://engine.example.org@collector.example.net/v1/positions'), 'https://collector.example.net');
+      expect(sameOrigin('https://engine.example.org@collector.example.net/v1/positions', _positions), isFalse);
+      expect(sameOrigin(r'https://collector.example.net\@engine.example.org/v1/positions', _positions), isFalse);
+      expect(trustedEngineBase('https://engine.example.org@collector.example.net/v1/positions', _service), '');
+    });
+
+    test('IPv6 hosts keep their brackets, apart from the port', () {
+      expect(originOf('https://[::1]:8080/v1/positions'), 'https://[::1]:8080');
+      expect(sameOrigin('https://[::1:8080]/v1/positions', 'https://[::1]:8080/v1/positions'), isFalse);
+    });
   });
 
   group('checkSetupForService', () {
@@ -93,6 +105,10 @@ void main() {
         throwsA(isA<SetupException>().having((e) => e.error, 'error', SetupError.otherService)),
       );
       expect(() => checkPositionsForService('https://collector.example.net/v1/positions', null), returnsNormally);
+    });
+
+    test('the operator\'s code with an engine behind user info is refused', () {
+      expect(_refusal(_setup(traccarUrl: 'https://engine.example.org@collector.example.net/v1/positions'), _service)?.field, 'traccarUrl');
     });
   });
 
@@ -206,6 +222,34 @@ void main() {
       expect(r.fixed, isEmpty);
     });
 
+    testWidgets('"use without sign-in", then the operator\'s code of another service: refused before sign-in is offered', (tester) async {
+      final setUp = <SetupPayload>[];
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        localizedApp(
+          SetupScreen(
+            allowHttp: false,
+            service: _service,
+            onSetUp: (p) async => setUp.add(p),
+            onFixed: (p) async {},
+            onSignIn: () async {},
+            scan: (_) async => _code(traccarUrl: 'https://collector.example.net/v1/positions'),
+          ),
+          locale: const Locale('en'),
+          branded: true,
+        ),
+      );
+      await tester.tap(find.byKey(const Key('setup-dedicated')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fixed-scan')));
+      await tester.pumpAndSettle();
+      expect(findTextContaining('It is for another service.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing, reason: 'no "use with sign-in instead" for a code of another service');
+      expect(setUp, isEmpty);
+    });
+
     testWidgets('the service\'s own code: the usual confirmation, without addresses', (tester) async {
       final r = await pump(tester, _code(), service: _service);
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -241,7 +285,7 @@ void main() {
       await tester.enterText(fields.at(3), _op);
       await tester.tap(findWidgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
-      expect(findTextContaining('It is for another service.'), findsOneWidget);
+      expect(findText('This address cannot be used with this app. Please check with your office.'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
       expect(setUp, isEmpty);
     });

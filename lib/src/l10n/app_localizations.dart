@@ -2048,6 +2048,12 @@ abstract class AppLocalizations {
   /// **'This code cannot be used with this app. It is for another service. Please ask your office for a new code.'**
   String get setupErrOtherService;
 
+  /// No description provided for @setupErrOtherAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This address cannot be used with this app. Please check with your office.'**
+  String get setupErrOtherAddress;
+
   /// No description provided for @setUpAgainMenu.
   ///
   /// In en, this message translates to:

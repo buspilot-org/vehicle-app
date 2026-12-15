@@ -65,6 +65,16 @@ Future<FixedPhoneChoice?> scanFixedPhoneCode(
       return null;
     }
   }
+  // A setup code for another service is refused here, before it is offered.
+  final SetupPayload setup;
+  try {
+    setup = SetupPayload.parse(text, allowHttp: allowHttp);
+    checkSetupForService(setup, service);
+  } on SetupException catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
+    return null;
+  }
+  if (!context.mounted) return null;
   final useSignIn = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -77,14 +87,7 @@ Future<FixedPhoneChoice?> scanFixedPhoneCode(
     ),
   );
   if (useSignIn != true || !context.mounted) return null;
-  try {
-    final payload = SetupPayload.parse(text, allowHttp: allowHttp);
-    checkSetupForService(payload, service);
-    return FixedPhoneUseSignIn(payload);
-  } on SetupException catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
-    return null;
-  }
+  return FixedPhoneUseSignIn(setup);
 }
 
 /// "Use without sign-in": scan the bus's code from Office. Typing the

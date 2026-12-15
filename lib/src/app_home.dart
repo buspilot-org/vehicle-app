@@ -139,6 +139,13 @@ class _AppHomeState extends State<AppHome> {
       final setup = await _store.load();
       if (setup == null) {
         mode = AppMode.none;
+      } else if (!_setupForThisBuild(setup)) {
+        // A setup for another service, saved before vehicle-app#161: not
+        // started (no sign-in there, no positions), the phone asks for a
+        // code of this build's service. Its host is not contacted.
+        await _store.setCurrentShiftId(null);
+        await _store.setMode(AppMode.none);
+        mode = AppMode.none;
       } else {
         await _startShifts(setup);
         // Phones in use before the guided first start (vehicle-app#28): the
@@ -169,6 +176,15 @@ class _AppHomeState extends State<AppHome> {
     // With shifts, the splash goes on until the shift screen has loaded
     // (ShiftHome.onReady), so crew do not see a spinner right after it.
     if (mode != AppMode.shifts && mode != AppMode.busScreen) widget.onLoaded?.call();
+  }
+
+  /// Whether a stored setup may run in this build: any without a service;
+  /// with one, only its own (or the review setup, part of the build).
+  bool _setupForThisBuild(SetupPayload setup) {
+    final service = _service;
+    return service == null ||
+        setup == _reviewSetup ||
+        service.matches(supabaseUrl: setup.supabaseUrl, positionsUrl: setup.traccarUrl);
   }
 
   /// The Supabase client for [url] (one project per process: another one

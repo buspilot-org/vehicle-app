@@ -1103,6 +1103,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'このコードは、このアプリでは使えません。別の接続先のコードです。事務所に新しいコードをもらってください。';
 
   @override
+  String get setupErrOtherAddress => 'このアドレスは、このアプリでは使えません。事務所に確認してください。';
+
+  @override
   String get setUpAgainMenu => '設定をやり直す';
 
   @override

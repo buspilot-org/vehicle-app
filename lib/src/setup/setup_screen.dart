@@ -347,7 +347,12 @@ class _ManualSetupScreenState extends State<ManualSetupScreen> {
     }
   }
 
-  String? _errorFor(String field) => _error?.field == field ? setupErrorText(context.l10n, _error!.error) : null;
+  String? _errorFor(String field) {
+    final e = _error;
+    if (e == null || e.field != field) return null;
+    // A typed address, not a code.
+    return e.error == SetupError.otherService ? context.l10n.setupErrOtherAddress : setupErrorText(context.l10n, e.error);
+  }
 
   @override
   Widget build(BuildContext context) {

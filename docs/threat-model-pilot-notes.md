@@ -127,7 +127,8 @@ written. What each answer settled:
 - **Q5**: a forged setup code (or bus phone code, or settings) that names
   another host is a stated, security-critical limit
   (`D-SETUP-IS-TRUSTED-CONFIG`), with `R-SETUP-CODE-FROM-OFFICE` for the
-  operators; the fix is buspilot-org/vehicle-app#161.
+  operators; the fix is buspilot-org/vehicle-app#161 (done in
+  buspilot-org/vehicle-app#166: narrowed to builds without a service).
 - **Q6** (Geolonia F): another app cannot read Crew's storage (Android's
   sandbox; out of scope). Backups and device transfer are a stated limit
   (`D-CREDENTIALS-IN-APP-STORAGE`); the fix is
@@ -169,7 +170,8 @@ cases, 18 closing routes, all closed.
 The model describes the app as it is. These were filed as issues instead:
 
 - buspilot-org/vehicle-app#161 — check a setup code's hosts against the
-  build's service before the access token goes there (Q5).
+  build's service before the access token goes there (Q5); done in
+  buspilot-org/vehicle-app#166.
 - buspilot-org/vehicle-app#162 — keep the session and the phone's IDs out of
   Android backups and device transfer (Q6).
 - buspilot-org/vehicle-app#163 — protect the device ID and vehicle token in

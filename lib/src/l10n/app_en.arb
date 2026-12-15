@@ -417,6 +417,7 @@
   "setupErrSecretKey": "This code is not meant for phones. Please ask your office for the phone setup code.",
   "setupErrInsecure": "This address cannot be used. Please ask your office for the phone setup code.",
   "setupErrOtherService": "This code cannot be used with this app. It is for another service. Please ask your office for a new code.",
+  "setupErrOtherAddress": "This address cannot be used with this app. Please check with your office.",
   "setUpAgainMenu": "Set up again",
   "cameraPermissionDenied": "Camera access is off. Allow it in the phone's settings to scan the code.",
   "cameraUnavailable": "The camera cannot be used right now. You can enter the values by hand instead.",
