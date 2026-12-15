@@ -139,6 +139,13 @@ class _AppHomeState extends State<AppHome> {
       final setup = await _store.load();
       if (setup == null) {
         mode = AppMode.none;
+      } else if (!_setupForThisBuild(setup)) {
+        // A setup for another service, saved before vehicle-app#161: not
+        // started (no sign-in there, no positions), the phone asks for a
+        // code of this build's service. Its host is not contacted.
+        await _store.setCurrentShiftId(null);
+        await _store.setMode(AppMode.none);
+        mode = AppMode.none;
       } else {
         await _startShifts(setup);
         // Phones in use before the guided first start (vehicle-app#28): the
@@ -169,6 +176,15 @@ class _AppHomeState extends State<AppHome> {
     // With shifts, the splash goes on until the shift screen has loaded
     // (ShiftHome.onReady), so crew do not see a spinner right after it.
     if (mode != AppMode.shifts && mode != AppMode.busScreen) widget.onLoaded?.call();
+  }
+
+  /// Whether a stored setup may run in this build: any without a service;
+  /// with one, only its own (or the review setup, part of the build).
+  bool _setupForThisBuild(SetupPayload setup) {
+    final service = _service;
+    return service == null ||
+        setup == _reviewSetup ||
+        service.matches(supabaseUrl: setup.supabaseUrl, positionsUrl: setup.traccarUrl);
   }
 
   /// The Supabase client for [url] (one project per process: another one
@@ -208,9 +224,9 @@ class _AppHomeState extends State<AppHome> {
     _shift?.dispose();
     _busApi = null;
     _shift = ShiftController(api: SupabaseShiftApi(Supabase.instance.client), store: _store, setup: setup, tracking: _tracking);
-    _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
+    _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
-        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl);
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service);
   }
 
   /// A bus screen (vehicle-app#154): signed in as its bus; the usual shift
@@ -228,9 +244,9 @@ class _AppHomeState extends State<AppHome> {
     final owner = await _store.currentShiftUser();
     if (owner != null && await _store.currentShiftId() != null) api.pick(owner);
     _shift = ShiftController(api: api, store: _store, setup: setup, tracking: _tracking, busScreenDeviceId: deviceId);
-    _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
+    _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
-        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, busScreen: true);
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, busScreen: true);
   }
 
   /// "Use as the bus screen": the code from Office's vehicle page signs
@@ -348,7 +364,7 @@ class _AppHomeState extends State<AppHome> {
   /// "replace code" in Office (the old ID stops getting through), or when the
   /// settings are missing or old.
   Future<void> _scanFixedAgain() async {
-    final choice = await scanFixedPhoneCode(context, allowHttp: TrackingController.allowHttp);
+    final choice = await scanFixedPhoneCode(context, allowHttp: TrackingController.allowHttp, service: _service);
     if (choice is FixedPhoneScanned) await _fixed(choice.payload);
   }
 
@@ -470,6 +486,7 @@ class _AppHomeState extends State<AppHome> {
         }
         return SetupScreen(
           allowHttp: TrackingController.allowHttp,
+          service: _service,
           onSetUp: _setUpFromCode,
           busy: _starting,
           // A phone that stays in one bus runs the Traccar SDK; a car

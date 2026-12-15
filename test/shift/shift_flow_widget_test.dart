@@ -420,7 +420,7 @@ void main() {
       final saved = <SetupPayload>[];
       await tester.pumpWidget(
         localizedApp(
-          SetupScreen(allowHttp: false, onSetUp: (p) async => saved.add(p), onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => scan),
+          SetupScreen(service: null, allowHttp: false, onSetUp: (p) async => saved.add(p), onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => scan),
           branded: true,
         ),
       );

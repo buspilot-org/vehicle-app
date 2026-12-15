@@ -1976,6 +1976,12 @@ abstract class AppLocalizations {
   /// **'This phone will be set up for the operator in the code.'**
   String get setupConfirmBodyNoName;
 
+  /// No description provided for @setupConfirmAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'This code connects to:\n{hosts}\nIf you do not know this address, do not set up the phone; check with your office.'**
+  String setupConfirmAddresses(String hosts);
+
   /// No description provided for @setupConfirmButton.
   ///
   /// In en, this message translates to:
@@ -2035,6 +2041,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This address cannot be used. Please ask your office for the phone setup code.'**
   String get setupErrInsecure;
+
+  /// No description provided for @setupErrOtherService.
+  ///
+  /// In en, this message translates to:
+  /// **'This code cannot be used with this app. It is for another service. Please ask your office for a new code.'**
+  String get setupErrOtherService;
+
+  /// No description provided for @setupErrOtherAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This address cannot be used with this app. Please check with your office.'**
+  String get setupErrOtherAddress;
 
   /// No description provided for @setUpAgainMenu.
   ///

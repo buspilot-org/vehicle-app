@@ -269,6 +269,7 @@ void main() {
         await pump(
           tester,
           SetupScreen(
+            service: null,
             allowHttp: false,
             onSetUp: (_) async {},
             onFixed: (_) async {},
@@ -304,7 +305,7 @@ void main() {
       });
 
       testWidgets('03 manual setup', skip: skip, (tester) async {
-        await pump(tester, ManualSetupScreen(allowHttp: false, onSetUp: (_) async {}));
+        await pump(tester, ManualSetupScreen(service: null, allowHttp: false, onSetUp: (_) async {}));
         await shot(tester, '03-setup-manual');
       });
 
@@ -452,7 +453,7 @@ void main() {
       // A phone that stays in one bus (vehicle-app#34).
       testWidgets('30 bus phone', skip: skip, (tester) async {
         final bus = ja ? 'みどりごう' : 'Bus 2';
-        await pump(tester, FixedPhoneSetupScreen(allowHttp: false, scan: (_) async => scanned));
+        await pump(tester, FixedPhoneSetupScreen(service: null, allowHttp: false, scan: (_) async => scanned));
         await shot(tester, '30-bus-phone');
         scanned = '{"t":"buspilot-setup","v":1,"supabaseUrl":"https://example.supabase.co","supabaseKey":"sb_publishable_x",'
             '"traccarUrl":"https://engine.example.org/v1/positions","operatorId":"$operatorId"}';
@@ -783,7 +784,7 @@ void main() {
         await shot(tester, '50-intro-welcome');
         await tester.tap(find.byKey(const Key('intro-action')));
         await shot(tester, '51-intro-privacy');
-        await pump(tester, SetupScreen(allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => null));
+        await pump(tester, SetupScreen(service: null, allowHttp: false, onSetUp: (_) async {}, onFixed: (_) async {}, onDedicated: () async {}, scan: (_) async => null));
         await tester.tap(find.byKey(const Key('setup-no-code')));
         await shot(tester, '52-intro-no-code');
         await tester.tap(find.byType(OutlinedButton).last);

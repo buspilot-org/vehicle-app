@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../setup/service_config.dart';
+
 /// The rows of the system check (vehicle-app#18), in the order the crew sees
 /// them. The names are the codes saved with the shift (server#31,
 /// `shift_check.result.items`).
@@ -480,4 +482,16 @@ class SystemCheckRunner extends ChangeNotifier {
 String engineBaseFromPositionsUrl(String positionsUrl) {
   final m = RegExp(r'^(https?://[^?#]+?)/v1/positions/?$').firstMatch(positionsUrl.trim());
   return m?.group(1) ?? '';
+}
+
+/// The engine that may get the signed-in person's access token
+/// (vehicle-app#161): the base of the setup's [positionsUrl], and in a
+/// build with a [service] only when it is that service's engine (the same
+/// origin); otherwise empty, and no engine call is made. Without a service
+/// (a self-hosted build) the setup the person confirmed is the trusted
+/// configuration.
+String trustedEngineBase(String positionsUrl, ServiceConfig? service) {
+  final base = engineBaseFromPositionsUrl(positionsUrl);
+  if (base.isEmpty || service == null) return base;
+  return sameOrigin(base, service.positionsUrl) ? base : '';
 }
