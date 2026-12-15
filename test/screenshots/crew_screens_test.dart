@@ -554,8 +554,11 @@ void main() {
         if (map) {
           // The map view (vehicle-app#127), drawn by a sketch: MapLibre does
           // not draw in tests.
-          await tester.tap(find.byKey(const Key('road-page-dot-2')));
-          await tester.pumpAndSettle();
+          // On a tablet the map stands beside the driving view (#128).
+          if (find.byKey(const Key('road-page-dot-2')).evaluate().isNotEmpty) {
+            await tester.tap(find.byKey(const Key('road-page-dot-2')));
+            await tester.pumpAndSettle();
+          }
           // The line loads once the map is shown.
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
           await tester.pump();
@@ -629,6 +632,22 @@ void main() {
 
       testWidgets('86 on the road, the map', skip: skip, (tester) async {
         await road(tester, '86-road-map', demoTrip(names: stopNames, located: true), t0.add(const Duration(minutes: 3, seconds: 20)), map: true);
+      });
+
+      // Tablets (vehicle-app#128): the views side by side, nothing to swipe.
+      testWidgets('87 on the road, tablet portrait, the map beside', skip: skip, (tester) async {
+        await road(tester, '87-road-tablet-portrait', demoTrip(names: stopNames, located: true), t0.add(const Duration(minutes: 3, seconds: 20)), size: const Size(800, 1280), map: true);
+      });
+
+      testWidgets('88 on the road, tablet landscape, map and stop list', skip: skip, (tester) async {
+        await road(
+          tester,
+          '88-road-tablet-landscape',
+          demoTrip(names: stopNames, located: true, reached: 3, standing: true),
+          t0.add(const Duration(minutes: 4, seconds: 12)),
+          size: const Size(1280, 800),
+          map: true,
+        );
       });
 
       testWidgets('74 on the road, status dash waiting', skip: skip, (tester) async {

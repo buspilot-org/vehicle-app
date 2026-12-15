@@ -238,6 +238,8 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
             builder: (context) {
               final view = widget.controller.view;
               if (view == null) return const Center(child: CircularProgressIndicator());
+              final columns = roadColumns(MediaQuery.sizeOf(context), map: widget.map != null);
+              if (columns > 1) return _side(view, columns);
               return Column(
                 children: [
                   Expanded(
@@ -277,7 +279,64 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
       ),
     );
   }
+
+  /// The views side by side on a tablet (vehicle-app#128): the driving view
+  /// first, then the map (or the stop list without a map), and with three
+  /// columns the stop list last. Nothing to swipe and nothing hidden, so
+  /// the timers that bring the driving view back have nothing to do.
+  Widget _side(RoadView view, int columns) {
+    // Turned from a phone-sized layout on another page: back to the start,
+    // so that a narrower window later opens on the driving view.
+    if (_page != 0) {
+      _page = 0;
+      _back?.cancel();
+      _back = null;
+    }
+    final driving = _RoadBody(view: view, controller: widget.controller, onDash: _onDash);
+    final stops = StopListView(view: view, onDetails: _onDetails);
+    final map = widget.map;
+    final views = <(int, Widget)>[
+      (5, driving),
+      if (map != null) (6, RoadMapView(view: view, controller: widget.controller, map: map)),
+      if (map == null || columns > 2) (4, stops),
+    ];
+    final line = context.brand.border;
+    return Row(
+      key: const Key('road-side'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (flex, child)) in views.indexed) ...[
+          if (i > 0) VerticalDivider(width: 1, thickness: 1, color: line),
+          Expanded(
+            flex: flex,
+            child: Semantics(explicitChildNodes: true, child: child),
+          ),
+        ],
+      ],
+    );
+  }
 }
+
+/// How many on-the-road views stand side by side at this screen size
+/// (vehicle-app#128): one on phones (they swipe, also in landscape), two on
+/// tablets, three on large tablets in landscape when there is a map.
+int roadColumns(Size size, {required bool map}) {
+  if (size.shortestSide < roadTabletShortest || size.width < roadTwoColumns) return 1;
+  if (map && size.width >= roadThreeColumns && size.width > size.height) return 3;
+  return 2;
+}
+
+/// The shortest side of a tablet, in dp; phones stay below it also in
+/// landscape.
+const double roadTabletShortest = 600;
+
+/// The width from which two views stand side by side, in dp (a 10-inch
+/// tablet in portrait, about 800).
+const double roadTwoColumns = 720;
+
+/// The width from which the stop list gets a third column, in dp (a
+/// 10-inch tablet in landscape, about 1280; a car's centre screen).
+const double roadThreeColumns = 1100;
 
 class _RoadBody extends StatefulWidget {
   const _RoadBody({required this.view, required this.controller, this.onDash});
