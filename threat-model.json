@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 225,
+    "documented": 228,
     "inferred": 0
   },
   "components": [
@@ -122,13 +122,13 @@
     },
     {
       "component": "shift-app",
-      "boundary": "Phone to Supabase and the Engine: the publishable key and the person's access token; the server decides every shift, checklist and trip action; the token also goes to the Engine origin taken from the setup's positions URL.",
+      "boundary": "Phone to Supabase and the Engine: the publishable key and the person's access token; the server decides every shift, checklist and trip action; the token also goes to the Engine origin taken from the setup's positions URL, in a build with a service only to the service's engine.",
       "provenance": "documented",
       "reachability_precondition": "a signed-in staff member, and whoever holds a phone that is still signed in"
     },
     {
       "component": "phone-setup",
-      "boundary": "QR code or typed text to the phone's setup: the setup code, a bus phone's code or the settings name the Supabase project and the positions URL that every later connection uses.",
+      "boundary": "QR code or typed text to the phone's setup: the setup code, a bus phone's code or the settings name the Supabase project and the positions URL that every later connection uses; a build with a service refuses codes for another service.",
       "provenance": "documented",
       "reachability_precondition": "whoever sets the phone up or puts a QR code in front of its camera at setup; the settings by anyone with the phone outside a shift"
     },
@@ -205,9 +205,9 @@
       "parameter": "supabaseUrl, traccarUrl",
       "attacker_controllable": "yes",
       "component": "phone-setup",
-      "caller_must_enforce": "none — D-SETUP-IS-TRUSTED-CONFIG; the app checks only the form (HTTPS, a host)",
+      "caller_must_enforce": "none — with a service in the build, P-SETUP-FOR-BUILD-SERVICE (both must be the service's origins); without one, D-SETUP-IS-TRUSTED-CONFIG (the form only, HTTPS and a host; the hosts are shown before use)",
       "provenance": "documented",
-      "source": "lib/src/setup/setup_payload.dart _checkUrl"
+      "source": "lib/src/setup/service_config.dart comment: \"must be for that service, its project and its engine\""
     },
     {
       "entry_point": "setup code",
@@ -241,7 +241,7 @@
       "parameter": "positionsUrl, deviceId, vehicleName",
       "attacker_controllable": "yes",
       "component": "phone-setup",
-      "caller_must_enforce": "none — D-SETUP-IS-TRUSTED-CONFIG; the ID must be 16–64 characters",
+      "caller_must_enforce": "none — with a service in the build, P-SETUP-FOR-BUILD-SERVICE (positionsUrl must be the service's engine); without one, D-SETUP-IS-TRUSTED-CONFIG; the ID must be 16–64 characters",
       "provenance": "documented",
       "source": "README \"Code for a phone that stays in one bus\""
     },
@@ -422,7 +422,7 @@
     {
       "name": "config/service.json (BUSPILOT_SERVICE)",
       "default": "none: setup code only",
-      "effect": "preserves P-BUS-SCREEN-BUILD-SERVICE-ONLY; preserves P-NO-SECRET-KEY-ON-PHONE",
+      "effect": "preserves P-BUS-SCREEN-BUILD-SERVICE-ONLY; preserves P-NO-SECRET-KEY-ON-PHONE; voids P-SETUP-FOR-BUILD-SERVICE",
       "discouraged": false,
       "provenance": "documented",
       "source": "README \"Build config\": \"Both hold no secrets.\""
@@ -558,9 +558,17 @@
       "property": "P-TOKEN-IN-HEADER-ONLY",
       "violation_symptom": "info-leak",
       "severity_tier": "security",
-      "conditions": "the access token only in the Authorization header, to the setup's Supabase project and the Engine origin from its positions URL",
+      "conditions": "the access token only in the Authorization header, to the setup's Supabase project and the Engine origin from its positions URL (with a service, only the service's engine)",
       "provenance": "documented",
-      "source": "server model R-CLIENT-TOKENS; lib/src/road/road_api.dart:108; lib/src/check/system_check_api.dart:50"
+      "source": "server model R-CLIENT-TOKENS; lib/src/road/road_api.dart:119; lib/src/check/system_check_api.dart:59"
+    },
+    {
+      "property": "P-SETUP-FOR-BUILD-SERVICE",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "in a build with a service, setup codes, typed setups and bus phone codes must name the service's Supabase and engine origins; the access token goes only to the service's engine",
+      "provenance": "documented",
+      "source": "lib/src/setup/service_config.dart comment: \"must be for that service, its project and its engine\"; lib/src/check/system_check.dart:493"
     },
     {
       "property": "P-DEVICE-ID-RANDOM",
@@ -600,7 +608,7 @@
       "severity_tier": "security",
       "conditions": "bus screen codes go only to the build's own service; the screen keeps the bus account's session",
       "provenance": "documented",
-      "source": "lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:246"
+      "source": "lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:262"
     },
     {
       "property": "P-EVENTS-NO-PERSONAL-DATA",
@@ -637,7 +645,7 @@
     },
     {
       "property": "D-SETUP-IS-TRUSTED-CONFIG",
-      "reason": "phone-setup, position-sending, shift-app; a phone set up by \"sign in first\" or as a bus screen uses the build's service. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#161",
+      "reason": "phone-setup, position-sending, shift-app; a build with a service checks codes against it (P-SETUP-FOR-BUILD-SERVICE), and a phone set up by \"sign in first\" or as a bus screen uses the build's service. Basis: stated, by maintainer ruling 2026-12; narrowed to builds without a service by buspilot-org/vehicle-app#161",
       "false_friend": true,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
@@ -732,7 +740,7 @@
   ],
   "downstream_responsibilities": [
     "treat a device ID, a bus phone's code and a bus screen's session as the bus's credential; replace the code in Office when one leaked .",
-    "set phones up only with a code taken from Office (or \"sign in first\"), and replace a pinned setup code that may have been changed .",
+    "set phones up only with a code taken from Office (or \"sign in first\"), and replace a pinned setup code that may have been changed; in a build without a service, check the hosts the confirmation shows .",
     "set a phone that several drivers share as shelf, so it signs out after each shift .",
     "set dedicated phones up as the guide says: no accounts on the phone, the app as device owner, kiosk mode on .",
     "when a phone or bus screen is lost: end its open shift and revoke the bus screen ; replace a bus phone's code ; remove the person's staff role if their phone stays signed in .",
@@ -751,9 +759,9 @@
       "instead": "show it only to the device it is for; replace it if it leaked"
     },
     {
-      "pattern": "scanning a setup code that someone else pinned",
-      "why_unsafe": "**Scanning a setup code that someone else pinned**: the phone signs in and sends where the code says (`D-SETUP-IS-TRUSTED-CONFIG`).",
-      "instead": "take the code from Office or sign in first"
+      "pattern": "scanning a setup code that someone else pinned (a build without a service takes it)",
+      "why_unsafe": "**Scanning a setup code that someone else pinned**: in a build without a service, the phone signs in and sends where the code says (`D-SETUP-IS-TRUSTED-CONFIG`); the Play build refuses a code for another service (`P-SETUP-FOR-BUILD-SERVICE`).",
+      "instead": "take the code from Office or sign in first; use the Play build, which refuses codes for another service"
     },
     {
       "pattern": "a dedicated phone without device owner and screen pinning",
@@ -776,13 +784,13 @@
     {
       "reported_as": "a scanner flags JavaScriptMode.unrestricted in the captcha view",
       "why_safe": "Covers staff-sign-in; symptom 'x-script-injection'. Exact-match conditions (§1.15): navigations other than the captcha page, `about:`, `data:` and Cloudflare's challenge host are refused.",
-      "cites": "properties_provided[6]",
+      "cites": "properties_provided[7]",
       "suppression": "navigations other than the captcha page, about:, data: and Cloudflare's challenge host are refused"
     },
     {
       "reported_as": "a contributor's release build is signed with the debug key",
       "why_safe": "Covers release; symptom 'integrity-bypass'. Exact-match conditions (§1.15): Play rejects such bundles; the release script refuses them.",
-      "cites": "properties_provided[9]",
+      "cites": "properties_provided[10]",
       "suppression": "Play rejects such bundles; the release script refuses them"
     }
   ],

@@ -951,6 +951,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get setupConfirmBodyNoName => _p(super.setupConfirmBodyNoName);
 
   @override
+  String setupConfirmAddresses(String hosts) => _p(super.setupConfirmAddresses(hosts));
+
+  @override
   String get setupConfirmButton => _p(super.setupConfirmButton);
 
   @override
@@ -979,6 +982,12 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get setupErrInsecure => _p(super.setupErrInsecure);
+
+  @override
+  String get setupErrOtherService => _p(super.setupErrOtherService);
+
+  @override
+  String get setupErrOtherAddress => _p(super.setupErrOtherAddress);
 
   @override
   String get setUpAgainMenu => _p(super.setUpAgainMenu);

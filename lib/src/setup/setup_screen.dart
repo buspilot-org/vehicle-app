@@ -8,6 +8,7 @@ import '../ui/widgets.dart';
 import 'fixed_phone_payload.dart';
 import 'fixed_phone_screen.dart';
 import 'qr_scan_screen.dart';
+import 'service_config.dart';
 import 'setup_payload.dart';
 
 /// First start (vehicle-app#82). With a service in the build: sign in with
@@ -20,6 +21,7 @@ class SetupScreen extends StatelessWidget {
   const SetupScreen({
     super.key,
     required this.allowHttp,
+    required this.service,
     required this.onSetUp,
     this.onFixed,
     this.onDedicated,
@@ -34,6 +36,11 @@ class SetupScreen extends StatelessWidget {
   final bool busy;
 
   final bool allowHttp;
+
+  /// The service of this build (vehicle-app#161): codes for another service
+  /// are refused. Null (a self-hosted build): every code is taken, and the
+  /// confirmation shows where it connects.
+  final ServiceConfig? service;
   final Future<void> Function(SetupPayload payload) onSetUp;
 
   /// The bus's code (a phone that stays in one bus) was scanned.
@@ -69,11 +76,14 @@ class SetupScreen extends StatelessWidget {
       // The bus's code works here too: one step, no questions.
       final fixed = onFixed;
       if (fixed != null && FixedPhonePayload.isFixedCode(text)) {
-        await fixed(FixedPhonePayload.parse(text, allowHttp: allowHttp));
+        final payload = FixedPhonePayload.parse(text, allowHttp: allowHttp);
+        checkPositionsForService(payload.positionsUrl, service);
+        await fixed(payload);
         return;
       }
       final payload = SetupPayload.parse(text, allowHttp: allowHttp);
-      await confirmSetup(context, payload, onSetUp);
+      checkSetupForService(payload, service);
+      await confirmSetup(context, payload, onSetUp, showAddresses: service == null);
     } on SetupException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
@@ -82,14 +92,14 @@ class SetupScreen extends StatelessWidget {
 
   Future<void> _fixedPhone(BuildContext context) async {
     final choice = await Navigator.of(context).push<FixedPhoneChoice>(
-      MaterialPageRoute(builder: (_) => FixedPhoneSetupScreen(allowHttp: allowHttp, scan: scan)),
+      MaterialPageRoute(builder: (_) => FixedPhoneSetupScreen(allowHttp: allowHttp, service: service, scan: scan)),
     );
     if (choice == null || !context.mounted) return;
     switch (choice) {
       case FixedPhoneScanned(:final payload):
         await onFixed?.call(payload);
       case FixedPhoneUseSignIn(:final payload):
-        await confirmSetup(context, payload, onSetUp);
+        await confirmSetup(context, payload, onSetUp, showAddresses: service == null);
       case FixedPhoneManual():
         await onDedicated?.call();
     }
@@ -127,7 +137,7 @@ class SetupScreen extends StatelessWidget {
       const SizedBox(height: 8),
       OutlinedButton(
         onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => ManualSetupScreen(allowHttp: allowHttp, onSetUp: onSetUp)),
+          MaterialPageRoute<void>(builder: (_) => ManualSetupScreen(allowHttp: allowHttp, service: service, onSetUp: onSetUp)),
         ),
         child: Text(l.setupManualButton),
       ),
@@ -222,7 +232,14 @@ class SetupScreen extends StatelessWidget {
 }
 
 /// Asks before the setup is saved, with the phone kind (own or shelf).
-Future<void> confirmSetup(BuildContext context, SetupPayload payload, Future<void> Function(SetupPayload) onSetUp) async {
+/// [showAddresses] (builds without a service, vehicle-app#161): also where
+/// the code connects, so a code from somewhere else can be noticed.
+Future<void> confirmSetup(
+  BuildContext context,
+  SetupPayload payload,
+  Future<void> Function(SetupPayload) onSetUp, {
+  bool showAddresses = false,
+}) async {
   var phone = payload.phone;
   final ok = await showDialog<bool>(
     context: context,
@@ -237,6 +254,13 @@ Future<void> confirmSetup(BuildContext context, SetupPayload payload, Future<voi
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(payload.operatorName == null ? l.setupConfirmBodyNoName : l.setupConfirmBody(payload.operatorName!)),
+                if (showAddresses) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    key: const Key('setup-confirm-addresses'),
+                    l.setupConfirmAddresses(setupHosts(payload)),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 RadioGroup<PhoneKind>(
                   groupValue: phone,
@@ -275,9 +299,12 @@ Future<void> confirmSetup(BuildContext context, SetupPayload payload, Future<voi
 /// The same values as the QR code, typed in (fallback when there is no code
 /// or no camera).
 class ManualSetupScreen extends StatefulWidget {
-  const ManualSetupScreen({super.key, required this.allowHttp, required this.onSetUp});
+  const ManualSetupScreen({super.key, required this.allowHttp, required this.service, required this.onSetUp});
 
   final bool allowHttp;
+
+  /// The service of this build: values for another service are refused.
+  final ServiceConfig? service;
   final Future<void> Function(SetupPayload payload) onSetUp;
 
   @override
@@ -308,18 +335,24 @@ class _ManualSetupScreenState extends State<ManualSetupScreen> {
         operatorId: _operatorId.text,
         allowHttp: widget.allowHttp,
       );
+      checkSetupForService(p, widget.service);
       setState(() => _error = null);
       final nav = Navigator.of(context);
       await confirmSetup(context, p, (p) async {
         await widget.onSetUp(p);
         if (nav.mounted && nav.canPop()) nav.pop();
-      });
+      }, showAddresses: widget.service == null);
     } on SetupException catch (e) {
       setState(() => _error = e);
     }
   }
 
-  String? _errorFor(String field) => _error?.field == field ? setupErrorText(context.l10n, _error!.error) : null;
+  String? _errorFor(String field) {
+    final e = _error;
+    if (e == null || e.field != field) return null;
+    // A typed address, not a code.
+    return e.error == SetupError.otherService ? context.l10n.setupErrOtherAddress : setupErrorText(context.l10n, e.error);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -349,4 +382,17 @@ class _ManualSetupScreenState extends State<ManualSetupScreen> {
       ),
     );
   }
+}
+
+/// The hosts a setup connects to, one per line: the Supabase project's,
+/// then the engine's when it is another one (with the port when it is not
+/// the usual one).
+String setupHosts(SetupPayload payload) {
+  String host(String url) {
+    final o = originOf(url);
+    return o.substring(o.indexOf('://') + 3);
+  }
+
+  final hosts = {host(payload.supabaseUrl), host(payload.traccarUrl)};
+  return hosts.join('\n');
 }

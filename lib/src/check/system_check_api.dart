@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 
 import '../device/device_channel.dart';
+import '../setup/service_config.dart';
 import '../tracking/tracking_permissions.dart';
 import 'system_check.dart';
 
@@ -13,8 +14,16 @@ import 'system_check.dart';
 /// `record_shift_check` in Supabase (`bus_record_shift_check` on a bus
 /// screen, vehicle-app#154: as the shift's driver).
 class SupabaseSystemCheckApi implements SystemCheckApi {
-  SupabaseSystemCheckApi(this._client, {required String positionsUrl, http.Client? httpClient, EngineTokens? tokens, this.busScreen = false})
-    : _engine = engineBaseFromPositionsUrl(positionsUrl),
+  /// [service]: the build's service; the access token goes only to its
+  /// engine ([trustedEngineBase]).
+  SupabaseSystemCheckApi(
+    this._client, {
+    required String positionsUrl,
+    required ServiceConfig? service,
+    http.Client? httpClient,
+    EngineTokens? tokens,
+    this.busScreen = false,
+  }) : _engine = trustedEngineBase(positionsUrl, service),
       _http = httpClient ?? http.Client(),
       _tokens = tokens ?? EngineTokens.of(_client);
 

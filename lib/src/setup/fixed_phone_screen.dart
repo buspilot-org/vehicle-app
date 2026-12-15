@@ -5,6 +5,7 @@ import '../shift/shift_texts.dart';
 import '../ui/theme.dart';
 import 'fixed_phone_payload.dart';
 import 'qr_scan_screen.dart';
+import 'service_config.dart';
 import 'setup_payload.dart';
 
 /// Opens the scanner and pops with the text; replaced in tests.
@@ -42,18 +43,38 @@ Future<String?> openFixedPhoneScanner(BuildContext context) => Navigator.of(cont
 /// Scans the code of a phone that stays in one bus. Null when cancelled or
 /// when the code was refused (the reason is shown). The operator's setup
 /// code gets a friendly hint; with [offerSignIn] it can be used instead.
-Future<FixedPhoneChoice?> scanFixedPhoneCode(BuildContext context, {required bool allowHttp, ScanCode? scan, bool offerSignIn = false}) async {
+/// With the [service] of the build, codes for another service are refused
+/// (vehicle-app#161).
+Future<FixedPhoneChoice?> scanFixedPhoneCode(
+  BuildContext context, {
+  required bool allowHttp,
+  required ServiceConfig? service,
+  ScanCode? scan,
+  bool offerSignIn = false,
+}) async {
   final text = await (scan ?? openFixedPhoneScanner)(context);
   if (text == null || !context.mounted) return null;
   final l = context.l10n;
   try {
-    return FixedPhoneScanned(FixedPhonePayload.parse(text, allowHttp: allowHttp));
+    final payload = FixedPhonePayload.parse(text, allowHttp: allowHttp);
+    checkPositionsForService(payload.positionsUrl, service);
+    return FixedPhoneScanned(payload);
   } on SetupException catch (e) {
     if (e.error != SetupError.shiftCode) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
       return null;
     }
   }
+  // A setup code for another service is refused here, before it is offered.
+  final SetupPayload setup;
+  try {
+    setup = SetupPayload.parse(text, allowHttp: allowHttp);
+    checkSetupForService(setup, service);
+  } on SetupException catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
+    return null;
+  }
+  if (!context.mounted) return null;
   final useSignIn = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -66,25 +87,23 @@ Future<FixedPhoneChoice?> scanFixedPhoneCode(BuildContext context, {required boo
     ),
   );
   if (useSignIn != true || !context.mounted) return null;
-  try {
-    return FixedPhoneUseSignIn(SetupPayload.parse(text, allowHttp: allowHttp));
-  } on SetupException catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(setupErrorText(l, e.error))));
-    return null;
-  }
+  return FixedPhoneUseSignIn(setup);
 }
 
 /// "Use without sign-in": scan the bus's code from Office. Typing the
 /// address and ID is under "Advanced", for the Buspilot team. Pops with a
 /// [FixedPhoneChoice], or null (back).
 class FixedPhoneSetupScreen extends StatelessWidget {
-  const FixedPhoneSetupScreen({super.key, required this.allowHttp, this.scan});
+  const FixedPhoneSetupScreen({super.key, required this.allowHttp, required this.service, this.scan});
 
   final bool allowHttp;
+
+  /// The service of this build: codes for another one are refused.
+  final ServiceConfig? service;
   final ScanCode? scan;
 
   Future<void> _scan(BuildContext context) async {
-    final choice = await scanFixedPhoneCode(context, allowHttp: allowHttp, scan: scan, offerSignIn: true);
+    final choice = await scanFixedPhoneCode(context, allowHttp: allowHttp, service: service, scan: scan, offerSignIn: true);
     if (choice != null && context.mounted) Navigator.of(context).pop(choice);
   }
 

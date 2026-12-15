@@ -181,7 +181,7 @@ void main() {
     (Locale('en'), 'Address for sign-in', 'Address for the bus location'),
   ]) {
     testWidgets('setting up by hand: the two addresses say what they are for (${locale.languageCode})', (tester) async {
-      await tester.pumpWidget(localizedApp(ManualSetupScreen(allowHttp: false, onSetUp: (_) async {}), locale: locale, branded: true));
+      await tester.pumpWidget(localizedApp(ManualSetupScreen(service: null, allowHttp: false, onSetUp: (_) async {}), locale: locale, branded: true));
       await tester.pump();
       expect(findText(signIn), findsOneWidget);
       expect(findText(position), findsOneWidget);

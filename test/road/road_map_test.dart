@@ -102,6 +102,7 @@ void main() {
 
   group('the line from the engine', () {
     EngineRoadApi api(http.Client http) => EngineRoadApi(
+      service: null,
       SupabaseClient('https://db.example.org', 'key'),
       positionsUrl: 'https://engine.example.org/v1/positions',
       httpClient: http,

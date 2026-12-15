@@ -30,6 +30,10 @@ enum SetupError {
   /// The operator's setup code (staff sign in) where the code of a phone
   /// that stays in one bus was expected.
   shiftCode,
+
+  /// A code for another service than the one of this build
+  /// (vehicle-app#161): another Supabase project or another engine.
+  otherService,
 }
 
 class SetupException implements Exception {
