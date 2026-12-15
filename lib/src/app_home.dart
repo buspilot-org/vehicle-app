@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'car/car_road_map.dart';
 import 'car/car_screen.dart';
 import 'car/car_tracking.dart';
 import 'config/settings_screen.dart';
@@ -426,7 +427,13 @@ class _AppHomeState extends State<AppHome> {
           keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
           // MapLibre on phones and tablets; the car screen brings its own
           // map later (vehicle-app#137).
-          roadMap: mapsAvailable && (Platform.isAndroid || Platform.isIOS) ? maplibreRoadMap : null,
+          roadMap: !mapsAvailable
+              ? null
+              : (Platform.isAndroid || Platform.isIOS)
+              ? maplibreRoadMap
+              : carScreen && carMapAvailable
+              ? carRoadMap
+              : null,
           intro: true,
           reviewSignIn: isReviewSetup(_reviewSetup, _shift!.setup),
           onReady: widget.onLoaded,

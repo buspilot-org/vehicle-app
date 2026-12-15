@@ -65,17 +65,13 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
 
   static String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
-  static Map<String, Object?> _collection(List<Map<String, Object?>> features) => {'type': 'FeatureCollection', 'features': features};
-
-  static List<double> _lonLat(GeoPoint p) => [p.lon, p.lat];
-
   /// White edges in both themes: they show on the light and the dark map.
   static const _edge = '#ffffff';
 
   /// Each layer on its own: one that fails is logged, the others still draw.
   Future<bool> _addLayers(MapLibreMapController c) async {
     final bp = context.brand;
-    final empty = _collection(const []);
+    final empty = roadBusGeoJson(null);
     var ok = true;
     Future<void> step(String what, Future<void> Function() add) async {
       try {
@@ -155,49 +151,19 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   Future<void> _drawNow(MapLibreMapController c) async {
     final d = widget.data;
     if (!(identical(_drawnLine, d.line) || listEquals(_drawnLine, d.line)) || _drawnStraight != d.lineFromStops) {
-      await c.setGeoJsonSource(
-        _srcLine,
-        _collection([
-          if (d.line.length >= 2)
-            {
-              'type': 'Feature',
-              'properties': {'straight': d.lineFromStops},
-              'geometry': {'type': 'LineString', 'coordinates': [for (final p in d.line) _lonLat(p)]},
-            },
-        ]),
-      );
+      await c.setGeoJsonSource(_srcLine, roadLineGeoJson(d));
       // Only once it is drawn: a failed update is tried again.
       _drawnLine = d.line;
       _drawnStraight = d.lineFromStops;
     }
     final stopsKey = [for (final s in d.stops) '${s.sequence}:${s.kind.name}:${s.point.lat},${s.point.lon}'].join(' ');
     if (stopsKey != _drawnStops) {
-      await c.setGeoJsonSource(
-        _srcStops,
-        _collection([
-          for (final s in d.stops)
-            {
-              'type': 'Feature',
-              'properties': {'kind': s.kind.name},
-              'geometry': {'type': 'Point', 'coordinates': _lonLat(s.point)},
-            },
-        ]),
-      );
+      await c.setGeoJsonSource(_srcStops, roadStopsGeoJson(d));
       _drawnStops = stopsKey;
     }
     final bus = d.bus;
     if (!_busDrawn || bus != _drawnBus) {
-      await c.setGeoJsonSource(
-        _srcBus,
-        _collection([
-          if (bus != null)
-            {
-              'type': 'Feature',
-              'properties': const <String, Object?>{},
-              'geometry': {'type': 'Point', 'coordinates': _lonLat(bus)},
-            },
-        ]),
-      );
+      await c.setGeoJsonSource(_srcBus, roadBusGeoJson(bus));
       _drawnBus = bus;
       _busDrawn = true;
     }

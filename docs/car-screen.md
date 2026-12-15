@@ -18,6 +18,22 @@ Android has (vehicle-app#150):
   local stack). The real car screen signs in as its bus (vehicle-app#154);
 - no "phone that stays in one bus" setup.
 
+## The map
+
+`maplibre_gl` has no Linux version, so on a car screen the on-the-road map (#127) is drawn with
+maplibre-ivi's `MapLibreMap` (`lib/src/car/car_road_map.dart`, vehicle-app#153), from the same
+plain data as on phones (`RoadMapData`, `roadLineGeoJson` and the other two):
+
+- maplibre-ivi takes its sources from the style, so Crew fetches the map style once, adds the
+  route's three GeoJSON sources and the layers in the phone's colours on top, makes the style's
+  relative URLs absolute and loads it from a temporary file. Without a connection it tries again
+  every 30 s; meanwhile the map column stays empty;
+- the bus is followed at zoom 16; without a bus the camera shows the whole line;
+- no gestures; the attribution of the style's sources is shown in a small line;
+- the tile cache is a file in the temporary folder;
+- the native library comes from `MAPLIBRE_IVI_LIBRARY`, else `libmaplibre_ivi.so` on the library
+  path. When it does not load, the on-the-road screen has no map column.
+
 ## The bus's position from the car
 
 During a shift, `CarScreenTracking` (`lib/src/car/car_tracking.dart`) reads

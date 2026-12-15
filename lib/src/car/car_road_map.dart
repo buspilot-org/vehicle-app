@@ -1,0 +1,376 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi' show DynamicLibrary;
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:maplibre_ivi/maplibre_ivi.dart' as ivi;
+
+import '../map/geo_point.dart';
+import '../map/map_style.dart';
+import '../map/road_map_data.dart';
+import '../ui/theme.dart';
+
+/// [RoadMapBuilder] for a car screen (vehicle-app#153): MapLibre Native
+/// through dkastl/maplibre-ivi, as `maplibre_gl` has no Linux version.
+/// Draws what the phone's map draws, in the same colours.
+Widget carRoadMap(BuildContext context, RoadMapData data) => CarRoadMap(data: data);
+
+/// Whether the map's native library loads (`MAPLIBRE_IVI_LIBRARY`, else
+/// `libmaplibre_ivi.so` on the library path). Without it the on-the-road
+/// screen has no map column, rather than an error in the driver's view.
+bool get carMapAvailable => _available ??= _probe();
+bool? _available;
+
+bool _probe() {
+  final path = Platform.environment['MAPLIBRE_IVI_LIBRARY'];
+  try {
+    DynamicLibrary.open(path != null && path.isNotEmpty ? path : 'libmaplibre_ivi.so');
+    return true;
+  } on Object catch (e) {
+    debugPrint('car map: no map library: $e');
+    return false;
+  }
+}
+
+const _srcLine = 'bp-line';
+const _srcStops = 'bp-stops';
+const _srcBus = 'bp-bus';
+
+/// White edges in both themes, as on the phone.
+const _edge = '#ffffff';
+
+String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+/// The colours the map's layers use.
+typedef CarMapColours = ({Color primary, Color accent, Color unknown});
+
+/// Adds the map's sources (empty) and layers on top of [style] (a parsed
+/// MapLibre style), as the phone's map adds them at runtime
+/// (`maplibre_road_map.dart`): maplibre-ivi takes its sources from the
+/// style. Relative URLs in it are made absolute against [base], since it
+/// is loaded from a file.
+@visibleForTesting
+Map<String, dynamic> carMapStyle(Map<String, dynamic> style, Uri base, CarMapColours colours) {
+  _absoluteUrls(style, base);
+  final sources = (style['sources'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+  style['sources'] = sources;
+  for (final id in [_srcLine, _srcStops, _srcBus]) {
+    sources[id] = {'type': 'geojson', 'data': roadBusGeoJson(null)};
+  }
+  final primary = _hex(colours.primary);
+  const round = {'line-join': 'round', 'line-cap': 'round'};
+  final layers = <dynamic>[...?(style['layers'] as List?)];
+  style['layers'] = layers;
+  layers.addAll([
+    {
+      'id': 'bp-line-casing',
+      'type': 'line',
+      'source': _srcLine,
+      'layout': round,
+      'paint': {'line-color': _edge, 'line-width': 10},
+    },
+    {
+      'id': 'bp-line',
+      'type': 'line',
+      'source': _srcLine,
+      'filter': ['!=', ['get', 'straight'], true],
+      'layout': round,
+      'paint': {'line-color': primary, 'line-width': 6},
+    },
+    {
+      'id': 'bp-line-straight',
+      'type': 'line',
+      'source': _srcLine,
+      'filter': ['==', ['get', 'straight'], true],
+      'layout': {'line-join': 'round'},
+      'paint': {
+        'line-color': primary,
+        'line-width': 6,
+        'line-dasharray': [1.5, 1.5],
+      },
+    },
+    {
+      'id': 'bp-stops',
+      'type': 'circle',
+      'source': _srcStops,
+      'paint': {
+        'circle-radius': ['match', ['get', 'kind'], 'next', 11, 'passed', 5, 7],
+        'circle-color': ['match', ['get', 'kind'], 'next', _hex(colours.accent), 'passed', _hex(colours.unknown), _edge],
+        'circle-stroke-color': ['match', ['get', 'kind'], 'passed', _edge, primary],
+        'circle-stroke-width': 3,
+      },
+    },
+    {
+      'id': 'bp-bus',
+      'type': 'circle',
+      'source': _srcBus,
+      'paint': {'circle-radius': 12, 'circle-color': primary, 'circle-stroke-color': _edge, 'circle-stroke-width': 4},
+    },
+  ]);
+  return style;
+}
+
+void _absoluteUrls(Map<String, dynamic> style, Uri base) {
+  String fix(String url) {
+    if (url.contains('://') || url.startsWith('mapbox:')) return url;
+    // Keep `{fontstack}`-style placeholders as they are.
+    return base.resolve(url).toString().replaceAll('%7B', '{').replaceAll('%7D', '}');
+  }
+
+  for (final key in ['sprite', 'glyphs']) {
+    if (style[key] is String) style[key] = fix(style[key] as String);
+  }
+  final sources = style['sources'];
+  if (sources is Map) {
+    for (final s in sources.values) {
+      if (s is! Map) continue;
+      if (s['url'] is String) s['url'] = fix(s['url'] as String);
+      if (s['tiles'] is List) s['tiles'] = [for (final t in s['tiles'] as List) t is String ? fix(t) : t];
+    }
+  }
+}
+
+/// The style's attributions as plain text (the sources' `attribution`,
+/// HTML stripped), for the line the map must show.
+@visibleForTesting
+String carMapAttribution(Map<String, dynamic> style) {
+  final parts = <String>{};
+  final sources = style['sources'];
+  if (sources is Map) {
+    for (final s in sources.values) {
+      final a = s is Map ? s['attribution'] : null;
+      if (a is! String) continue;
+      final text = a.replaceAll(RegExp(r'<[^>]*>'), '').replaceAll('&copy;', '©').replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (text.isNotEmpty) parts.add(text);
+    }
+  }
+  return parts.join(' ');
+}
+
+/// A style ready for the map: a file URL and its attribution line.
+typedef _ReadyStyle = ({String url, String attribution});
+
+final _styles = <String, Future<_ReadyStyle>>{};
+
+/// Fetches the style once per URL and colours, adds the route's layers and
+/// writes it to a file (maplibre-ivi takes a style by URL).
+Future<_ReadyStyle> _readyStyle(String url, CarMapColours colours) {
+  final key = '$url ${colours.primary} ${colours.accent} ${colours.unknown}';
+  return _styles.putIfAbsent(key, () async {
+    try {
+      final base = Uri.parse(url);
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+      try {
+        final res = await (await client.getUrl(base)).close().timeout(const Duration(seconds: 20));
+        if (res.statusCode != 200) throw HttpException('style: ${res.statusCode}');
+        final text = await res.transform(utf8.decoder).join();
+        final style = carMapStyle(jsonDecode(text) as Map<String, dynamic>, base, colours);
+        final dir = await Directory.systemTemp.createTemp('buspilot-crew-map-');
+        final file = File('${dir.path}/style.json');
+        await file.writeAsString(jsonEncode(style), flush: true);
+        return (url: Uri.file(file.path).toString(), attribution: carMapAttribution(style));
+      } finally {
+        client.close();
+      }
+    } on Object {
+      // Try again next time (no connection yet).
+      unawaited(Future<void>(() => _styles.remove(key)));
+      rethrow;
+    }
+  });
+}
+
+/// The camera that shows [points] in a view of [size] logical pixels with
+/// [padding] around them (Web Mercator, 512 px tiles as MapLibre Native).
+@visibleForTesting
+ivi.MapCamera fitCamera(List<GeoPoint> points, Size size, {double padding = 40, double maxZoom = 16}) {
+  double y(double lat) {
+    final s = math.sin(lat.clamp(-85.0, 85.0) * math.pi / 180);
+    return 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi);
+  }
+
+  var south = 90.0, west = 180.0, north = -90.0, east = -180.0;
+  for (final p in points) {
+    south = math.min(south, p.lat);
+    north = math.max(north, p.lat);
+    west = math.min(west, p.lon);
+    east = math.max(east, p.lon);
+  }
+  final dx = (east - west) / 360;
+  final dy = (y(south) - y(north)).abs();
+  final w = math.max(1.0, size.width - 2 * padding);
+  final h = math.max(1.0, size.height - 2 * padding);
+  final zx = dx <= 0 ? maxZoom : math.log(w / (512 * dx)) / math.ln2;
+  final zy = dy <= 0 ? maxZoom : math.log(h / (512 * dy)) / math.ln2;
+  final midY = (y(south) + y(north)) / 2;
+  final lat = math.atan(_sinh(math.pi * (1 - 2 * midY))) * 180 / math.pi;
+  return ivi.MapCamera(latitude: lat, longitude: (west + east) / 2, zoom: math.min(maxZoom, math.min(zx, zy)));
+}
+
+double _sinh(double x) => (math.exp(x) - math.exp(-x)) / 2;
+
+/// The route line, the stops and the bus; the camera follows the bus. No
+/// gestures: nothing to pan or zoom while driving.
+class CarRoadMap extends StatefulWidget {
+  const CarRoadMap({super.key, required this.data});
+
+  final RoadMapData data;
+
+  /// As on the phone: close enough to read the streets around the bus.
+  static const followZoom = 16.0;
+
+  @override
+  State<CarRoadMap> createState() => _CarRoadMapState();
+}
+
+class _CarRoadMapState extends State<CarRoadMap> {
+  final _c = ivi.MapLibreMapController();
+  _ReadyStyle? _style;
+  String? _styleFor;
+  Timer? _retry;
+
+  /// What the map has, by source; the map is told only about changes (the
+  /// screen rebuilds every few seconds for its clock).
+  final _drawn = <String, String>{};
+  int _drawnGeneration = -1;
+  GeoPoint? _cameraAt;
+  bool _framed = false;
+  Size _size = Size.zero;
+
+  /// Tries left while the style is still loading (sources not there yet).
+  int _tries = 0;
+
+  void _loadStyle(String url, CarMapColours colours) {
+    if (_styleFor == url && (_style != null || _retry != null)) return;
+    _styleFor = url;
+    _retry?.cancel();
+    _retry = null;
+    _readyStyle(url, colours).then(
+      (s) {
+        if (!mounted || _styleFor != url) return;
+        setState(() => _style = s);
+      },
+      onError: (Object e) {
+        debugPrint('car map: style not loaded: $e');
+        if (!mounted || _styleFor != url) return;
+        // Again in a while; meanwhile the column stays calm and empty.
+        _retry = Timer(const Duration(seconds: 30), () {
+          _retry = null;
+          if (mounted) setState(() => _styleFor = null);
+        });
+      },
+    );
+  }
+
+  /// Draws what changed. The style may not have loaded yet ([setGeoJson]
+  /// is false): then again shortly.
+  void _draw() {
+    if (!_c.isReady || !mounted) return;
+    if (_c.generation != _drawnGeneration) {
+      // A new map (created anew): it has nothing yet.
+      _drawn.clear();
+      _cameraAt = null;
+      _framed = false;
+      _drawnGeneration = _c.generation;
+    }
+    final d = widget.data;
+    var missed = false;
+    void put(String id, Map<String, Object?> geojson) {
+      final text = jsonEncode(geojson);
+      if (_drawn[id] == text) return;
+      if (_c.setGeoJson(id, text)) {
+        _drawn[id] = text;
+      } else {
+        missed = true;
+      }
+    }
+
+    put(_srcLine, roadLineGeoJson(d));
+    put(_srcStops, roadStopsGeoJson(d));
+    put(_srcBus, roadBusGeoJson(d.bus));
+    _moveCamera(d);
+    if (!missed) {
+      _tries = 0;
+    } else if (_tries++ < 60) {
+      // About half a minute; after that the next change tries again.
+      Future<void>.delayed(const Duration(milliseconds: 500), _draw);
+    }
+  }
+
+  void _moveCamera(RoadMapData d) {
+    final bus = d.bus;
+    if (bus != null) {
+      if (bus == _cameraAt) return;
+      final first = _cameraAt == null;
+      _cameraAt = bus;
+      _framed = false;
+      final camera = ivi.MapCamera(latitude: bus.lat, longitude: bus.lon, zoom: CarRoadMap.followZoom);
+      first ? _c.jumpTo(camera) : _c.easeTo(camera, const Duration(milliseconds: 800));
+      return;
+    }
+    if (_framed && _cameraAt == null) return;
+    _cameraAt = null;
+    final points = d.line.isNotEmpty ? d.line : [for (final s in d.stops) s.point];
+    if (points.isEmpty || _size.isEmpty) return;
+    _framed = true;
+    _c.jumpTo(fitCamera(points, _size, maxZoom: CarRoadMap.followZoom));
+  }
+
+  @override
+  void didUpdateWidget(CarRoadMap old) {
+    super.didUpdateWidget(old);
+    _draw();
+  }
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bp = context.brand;
+    final url = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness);
+    _loadStyle(url, (primary: bp.primary, accent: bp.accent, unknown: bp.unknown));
+    final style = _style;
+    if (style == null || _styleFor != url) return const SizedBox.expand();
+    final d = widget.data;
+    final start = d.bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
+    // The map is created on the first layout; draw once it is there.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _draw());
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _size = constraints.biggest;
+        return Stack(
+          children: [
+            // Nothing to pan or zoom while driving.
+            IgnorePointer(
+              child: ivi.MapLibreMap(
+                key: ValueKey(style.url),
+                styleUrl: style.url,
+                controller: _c,
+                initialCamera: ivi.MapCamera(latitude: start.lat, longitude: start.lon, zoom: CarRoadMap.followZoom),
+                cachePath: '${Directory.systemTemp.path}/buspilot-crew-map-cache.db',
+              ),
+            ),
+            if (style.attribution.isNotEmpty)
+              Positioned(
+                right: 4,
+                bottom: 2,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(4)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    child: Text(style.attribution, style: Theme.of(context).textTheme.labelSmall),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

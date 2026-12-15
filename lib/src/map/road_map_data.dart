@@ -76,3 +76,39 @@ class RoadMapData {
     );
   }
 }
+
+/// The GeoJSON of the map's three sources, the same for the phone's map and
+/// the car screen's map (vehicle-app#153).
+Map<String, Object?> _collection(List<Map<String, Object?>> features) => {'type': 'FeatureCollection', 'features': features};
+
+List<double> _lonLat(GeoPoint p) => [p.lon, p.lat];
+
+/// The line; `straight` when it joins the stops (drawn dashed).
+Map<String, Object?> roadLineGeoJson(RoadMapData d) => _collection([
+  if (d.line.length >= 2)
+    {
+      'type': 'Feature',
+      'properties': {'straight': d.lineFromStops},
+      'geometry': {'type': 'LineString', 'coordinates': [for (final p in d.line) _lonLat(p)]},
+    },
+]);
+
+/// The stops, with their `kind` (passed, next, ahead).
+Map<String, Object?> roadStopsGeoJson(RoadMapData d) => _collection([
+  for (final s in d.stops)
+    {
+      'type': 'Feature',
+      'properties': {'kind': s.kind.name},
+      'geometry': {'type': 'Point', 'coordinates': _lonLat(s.point)},
+    },
+]);
+
+/// The bus, if shown.
+Map<String, Object?> roadBusGeoJson(GeoPoint? bus) => _collection([
+  if (bus != null)
+    {
+      'type': 'Feature',
+      'properties': const <String, Object?>{},
+      'geometry': {'type': 'Point', 'coordinates': _lonLat(bus)},
+    },
+]);
