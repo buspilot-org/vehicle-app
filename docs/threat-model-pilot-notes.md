@@ -132,7 +132,8 @@ written. What each answer settled:
 - **Q6** (Geolonia F): another app cannot read Crew's storage (Android's
   sandbox; out of scope). Backups and device transfer are a stated limit
   (`D-CREDENTIALS-IN-APP-STORAGE`); the fix is
-  buspilot-org/vehicle-app#162.
+  buspilot-org/vehicle-app#162. Fixed there: nothing goes into backups or
+  device transfer any more (`P-NO-BACKUP`), and the limit is narrowed.
 - **Q7** (Geolonia F): whoever holds a phone can read and change the device
   ID and vehicle token in the settings (a dedicated phone after leaving kiosk
   mode; a shift phone also when signed out): a stated limit

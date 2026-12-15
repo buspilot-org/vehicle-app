@@ -213,6 +213,16 @@ Both post the same notification ID, so the phone shows one notification. The
 SDK holds a wake lock only while the bus moves; the app's service holds none,
 so the phone can sleep while parked.
 
+**No backups.** The app's storage holds the session, the tracking ID, a
+vehicle's device ID and token, the setup, the SDK's position buffer and the
+event queue. None of it goes into Android's backup or to a new phone in a
+device transfer (`android:allowBackup="false"` and
+`android/app/src/main/res/xml/data_extraction_rules.xml`), because a copy
+would work on another phone. A restored or new phone starts at the first
+screen again: sign in with the email code, or scan the phone's setup code.
+The welcome pages, the language and the screen colours are back to their
+defaults too.
+
 ### Minimum supported build
 
 Before a server change that breaks old builds goes live, the service raises

@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:7a5cb7caf06ab8f523d12edcddcc7e77563781861424fb2f84ff082a164062db
+prose_version: threat-model.md@sha256:6252582315b5db9c5fc560a8f189a4a94b763c161d0b96455ddf4fc6aa9888f0
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 176
+  documented: 178
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -1603,6 +1603,20 @@ properties_claimed:
     kind: documented
     source: 'lib/src/events/vehicle_event.dart comment: "never names, MAC"; lib/src/shift/shift_tracking.dart comment: "No
       vehicle events in shift mode"'
+- id: P-NO-BACKUP
+  kind: confidentiality
+  components:
+  - staff-sign-in
+  - position-sending
+  - bus-screen
+  - dedicated-phone
+  tier: security-critical
+  conditions: nothing the app stores goes into Android's cloud backup or a device transfer (vehicle-app#162)
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'android/app/src/main/AndroidManifest.xml comment: "No backups and no device transfer"'
 - id: P-RELEASE-UPLOAD-KEY
   kind: integrity
   components:
@@ -1677,10 +1691,10 @@ properties_disclaimed:
   - bus-screen
   - dedicated-phone
   statement: 'protection of what the app stores beyond Android''s app sandbox: the session with its refresh token, the tracking
-    ID, a vehicle token and the setup are kept unencrypted in app storage, and no backup rule keeps them out of Android''s
-    backup or device transfer'
-  conditions: 'staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12;
-    the improvement is tracked in buspilot-org/vehicle-app#162'
+    ID, a vehicle token and the setup are kept unencrypted in app storage on the phone'
+  conditions: 'staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12.
+    Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them
+    (P-NO-BACKUP)'
   tier: security-critical
   false_friend: false
   provenance:
