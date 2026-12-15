@@ -62,21 +62,49 @@ List<({int? stop, StopRowState state})> stopRows(RoadView view) {
 class _StopListViewState extends State<StopListView> {
   final GlobalKey _current = GlobalKey();
 
+  /// When the driver last scrolled the list themself; the list does not
+  /// move under their finger or right after.
+  DateTime? _touched;
+
+  /// How long a scroll by the driver keeps the list where they left it.
+  static const _leftFor = Duration(seconds: 20);
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _showCurrent());
   }
 
+  /// The list stays on screen beside the other views on a tablet
+  /// (vehicle-app#128): it follows the bus to its next row.
+  @override
+  void didUpdateWidget(StopListView old) {
+    super.didUpdateWidget(old);
+    if (_busRowOf(old.view) == _busRowOf(widget.view)) return;
+    final touched = _touched;
+    if (touched != null && DateTime.now().difference(touched) < _leftFor) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showCurrent(animate: true));
+  }
+
+  /// Which row the bus is at, as far as the list's position cares.
+  static String _busRowOf(RoadView view) {
+    final rows = stopRows(view);
+    final i = rows.indexWhere((r) => r.stop == null || r.state == StopRowState.here || r.state == StopRowState.next);
+    // By position: the bus between two stops has no stop of its own.
+    return i < 0 ? 'end' : '$i ${rows[i].state}';
+  }
+
   /// Scrolls the bus's row into view, a little below the top. Only the
   /// list itself: Scrollable.ensureVisible would also move the pages around
   /// it (a tap on the map's dot would stop on the list, vehicle-app#127).
-  void _showCurrent() {
+  void _showCurrent({bool animate = false}) {
     final c = _current.currentContext;
     if (c == null || !mounted) return;
     final list = Scrollable.maybeOf(c);
     final row = c.findRenderObject();
-    if (list != null && row != null) list.position.ensureVisible(row, alignment: 0.2);
+    if (list != null && row != null) {
+      list.position.ensureVisible(row, alignment: 0.2, duration: animate ? const Duration(milliseconds: 400) : Duration.zero, curve: Curves.easeOut);
+    }
   }
 
   @override
@@ -95,7 +123,9 @@ class _StopListViewState extends State<StopListView> {
     final nextName = next == null ? '' : stopName(context, next, view.trip.stops.indexOf(next));
     // Any scroll, by finger or by a screen reader, keeps the list a while.
     return NotificationListener<ScrollUpdateNotification>(
-      onNotification: (_) {
+      onNotification: (n) {
+        // The driver's finger, not the list following the bus.
+        if (n.dragDetails != null) _touched = DateTime.now();
         widget.onScroll?.call();
         return false;
       },

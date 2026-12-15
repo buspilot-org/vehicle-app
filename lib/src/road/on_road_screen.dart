@@ -24,6 +24,9 @@ import 'stop_list_view.dart';
 /// (vehicle-app#127); the driving view comes back by itself after
 /// [listShownFor], and when the bus nears or reaches a stop, so the
 /// next-stop cue is never hidden when it matters.
+///
+/// On tablets the views stand side by side instead (vehicle-app#128, see
+/// [roadColumns]); nothing is swiped there, so nothing comes back.
 class OnRoadScreen extends StatefulWidget {
   const OnRoadScreen({
     super.key,
@@ -286,7 +289,8 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   /// the timers that bring the driving view back have nothing to do.
   Widget _side(RoadView view, int columns) {
     // Turned from a phone-sized layout on another page: back to the start,
-    // so that a narrower window later opens on the driving view.
+    // so that a narrower window later opens on the driving view. (The
+    // PageView keeps no page of its own: it has no PageStorageKey.)
     if (_page != 0) {
       _page = 0;
       _back?.cancel();
@@ -321,7 +325,9 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
 /// (vehicle-app#128): one on phones (they swipe, also in landscape), two on
 /// tablets, three on large tablets in landscape when there is a map.
 int roadColumns(Size size, {required bool map}) {
-  if (size.shortestSide < roadTabletShortest || size.width < roadTwoColumns) return 1;
+  // A wide, low car screen (1920 × 720 at 1.5, 1280 × 480 dp) is no phone.
+  final wide = size.width >= roadThreeColumns && size.width > size.height;
+  if (!wide && (size.shortestSide < roadTabletShortest || size.width < roadTwoColumns)) return 1;
   if (map && size.width >= roadThreeColumns && size.width > size.height) return 3;
   return 2;
 }

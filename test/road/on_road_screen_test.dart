@@ -703,6 +703,9 @@ void main() {
         expect(roadColumns(const Size(800, 1280), map: true), 2);
         expect(roadColumns(const Size(1280, 800), map: true), 3);
         expect(roadColumns(const Size(1280, 800), map: false), 2);
+        // A wide, low car centre screen.
+        expect(roadColumns(const Size(1280, 480), map: true), 3);
+        expect(roadColumns(const Size(1440, 540), map: false), 2);
       });
 
       testWidgets('portrait: the driving view and the map side by side, nothing to swipe', (tester) async {
@@ -742,6 +745,28 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byType(StopListView), findsOneWidget);
         expect(find.byType(RoadMapView), findsOneWidget);
+      });
+
+      testWidgets('the stop list follows the bus, unless the driver just scrolled it', (tester) async {
+        List<String> names(int n) => [for (var i = 0; i < n; i++) 'Stop $i'];
+        double rowY(int i) => tester.getTopLeft(find.byKey(Key('stop-row-$i'))).dy;
+        await pumpRoad(tester, demoTrip(names: names(25), reached: 2), size: const Size(1280, 800), map: sketchMap);
+        await tester.pumpAndSettle();
+        final list = tester.getRect(find.byKey(const Key('stop-list')));
+        for (final reached in [12, 20]) {
+          api.tripNow = demoTrip(names: names(25), reached: reached);
+          await road.refresh();
+          await tester.pumpAndSettle();
+          expect(list.contains(Offset(list.center.dx, rowY(reached) + 1)), isTrue, reason: 'after $reached stops');
+        }
+        // The driver scrolls back to the start: the list stays there a while.
+        await tester.drag(find.byKey(const Key('stop-list')), const Offset(0, 3000));
+        await tester.pumpAndSettle();
+        final top = rowY(0);
+        api.tripNow = demoTrip(names: names(25), reached: 21);
+        await road.refresh();
+        await tester.pumpAndSettle();
+        expect(rowY(0), top);
       });
 
       testWidgets('a window made narrow again opens on the driving view', (tester) async {

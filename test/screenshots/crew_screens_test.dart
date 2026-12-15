@@ -555,7 +555,7 @@ void main() {
           // The map view (vehicle-app#127), drawn by a sketch: MapLibre does
           // not draw in tests.
           // On a tablet the map stands beside the driving view (#128).
-          if (find.byKey(const Key('road-page-dot-2')).evaluate().isNotEmpty) {
+          if (size.shortestSide < 600) {
             await tester.tap(find.byKey(const Key('road-page-dot-2')));
             await tester.pumpAndSettle();
           }
