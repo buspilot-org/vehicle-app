@@ -427,12 +427,21 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.28.1"
+  maplibre_ivi:
+    dependency: "direct main"
+    description:
+      path: plugin
+      ref: fc05060af0f4dbe06f71f4d6d13128ad5dce9c85
+      resolved-ref: fc05060af0f4dbe06f71f4d6d13128ad5dce9c85
+      url: "https://github.com/dkastl/maplibre-ivi.git"
+    source: git
+    version: "0.1.0"
   maplibre_ivi_vehicle:
     dependency: "direct main"
     description:
       path: vehicle
-      ref: b4975da5cf6ff0aed2f5e53aa98d5bd72e045b4f
-      resolved-ref: b4975da5cf6ff0aed2f5e53aa98d5bd72e045b4f
+      ref: fc05060af0f4dbe06f71f4d6d13128ad5dce9c85
+      resolved-ref: fc05060af0f4dbe06f71f4d6d13128ad5dce9c85
       url: "https://github.com/dkastl/maplibre-ivi.git"
     source: git
     version: "0.1.0"

@@ -54,13 +54,20 @@ dependencies:
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
   maplibre_gl: ^0.28.1
-  # The car's position over KUKSA on a car screen (vehicle-app#151):
-  # pure Dart, BSD-2-Clause. Pinned to a commit.
+  # The car screen (vehicle-app#137), from dkastl/maplibre-ivi, BSD-2-Clause,
+  # both pinned to the same commit: the car's position and the trip over
+  # KUKSA (#151, #152), pure Dart; and the map (#153), Dart FFI to its
+  # native library, loaded only on a car screen.
   maplibre_ivi_vehicle:
     git:
       url: https://github.com/dkastl/maplibre-ivi.git
-      ref: b4975da5cf6ff0aed2f5e53aa98d5bd72e045b4f
+      ref: fc05060af0f4dbe06f71f4d6d13128ad5dce9c85
       path: vehicle
+  maplibre_ivi:
+    git:
+      url: https://github.com/dkastl/maplibre-ivi.git
+      ref: fc05060af0f4dbe06f71f4d6d13128ad5dce9c85
+      path: plugin
 
 dev_dependencies:
   flutter_test:
