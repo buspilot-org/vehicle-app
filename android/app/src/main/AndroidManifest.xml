@@ -16,10 +16,20 @@
     <!-- Stop detection (Traccar Client SDK); declared here as well so
          permission_handler can request it. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- No backups and no device transfer (vehicle-app#162): the app's
+         storage holds the session, the tracking ID, a vehicle's device ID and
+         token and the setup, which would work on another phone. allowBackup
+         covers Android 11 and below (cloud backup, device transfer, adb
+         backup); dataExtractionRules covers Android 12 and later, where
+         allowBackup="false" does not stop a device transfer. Nothing else in
+         the app needs a backup: a phone is set up again with its setup code. -->
     <application
         android:label="Buspilot Crew"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <!-- Status bar icon of the tracking notification: the brand mark in
              one colour. Named like the Traccar SDK's drawable so that it
              replaces the SDK's icon too (the two services share one

@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 222,
+    "documented": 224,
     "inferred": 0
   },
   "components": [
@@ -409,7 +409,7 @@
     "does_not": [
       "**Runtime**: Android phones and tablets (Google Play build); Automotive Grade Linux through the ivi-homescreen Flutter embedder for the car screen, without the SDK, the camera and a web view, built with `--debug` today. No iPhone build.",
       "**Transport**: HTTPS to Supabase and the Engine in release builds; debug builds accept `http`. TLS is the platform's, with no pinning.",
-      "**Storage**: the setup, the shift state and the settings are in `shared_preferences`, which is app-private storage; the Supabase session is in the same store under Supabase's own key. Nothing is encrypted by the app, and the manifest sets no backup rule, so Android's defaults for backup and device transfer apply.",
+      "**Storage**: the setup, the shift state and the settings are in `shared_preferences`, which is app-private storage; the Supabase session is in the same store under Supabase's own key. Nothing is encrypted by the app. Backups are off and the data extraction rules exclude every storage domain, so none of it goes into Android's cloud backup or to a new phone in a device transfer.",
       "**Dedicated phones**: no screen lock, ideally the app as device owner, kiosk mode on.",
       "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` Edge Function, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker. No analytics or crash reporting: `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
       "**Device administration**: device owner only when set with `adb`; the app requests no device-admin policy.",
@@ -611,6 +611,14 @@
       "source": "lib/src/events/vehicle_event.dart comment: \"never names, MAC\"; lib/src/shift/shift_tracking.dart comment: \"No vehicle events in shift mode\""
     },
     {
+      "property": "P-NO-BACKUP",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "nothing the app stores goes into Android's cloud backup or a device transfer (vehicle-app#162)",
+      "provenance": "documented",
+      "source": "android/app/src/main/res/xml/data_extraction_rules.xml comment: \"nothing of this app goes into the cloud backup\""
+    },
+    {
       "property": "P-RELEASE-UPLOAD-KEY",
       "violation_symptom": "integrity-bypass",
       "severity_tier": "correctness",
@@ -651,7 +659,7 @@
     },
     {
       "property": "D-CREDENTIALS-IN-APP-STORAGE",
-      "reason": "staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#162",
+      "reason": "staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12. Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them (P-NO-BACKUP)",
       "false_friend": false,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
@@ -782,7 +790,7 @@
     {
       "reported_as": "a contributor's release build is signed with the debug key",
       "why_safe": "Covers release; symptom 'integrity-bypass'. Exact-match conditions (§1.15): Play rejects such bundles; the release script refuses them.",
-      "cites": "properties_provided[9]",
+      "cites": "properties_provided[10]",
       "suppression": "Play rejects such bundles; the release script refuses them"
     }
   ],
