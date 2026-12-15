@@ -27,14 +27,27 @@ enum ShiftPhase {
 /// its tracking phone; the controller stops them whenever the shift ends,
 /// whoever ended it.
 class ShiftController extends ChangeNotifier {
-  ShiftController({required this.api, required this.store, required this.setup, required this.tracking, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  ShiftController({
+    required this.api,
+    required this.store,
+    required this.setup,
+    required this.tracking,
+    DateTime Function()? clock,
+    String? busScreenDeviceId,
+  }) : _clock = clock ?? DateTime.now,
+       _deviceId = busScreenDeviceId,
+       busScreen = busScreenDeviceId != null;
 
   final ShiftApi api;
   final SetupStore store;
   SetupPayload setup;
   final ShiftTracking tracking;
   final DateTime Function() _clock;
+
+  /// A bus screen (vehicle-app#154): signed in as its bus, working for the
+  /// person picked from today's crew list; it sends with its own ID and
+  /// stays with its bus (no change of bus, no joining, no bookings).
+  final bool busScreen;
 
   /// The current time (fixed in tests).
   DateTime get now => _clock();
@@ -156,7 +169,8 @@ class ShiftController extends ChangeNotifier {
 
   String? _deviceId;
 
-  /// This phone's tracking ID for shifts.
+  /// This phone's tracking ID for shifts (the bus screen's own on a bus
+  /// screen).
   Future<String> deviceId() async => _deviceId ??= await store.deviceId();
 
   /// Whether this phone sends the positions of the current shift.
@@ -423,6 +437,10 @@ class ShiftController extends ChangeNotifier {
     await api.signInWithPassword(email, password, captchaToken: captchaToken);
     await _signedIn();
   }
+
+  /// A name was picked on a bus screen: loads that person's check-in or
+  /// their open shift, as after a sign-in.
+  Future<void> personPicked() => _signedIn();
 
   Future<void> _signedIn() async {
     // A shared phone may still show the previous person's notice, and hold

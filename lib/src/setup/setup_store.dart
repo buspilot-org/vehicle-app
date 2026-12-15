@@ -17,6 +17,10 @@ enum AppMode {
   /// vehicle's own device ID (from the code in Office, or typed in the
   /// settings by the Buspilot team).
   dedicated,
+
+  /// A bus screen (vehicle-app#154): a tablet or car screen signed in as
+  /// its bus with the code from Office; the crew tap their name to start.
+  busScreen,
 }
 
 /// The setup and the shift state that must survive an app restart, in
@@ -37,6 +41,8 @@ class SetupStore {
   static const _kPhone = 'setup.phone';
   static const _kFixedVehicleName = 'setup.fixedVehicleName';
   static const _kFixedOperatorName = 'setup.fixedOperatorName';
+  static const _kBusDeviceId = 'setup.busScreenDeviceId';
+  static const _kBusVehicleName = 'setup.busScreenVehicleName';
   static const _kDeviceId = 'shift.deviceId';
   static const _kCurrentShift = 'shift.currentId';
   static const _kCurrentShiftUser = 'shift.currentUserId';
@@ -91,7 +97,7 @@ class SetupStore {
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser]) {
       await _prefs.remove(k);
     }
   }
@@ -109,6 +115,28 @@ class SetupStore {
     }
     await _prefs.remove(_kFixedOperatorName);
     await setMode(AppMode.dedicated);
+  }
+
+  /// A bus screen: the setup of its service (a shelf phone, so the name
+  /// is cleared after every shift), the screen's own tracking ID and its
+  /// bus's name. The session is in Supabase's own storage.
+  Future<void> saveBusScreen(SetupPayload p, {required String deviceId, required String vehicleName}) async {
+    await save(p.copyWith(phone: PhoneKind.shelf));
+    await _prefs.setString(_kBusDeviceId, deviceId);
+    await _prefs.setString(_kBusVehicleName, vehicleName);
+    await setMode(AppMode.busScreen);
+  }
+
+  /// The bus screen's tracking ID and bus name, or null when not one.
+  Future<({String deviceId, String vehicleName})?> busScreen() async {
+    final id = await _prefs.getString(_kBusDeviceId);
+    if (id == null) return null;
+    return (deviceId: id, vehicleName: await _prefs.getString(_kBusVehicleName) ?? '');
+  }
+
+  Future<void> clearBusScreen() async {
+    await _prefs.remove(_kBusDeviceId);
+    await _prefs.remove(_kBusVehicleName);
   }
 
   /// Forgets the names of the code (set up by hand, or set up again).

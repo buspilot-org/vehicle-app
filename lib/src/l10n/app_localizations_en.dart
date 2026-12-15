@@ -2235,4 +2235,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endTripChanged => 'The trip has changed. Please look again.';
+
+  @override
+  String get busScreenSetupSectionTitle => 'Screen that stays in one bus';
+
+  @override
+  String get busScreenSetupSectionBody =>
+      'For a tablet or the car\'s own screen in one bus. Crew tap their name on it to start a shift, without signing in. You need a code from the bus in Buspilot Office.';
+
+  @override
+  String get busScreenSetupButton => 'Use as the bus screen';
+
+  @override
+  String get busScreenSetupTitle => 'Bus screen';
+
+  @override
+  String get busScreenSetupBody =>
+      'Enter the code that Buspilot Office shows for this bus\'s screen. The code works once, for 30 minutes.';
+
+  @override
+  String get busScreenCodeLabel => 'Code';
+
+  @override
+  String get busScreenConnectButton => 'Connect';
+
+  @override
+  String get busScreenConnecting => 'Connecting…';
+
+  @override
+  String get busScreenCodeInvalid =>
+      'This code does not work. Check it, or make a new code in Buspilot Office.';
+
+  @override
+  String get busScreenCodeOffline =>
+      'No connection. Check the internet connection and try again.';
+
+  @override
+  String get busScreenCodeFailed =>
+      'The screen could not be connected. Please make a new code in Buspilot Office and try again.';
+
+  @override
+  String get busScreenPickName => 'Tap your name to start.';
+
+  @override
+  String get busScreenNoName => 'No name';
+
+  @override
+  String get busScreenAssistantOwnPhone =>
+      'You are on this shift as an assistant. Please use your own phone.';
+
+  @override
+  String busScreenPlanned(String start, String end) {
+    return 'Planned $start–$end';
+  }
+
+  @override
+  String get busScreenNoCrew =>
+      'Nobody is on this bus\'s list today. Names appear here once the office adds drivers to this bus or plans today\'s shifts in Buspilot Office.';
+
+  @override
+  String get busScreenNotOnList =>
+      'This name is not on today\'s list. Please tap your name again, or ask the office.';
+
+  @override
+  String busScreenShiftOpen(String name) {
+    return '$name is on a shift with this bus.';
+  }
+
+  @override
+  String get busScreenShiftOpenNoName => 'Someone is on a shift with this bus.';
+
+  @override
+  String get busScreenInactive =>
+      'This bus is not in use in Buspilot Office. Shifts can start once the office puts it back in use.';
+
+  @override
+  String get busScreenDisconnected =>
+      'This screen is no longer connected to the bus. To use it again, make a new code in Buspilot Office and set up again.';
+
+  @override
+  String get busScreenOtherPerson => 'Back to the names';
 }

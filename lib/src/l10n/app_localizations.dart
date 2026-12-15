@@ -3865,6 +3865,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The trip has changed. Please look again.'**
   String get endTripChanged;
+
+  /// No description provided for @busScreenSetupSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen that stays in one bus'**
+  String get busScreenSetupSectionTitle;
+
+  /// No description provided for @busScreenSetupSectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For a tablet or the car\'s own screen in one bus. Crew tap their name on it to start a shift, without signing in. You need a code from the bus in Buspilot Office.'**
+  String get busScreenSetupSectionBody;
+
+  /// No description provided for @busScreenSetupButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as the bus screen'**
+  String get busScreenSetupButton;
+
+  /// No description provided for @busScreenSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus screen'**
+  String get busScreenSetupTitle;
+
+  /// No description provided for @busScreenSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code that Buspilot Office shows for this bus\'s screen. The code works once, for 30 minutes.'**
+  String get busScreenSetupBody;
+
+  /// No description provided for @busScreenCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get busScreenCodeLabel;
+
+  /// No description provided for @busScreenConnectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get busScreenConnectButton;
+
+  /// No description provided for @busScreenConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get busScreenConnecting;
+
+  /// No description provided for @busScreenCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This code does not work. Check it, or make a new code in Buspilot Office.'**
+  String get busScreenCodeInvalid;
+
+  /// No description provided for @busScreenCodeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check the internet connection and try again.'**
+  String get busScreenCodeOffline;
+
+  /// No description provided for @busScreenCodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen could not be connected. Please make a new code in Buspilot Office and try again.'**
+  String get busScreenCodeFailed;
+
+  /// No description provided for @busScreenPickName.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap your name to start.'**
+  String get busScreenPickName;
+
+  /// No description provided for @busScreenNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get busScreenNoName;
+
+  /// No description provided for @busScreenAssistantOwnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on this shift as an assistant. Please use your own phone.'**
+  String get busScreenAssistantOwnPhone;
+
+  /// No description provided for @busScreenPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned {start}–{end}'**
+  String busScreenPlanned(String start, String end);
+
+  /// No description provided for @busScreenNoCrew.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is on this bus\'s list today. Names appear here once the office adds drivers to this bus or plans today\'s shifts in Buspilot Office.'**
+  String get busScreenNoCrew;
+
+  /// No description provided for @busScreenNotOnList.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is not on today\'s list. Please tap your name again, or ask the office.'**
+  String get busScreenNotOnList;
+
+  /// No description provided for @busScreenShiftOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on a shift with this bus.'**
+  String busScreenShiftOpen(String name);
+
+  /// No description provided for @busScreenShiftOpenNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone is on a shift with this bus.'**
+  String get busScreenShiftOpenNoName;
+
+  /// No description provided for @busScreenInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This bus is not in use in Buspilot Office. Shifts can start once the office puts it back in use.'**
+  String get busScreenInactive;
+
+  /// No description provided for @busScreenDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen is no longer connected to the bus. To use it again, make a new code in Buspilot Office and set up again.'**
+  String get busScreenDisconnected;
+
+  /// No description provided for @busScreenOtherPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the names'**
+  String get busScreenOtherPerson;
 }
 
 class _AppLocalizationsDelegate

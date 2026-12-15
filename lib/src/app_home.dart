@@ -25,6 +25,8 @@ import 'setup/service_config.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
 import 'setup/setup_store.dart';
+import 'shift/bus_screen.dart';
+import 'shift/bus_screen_api.dart';
 import 'shift/shift_api.dart';
 import 'shift/shift_controller.dart';
 import 'shift/review_sign_in_screen.dart';
@@ -72,6 +74,10 @@ class _AppHomeState extends State<AppHome> {
 
   /// The bus of a phone set up with the bus's code.
   String? _fixedVehicleName;
+
+  /// A bus screen's calls and its bus's name (vehicle-app#154).
+  BusScreenShiftApi? _busApi;
+  String _busVehicleName = '';
 
   /// The Supabase project the client was initialised for (one per process).
   static String? _supabaseFor;
@@ -140,6 +146,20 @@ class _AppHomeState extends State<AppHome> {
         await _store.startIntroList(signedIn: Supabase.instance.client.auth.currentUser?.id);
       }
     }
+    if (mode == AppMode.busScreen) {
+      final setup = await _store.load();
+      final bus = await _store.busScreen();
+      if (setup == null || bus == null) {
+        // Half a bus screen: nothing of it stays, the session neither.
+        await _store.clearBusScreen();
+        if (setup != null) {
+          await _supabase(setup.supabaseUrl, setup.supabaseKey, signedOut: true);
+        }
+        mode = AppMode.none;
+      } else {
+        await _startBusScreen(setup, deviceId: bus.deviceId, vehicleName: bus.vehicleName);
+      }
+    }
     if (mode == AppMode.none) {
       _welcomeSeen = await _store.welcomeSeen();
       _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
@@ -148,7 +168,7 @@ class _AppHomeState extends State<AppHome> {
     setState(() => _mode = mode);
     // With shifts, the splash goes on until the shift screen has loaded
     // (ShiftHome.onReady), so crew do not see a spinner right after it.
-    if (mode != AppMode.shifts) widget.onLoaded?.call();
+    if (mode != AppMode.shifts && mode != AppMode.busScreen) widget.onLoaded?.call();
   }
 
   /// The Supabase client for [url] (one project per process: another one
@@ -186,11 +206,62 @@ class _AppHomeState extends State<AppHome> {
     _checkVersionAt(setup.supabaseUrl, setup.supabaseKey);
     await _supabase(setup.supabaseUrl, setup.supabaseKey);
     _shift?.dispose();
+    _busApi = null;
     _shift = ShiftController(api: SupabaseShiftApi(Supabase.instance.client), store: _store, setup: setup, tracking: _tracking);
     _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
         ? null
         : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl);
   }
+
+  /// A bus screen (vehicle-app#154): signed in as its bus; the usual shift
+  /// screens run for the person picked from today's crew, with the screen's
+  /// own tracking ID.
+  Future<void> _startBusScreen(SetupPayload setup, {required String deviceId, required String vehicleName}) async {
+    _checkVersionAt(setup.supabaseUrl, setup.supabaseKey);
+    await _supabase(setup.supabaseUrl, setup.supabaseKey);
+    _shift?.dispose();
+    final api = BusScreenShiftApi(Supabase.instance.client);
+    _busApi = api;
+    _busVehicleName = vehicleName;
+    // After a restart during a shift: its person, from the phone's store,
+    // so the usual restore (also offline, with its retry) runs for them.
+    final owner = await _store.currentShiftUser();
+    if (owner != null && await _store.currentShiftId() != null) api.pick(owner);
+    _shift = ShiftController(api: api, store: _store, setup: setup, tracking: _tracking, busScreenDeviceId: deviceId);
+    _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
+        ? null
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, busScreen: true);
+  }
+
+  /// "Use as the bus screen": the code from Office's vehicle page signs
+  /// this screen in as the bus, with the service of this build.
+  Future<void> _connectBusScreen() => _once(() async {
+    final service = _service;
+    if (service == null) return;
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BusScreenCodeScreen(
+          connect: (code) async {
+            final client = await _supabase(service.supabaseUrl, service.supabaseKey, signedOut: true);
+            final r = await redeemBusScreenCode(supabaseUrl: service.supabaseUrl, publishableKey: service.supabaseKey, code: code);
+            // The code is used up now: anything failing from here needs a
+            // new code, whatever the reason.
+            try {
+              await client.auth.setSession(r.refreshToken);
+            } on Object {
+              throw const BusScreenCodeException(BusScreenCodeError.failed);
+            }
+            final setup = service.setupFor(operatorId: r.operatorId).copyWith(phone: PhoneKind.shelf);
+            await _store.saveBusScreen(setup, deviceId: r.deviceId, vehicleName: r.vehicleName);
+            // Nobody gets the intro on a bus screen; the list starts empty.
+            await _store.startIntroList();
+            await _startBusScreen(setup, deviceId: r.deviceId, vehicleName: r.vehicleName);
+          },
+        ),
+      ),
+    );
+    if (ok == true && mounted) setState(() => _mode = AppMode.busScreen);
+  });
 
   Future<void> _setUp(SetupPayload setup) async {
     await _store.save(setup);
@@ -326,6 +397,14 @@ class _AppHomeState extends State<AppHome> {
       _shift = null;
       _roadApi = null;
     }
+    // A bus screen's own sign-in (the person was only picked).
+    if (_busApi != null) {
+      // Also on the server (best effort): the bus's sign-in ends with it.
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.global).catchError((_) {});
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.local).catchError((_) {});
+      _busApi = null;
+    }
+    await _store.clearBusScreen();
     await _tracking.stop();
     await _store.setCurrentShiftId(null);
     await _store.forgetOwnName();
@@ -362,8 +441,8 @@ class _AppHomeState extends State<AppHome> {
     return UpdateGate(
       // A phone fixed in one bus does not use the project; while loading
       // nothing is known yet.
-      check: mode == AppMode.none || mode == AppMode.shifts ? _update : null,
-      shift: mode == AppMode.shifts ? _shift : null,
+      check: mode == AppMode.none || mode == AppMode.shifts || mode == AppMode.busScreen ? _update : null,
+      shift: mode == AppMode.shifts || mode == AppMode.busScreen ? _shift : null,
       onShown: widget.onLoaded,
       child: _screen(context),
     );
@@ -394,51 +473,70 @@ class _AppHomeState extends State<AppHome> {
           onSetUp: _setUpFromCode,
           busy: _starting,
           // A phone that stays in one bus runs the Traccar SDK; a car
-          // screen gets its own bus mode later (vehicle-app#154).
+          // screen is set up as a bus screen instead (vehicle-app#154).
           onFixed: carScreen ? null : _fixed,
           onDedicated: carScreen ? null : _dedicated,
           onSignIn: _service == null ? null : _signInFirst,
+          onBusScreen: _service == null ? null : _connectBusScreen,
           onReviewSignIn: _reviewSetup == null ? null : _reviewSignIn,
         );
       case AppMode.dedicated:
         return TrackingScreen(controller: widget.trackingController, onSetUpAgain: _setUpAgain, onScanCode: _scanFixedAgain, vehicleName: _fixedVehicleName);
       case AppMode.shifts:
-        return ShiftHome(
-          key: ObjectKey(_shift),
-          controller: _shift!,
-          // The position settings and the phone's status are the Traccar
-          // SDK's and Android's: not on a car screen.
-          onSettings: carScreen ? null : _openSettings,
-          onDeviceStatus: carScreen
-              ? null
-              : () => Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
-          onSetUpAgain: _setUpAgain,
-          onPhoneKind: _phoneKind,
-          // The phone check needs the engine's address (the setup's position URL).
-          // The same API and connection as the on-the-road screen, made once
-          // per setup (vehicle-app#131).
-          checkApi: _roadApi?.checkApi,
-          // The phone check and the screen lock are Android's (vehicle-app#150).
-          phoneChecks: carScreen ? null : DevicePhoneChecks(),
-          permissions: carScreen ? const CarScreenPermissions() : const TrackingPermissions(),
-          // The on-the-road screen reads the trip from the engine as well.
-          roadApi: _roadApi,
-          keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
-          // MapLibre on phones and tablets; the car screen brings its own
-          // map later (vehicle-app#137).
-          roadMap: !mapsAvailable
-              ? null
-              : (Platform.isAndroid || Platform.isIOS)
-              ? maplibreRoadMap
-              : carScreen && carMapAvailable
-              ? carRoadMap
-              : null,
-          intro: true,
-          reviewSignIn: isReviewSetup(_reviewSetup, _shift!.setup),
-          onReady: widget.onLoaded,
-        );
+        return _shiftHome(context);
+      case AppMode.busScreen:
+        return _shiftHome(context, bus: _busApi);
     }
+  }
+  Widget _shiftHome(BuildContext context, {BusScreenShiftApi? bus}) {
+    return ShiftHome(
+      key: ObjectKey(_shift),
+      controller: _shift!,
+      // The position settings and the phone's status are the Traccar
+      // SDK's and Android's: not on a car screen.
+      // Nor on a bus screen: its tracking ID comes from Office.
+      onSettings: carScreen || bus != null ? null : _openSettings,
+      onDeviceStatus: carScreen
+          ? null
+          : () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
+      onSetUpAgain: _setUpAgain,
+      onPhoneKind: bus != null ? null : _phoneKind,
+      // The phone check needs the engine's address (the setup's position URL).
+      // The same API and connection as the on-the-road screen, made once
+      // per setup (vehicle-app#131).
+      checkApi: _roadApi?.checkApi,
+      // The phone check and the screen lock are Android's (vehicle-app#150).
+      phoneChecks: carScreen ? null : DevicePhoneChecks(),
+      permissions: carScreen ? const CarScreenPermissions() : const TrackingPermissions(),
+      // The on-the-road screen reads the trip from the engine as well.
+      roadApi: _roadApi,
+      keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
+      // MapLibre on phones and tablets; the car screen brings its own
+      // map later (vehicle-app#137).
+      roadMap: !mapsAvailable
+          ? null
+          : (Platform.isAndroid || Platform.isIOS)
+          ? maplibreRoadMap
+          : carScreen && carMapAvailable
+          ? carRoadMap
+          : null,
+      // The intro is for one's own phone.
+      intro: bus == null,
+      reviewSignIn: bus == null && isReviewSetup(_reviewSetup, _shift!.setup),
+      onReady: widget.onLoaded,
+      busCrew: bus == null
+          ? null
+          : (context, menu, {required notOnList}) => BusCrewScreen(
+              key: ObjectKey(bus),
+              api: bus,
+              controller: _shift!,
+              vehicleName: _busVehicleName,
+              menu: menu,
+              notOnList: notOnList,
+              onSetUpAgain: _setUpAgain,
+            ),
+    );
   }
 }
 

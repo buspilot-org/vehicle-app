@@ -2105,4 +2105,83 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get endTripChanged => 'この便の状況が変わりました。もう一度確かめてください。';
+
+  @override
+  String get busScreenSetupSectionTitle => 'バスに置く画面';
+
+  @override
+  String get busScreenSetupSectionBody =>
+      '1 台のバスに置くタブレットや、車の画面で使います。乗務する人は、ログインせずに自分の名前をタップして乗務を始めます。Buspilot Office でバスごとに作るコードが必要です。';
+
+  @override
+  String get busScreenSetupButton => 'バス用画面として使う';
+
+  @override
+  String get busScreenSetupTitle => 'バス用画面';
+
+  @override
+  String get busScreenSetupBody =>
+      'Buspilot Office に表示された、このバスの画面用のコードを入力してください。コードは 30 分間、1 回だけ使えます。';
+
+  @override
+  String get busScreenCodeLabel => 'コード';
+
+  @override
+  String get busScreenConnectButton => 'つなぐ';
+
+  @override
+  String get busScreenConnecting => 'つないでいます…';
+
+  @override
+  String get busScreenCodeInvalid =>
+      'このコードは使えません。入力を確かめるか、Buspilot Office で新しいコードを作ってください。';
+
+  @override
+  String get busScreenCodeOffline => 'インターネットにつながっていません。接続を確かめてから、もう一度お試しください。';
+
+  @override
+  String get busScreenCodeFailed =>
+      '画面をつなげませんでした。Buspilot Office で新しいコードを作って、もう一度お試しください。';
+
+  @override
+  String get busScreenPickName => '乗務する人は、自分の名前をタップしてください。';
+
+  @override
+  String get busScreenNoName => '名前なし';
+
+  @override
+  String get busScreenAssistantOwnPhone =>
+      'この乗務には同乗者として参加しています。ご自分のスマートフォンを使ってください。';
+
+  @override
+  String busScreenPlanned(String start, String end) {
+    return '予定 $start〜$end';
+  }
+
+  @override
+  String get busScreenNoCrew =>
+      '今日このバスに乗務する人がいません。事務所が Buspilot Office でこのバスの乗務員か今日の予定を登録すると、ここに名前が出ます。';
+
+  @override
+  String get busScreenNotOnList =>
+      'この名前は今日の一覧にありません。もう一度名前をタップするか、事務所に確認してください。';
+
+  @override
+  String busScreenShiftOpen(String name) {
+    return '$name さんがこのバスで乗務中です。';
+  }
+
+  @override
+  String get busScreenShiftOpenNoName => 'このバスで乗務中の人がいます。';
+
+  @override
+  String get busScreenInactive =>
+      'このバスは Buspilot Office で使わない設定になっています。事務所が使う設定に戻すと、乗務を始められます。';
+
+  @override
+  String get busScreenDisconnected =>
+      'この画面はバスにつながっていません。もう一度使うときは、Buspilot Office で新しいコードを作り、設定し直してください。';
+
+  @override
+  String get busScreenOtherPerson => '名前の一覧に戻る';
 }

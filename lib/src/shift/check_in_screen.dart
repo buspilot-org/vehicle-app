@@ -186,8 +186,9 @@ class CheckInScreen extends StatelessWidget {
                 // line after today's choices, never during a shift.
                 const UpdateAvailableNotice(),
                 // Joining scans the driver's QR code; a car screen has no
-                // camera and is the bus's own screen (vehicle-app#150).
-                if (!carScreen) ...[
+                // camera and is the bus's own screen (vehicle-app#150), like
+                // a bus screen (vehicle-app#154).
+                if (!carScreen && !c.busScreen) ...[
                   const SizedBox(height: 12),
                   SectionTitle(l.joinTitle),
                   Padding(

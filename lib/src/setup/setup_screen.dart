@@ -25,6 +25,7 @@ class SetupScreen extends StatelessWidget {
     this.onDedicated,
     this.onSignIn,
     this.onReviewSignIn,
+    this.onBusScreen,
     this.busy = false,
     this.scan,
   });
@@ -54,6 +55,11 @@ class SetupScreen extends StatelessWidget {
   /// drivers)" (vehicle-app#81, server#64): only in builds with the app
   /// review setup.
   final Future<void> Function()? onReviewSignIn;
+
+  /// "Use as the bus screen" (vehicle-app#154): a tablet or car screen
+  /// that stays in one bus, connected with the code from Office. Null in
+  /// builds without a service.
+  final Future<void> Function()? onBusScreen;
 
   Future<void> _scan(BuildContext context) async {
     final l = context.l10n;
@@ -159,6 +165,21 @@ class SetupScreen extends StatelessWidget {
             Text(l.setupIntro, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 24),
             ...codeWays,
+          ],
+          if (onBusScreen != null) ...[
+            const SizedBox(height: 32),
+            const Divider(),
+            const SizedBox(height: 20),
+            Text(l.busScreenSetupSectionTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(l.busScreenSetupSectionBody, style: muted),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('setup-bus-screen'),
+              icon: const Icon(Icons.tablet_android),
+              label: Text(l.busScreenSetupButton),
+              onPressed: busy ? null : onBusScreen,
+            ),
           ],
           if (onFixed != null) ...[
             const SizedBox(height: 32),
