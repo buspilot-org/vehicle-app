@@ -330,13 +330,18 @@ void main() {
       expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
     });
 
-    testWidgets('in a shift: says calmly that this screen shares no location yet, nothing to fix', (tester) async {
+    testWidgets('in a shift: the location from the car is shared; when the car sends none, said calmly, nothing to fix', (tester) async {
       await pumpHome(tester);
       await tester.tap(findText('Bus 2').first);
       await tester.pumpAndSettle();
       expect(controller.phase, ShiftPhase.inShift);
       expect(controller.tracksShift, isTrue);
-      expect(findText('This screen does not share the bus location yet.'), findsOneWidget);
+      expect(findText('The bus location from the car is shared.'), findsOneWidget);
+      final tracking = controller.tracking as FakeTracking;
+      tracking.running = false;
+      (tracking.changes as ChangeNotifier).notifyListeners();
+      await tester.pumpAndSettle();
+      expect(findText('The car is not sending its location right now. It is shared again as soon as the car sends it.'), findsOneWidget);
       expect(findText('Fix'), findsNothing);
     });
 

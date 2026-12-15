@@ -23,13 +23,6 @@ void main() {
     expect(state.allGranted, isTrue);
   });
 
-  test('positions: the shift starts, and the screen does not claim to send', () async {
-    final tracking = CarScreenTracking();
-    expect(await tracking.start(serverUrl: 'https://example.org/v1/positions', deviceId: 'abcdefghijklmnop'), isTrue);
-    expect(tracking.running, isFalse);
-    expect(tracking.error, isNull);
-  });
-
   testWidgets('no camera: the code is pasted or typed, then used', (tester) async {
     String? got;
     await tester.pumpWidget(

@@ -19,6 +19,9 @@ Future<void> main() async {
     // The phrase model for Japanese line breaks (budoux_dart's own licence
     // file is the unfilled Apache template).
     yield const LicenseEntryWithLineBreaks(['budoux_dart'], _budouxNotice);
+    // The KUKSA client (vehicle-app#151): its licence file is at the
+    // repository's root, outside the package, so Flutter does not find it.
+    yield const LicenseEntryWithLineBreaks(['maplibre_ivi_vehicle'], _maplibreIviNotice);
   });
   // The foreground service exists only on phones (vehicle-app#150).
   if (!carScreen) initTrackingCommunication();
@@ -35,6 +38,31 @@ const _budouxNotice =
     'Japanese line breaks use the BudouX model (lib/models/ja.json of the budoux_dart package), '
     'from google/budoux. Copyright 2021 Google LLC. Licensed under the Apache License, Version 2.0: '
     'https://www.apache.org/licenses/LICENSE-2.0';
+
+const _maplibreIviNotice = '''BSD 2-Clause License
+
+Copyright (c) 2026, the maplibre-ivi contributors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.''';
 
 class BuspilotVehicleApp extends StatefulWidget {
   const BuspilotVehicleApp({super.key, required this.trackingController, required this.theme, this.splash = false});

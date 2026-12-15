@@ -2492,11 +2492,17 @@ abstract class AppLocalizations {
   /// **'The bus location is not shared yet. Tap “Fix” to allow it.'**
   String get shiftTrackingFailed;
 
-  /// No description provided for @shiftTrackingCarScreen.
+  /// No description provided for @shiftTrackingCar.
   ///
   /// In en, this message translates to:
-  /// **'This screen does not share the bus location yet.'**
-  String get shiftTrackingCarScreen;
+  /// **'The bus location from the car is shared.'**
+  String get shiftTrackingCar;
+
+  /// No description provided for @shiftTrackingCarSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'The car is not sending its location right now. It is shared again as soon as the car sends it.'**
+  String get shiftTrackingCarSilent;
 
   /// No description provided for @shiftTrackedByOtherPhone.
   ///

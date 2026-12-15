@@ -1,9 +1,8 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:permission_handler/permission_handler.dart' show PermissionStatus;
 
-import '../shift/shift_tracking.dart';
 import '../tracking/tracking_permissions.dart';
 
 /// Whether Crew runs on a car's screen (Automotive Grade Linux, through the
@@ -13,7 +12,8 @@ import '../tracking/tracking_permissions.dart';
 /// A car screen has no Android services: no Traccar Client SDK, no
 /// foreground service, no Bluetooth tags, no battery, no camera, no web view
 /// and no permissions to ask for. Those parts are off there; the bus's
-/// position comes from the car later (vehicle-app#151).
+/// position comes from the car over KUKSA ([CarScreenTracking],
+/// vehicle-app#151).
 bool get carScreen => carScreenOverride ?? Platform.isLinux;
 
 /// Tests set this to try the car screen on any host; null: the platform.
@@ -61,35 +61,4 @@ class CarScreenPermissions extends TrackingPermissions {
 
   @override
   Future<void> openLocationSettings() async {}
-}
-
-/// Positions on a car screen: none from the app itself yet. The shift
-/// starts and runs; the shift screen says honestly that this device sends no
-/// positions, until the car's own position is sent (vehicle-app#151).
-class CarScreenTracking implements ShiftTracking {
-  final _changes = ChangeNotifier();
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Future<bool> start({required String serverUrl, required String deviceId}) async => true;
-
-  @override
-  Future<void> resume({required String serverUrl, required String deviceId}) async {}
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  bool get running => false;
-
-  @override
-  Listenable get changes => _changes;
-
-  @override
-  String? get error => null;
-
-  @override
-  void appWatchesShift() {}
 }

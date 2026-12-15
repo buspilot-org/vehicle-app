@@ -1341,7 +1341,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shiftTrackingFailed => 'まだ車両の位置を共有できていません。「設定する」を押して許可してください。';
 
   @override
-  String get shiftTrackingCarScreen => 'この画面からは、まだ車両の位置を共有しません。';
+  String get shiftTrackingCar => '車からの位置を共有しています。';
+
+  @override
+  String get shiftTrackingCarSilent => '今は車から位置が届いていません。届けば、また自動で共有します。';
 
   @override
   String get shiftTrackedByOtherPhone => '運転手の端末が車両の位置を共有しています。';

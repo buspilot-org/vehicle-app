@@ -152,7 +152,7 @@ packages:
     source: hosted
     version: "3.4.1"
   fake_async:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: fake_async
       sha256: "5368f224a74523e8d2e7399ea1638b37aecfca824a3cc4dfdf77bf1fa905ac44"
@@ -183,6 +183,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.1"
+  fixnum:
+    dependency: transitive
+    description:
+      name: fixnum
+      sha256: b6dc7065e46c974bc7c5f143080a6764ec7a4be6da1285ececdc37be96de53be
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.1"
   flutter:
     dependency: "direct main"
     description: flutter
@@ -227,6 +235,30 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.7.1"
+  google_cloud:
+    dependency: transitive
+    description:
+      name: google_cloud
+      sha256: b385e20726ef5315d302c5933bfb728103116c5be2d3d17094b01a82da538c1f
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.0"
+  google_identity_services_web:
+    dependency: transitive
+    description:
+      name: google_identity_services_web
+      sha256: "5d187c46dc59e02646e10fe82665fc3884a9b71bc1c90c2b8b749316d33ee454"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.3+1"
+  googleapis_auth:
+    dependency: transitive
+    description:
+      name: googleapis_auth
+      sha256: "2456534364fe2be73edb694a550daed1d29e9b88ebba2dae05e196c96db1e691"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.4.0"
   gotrue:
     dependency: transitive
     description:
@@ -235,6 +267,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.27.3"
+  grpc:
+    dependency: transitive
+    description:
+      name: grpc
+      sha256: b33a44dec7c764b83a0a797ab07515800e5262b33bd13f2688cc03defbda07f8
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.2.1"
   hooks:
     dependency: transitive
     description:
@@ -251,6 +291,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.6.0"
+  http2:
+    dependency: transitive
+    description:
+      name: http2
+      sha256: "27348caf6edf1a0dc12cf328fdbec5656ffd61ba8fbd0ebb1473edb04b1f0336"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.2.0"
   http_parser:
     dependency: transitive
     description:
@@ -379,6 +427,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.28.1"
+  maplibre_ivi_vehicle:
+    dependency: "direct main"
+    description:
+      path: vehicle
+      ref: b4975da5cf6ff0aed2f5e53aa98d5bd72e045b4f
+      resolved-ref: b4975da5cf6ff0aed2f5e53aa98d5bd72e045b4f
+      url: "https://github.com/dkastl/maplibre-ivi.git"
+    source: git
+    version: "0.1.0"
   matcher:
     dependency: transitive
     description:
@@ -595,6 +652,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.0.0"
+  pool:
+    dependency: transitive
+    description:
+      name: pool
+      sha256: "4177f68c237ea2128d1bee66ac17b2ce05ba3dbaafcbdd54c5d40a39d0b6b11c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.5.3"
   posix:
     dependency: transitive
     description:
@@ -611,6 +676,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.9.1"
+  protobuf:
+    dependency: transitive
+    description:
+      name: protobuf
+      sha256: "13b6717366aa7ec3792dd62c19c7d33a785708224365f2db23c5ca01f1c1a0f2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.1.0"
   pub_semver:
     dependency: transitive
     description:

@@ -1407,8 +1407,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The bus location is not shared yet. Tap “Fix” to allow it.';
 
   @override
-  String get shiftTrackingCarScreen =>
-      'This screen does not share the bus location yet.';
+  String get shiftTrackingCar => 'The bus location from the car is shared.';
+
+  @override
+  String get shiftTrackingCarSilent =>
+      'The car is not sending its location right now. It is shared again as soon as the car sends it.';
 
   @override
   String get shiftTrackedByOtherPhone =>

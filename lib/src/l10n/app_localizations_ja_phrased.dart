@@ -1209,7 +1209,10 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get shiftTrackingFailed => _p(super.shiftTrackingFailed);
 
   @override
-  String get shiftTrackingCarScreen => _p(super.shiftTrackingCarScreen);
+  String get shiftTrackingCar => _p(super.shiftTrackingCar);
+
+  @override
+  String get shiftTrackingCarSilent => _p(super.shiftTrackingCarSilent);
 
   @override
   String get shiftTrackedByOtherPhone => _p(super.shiftTrackedByOtherPhone);
