@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:buspilot_vehicle/src/check/system_check_api.dart';
 import 'package:buspilot_vehicle/src/l10n/l10n.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
@@ -297,8 +298,13 @@ void main() {
         expect(s.id, busShiftId);
         expect(role, CrewRole.driver);
         expect((await api.openShift(operatorId))?.role, CrewRole.driver);
+        // An assistant uses their own phone: the shift is not theirs here
+        // (its end would end it for everyone).
         api.pick(ken);
-        expect(await api.crewRole(busShiftId), CrewRole.assistant);
+        expect(await api.crewRole(busShiftId), isNull);
+        await api.loadStatus();
+        expect(await api.isAssistantOnOpenShift(ken), isTrue);
+        expect(await api.isAssistantOnOpenShift(hana), isFalse);
         api.pick('u9');
         expect(await api.crewRole(busShiftId), isNull);
         expect(await api.openShift(operatorId), isNull);
@@ -335,6 +341,24 @@ void main() {
       expect((await api.checklistsFor(operatorId, busId, ChecklistMoment.shiftStart)).map((c) => c.id), ['all', 'this']);
       expect((await api.checklistsById(['end', 'nope'])).map((c) => c.id), ['end']);
     });
+  });
+
+  test('the phone check of a bus screen is recorded as the shift\'s driver', () async {
+    final names = <String>[];
+    Future<SupabaseSystemCheckApi> checkApi({required bool bus}) async {
+      final server = FakeBusServer();
+      final client = await busClient(server);
+      names.clear();
+      final api = SupabaseSystemCheckApi(client, positionsUrl: 'https://engine.example.org/v1/positions', busScreen: bus);
+      await api.recordResult(busShiftId, {'ok': true});
+      names.addAll(server.calls.map((c) => c.$1));
+      return api;
+    }
+
+    await checkApi(bus: true);
+    expect(names, ['bus_record_shift_check']);
+    await checkApi(bus: false);
+    expect(names, ['record_shift_check']);
   });
 
   group('SetupStore', () {
@@ -439,7 +463,7 @@ void main() {
       expect(find.byKey(const Key('bus-screen-vehicle')), findsOneWidget);
       expect(find.text('2号車'), findsOneWidget);
       expect(find.text('Hana'), findsOneWidget);
-      expect(find.text('No name set'), findsOneWidget);
+      expect(find.text('No name'), findsOneWidget);
       expect(find.textContaining('Planned'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('bus-crew-$hana')));
@@ -458,6 +482,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('bus-crew-$hana')), findsOneWidget);
       expect(api.busSignedIn, isTrue);
+    });
+
+    testWidgets('an assistant on the open shift is sent to their own phone', (tester) async {
+      final server = FakeBusServer()
+        ..openShift = {'id': busShiftId, 'driver_user_id': hana, 'driver_name': 'Hana'}
+        ..shiftRow = {
+          'id': busShiftId,
+          'vehicle_id': busId,
+          'vehicle_name': '2号車',
+          'tracking_device_id': 'bpv-0123456789abcdef0123456789abcdef',
+          'started_at': '2026-12-15T07:40:00+09:00',
+          'ended_at': null,
+          'crew': [
+            {'user_id': hana, 'role': 'driver'},
+            {'user_id': ken, 'role': 'assistant'},
+          ],
+        };
+      final (_, api, c) = await pumpBusHome(tester, server: server);
+      expect(find.textContaining('Hana is on a shift'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bus-crew-$ken')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(api.userId, isNull);
+      expect(c.phase, ShiftPhase.signedOut);
+      expect(find.textContaining('use your own phone'), findsOneWidget);
     });
 
     testWidgets('after a restart during its own shift, the screen goes back to that shift', (tester) async {

@@ -257,12 +257,26 @@ class BusScreenShiftApi implements ShiftApi {
     return (Shift.fromJson(j), crew);
   });
 
+  /// The person picked as the shift's driver, else null. An assistant is
+  /// on the shift with their own phone: the bus functions act as the
+  /// driver, so on this screen an assistant's "leave" would end the whole
+  /// shift.
   CrewRole? _roleIn(List<({String userId, CrewRole role})> crew) {
     final uid = userId;
     for (final c in crew) {
-      if (c.userId == uid) return c.role;
+      if (c.userId == uid && c.role == CrewRole.driver) return CrewRole.driver;
     }
     return null;
+  }
+
+  /// Whether [userId] is an assistant on the bus's open shift (from the
+  /// last status): they use their own phone, not the screen.
+  Future<bool> isAssistantOnOpenShift(String userId) async {
+    final id = status?.openShiftId;
+    if (id == null) return false;
+    final r = await _shift(id);
+    if (r == null || r.$1.endedAt != null) return false;
+    return r.$2.any((c) => c.userId == userId && c.role == CrewRole.assistant);
   }
 
   @override
@@ -282,7 +296,8 @@ class BusScreenShiftApi implements ShiftApi {
 
   @override
   Future<MyShift?> openShift(String operatorId) async {
-    final s = await loadStatus();
+    // Read by staffSelf just before, in the same load.
+    final s = await _status();
     final id = s.openShiftId;
     if (id == null) return null;
     final r = await _shift(id);

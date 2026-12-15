@@ -3941,8 +3941,14 @@ abstract class AppLocalizations {
   /// No description provided for @busScreenNoName.
   ///
   /// In en, this message translates to:
-  /// **'No name set'**
+  /// **'No name'**
   String get busScreenNoName;
+
+  /// No description provided for @busScreenAssistantOwnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on this shift as an assistant. Please use your own phone.'**
+  String get busScreenAssistantOwnPhone;
 
   /// No description provided for @busScreenPlanned.
   ///

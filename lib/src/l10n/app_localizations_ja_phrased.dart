@@ -1935,6 +1935,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get busScreenNoName => _p(super.busScreenNoName);
 
   @override
+  String get busScreenAssistantOwnPhone => _p(super.busScreenAssistantOwnPhone);
+
+  @override
   String busScreenPlanned(String start, String end) => _p(super.busScreenPlanned(start, end));
 
   @override

@@ -150,6 +150,11 @@ class _AppHomeState extends State<AppHome> {
       final setup = await _store.load();
       final bus = await _store.busScreen();
       if (setup == null || bus == null) {
+        // Half a bus screen: nothing of it stays, the session neither.
+        await _store.clearBusScreen();
+        if (setup != null) {
+          await _supabase(setup.supabaseUrl, setup.supabaseKey, signedOut: true);
+        }
         mode = AppMode.none;
       } else {
         await _startBusScreen(setup, deviceId: bus.deviceId, vehicleName: bus.vehicleName);
@@ -218,6 +223,10 @@ class _AppHomeState extends State<AppHome> {
     final api = BusScreenShiftApi(Supabase.instance.client);
     _busApi = api;
     _busVehicleName = vehicleName;
+    // After a restart during a shift: its person, from the phone's store,
+    // so the usual restore (also offline, with its retry) runs for them.
+    final owner = await _store.currentShiftUser();
+    if (owner != null && await _store.currentShiftId() != null) api.pick(owner);
     _shift = ShiftController(api: api, store: _store, setup: setup, tracking: _tracking, busScreenDeviceId: deviceId);
     _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
         ? null
@@ -235,11 +244,11 @@ class _AppHomeState extends State<AppHome> {
           connect: (code) async {
             final client = await _supabase(service.supabaseUrl, service.supabaseKey, signedOut: true);
             final r = await redeemBusScreenCode(supabaseUrl: service.supabaseUrl, publishableKey: service.supabaseKey, code: code);
+            // The code is used up now: anything failing from here needs a
+            // new code, whatever the reason.
             try {
               await client.auth.setSession(r.refreshToken);
-            } on AuthRetryableFetchException {
-              throw const BusScreenCodeException(BusScreenCodeError.network);
-            } on AuthException {
+            } on Object {
               throw const BusScreenCodeException(BusScreenCodeError.failed);
             }
             final setup = service.setupFor(operatorId: r.operatorId).copyWith(phone: PhoneKind.shelf);
@@ -390,6 +399,8 @@ class _AppHomeState extends State<AppHome> {
     }
     // A bus screen's own sign-in (the person was only picked).
     if (_busApi != null) {
+      // Also on the server (best effort): the bus's sign-in ends with it.
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.global).catchError((_) {});
       await Supabase.instance.client.auth.signOut(scope: SignOutScope.local).catchError((_) {});
       _busApi = null;
     }

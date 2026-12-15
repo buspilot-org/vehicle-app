@@ -9,6 +9,7 @@ import '../ui/widgets.dart';
 import 'bus_screen_api.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
+import 'shift_flows.dart' show showError;
 import 'shift_texts.dart';
 
 /// "Use as the bus screen" (vehicle-app#154): the code from Office's
@@ -176,6 +177,10 @@ class _BusCrewScreenState extends State<BusCrewScreen> with WidgetsBindingObserv
     if (_picking) return;
     setState(() => _picking = true);
     try {
+      if (await widget.api.isAssistantOnOpenShift(userId)) {
+        if (mounted) showError(context, context.l10n.busScreenAssistantOwnPhone);
+        return;
+      }
       widget.api.pick(userId);
       await widget.controller.personPicked();
     } finally {

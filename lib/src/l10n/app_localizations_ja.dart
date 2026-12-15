@@ -2147,7 +2147,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get busScreenPickName => '乗務する人は、自分の名前をタップしてください。';
 
   @override
-  String get busScreenNoName => '名前が未設定です';
+  String get busScreenNoName => '名前なし';
+
+  @override
+  String get busScreenAssistantOwnPhone =>
+      'この乗務には同乗者として参加しています。ご自分のスマートフォンを使ってください。';
 
   @override
   String busScreenPlanned(String start, String end) {

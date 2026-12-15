@@ -2278,7 +2278,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get busScreenPickName => 'Tap your name to start.';
 
   @override
-  String get busScreenNoName => 'No name set';
+  String get busScreenNoName => 'No name';
+
+  @override
+  String get busScreenAssistantOwnPhone =>
+      'You are on this shift as an assistant. Please use your own phone.';
 
   @override
   String busScreenPlanned(String start, String end) {
