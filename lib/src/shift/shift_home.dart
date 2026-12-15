@@ -52,6 +52,7 @@ class ShiftHome extends StatefulWidget {
     this.reviewSignIn = false,
     this.onReady,
     this.openPage = openWebPage,
+    this.busCrew,
   });
 
   final ShiftController controller;
@@ -96,6 +97,11 @@ class ShiftHome extends StatefulWidget {
 
   /// Opens a web page (the "What's new" page); false if it did not open.
   final Future<bool> Function(Uri uri) openPage;
+
+  /// A bus screen (vehicle-app#154): today's crew to pick from, in place of
+  /// the sign-in screen (and of "not staff": the person picked is no longer
+  /// on the list).
+  final Widget Function(BuildContext context, List<Widget> menu, {required bool notOnList})? busCrew;
 
   @override
   State<ShiftHome> createState() => _ShiftHomeState();
@@ -352,12 +358,12 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
           [
             // One's own name (server#202), once the staff row is read; not
             // during a shift (no typing while driving).
-            if (_c.staff != null && phase == ShiftPhase.checkIn)
+            if (_c.staff != null && phase == ShiftPhase.checkIn && !_c.busScreen)
               CrewMenuEntry(value: _Menu.myName, icon: Icons.badge_outlined, label: l.myNameMenu),
             if (widget.reviewSignIn && phase == ShiftPhase.signedOut)
               CrewMenuEntry(value: _Menu.appReview, icon: Icons.login, label: l.appReviewMenu),
             if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)
-              CrewMenuEntry(value: _Menu.signOut, icon: Icons.logout, label: l.signOutMenu),
+              CrewMenuEntry(value: _Menu.signOut, icon: Icons.logout, label: _c.busScreen ? l.busScreenOtherPerson : l.signOutMenu),
             if (widget.onSetUpAgain != null && phase != ShiftPhase.inShift)
               CrewMenuEntry(value: _Menu.setUpAgain, icon: Icons.restart_alt, label: l.setUpAgainMenu),
           ],
@@ -417,6 +423,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               child: Text(context.l10n.loadingText, style: TextStyle(color: context.brand.textMuted)),
             ),
           ),
+          ShiftPhase.signedOut when widget.busCrew != null => widget.busCrew!(context, menu, notOnList: false),
+          ShiftPhase.notStaff when widget.busCrew != null => widget.busCrew!(context, menu, notOnList: true),
           ShiftPhase.signedOut => SignInScreen(controller: _c, menu: menu),
           ShiftPhase.notStaff => Scaffold(
             appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu),

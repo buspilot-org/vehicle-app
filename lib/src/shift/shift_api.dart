@@ -474,6 +474,8 @@ class SupabaseShiftApi implements ShiftApi {
   });
 
   /// A checklist without vehicles applies to all vehicles.
+  static bool appliesTo(Map<String, dynamic> r, String vehicleId) => _appliesTo(r, vehicleId);
+
   static bool _appliesTo(Map<String, dynamic> r, String vehicleId) {
     final cv = (r['checklist_vehicle'] as List?) ?? const [];
     return cv.isEmpty || cv.any((v) => v is Map && v['vehicle_id'] == vehicleId);
@@ -570,7 +572,10 @@ class SupabaseShiftApi implements ShiftApi {
     };
   }
 
-  /// Maps client errors to [ShiftApiException].
+  /// Maps client errors to [ShiftApiException] (also for the bus screen's
+  /// calls).
+  static Future<T> guard<T>(Future<T> Function() f) => _call(f);
+
   static Future<T> _call<T>(Future<T> Function() f) async {
     try {
       return await f().timeout(const Duration(seconds: 20));

@@ -1894,4 +1894,67 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get endTripChanged => _p(super.endTripChanged);
+
+  @override
+  String get busScreenSetupSectionTitle => _p(super.busScreenSetupSectionTitle);
+
+  @override
+  String get busScreenSetupSectionBody => _p(super.busScreenSetupSectionBody);
+
+  @override
+  String get busScreenSetupButton => _p(super.busScreenSetupButton);
+
+  @override
+  String get busScreenSetupTitle => _p(super.busScreenSetupTitle);
+
+  @override
+  String get busScreenSetupBody => _p(super.busScreenSetupBody);
+
+  @override
+  String get busScreenCodeLabel => _p(super.busScreenCodeLabel);
+
+  @override
+  String get busScreenConnectButton => _p(super.busScreenConnectButton);
+
+  @override
+  String get busScreenConnecting => _p(super.busScreenConnecting);
+
+  @override
+  String get busScreenCodeInvalid => _p(super.busScreenCodeInvalid);
+
+  @override
+  String get busScreenCodeOffline => _p(super.busScreenCodeOffline);
+
+  @override
+  String get busScreenCodeFailed => _p(super.busScreenCodeFailed);
+
+  @override
+  String get busScreenPickName => _p(super.busScreenPickName);
+
+  @override
+  String get busScreenNoName => _p(super.busScreenNoName);
+
+  @override
+  String busScreenPlanned(String start, String end) => _p(super.busScreenPlanned(start, end));
+
+  @override
+  String get busScreenNoCrew => _p(super.busScreenNoCrew);
+
+  @override
+  String get busScreenNotOnList => _p(super.busScreenNotOnList);
+
+  @override
+  String busScreenShiftOpen(String name) => _p(super.busScreenShiftOpen(name));
+
+  @override
+  String get busScreenShiftOpenNoName => _p(super.busScreenShiftOpenNoName);
+
+  @override
+  String get busScreenInactive => _p(super.busScreenInactive);
+
+  @override
+  String get busScreenDisconnected => _p(super.busScreenDisconnected);
+
+  @override
+  String get busScreenOtherPerson => _p(super.busScreenOtherPerson);
 }

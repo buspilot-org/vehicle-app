@@ -646,5 +646,27 @@
   "endTripAlreadyEnded": "この便はすでに終わっています。",
   "endTripNotAllowed": "この便は事務所で終えます。事務所に連絡してください。",
   "roadMenuWhenStopped": "バスが止まってから使えます。",
-  "endTripChanged": "この便の状況が変わりました。もう一度確かめてください。"
+  "endTripChanged": "この便の状況が変わりました。もう一度確かめてください。",
+
+  "busScreenSetupSectionTitle": "バスに置く画面",
+  "busScreenSetupSectionBody": "1 台のバスに置くタブレットや、車の画面で使います。乗務する人は、ログインせずに自分の名前をタップして乗務を始めます。Buspilot Office でバスごとに作るコードが必要です。",
+  "busScreenSetupButton": "バス用画面として使う",
+  "busScreenSetupTitle": "バス用画面",
+  "busScreenSetupBody": "Buspilot Office に表示された、このバスの画面用のコードを入力してください。コードは 30 分間、1 回だけ使えます。",
+  "busScreenCodeLabel": "コード",
+  "busScreenConnectButton": "つなぐ",
+  "busScreenConnecting": "つないでいます…",
+  "busScreenCodeInvalid": "このコードは使えません。入力を確かめるか、Buspilot Office で新しいコードを作ってください。",
+  "busScreenCodeOffline": "インターネットにつながっていません。接続を確かめてから、もう一度お試しください。",
+  "busScreenCodeFailed": "画面をつなげませんでした。Buspilot Office で新しいコードを作って、もう一度お試しください。",
+  "busScreenPickName": "乗務する人は、自分の名前をタップしてください。",
+  "busScreenNoName": "名前が未設定です",
+  "busScreenPlanned": "予定 {start}〜{end}",
+  "busScreenNoCrew": "今日このバスに乗務する人がいません。事務所が Buspilot Office でこのバスの乗務員か今日の予定を登録すると、ここに名前が出ます。",
+  "busScreenNotOnList": "この名前は今日の一覧にありません。もう一度名前をタップするか、事務所に確認してください。",
+  "busScreenShiftOpen": "{name} さんがこのバスで乗務中です。",
+  "busScreenShiftOpenNoName": "このバスで乗務中の人がいます。",
+  "busScreenInactive": "このバスは Buspilot Office で使わない設定になっています。事務所が使う設定に戻すと、乗務を始められます。",
+  "busScreenDisconnected": "この画面はバスにつながっていません。もう一度使うときは、Buspilot Office で新しいコードを作り、設定し直してください。",
+  "busScreenOtherPerson": "名前の一覧に戻る"
 }

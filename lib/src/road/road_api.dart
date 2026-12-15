@@ -40,14 +40,22 @@ class EngineRoadApi implements RoadApi {
     required String positionsUrl,
     http.Client? httpClient,
     Future<String?> Function({required bool refresh})? accessToken,
-  }) : this._(client, positionsUrl, httpClient ?? engineHttpClient(), accessToken, EngineTokens.of(client));
+    bool busScreen = false,
+  }) : this._(client, positionsUrl, httpClient ?? engineHttpClient(), accessToken, EngineTokens.of(client), busScreen);
 
   // The check and the trip share one token source, so that their refreshes
   // wait for each other (vehicle-app#135).
-  EngineRoadApi._(SupabaseClient client, String positionsUrl, this._http, Future<String?> Function({required bool refresh})? accessToken, EngineTokens tokens)
+  EngineRoadApi._(
+    SupabaseClient client,
+    String positionsUrl,
+    this._http,
+    Future<String?> Function({required bool refresh})? accessToken,
+    EngineTokens tokens,
+    bool busScreen,
+  )
     : _engine = engineBaseFromPositionsUrl(positionsUrl),
       _token = accessToken ?? tokens.token,
-      checkApi = SupabaseSystemCheckApi(client, positionsUrl: positionsUrl, httpClient: _http, tokens: tokens);
+      checkApi = SupabaseSystemCheckApi(client, positionsUrl: positionsUrl, httpClient: _http, tokens: tokens, busScreen: busScreen);
 
   /// The signed-in person's access token; [refresh] after a `401`.
   final Future<String?> Function({required bool refresh}) _token;

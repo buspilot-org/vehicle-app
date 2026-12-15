@@ -209,7 +209,8 @@ class ShiftScreen extends StatelessWidget {
                       enabled: !c.busy,
                       onTap: () => beforeTripFlow(context, c),
                     ),
-                    if (driver)
+                    // A bus screen stays with its bus.
+                    if (driver && !c.busScreen)
                       ListTile(
                         key: const Key('change-bus'),
                         leading: const TintIcon(Icons.swap_horiz),

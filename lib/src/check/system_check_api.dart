@@ -10,14 +10,16 @@ import '../tracking/tracking_permissions.dart';
 import 'system_check.dart';
 
 /// The engine's check (with the signed-in person's access token) and
-/// `record_shift_check` in Supabase.
+/// `record_shift_check` in Supabase (`bus_record_shift_check` on a bus
+/// screen, vehicle-app#154: as the shift's driver).
 class SupabaseSystemCheckApi implements SystemCheckApi {
-  SupabaseSystemCheckApi(this._client, {required String positionsUrl, http.Client? httpClient, EngineTokens? tokens})
+  SupabaseSystemCheckApi(this._client, {required String positionsUrl, http.Client? httpClient, EngineTokens? tokens, this.busScreen = false})
     : _engine = engineBaseFromPositionsUrl(positionsUrl),
       _http = httpClient ?? http.Client(),
       _tokens = tokens ?? EngineTokens.of(_client);
 
   final SupabaseClient _client;
+  final bool busScreen;
   final String _engine;
   final http.Client _http;
   final EngineTokens _tokens;
@@ -57,7 +59,7 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
 
   @override
   Future<void> recordResult(String shiftId, Map<String, Object?> result) async {
-    await _client.rpc<dynamic>('record_shift_check', params: {'p_shift_id': shiftId, 'p_result': result});
+    await _client.rpc<dynamic>(busScreen ? 'bus_record_shift_check' : 'record_shift_check', params: {'p_shift_id': shiftId, 'p_result': result});
   }
 }
 
