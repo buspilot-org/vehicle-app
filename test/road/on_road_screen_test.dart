@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/check/system_check_screen.dart';
+import 'package:buspilot_vehicle/src/map/road_map_layer.dart';
+import 'package:buspilot_vehicle/src/road/road_map_view.dart';
 import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
 import 'package:buspilot_vehicle/src/road/road_controller.dart';
 import 'package:buspilot_vehicle/src/road/road_trip.dart';
@@ -21,6 +23,7 @@ import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
 import '../helpers/localized_app.dart';
 import '../helpers/road_fakes.dart';
 import '../helpers/shift_fakes.dart';
+import '../helpers/sketch_map.dart';
 import '../helpers/ja_text.dart';
 
 void main() {
@@ -140,19 +143,22 @@ void main() {
       String riders = 'visible',
       bool holdWhileMoving = true,
       bool landscape = false,
+      Size? size,
+      RoadMapBuilder? map,
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
       road = RoadController(api: api, vehicleId: 'v2', clock: () => now);
       addTearDown(road.dispose);
       await road.refresh();
-      tester.view.physicalSize = landscape ? const Size(2400, 1080) : const Size(1080, 2400);
+      tester.view.physicalSize = size != null ? size * 2.75 : (landscape ? const Size(2400, 1080) : const Size(1080, 2400));
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         localizedApp(
           OnRoadScreen(
             controller: road,
+            map: map,
             onShiftDetails: onDetails,
             onPhoneCheck: onCheck,
             keepScreenOn: awake == null ? null : (on) async => awake.add(on),
@@ -684,6 +690,101 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(findText('Sannomiya'), findsOneWidget);
+    });
+
+    group('tablets (vehicle-app#128)', () {
+      test('columns by screen size', () {
+        // Phones swipe, also in landscape.
+        expect(roadColumns(const Size(393, 873), map: true), 1);
+        expect(roadColumns(const Size(873, 393), map: true), 1);
+        // A small tablet in portrait is still too narrow.
+        expect(roadColumns(const Size(600, 960), map: true), 1);
+        // A 10-inch tablet: two in portrait, three in landscape with a map.
+        expect(roadColumns(const Size(800, 1280), map: true), 2);
+        expect(roadColumns(const Size(1280, 800), map: true), 3);
+        expect(roadColumns(const Size(1280, 800), map: false), 2);
+        // A wide, low car centre screen.
+        expect(roadColumns(const Size(1280, 480), map: true), 3);
+        expect(roadColumns(const Size(1440, 540), map: false), 2);
+      });
+
+      testWidgets('portrait: the driving view and the map side by side, nothing to swipe', (tester) async {
+        await pumpRoad(tester, demoTrip(located: true), size: const Size(800, 1280), map: sketchMap);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('road-side')), findsOneWidget);
+        expect(find.byKey(const Key('road-pages')), findsNothing);
+        expect(find.byType(PageDots), findsNothing);
+        expect(find.byType(NextStopRing), findsOneWidget);
+        expect(find.byType(RoadMapView), findsOneWidget);
+        expect(find.byType(StopListView), findsNothing);
+        expect(tester.getCenter(find.byType(NextStopRing)).dx, lessThan(tester.getCenter(find.byType(RoadMapView)).dx));
+      });
+
+      testWidgets('landscape: the stop list as a third column', (tester) async {
+        await pumpRoad(tester, demoTrip(located: true), size: const Size(1280, 800), map: sketchMap);
+        expect(tester.takeException(), isNull);
+        expect(find.byType(NextStopRing), findsOneWidget);
+        expect(find.byType(RoadMapView), findsOneWidget);
+        expect(find.byType(StopListView), findsOneWidget);
+        expect(tester.getCenter(find.byType(RoadMapView)).dx, lessThan(tester.getCenter(find.byType(StopListView)).dx));
+      });
+
+      testWidgets('without a map: the driving view and the stop list', (tester) async {
+        await pumpRoad(tester, demoTrip(), size: const Size(800, 1280));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(NextStopRing), findsOneWidget);
+        expect(find.byType(StopListView), findsOneWidget);
+        expect(find.byType(PageDots), findsNothing);
+      });
+
+      testWidgets('arriving at a stop keeps all views, nothing is pulled away', (tester) async {
+        await pumpRoad(tester, demoTrip(located: true), size: const Size(1280, 800), map: sketchMap);
+        api.tripNow = demoTrip(located: true, reached: 3, standing: true);
+        await road.refresh();
+        await tester.pump(OnRoadScreen.listShownFor);
+        expect(tester.takeException(), isNull);
+        expect(find.byType(StopListView), findsOneWidget);
+        expect(find.byType(RoadMapView), findsOneWidget);
+      });
+
+      testWidgets('the stop list follows the bus, unless the driver just scrolled it', (tester) async {
+        List<String> names(int n) => [for (var i = 0; i < n; i++) 'Stop $i'];
+        double rowY(int i) => tester.getTopLeft(find.byKey(Key('stop-row-$i'))).dy;
+        await pumpRoad(tester, demoTrip(names: names(25), reached: 2), size: const Size(1280, 800), map: sketchMap);
+        await tester.pumpAndSettle();
+        final list = tester.getRect(find.byKey(const Key('stop-list')));
+        for (final reached in [12, 20]) {
+          api.tripNow = demoTrip(names: names(25), reached: reached);
+          await road.refresh();
+          await tester.pumpAndSettle();
+          expect(list.contains(Offset(list.center.dx, rowY(reached) + 1)), isTrue, reason: 'after $reached stops');
+        }
+        // The driver scrolls back to the start: the list stays there a while.
+        await tester.drag(find.byKey(const Key('stop-list')), const Offset(0, 3000));
+        await tester.pumpAndSettle();
+        final top = rowY(0);
+        api.tripNow = demoTrip(names: names(25), reached: 21);
+        await road.refresh();
+        await tester.pumpAndSettle();
+        expect(rowY(0), top);
+      });
+
+      testWidgets('a window made narrow again opens on the driving view', (tester) async {
+        await pumpRoad(tester, demoTrip(), onDetails: () {});
+        await tester.tap(find.byKey(const Key('road-page-dot-1')));
+        await tester.pumpAndSettle();
+        expect(find.byType(StopListView), findsOneWidget);
+        tester.view.physicalSize = const Size(800, 1280) * 2.75;
+        await tester.pump();
+        expect(find.byKey(const Key('road-side')), findsOneWidget);
+        tester.view.physicalSize = const Size(1080, 2400);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('road-pages')), findsOneWidget);
+        expect(find.byType(NextStopRing), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        // No timer left over from the list.
+        await tester.pump(OnRoadScreen.listShownFor);
+      });
     });
   });
 
