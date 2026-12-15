@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:ebf0328c1b484318e187977a1373f4bebdf01ddd7532dc501c86f7b07ce55573
+prose_version: threat-model.md@sha256:beea77f81a280b8c7d72e86c68a72a9150cb39f307ccb956ba65113d71eca5e9
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 170
+  documented: 173
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -198,10 +198,12 @@ entry_points:
     attacker_controllable: true
     control_kinds:
     - data
-    caller_must_enforce: none — D-SETUP-IS-TRUSTED-CONFIG; the app checks only the form (HTTPS, a host)
+    caller_must_enforce: none — with a service in the build, P-SETUP-FOR-BUILD-SERVICE (both must be the service's origins);
+      without one, D-SETUP-IS-TRUSTED-CONFIG (the form only, HTTPS and a host; the hosts are shown before use)
     provenance:
       kind: documented
-      source: lib/src/setup/setup_payload.dart _checkUrl
+      source: 'lib/src/setup/service_config.dart comment: "must be for that service, its project and its engine"'
+    obligation_id: ob-none-with-a-service-in-the-build-p-setup-for-bui
 - id: setup code
   component: phone-setup
   parameters:
@@ -242,10 +244,12 @@ entry_points:
     attacker_controllable: true
     control_kinds:
     - data
-    caller_must_enforce: none — D-SETUP-IS-TRUSTED-CONFIG; the ID must be 16–64 characters
+    caller_must_enforce: none — with a service in the build, P-SETUP-FOR-BUILD-SERVICE (positionsUrl must be the service's
+      engine); without one, D-SETUP-IS-TRUSTED-CONFIG; the ID must be 16–64 characters
     provenance:
       kind: documented
       source: README "Code for a phone that stays in one bus"
+    obligation_id: ob-none-with-a-service-in-the-build-p-setup-for-bui
 - id: bus screen code
   component: bus-screen
   parameters:
@@ -575,12 +579,13 @@ contract_dimensions:
     source: lib/src/check/system_check_api.dart comment on refreshes
 - component: shift-app
   dimension: x-configured-endpoint
-  status: disclaimed
-  conditions: the access token goes to the Engine origin taken from the setup's positions URL
-  property_id: D-SETUP-IS-TRUSTED-CONFIG
+  status: claimed
+  conditions: the access token goes to the Engine origin taken from the setup's positions URL, in a build with a service only
+    when it is the service's engine; without a service the confirmed setup is trusted (§1.12 D-SETUP-IS-TRUSTED-CONFIG)
+  property_id: P-SETUP-FOR-BUILD-SERVICE
   provenance:
     kind: documented
-    source: 'lib/src/check/system_check.dart comment: "The engine''s base URL from the setup''s position URL"'
+    source: 'lib/src/check/system_check.dart comment: "The engine that may get the signed-in person''s access token"'
 - component: phone-setup
   dimension: numeric-domain
   status: claimed
@@ -643,12 +648,13 @@ contract_dimensions:
     source: lib/src/setup/qr_scan_screen.dart header
 - component: phone-setup
   dimension: x-configured-endpoint
-  status: disclaimed
-  conditions: the setup code's URLs are trusted configuration
-  property_id: D-SETUP-IS-TRUSTED-CONFIG
+  status: claimed
+  conditions: in a build with a service, a code for another project or engine is refused before anything is saved; without
+    a service, the code's URLs are trusted configuration and the setup code's hosts are shown before use (§1.12 D-SETUP-IS-TRUSTED-CONFIG)
+  property_id: P-SETUP-FOR-BUILD-SERVICE
   provenance:
-    kind: maintainer
-    date: 2026-12
+    kind: documented
+    source: README "Phone setup QR code"
 - component: position-sending
   dimension: numeric-domain
   status: not-applicable
@@ -1014,14 +1020,15 @@ outputs:
   taint: constrained
   taint_provenance:
     kind: documented
-    source: lib/src/road/road_api.dart:108
+    source: lib/src/road/road_api.dart:119
   invariants: []
   downstream_must_not_assume:
   - id: nma-requests-to-the-engine-s-trip-and-check
-    statement: that the Engine origin was checked against the Supabase project
+    statement: that the Engine origin was checked, in a build without a service (D-SETUP-IS-TRUSTED-CONFIG); with one it is
+      the service's engine (P-SETUP-FOR-BUILD-SERVICE)
     provenance:
       kind: documented
-      source: lib/src/road/road_api.dart:108
+      source: lib/src/road/road_api.dart:119
 - component: dedicated-phone
   channel: vehicle events
   taint: constrained
@@ -1349,6 +1356,8 @@ build_flags:
     effect: preserves
   - property_id: P-NO-SECRET-KEY-ON-PHONE
     effect: preserves
+  - property_id: P-SETUP-FOR-BUILD-SERVICE
+    effect: voids
   provenance:
     kind: documented
     source: 'README "Build config": "Both hold no secrets."'
@@ -1497,12 +1506,26 @@ properties_claimed:
   - shift-app
   tier: security-critical
   conditions: the access token only in the Authorization header, to the setup's Supabase project and the Engine origin from
-    its positions URL
+    its positions URL (with a service, only the service's engine)
   violation_symptoms:
   - info-leak
   provenance:
     kind: documented
-    source: server model R-CLIENT-TOKENS; lib/src/road/road_api.dart:108; lib/src/check/system_check_api.dart:50
+    source: server model R-CLIENT-TOKENS; lib/src/road/road_api.dart:119; lib/src/check/system_check_api.dart:59
+- id: P-SETUP-FOR-BUILD-SERVICE
+  kind: confidentiality
+  components:
+  - phone-setup
+  - shift-app
+  - position-sending
+  tier: security-critical
+  conditions: in a build with a service, setup codes, typed setups and bus phone codes must name the service's Supabase and
+    engine origins; the access token goes only to the service's engine
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'lib/src/setup/service_config.dart comment: "must be for that service, its project and its engine"; lib/src/check/system_check.dart:493'
 - id: P-DEVICE-ID-RANDOM
   kind: authentication
   components:
@@ -1565,7 +1588,7 @@ properties_claimed:
   - info-leak
   provenance:
     kind: documented
-    source: lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:246
+    source: lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:262
 - id: P-EVENTS-NO-PERSONAL-DATA
   kind: confidentiality
   components:
@@ -1618,11 +1641,14 @@ properties_disclaimed:
   - phone-setup
   - position-sending
   - shift-app
-  statement: 'a check of where a setup sends things: the setup code, the bus phone code and the settings name the Supabase
-    project, the positions URL and with it the Engine origin that gets the access token; the app checks only their form (HTTPS,
-    a host, a publishable key)'
-  conditions: 'phone-setup, position-sending, shift-app; a phone set up by "sign in first" or as a bus screen uses the build''s
-    service. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#161'
+  statement: 'a check of where a setup sends things in a build without a service (self-hosted): there the setup code, the
+    bus phone code and the settings name the Supabase project, the positions URL and with it the Engine origin that gets the
+    access token; the app checks their form (HTTPS, a host, a publishable key); it shows the hosts of the operator''s setup
+    code, scanned or typed, before it is used, while a bus phone code is taken in one step and the settings show none. In
+    every build the settings can change where positions go, not where the token goes'
+  conditions: 'phone-setup, position-sending, shift-app; a build with a service checks codes against it (P-SETUP-FOR-BUILD-SERVICE),
+    and a phone set up by "sign in first" or as a bus screen uses the build''s service. Basis: stated, by maintainer ruling
+    2026-12; narrowed to builds without a service by buspilot-org/vehicle-app#161'
   tier: security-critical
   false_friend: true
   provenance:
@@ -1781,7 +1807,7 @@ downstream_responsibilities:
 - id: R-SETUP-CODE-FROM-OFFICE
   component: phone-setup
   statement: set phones up only with a code taken from Office (or "sign in first"), and replace a pinned setup code that may
-    have been changed .
+    have been changed; in a build without a service, check the hosts the confirmation shows .
   enforces: []
   provenance:
     kind: maintainer
@@ -1846,8 +1872,8 @@ known_misuses:
 - id: mu-foreign-setup-code
   components:
   - phone-setup
-  pattern: scanning a setup code that someone else pinned
-  safer_alternative: take the code from Office or sign in first
+  pattern: scanning a setup code that someone else pinned (a build without a service takes it)
+  safer_alternative: take the code from Office or sign in first; use the Play build, which refuses codes for another service
   provenance:
     kind: documented
     source: threat-model.md §1.14, from README "Shifts", "Phone setup QR code"; docs/dedicated-phone.md

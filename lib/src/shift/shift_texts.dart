@@ -29,6 +29,7 @@ String setupErrorText(AppLocalizations l, SetupError e) => switch (e) {
   SetupError.secretKey => l.setupErrSecretKey,
   SetupError.insecureUrl => l.setupErrInsecure,
   SetupError.shiftCode => l.fixedErrShiftCode,
+  SetupError.otherService => l.setupErrOtherService,
 };
 
 /// "7:40" in the UI's time format.
