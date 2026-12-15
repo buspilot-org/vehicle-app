@@ -30,11 +30,14 @@ adversaries Buspilot Crew treats as untrusted, which properties it promises
   one bus sends whenever tracking is on); a phone set up as a shared
   (shelf) phone signs out when the app sees the shift end; the captcha view
   navigates only to the app's captcha page and Cloudflare's challenge host;
-  a bus screen code goes only to the build's own service.
+  a bus screen code goes only to the build's own service; the Play build
+  takes a setup code only for its own service, and the access token goes
+  only to that service's engine (`P-SETUP-FOR-BUILD-SERVICE`).
 - A report about a property listed in §1.12 is a known limit, and we close
   it citing the model. The ones you may meet first: a phone's device ID is
-  the bus's credential for positions (`D-DEVICE-ID-IS-CREDENTIAL`); a setup
-  code is trusted configuration, so a forged one can send a phone elsewhere
+  the bus's credential for positions (`D-DEVICE-ID-IS-CREDENTIAL`); in a
+  self-hosted build without a service, a setup code is trusted
+  configuration, so a forged one can send a phone elsewhere
   (`D-SETUP-IS-TRUSTED-CONFIG`); whoever holds a signed-in phone or stands at
   a bus screen acts for the person signed in or picked
   (`D-SHARED-PHONE-HOLDER`, `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED`). Some of

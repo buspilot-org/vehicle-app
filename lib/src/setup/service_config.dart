@@ -26,6 +26,12 @@ class ServiceConfig {
   /// The engine's position URL (the setup code's `traccarUrl`).
   final String positionsUrl;
 
+  /// Whether [supabaseUrl] and [positionsUrl] (a setup code's) are this
+  /// service's: the same origin (scheme, host and port) for both
+  /// (vehicle-app#161).
+  bool matches({required String supabaseUrl, required String positionsUrl}) =>
+      sameOrigin(supabaseUrl, this.supabaseUrl) && sameOrigin(positionsUrl, this.positionsUrl);
+
   /// The setup for one operator of this service: the same as the operator's
   /// setup code for a personal phone, without the operator's name (read from
   /// the server after sign-in, vehicle-app#108).
@@ -65,4 +71,40 @@ ServiceConfig? parseService(String text, {required bool allowHttp}) {
   } on SetupException {
     return null;
   }
+}
+
+/// `scheme://host[:port]` of [url], lower case, the port only when it is not
+/// the scheme's default; empty when [url] has no http(s) host.
+String originOf(String url) {
+  final u = Uri.tryParse(url.trim());
+  if (u == null || u.host.isEmpty || !(u.scheme == 'https' || u.scheme == 'http')) return '';
+  final port = u.hasPort && u.port != (u.scheme == 'https' ? 443 : 80) ? ':${u.port}' : '';
+  return '${u.scheme}://${u.host.toLowerCase()}$port';
+}
+
+/// Whether [a] and [b] have the same, non-empty origin.
+bool sameOrigin(String a, String b) {
+  final o = originOf(a);
+  return o.isNotEmpty && o == originOf(b);
+}
+
+/// A setup code (or the same values typed in) in a build with a [service]
+/// must be for that service, its project and its engine (vehicle-app#161):
+/// otherwise the person's sign-in, the positions and the access token would
+/// go to whoever printed the code. Throws [SetupException] with
+/// [SetupError.otherService]. Without a service (a self-hosted build) every
+/// code is taken; the person sees its addresses before it is used.
+void checkSetupForService(SetupPayload setup, ServiceConfig? service) {
+  if (service == null) return;
+  // The field that differs, for the form typed by hand.
+  if (!sameOrigin(setup.supabaseUrl, service.supabaseUrl)) throw const SetupException(SetupError.otherService, 'supabaseUrl');
+  if (!sameOrigin(setup.traccarUrl, service.positionsUrl)) throw const SetupException(SetupError.otherService, 'traccarUrl');
+}
+
+/// The positions URL of the bus's code in a build with a [service]: it must
+/// be the service's engine (the bus's ID and positions go there). Throws
+/// [SetupException] with [SetupError.otherService].
+void checkPositionsForService(String positionsUrl, ServiceConfig? service) {
+  if (service == null) return;
+  if (!sameOrigin(positionsUrl, service.positionsUrl)) throw const SetupException(SetupError.otherService);
 }

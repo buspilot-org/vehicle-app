@@ -1063,6 +1063,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupConfirmBodyNoName => 'この端末を、コードの事業者用に設定します。';
 
   @override
+  String setupConfirmAddresses(String hosts) {
+    return 'このコードの接続先:\n$hosts\n知らない接続先の場合は設定せずに、事務所に確認してください。';
+  }
+
+  @override
   String get setupConfirmButton => '設定する';
 
   @override
@@ -1092,6 +1097,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get setupErrInsecure => 'このアドレスは使えません。事務所に端末設定用のコードをもらってください。';
+
+  @override
+  String get setupErrOtherService =>
+      'このコードは、このアプリでは使えません。別の接続先のコードです。事務所に新しいコードをもらってください。';
 
   @override
   String get setUpAgainMenu => '設定をやり直す';

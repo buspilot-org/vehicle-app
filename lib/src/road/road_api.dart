@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../check/system_check.dart';
 import '../check/system_check_api.dart';
 import '../map/geo_point.dart';
+import '../setup/service_config.dart';
 import 'road_trip.dart';
 
 /// The engine calls of the on-the-road screen. The phone computes nothing on
@@ -33,29 +34,39 @@ abstract class RoadApi {
 /// handshake (vehicle-app#131).
 http.Client engineHttpClient() => IOClient(HttpClient()..idleTimeout = const Duration(seconds: 75));
 
-/// [RoadApi] with the signed-in person's access token.
+/// [RoadApi] with the signed-in person's access token, sent only to the
+/// engine of the build's [service] ([trustedEngineBase], vehicle-app#161).
 class EngineRoadApi implements RoadApi {
   EngineRoadApi(
     SupabaseClient client, {
     required String positionsUrl,
+    required ServiceConfig? service,
     http.Client? httpClient,
     Future<String?> Function({required bool refresh})? accessToken,
     bool busScreen = false,
-  }) : this._(client, positionsUrl, httpClient ?? engineHttpClient(), accessToken, EngineTokens.of(client), busScreen);
+  }) : this._(client, positionsUrl, service, httpClient ?? engineHttpClient(), accessToken, EngineTokens.of(client), busScreen);
 
   // The check and the trip share one token source, so that their refreshes
   // wait for each other (vehicle-app#135).
   EngineRoadApi._(
     SupabaseClient client,
     String positionsUrl,
+    ServiceConfig? service,
     this._http,
     Future<String?> Function({required bool refresh})? accessToken,
     EngineTokens tokens,
     bool busScreen,
   )
-    : _engine = engineBaseFromPositionsUrl(positionsUrl),
+    : _engine = trustedEngineBase(positionsUrl, service),
       _token = accessToken ?? tokens.token,
-      checkApi = SupabaseSystemCheckApi(client, positionsUrl: positionsUrl, httpClient: _http, tokens: tokens, busScreen: busScreen);
+      checkApi = SupabaseSystemCheckApi(
+        client,
+        positionsUrl: positionsUrl,
+        service: service,
+        httpClient: _http,
+        tokens: tokens,
+        busScreen: busScreen,
+      );
 
   /// The signed-in person's access token; [refresh] after a `401`.
   final Future<String?> Function({required bool refresh}) _token;

@@ -132,6 +132,7 @@ void main() {
       await tester.pumpWidget(
         localizedApp(
           SetupScreen(
+            service: null,
             allowHttp: false,
             onSetUp: (p) async => shifts.add(p),
             onFixed: (p) async => fixed.add(p),

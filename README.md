@@ -145,6 +145,27 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
 
 Unknown keys are ignored. The code holds no secrets. The same values can be typed in by hand ("Enter by hand").
 
+**Where a code may point** (vehicle-app#161). A code decides where the person
+signs in and where the phone sends positions and, with the person's access
+token, its engine calls (the on-the-road screen and the system check). A code
+could be printed and pinned in the depot, and someone could replace it, so:
+
+- A build with a service (`config/service.json`, the Play build) takes only
+  codes for that service: `supabaseUrl` and `traccarUrl` must have the same
+  origin (scheme, host, port) as the service's `supabaseUrl` and
+  `positionsUrl`. Any other code is refused before anything is saved ("This
+  code cannot be used with this app … ask your office for a new code"). The
+  same holds for values typed by hand and for the code of a phone that stays
+  in one bus (its `positionsUrl`).
+- The access token goes only to the engine of the build's service: the app
+  makes no engine call when the setup's engine is another origin, also for a
+  setup stored before this check existed.
+- A self-hosted build (no service) takes any code, as before; before it is
+  used, the confirmation shows the hosts the code connects to, so a code
+  from somewhere else can be noticed. There, the engine that gets the access
+  token is the one of the setup the person confirmed, never one from the
+  settings.
+
 ### Code for a phone that stays in one bus
 
 For a phone kept in one bus that shares its location without anyone signing in ("Use without sign-in"), Office shows a code per vehicle (Vehicles → the vehicle's QR code button; owners and editors; vehicle-app#34, server#50):

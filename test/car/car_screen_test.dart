@@ -50,7 +50,7 @@ void main() {
   });
 
   testWidgets('setup without a phone that stays in one bus', (tester) async {
-    await tester.pumpWidget(localizedApp(SetupScreen(allowHttp: false, onSetUp: (_) async {}, scan: (_) async => null), branded: true));
+    await tester.pumpWidget(localizedApp(SetupScreen(service: null, allowHttp: false, onSetUp: (_) async {}, scan: (_) async => null), branded: true));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('setup-dedicated')), findsNothing);
   });

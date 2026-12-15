@@ -349,7 +349,7 @@ void main() {
       final server = FakeBusServer();
       final client = await busClient(server);
       names.clear();
-      final api = SupabaseSystemCheckApi(client, positionsUrl: 'https://engine.example.org/v1/positions', busScreen: bus);
+      final api = SupabaseSystemCheckApi(service: null, client, positionsUrl: 'https://engine.example.org/v1/positions', busScreen: bus);
       await api.recordResult(busShiftId, {'ok': true});
       names.addAll(server.calls.map((c) => c.$1));
       return api;
@@ -382,7 +382,7 @@ void main() {
       var tapped = false;
       await tester.pumpWidget(
         localizedApp(
-          SetupScreen(allowHttp: false, onSetUp: (_) async {}, onSignIn: () async {}, onBusScreen: () async => tapped = true),
+          SetupScreen(service: null, allowHttp: false, onSetUp: (_) async {}, onSignIn: () async {}, onBusScreen: () async => tapped = true),
           locale: const Locale('ja'),
           branded: true,
         ),

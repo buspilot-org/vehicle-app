@@ -208,9 +208,9 @@ class _AppHomeState extends State<AppHome> {
     _shift?.dispose();
     _busApi = null;
     _shift = ShiftController(api: SupabaseShiftApi(Supabase.instance.client), store: _store, setup: setup, tracking: _tracking);
-    _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
+    _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
-        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl);
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service);
   }
 
   /// A bus screen (vehicle-app#154): signed in as its bus; the usual shift
@@ -228,9 +228,9 @@ class _AppHomeState extends State<AppHome> {
     final owner = await _store.currentShiftUser();
     if (owner != null && await _store.currentShiftId() != null) api.pick(owner);
     _shift = ShiftController(api: api, store: _store, setup: setup, tracking: _tracking, busScreenDeviceId: deviceId);
-    _roadApi = engineBaseFromPositionsUrl(setup.traccarUrl).isEmpty
+    _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
-        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, busScreen: true);
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, busScreen: true);
   }
 
   /// "Use as the bus screen": the code from Office's vehicle page signs
@@ -348,7 +348,7 @@ class _AppHomeState extends State<AppHome> {
   /// "replace code" in Office (the old ID stops getting through), or when the
   /// settings are missing or old.
   Future<void> _scanFixedAgain() async {
-    final choice = await scanFixedPhoneCode(context, allowHttp: TrackingController.allowHttp);
+    final choice = await scanFixedPhoneCode(context, allowHttp: TrackingController.allowHttp, service: _service);
     if (choice is FixedPhoneScanned) await _fixed(choice.payload);
   }
 
@@ -470,6 +470,7 @@ class _AppHomeState extends State<AppHome> {
         }
         return SetupScreen(
           allowHttp: TrackingController.allowHttp,
+          service: _service,
           onSetUp: _setUpFromCode,
           busy: _starting,
           // A phone that stays in one bus runs the Traccar SDK; a car

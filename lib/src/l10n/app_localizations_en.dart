@@ -1111,6 +1111,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This phone will be set up for the operator in the code.';
 
   @override
+  String setupConfirmAddresses(String hosts) {
+    return 'This code connects to:\n$hosts\nIf you do not know this address, do not set up the phone; check with your office.';
+  }
+
+  @override
   String get setupConfirmButton => 'Set up';
 
   @override
@@ -1144,6 +1149,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get setupErrInsecure =>
       'This address cannot be used. Please ask your office for the phone setup code.';
+
+  @override
+  String get setupErrOtherService =>
+      'This code cannot be used with this app. It is for another service. Please ask your office for a new code.';
 
   @override
   String get setUpAgainMenu => 'Set up again';

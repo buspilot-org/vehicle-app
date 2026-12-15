@@ -215,6 +215,7 @@ void main() {
     });
 
     EngineRoadApi api(http.Client http) => EngineRoadApi(
+      service: null,
       SupabaseClient('https://db.example.org', 'key'),
       positionsUrl: 'https://engine.example.org/v1/positions',
       httpClient: http,
@@ -256,6 +257,7 @@ void main() {
       final seen = <String>[];
       var refreshed = 0;
       final a = EngineRoadApi(
+        service: null,
         SupabaseClient('https://db.example.org', 'key'),
         positionsUrl: 'https://engine.example.org/v1/positions',
         accessToken: ({required bool refresh}) async {
