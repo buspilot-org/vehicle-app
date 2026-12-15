@@ -54,3 +54,6 @@ app.*.map.json
 
 # Release bundles named per app and version (tool/build_android_release.sh)
 /dist/
+
+# Threat model: producer-side scratch (backtest routing table)
+.threat-model/

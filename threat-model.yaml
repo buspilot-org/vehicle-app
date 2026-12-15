@@ -1,0 +1,1927 @@
+# threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
+schema: threat-model-sidecar/v2
+project: buspilot-crew
+prose_version: threat-model.md@sha256:ebf0328c1b484318e187977a1373f4bebdf01ddd7532dc501c86f7b07ce55573
+model_status: accepted
+triage_policy: strict
+confidence:
+  documented: 170
+  maintainer: 52
+  inferred: 0
+  assumption: 0
+generation:
+  model: Claude Opus 5.5 (claude-opus-5-5)
+  effort: default
+  plugins:
+  - threat-model
+  - threat-model-recon
+  - threat-model-surface
+  - threat-model-interview
+  - threat-model-authoring
+  - threat-model-backtest
+  - threat-model-sidecar
+  - geolonia-skills:threat-model-geolonia
+components:
+- name: staff-sign-in
+  scope: in
+  reachability_precondition: anyone who holds a phone with the app, for any email address
+  provenance:
+    kind: documented
+    source: lib/src/shift/sign_in_screen.dart header
+- name: shift-app
+  scope: in
+  reachability_precondition: a signed-in staff member, and whoever holds a phone that is still signed in
+  provenance:
+    kind: documented
+    source: README "Shifts"
+- name: phone-setup
+  scope: in
+  reachability_precondition: whoever sets the phone up or puts a QR code in front of its camera at setup; the settings by
+    anyone with the phone outside a shift
+  provenance:
+    kind: documented
+    source: README "Phone setup QR code"
+- name: position-sending
+  scope: in
+  reachability_precondition: runs on its own while tracking is on; reachable from the network only through the answers of
+    the Engine and Supabase
+  provenance:
+    kind: documented
+    source: README "Positions"
+- name: bus-screen
+  scope: in
+  reachability_precondition: whoever holds a bus screen code within its 30 minutes, and anyone in front of a set-up screen
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart header
+- name: dedicated-phone
+  scope: in
+  reachability_precondition: anyone in the bus with the phone
+  provenance:
+    kind: documented
+    source: docs/dedicated-phone.md
+- name: car-screen
+  scope: in
+  reachability_precondition: whatever writes to the car's KUKSA Databroker, and the people at the car's screen
+  provenance:
+    kind: documented
+    source: docs/car-screen.md
+- name: release
+  scope: in
+  reachability_precondition: whoever can push to main, hold the upload key and run the upload script; pull requests reach
+    only the read-only check
+  provenance:
+    kind: documented
+    source: README "Release (Android)"
+- name: tests-and-tooling
+  scope: out
+  reason: not shipped, per §1.3
+  provenance:
+    kind: documented
+    source: README "File size"
+host_side_effects:
+- effect: network-outbound
+  stance: conditional
+  components:
+  - staff-sign-in
+  - shift-app
+  - position-sending
+  - bus-screen
+  - dedicated-phone
+  - car-screen
+  conditions: the Supabase project of the setup, the Engine, the captcha page with Cloudflare's challenge frames, the map
+    hosts, the Play listing and what's-new page in the browser, the KUKSA Databroker on a car screen; no analytics or crash
+    reporting
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- effect: device-storage
+  stance: present
+  components:
+  - staff-sign-in
+  - shift-app
+  - phone-setup
+  - position-sending
+  - bus-screen
+  - dedicated-phone
+  conditions: shared_preferences (setup, shift state, settings, the Supabase session), the SDK's SQLite position buffer, the
+    event queue file, the kiosk flag
+  provenance:
+    kind: documented
+    source: lib/src/setup/setup_store.dart header
+- effect: sensors
+  stance: present
+  components:
+  - position-sending
+  - dedicated-phone
+  conditions: background location, physical activity, Bluetooth scanning, battery
+  provenance:
+    kind: documented
+    source: android/app/src/main/AndroidManifest.xml comments
+- effect: child-processes
+  stance: absent
+  components:
+  - staff-sign-in
+  - shift-app
+  - phone-setup
+  - position-sending
+  - bus-screen
+  - dedicated-phone
+  - car-screen
+  - release
+  conditions: no child processes, servers or scheduled jobs
+  provenance:
+    kind: documented
+    source: README "What runs in the background"
+- effect: logging
+  stance: conditional
+  components:
+  - car-screen
+  - staff-sign-in
+  - shift-app
+  conditions: debugPrint of error texts only; the SDK's log is shown on the tracking screen
+  provenance:
+    kind: documented
+    source: lib/src/tracking/tracking_screen.dart header
+entry_points:
+- id: email code form
+  component: staff-sign-in
+  parameters:
+  - name: email address
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - rate
+    caller_must_enforce: none — Supabase Auth's limits and captcha apply; the app never creates accounts
+    provenance:
+      kind: documented
+      source: 'lib/src/shift/sign_in_screen.dart header: "nobody can sign up here"'
+    obligation_id: ob-none-supabase-auth-s-limits-and-captcha-apply-th
+  - name: the one-time code
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - rate
+    caller_must_enforce: none — checked by Supabase Auth
+    provenance:
+      kind: documented
+      source: README "Shifts", **Sign-in**
+    obligation_id: ob-none-checked-by-supabase-auth
+- id: review sign-in
+  component: staff-sign-in
+  parameters:
+  - name: the review account's address and secret
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - rate
+    caller_must_enforce: none — server P-PASSWORD-SIGNIN-REVIEW-ONLY
+    provenance:
+      kind: documented
+      source: README "Sign-in for app review"
+    obligation_id: ob-none-server-p-password-signin-review-only
+- id: captcha web view
+  component: staff-sign-in
+  parameters:
+  - name: the page and the frames it loads
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: none — P-CAPTCHA-VIEW-CONFINED
+    provenance:
+      kind: documented
+      source: 'lib/src/ui/captcha_view.dart comment: "Only the captcha page and Cloudflare''s challenge frames load here;"'
+- id: setup code (scan or typed)
+  component: phone-setup
+  parameters:
+  - name: supabaseUrl, traccarUrl
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — D-SETUP-IS-TRUSTED-CONFIG; the app checks only the form (HTTPS, a host)
+    provenance:
+      kind: documented
+      source: lib/src/setup/setup_payload.dart _checkUrl
+- id: setup code
+  component: phone-setup
+  parameters:
+  - name: supabaseKey
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-NO-SECRET-KEY-ON-PHONE
+    provenance:
+      kind: documented
+      source: 'lib/src/setup/setup_payload.dart comment: "so the app never stores one, even if a wrong code was printed"'
+  - name: operatorId, operatorName, phone, v, t
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — UUID checked; the name shown only when confirming, cut to 100 characters, not kept; the operator's
+      staff role checked after sign-in
+    provenance:
+      kind: documented
+      source: README "Phone setup QR code"
+    obligation_id: ob-none-uuid-checked-the-name-shown-only-when-confi
+- id: build service
+  component: phone-setup
+  parameters:
+  - name: BUSPILOT_SERVICE values
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted (R-BUILD-CONFIG)
+    provenance:
+      kind: documented
+      source: 'lib/src/setup/service_config.dart header: "Like the setup code, it holds no secrets."'
+    obligation_id: ob-trusted-r-build-config
+- id: bus phone code
+  component: phone-setup
+  parameters:
+  - name: positionsUrl, deviceId, vehicleName
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — D-SETUP-IS-TRUSTED-CONFIG; the ID must be 16–64 characters
+    provenance:
+      kind: documented
+      source: README "Code for a phone that stays in one bus"
+- id: bus screen code
+  component: bus-screen
+  parameters:
+  - name: the 12-character code
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — server P-BUS-SCREEN-CODE; sent only to the build's service
+    provenance:
+      kind: documented
+      source: 'lib/src/shift/bus_screen_api.dart comment: "The function waits at least a second per answer."'
+    obligation_id: ob-none-server-p-bus-screen-code-sent-only-to-the-b
+- id: code for assistants
+  component: shift-app
+  parameters:
+  - name: shift
+    attacker_controllable: true
+    control_kinds:
+    - resource-name
+    caller_must_enforce: none — server checks join_shift
+    provenance:
+      kind: documented
+      source: README "Code for a phone that stays in one bus", last paragraph
+    obligation_id: ob-none-server-checks-join-shift
+- id: settings screen
+  component: phone-setup
+  parameters:
+  - name: Buspilot address, device ID (on a shift phone its tracking ID), engine URL, vehicle token
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — D-DEDICATED-PHONE-HOLDER
+    provenance:
+      kind: maintainer
+      date: 2026-12
+- id: Supabase answers
+  component: shift-app
+  parameters:
+  - name: rows and RPC results (vehicles, planned shifts, checklists, names, trips)
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: none — rendered as Flutter text, never as markup or code
+    provenance:
+      kind: maintainer
+      date: 2026-12
+    obligation_id: ob-none-rendered-as-flutter-text-never-as-markup-or
+  - name: another operator's rows
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted
+    provenance:
+      kind: documented
+      source: 'README "First start: sign in first": "allowed by row-level security"'
+    obligation_id: ob-trusted
+- id: Engine answers
+  component: shift-app
+  parameters:
+  - name: trip, stops, times, shape, system check
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted for content; a page that is not the Engine's answer counts as no connection
+    provenance:
+      kind: documented
+      source: 'lib/src/road/road_api.dart header: "the trip, the stop states and the times come from the engine."'
+    obligation_id: ob-trusted-for-content-a-page-that-is-not-the-engin
+- id: tracking_shift_open
+  component: position-sending
+  parameters:
+  - name: true or false
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted
+    provenance:
+      kind: documented
+      source: lib/src/tracking/shift_watch.dart header
+    obligation_id: ob-trusted
+- id: app_version_policy
+  component: shift-app
+  parameters:
+  - name: min_build, latest_build
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted; a failed read never blocks
+    provenance:
+      kind: documented
+      source: README "Minimum supported build"
+    obligation_id: ob-trusted-a-failed-read-never-blocks
+- id: bus screen
+  component: bus-screen
+  parameters:
+  - name: the person tapped
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — D-BUS-SCREEN-PICK-NOT-AUTHENTICATED; server P-BUS-SCREEN-OWN-BUS
+    provenance:
+      kind: documented
+      source: lib/src/shift/bus_screen_api.dart header
+- id: checklists
+  component: shift-app
+  parameters:
+  - name: answers, the alcohol detector reading, who confirmed
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — the server checks each item and blocks a failed blocking item (server model)
+    provenance:
+      kind: documented
+      source: 'lib/src/shift/checklist_screen.dart header: "the person enters the result, the reading and who confirmed"'
+    obligation_id: ob-none-the-server-checks-each-item-and-blocks-a-fa
+- id: shared phone
+  component: staff-sign-in
+  parameters:
+  - name: the signed-in session
+    attacker_controllable: true
+    control_kinds:
+    - serialized-state
+    caller_must_enforce: none — D-SHARED-PHONE-HOLDER
+    provenance:
+      kind: maintainer
+      date: 2026-12
+- id: car screen
+  component: car-screen
+  parameters:
+  - name: latitude, longitude, heading, speed from KUKSA
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted — D-CAR-BROKER-TRUSTED
+    provenance:
+      kind: maintainer
+      date: 2026-12
+    obligation_id: ob-trusted-d-car-broker-trusted
+- id: app storage
+  component: position-sending
+  parameters:
+  - name: setup, shift state, session, IDs
+    attacker_controllable: false
+    control_kinds:
+    - serialized-state
+    caller_must_enforce: none — D-CREDENTIALS-IN-APP-STORAGE
+    provenance:
+      kind: maintainer
+      date: 2026-12
+- id: map style at run time
+  component: shift-app
+  parameters:
+  - name: style JSON, sprites, glyphs, tiles
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted
+    provenance:
+      kind: documented
+      source: docs/car-screen.md, "The map"
+    obligation_id: ob-trusted
+- id: 'release: dependencies'
+  component: release
+  parameters:
+  - name: packages from pub.dev and two git dependencies pinned to a commit
+    attacker_controllable: false
+    control_kinds:
+    - collaborator-implementation
+    caller_must_enforce: trusted (§1.9)
+    provenance:
+      kind: documented
+      source: 'pubspec.yaml comment on maplibre_ivi_vehicle: "both pinned to the same commit"'
+    obligation_id: ob-trusted-1-9
+- id: 'release: source'
+  component: release
+  parameters:
+  - name: the commit on main the maintainer builds
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: trusted (D-MAIN-IS-RELEASE)
+    provenance:
+      kind: documented
+      source: README "Release (Android
+    obligation_id: ob-trusted-d-main-is-release
+- id: 'release: pull requests from forks'
+  component: release
+  parameters:
+  - name: the fork's code
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — nothing built from a pull request reaches Play
+    provenance:
+      kind: documented
+      source: '.github/workflows/check.yml header: "No secrets; read-only token."'
+    obligation_id: ob-none-nothing-built-from-a-pull-request-reaches-p
+contract_dimensions:
+- component: staff-sign-in
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: an email address and a code
+  provenance:
+    kind: documented
+    source: lib/src/shift/sign_in_screen.dart header
+- component: staff-sign-in
+  dimension: failure-atomicity
+  status: claimed
+  conditions: leaving "sign in first" before an operator is chosen signs out again
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: 'lib/src/setup/account_sign_in_screen.dart header: "Leaving without one signs out"'
+- component: staff-sign-in
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: flat form fields
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: staff-sign-in
+  dimension: callback-execution
+  status: claimed
+  conditions: the captcha web view runs Cloudflare's script and loads nothing else
+  property_id: P-CAPTCHA-VIEW-CONFINED
+  provenance:
+    kind: documented
+    source: lib/src/ui/captcha_view.dart comment
+- component: staff-sign-in
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: Supabase Auth's own session format
+  provenance:
+    kind: documented
+    source: lib/src/app_home.dart comment on _ForgetStoredSession
+- component: staff-sign-in
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: a shelf phone signs out at the end of each shift; "set up again" signs out and forgets the operator
+  property_id: P-SHELF-PHONE-SIGNS-OUT
+  provenance:
+    kind: documented
+    source: 'README "First start: sign in first", **Set up again**'
+- component: staff-sign-in
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: one sign-in at a time
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: staff-sign-in
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: limits are Supabase Auth's
+  provenance:
+    kind: documented
+    source: server model §1.7
+- component: staff-sign-in
+  dimension: x-credential-at-rest
+  status: disclaimed
+  conditions: the session stays in app storage on a personal phone
+  property_id: D-CREDENTIALS-IN-APP-STORAGE
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: shift-app
+  dimension: numeric-domain
+  status: disclaimed
+  conditions: readings, kilometres and litres are checked in the form for the person; the server decides
+  property_id: D-CLIENT-CHECKS-ADVISORY
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: shift-app
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a shift start, takeover or end is one server call; a blocking check stops the start until the office confirms
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: README "Shifts", **Check-in**
+- component: shift-app
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: flat rows from the server
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: shift-app
+  dimension: callback-execution
+  status: not-applicable
+  conditions: no code from the server or the map style is run
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: shift-app
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: JSON from Supabase and the Engine is parsed as data and shown as text
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: lib/src/road/road_api.dart header
+- component: shift-app
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: a shift the server ended stops tracking when the app is in front or within 5 minutes in the background
+  property_id: P-POSITIONS-ONLY-IN-SHIFT
+  provenance:
+    kind: documented
+    source: lib/src/tracking/shift_watch.dart header
+- component: shift-app
+  dimension: concurrency-reentrancy
+  status: claimed
+  conditions: takeovers ask first; the server settles them
+  property_id: P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: README "Shifts", **Check-in**
+- component: shift-app
+  dimension: resource-complexity
+  status: claimed
+  conditions: token refreshes wait for each other and back off up to 15 minutes
+  property_id: P-TOKEN-IN-HEADER-ONLY
+  provenance:
+    kind: documented
+    source: lib/src/check/system_check_api.dart comment on refreshes
+- component: shift-app
+  dimension: x-configured-endpoint
+  status: disclaimed
+  conditions: the access token goes to the Engine origin taken from the setup's positions URL
+  property_id: D-SETUP-IS-TRUSTED-CONFIG
+  provenance:
+    kind: documented
+    source: 'lib/src/check/system_check.dart comment: "The engine''s base URL from the setup''s position URL"'
+- component: phone-setup
+  dimension: numeric-domain
+  status: claimed
+  conditions: names cut, versions checked (v above 1 asks for an update), IDs 16–64 characters
+  property_id: P-NO-SECRET-KEY-ON-PHONE
+  provenance:
+    kind: documented
+    source: README "Phone setup QR code"
+- component: phone-setup
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a code that fails any check sets nothing
+  property_id: P-NO-SECRET-KEY-ON-PHONE
+  provenance:
+    kind: documented
+    source: lib/src/setup/setup_payload.dart SetupPayload.validated
+- component: phone-setup
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: flat JSON
+  provenance:
+    kind: documented
+    source: 'README "Phone setup QR code": "Unknown keys are ignored."'
+- component: phone-setup
+  dimension: callback-execution
+  status: not-applicable
+  conditions: a code is parsed, never run
+  provenance:
+    kind: documented
+    source: lib/src/setup/qr_scan_screen.dart header
+- component: phone-setup
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: JSON with fixed keys; other QR codes are ignored
+  property_id: P-NO-SECRET-KEY-ON-PHONE
+  provenance:
+    kind: documented
+    source: README "Phone setup QR code"
+- component: phone-setup
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: '"set up again" forgets the operator and stops tracking; names from a code are not kept'
+  property_id: P-SHELF-PHONE-SIGNS-OUT
+  provenance:
+    kind: documented
+    source: 'README "First start: sign in first"'
+- component: phone-setup
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: one setup at a time
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: phone-setup
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: one QR code
+  provenance:
+    kind: documented
+    source: lib/src/setup/qr_scan_screen.dart header
+- component: phone-setup
+  dimension: x-configured-endpoint
+  status: disclaimed
+  conditions: the setup code's URLs are trusted configuration
+  property_id: D-SETUP-IS-TRUSTED-CONFIG
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: position-sending
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: fixes from the platform; the Engine checks ranges
+  provenance:
+    kind: documented
+    source: server model §1.7, /v1/positions
+- component: position-sending
+  dimension: failure-atomicity
+  status: disclaimed
+  conditions: unsent positions wait in the SDK's buffer on the phone and are sent later
+  property_id: D-POSITIONS-BUFFERED
+  provenance:
+    kind: documented
+    source: README "Positions"
+- component: position-sending
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: documented
+    source: README "Positions"
+- component: position-sending
+  dimension: callback-execution
+  status: not-applicable
+  conditions: the SDK runs in the app's process; no code from the network
+  provenance:
+    kind: documented
+    source: README "What runs in the background"
+- component: position-sending
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: the ID travels in the form body, not in the URL
+  property_id: P-DEVICE-ID-RANDOM
+  provenance:
+    kind: documented
+    source: README "Positions", **No token**
+- component: position-sending
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: positions only during a shift, only by the driver's phone
+  property_id: P-POSITIONS-ONLY-IN-SHIFT
+  provenance:
+    kind: documented
+    source: README "Shifts"
+- component: position-sending
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: one owner of the event queue
+  provenance:
+    kind: documented
+    source: 'lib/src/events/jsonl_queue.dart header: "Only one isolate (the background service'
+- component: position-sending
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: the SDK's interval and stop detection
+  provenance:
+    kind: documented
+    source: lib/src/tracking/traccar_config.dart comment
+- component: position-sending
+  dimension: x-credential-at-rest
+  status: disclaimed
+  conditions: the tracking ID is in app storage and is the phone's credential
+  property_id: D-DEVICE-ID-IS-CREDENTIAL
+  provenance:
+    kind: documented
+    source: README "Positions", **No token**
+- component: bus-screen
+  dimension: numeric-domain
+  status: claimed
+  conditions: the code is 12 letters and digits; anything else is not sent
+  property_id: P-BUS-SCREEN-BUILD-SERVICE-ONLY
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart normalizeBusScreenCode
+- component: bus-screen
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a refused code (400) sets nothing; after the function took a code, any later failure needs a new code
+  property_id: P-BUS-SCREEN-BUILD-SERVICE-ONLY
+  provenance:
+    kind: documented
+    source: 'lib/src/app_home.dart comment: "The code is used up now: anything failing from here needs a"'
+- component: bus-screen
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: flat JSON
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart BusScreenSignIn
+- component: bus-screen
+  dimension: callback-execution
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: bus-screen
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: the function's answer is parsed for the refresh token, device ID, vehicle and operator, else refused
+  property_id: P-BUS-SCREEN-BUILD-SERVICE-ONLY
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart:419
+- component: bus-screen
+  dimension: reference-lifecycle
+  status: disclaimed
+  conditions: the screen stays signed in as its bus until revoked; a person picked stays picked until the shift ends
+  property_id: D-BUS-SCREEN-PICK-NOT-AUTHENTICATED
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart header
+- component: bus-screen
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: the server takes a code once
+  provenance:
+    kind: documented
+    source: server model, buspilot-org/server#275, P-BUS-SCREEN-CODE
+- component: bus-screen
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: the list is read when the screen comes back, no timer
+  provenance:
+    kind: documented
+    source: 'lib/src/shift/bus_screen.dart comment: "no timer"'
+- component: bus-screen
+  dimension: x-credential-at-rest
+  status: disclaimed
+  conditions: the bus account's session and the screen's device ID stay in app storage
+  property_id: D-CREDENTIALS-IN-APP-STORAGE
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: dedicated-phone
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: battery values from Android
+  provenance:
+    kind: documented
+    source: docs/dedicated-phone.md, section 7
+- component: dedicated-phone
+  dimension: failure-atomicity
+  status: claimed
+  conditions: the event queue is rewritten through a temporary file, so a crash leaves no half-written queue
+  property_id: P-EVENTS-NO-PERSONAL-DATA
+  provenance:
+    kind: documented
+    source: lib/src/events/jsonl_queue.dart header
+- component: dedicated-phone
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: dedicated-phone
+  dimension: callback-execution
+  status: not-applicable
+  conditions: the boot receiver only starts the app's own screen
+  provenance:
+    kind: documented
+    source: android/app/src/main/kotlin/org/buspilot/vehicle/device/BootReceiver.kt header
+- component: dedicated-phone
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: events are queued in their wire format; tag events hold only the tag ID and RSSI
+  property_id: P-EVENTS-NO-PERSONAL-DATA
+  provenance:
+    kind: documented
+    source: lib/src/events/vehicle_event.dart comment
+- component: dedicated-phone
+  dimension: reference-lifecycle
+  status: disclaimed
+  conditions: kiosk mode can be left with a long press, without a PIN
+  property_id: D-DEDICATED-PHONE-HOLDER
+  provenance:
+    kind: documented
+    source: docs/dedicated-phone.md, section 3
+- component: dedicated-phone
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: one queue owner
+  provenance:
+    kind: documented
+    source: lib/src/events/jsonl_queue.dart header
+- component: dedicated-phone
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: backoff up to 5 minutes
+  provenance:
+    kind: documented
+    source: lib/src/events/event_uploader.dart Backoff
+- component: dedicated-phone
+  dimension: x-credential-at-rest
+  status: disclaimed
+  conditions: the vehicle's device ID and token are readable in the settings by anyone with the phone
+  property_id: D-DEDICATED-PHONE-HOLDER
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: car-screen
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: values from the car
+  provenance:
+    kind: documented
+    source: docs/car-screen.md
+- component: car-screen
+  dimension: failure-atomicity
+  status: disclaimed
+  conditions: when the car writes nothing, nothing is sent
+  property_id: D-CAR-BROKER-TRUSTED
+  provenance:
+    kind: documented
+    source: docs/car-screen.md, "The bus's position from the car"
+- component: car-screen
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: car-screen
+  dimension: callback-execution
+  status: not-applicable
+  conditions: the native map library is loaded from the car's image
+  provenance:
+    kind: documented
+    source: docs/car-screen.md, "The map"
+- component: car-screen
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: positions are sent as the OsmAnd form body with the shift's device ID
+  property_id: P-DEVICE-ID-RANDOM
+  provenance:
+    kind: documented
+    source: 'docs/car-screen.md: "OsmAnd to /v1/positions with the shift''s device ID"'
+- component: car-screen
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: the route handed to the driver's screen is cleared when the trip or the shift ends
+  property_id: P-POSITIONS-ONLY-IN-SHIFT
+  provenance:
+    kind: documented
+    source: docs/car-screen.md, "The trip on the driver's screen"
+- component: car-screen
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: one sender per shift
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: car-screen
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: one send every 10 seconds; unsent positions are dropped
+  provenance:
+    kind: documented
+    source: 'docs/car-screen.md: "Positions that cannot be sent (offline'
+- component: release
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- component: release
+  dimension: failure-atomicity
+  status: claimed
+  conditions: the build script fails unless the bundle is signed with the upload key; the upload script checks it again
+  property_id: P-RELEASE-UPLOAD-KEY
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- component: release
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- component: release
+  dimension: callback-execution
+  status: disclaimed
+  conditions: whatever is on main when the maintainer builds goes into the bundle; dependencies' build code runs on the maintainer's
+    machine
+  property_id: D-MAIN-IS-RELEASE
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: release
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- component: release
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: version codes only grow
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- component: release
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- component: release
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: not applicable
+  provenance:
+    kind: documented
+    source: README "Release (Android
+outputs:
+- component: position-sending
+  channel: positions to /v1/positions
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "Positions"
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-positions-to-v1-positions
+    statement: that a position came from the bus the ID names (D-DEVICE-ID-IS-CREDENTIAL)
+    provenance:
+      kind: documented
+      source: README "Positions"
+- component: shift-app
+  channel: requests to Supabase
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "Shifts"
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-requests-to-supabase
+    statement: that Crew validated them (D-CLIENT-CHECKS-ADVISORY)
+    provenance:
+      kind: documented
+      source: README "Shifts"
+- component: shift-app
+  channel: checklist records (the alcohol check among them)
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: lib/src/shift/checklist_screen.dart header
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-checklist-records-the-alcohol-check-amon
+    statement: that the person named answered (D-SHARED-PHONE-HOLDER, D-BUS-SCREEN-PICK-NOT-AUTHENTICATED)
+    provenance:
+      kind: documented
+      source: lib/src/shift/checklist_screen.dart header
+- component: shift-app
+  channel: requests to the Engine's trip and check routes
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: lib/src/road/road_api.dart:108
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-requests-to-the-engine-s-trip-and-check
+    statement: that the Engine origin was checked against the Supabase project
+    provenance:
+      kind: documented
+      source: lib/src/road/road_api.dart:108
+- component: dedicated-phone
+  channel: vehicle events
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: 'lib/src/events/vehicle_event.dart comment: "never names, MAC"'
+  invariants: []
+  downstream_must_not_assume: []
+- component: shift-app
+  channel: code for assistants (QR on the driver's phone)
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "Code for a phone that stays in one bus"
+  invariants: []
+  downstream_must_not_assume:
+  - id: nma-code-for-assistants-qr-on-the-driver-s-p
+    statement: that it is secret
+    provenance:
+      kind: documented
+      source: README "Code for a phone that stays in one bus"
+- component: car-screen
+  channel: the route on a car's driver screen
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: docs/car-screen.md, "The trip on the driver's screen"
+  invariants: []
+  downstream_must_not_assume: []
+- component: release
+  channel: the Play bundle
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README "Release (Android
+  invariants: []
+  downstream_must_not_assume: []
+adversaries:
+- name: staff-of-another-operator
+  scope: in
+  capabilities:
+  - a valid staff session
+  - any request Crew can send, changed at will on their own phone
+  excluded_capabilities:
+  - a role at the target operator
+  - another phone's tracking ID
+  goals:
+  - read or change another operator's shifts, vehicles or checks through Crew
+  provenance:
+    kind: documented
+    source: server model §1.10
+- name: person-at-a-shared-phone-or-bus-screen
+  scope: in
+  capabilities:
+  - the session that is on the phone, or any name on today's crew of a bus screen
+  excluded_capabilities:
+  - the mailbox of the person signed in
+  - another bus
+  goals:
+  - answer a check (the alcohol check) or start or end a shift in someone else's name
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart header
+- name: person-with-a-dedicated-phone
+  scope: in
+  capabilities:
+  - leave kiosk mode with a long press
+  - open the settings
+  - read the device ID
+  excluded_capabilities:
+  - a staff session
+  goals:
+  - send positions for the bus from elsewhere
+  - stop the phone sending
+  provenance:
+    kind: documented
+    source: 'docs/dedicated-phone.md: "This is not protected by a PIN yet, so anyone in the bus who knows it can do it."'
+- name: person-who-replaces-or-shows-a-qr-code
+  scope: in
+  capabilities:
+  - a code with URLs of their choice in front of the camera at setup
+  excluded_capabilities:
+  - the real operator's Supabase key
+  - a staff mailbox
+  goals:
+  - receive positions, the device ID and the access token on their own host
+  - have a phone sign in to another project
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: holder-of-a-device-id
+  scope: in
+  capabilities:
+  - send positions for that vehicle while it may send
+  excluded_capabilities:
+  - another vehicle's ID
+  goals:
+  - fake a bus's position (server D-POSITION-ID-IS-CREDENTIAL)
+  provenance:
+    kind: documented
+    source: README "Positions", **No token**
+- name: person-who-sees-a-bus-screen-code
+  scope: in
+  capabilities:
+  - redeem it once within 30 minutes
+  excluded_capabilities:
+  - used or expired codes
+  goals:
+  - take over the bus screen (server P-BUS-SCREEN-CODE)
+  provenance:
+    kind: documented
+    source: 'lib/src/l10n/app_en.arb busScreenSetupBody: "The code works once, for 30 minutes."'
+- name: thief-of-a-phone
+  scope: out
+  capabilities:
+  - everything on the phone
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: network-attacker-between-the-phone-and-supabase-or-the-engin
+  scope: out
+  capabilities:
+  - read and change plain-HTTP traffic
+  excluded_capabilities:
+  - breaking TLS
+  - a certificate the phone trusts
+  goals:
+  - read positions, codes or tokens
+  provenance:
+    kind: documented
+    source: android/app/src/debug/AndroidManifest.xml comment
+- name: another-app-on-the-same-phone
+  scope: out
+  capabilities:
+  - send intents to exported components
+  excluded_capabilities:
+  - read app storage
+  - hold a device-admin role
+  goals:
+  - start or stop tracking
+  - read the session
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: whatever-writes-to-the-car-s-kuksa-databroker
+  scope: out
+  capabilities:
+  - write any signal
+  excluded_capabilities: []
+  goals:
+  - fake the bus's position
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: holder-of-a-staff-member-s-mailbox
+  scope: out
+  capabilities:
+  - receive the sign-in codes
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: Office model §1.12
+- name: contributor-without-write-access
+  scope: out
+  capabilities:
+  - open a pull request
+  - run code in the check
+  excluded_capabilities:
+  - merging
+  - the upload key
+  - the Play Console
+  goals:
+  - run code in a release
+  provenance:
+    kind: documented
+    source: .github/workflows/check.yml header
+- name: operator-of-the-deployment-merge-rights-on-main-the-upload-k
+  scope: out
+  capabilities:
+  - everything
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- name: google-supabase-cloudflare-the-traccar-client-sdk-the-map-ho
+  scope: out
+  capabilities: []
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: README "Positions", "Build config"
+dependency_policy:
+  zero_runtime_dependencies: false
+  provenance:
+    kind: documented
+    source: pubspec.yaml dependencies
+dependencies:
+- name: traccar-client-sdk
+  relied_on_for: sending each position with the given ID to the given URL, buffering and resending
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README "Positions"
+- name: supabase-flutter
+  relied_on_for: keeping and refreshing the session, sending the token only to the project URL, signing out
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: lib/src/app_home.dart comment on _ForgetStoredSession
+- name: supabase-auth
+  relied_on_for: email codes, captcha checks, rate limits
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: lib/src/shift/captcha_host.dart header
+- name: webview-flutter-and-android-webview
+  relied_on_for: honouring the navigation filter of the captcha view
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: lib/src/ui/captcha_view.dart comment
+- name: flutter-foreground-task
+  relied_on_for: running the background service and restarting it after a reboot
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README "What runs in the background"
+- name: shared-preferences-and-android
+  relied_on_for: keeping app storage private to the app
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: lib/src/config/config_store.dart header
+- name: mobile-scanner
+  relied_on_for: reading a QR code on the phone without network
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: lib/src/setup/qr_scan_screen.dart header
+- name: maplibre-ivi
+  relied_on_for: reading the car's signals and drawing the map on a car screen
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: docs/car-screen.md
+- name: google-play-and-play-app-signing
+  relied_on_for: delivering the uploaded bundle signed with the app signing key
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README "Release (Android)"
+- name: pub-dev-and-github
+  relied_on_for: serving the packages pubspec.lock names
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: pubspec.lock
+build_policy:
+  security_relevant_flags_present: true
+  provenance:
+    kind: documented
+    source: README "Build config"; android/app/build.gradle.kts
+build_flags:
+- name: config/service.json (BUSPILOT_SERVICE)
+  default: 'none: setup code only'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-BUS-SCREEN-BUILD-SERVICE-ONLY
+    effect: preserves
+  - property_id: P-NO-SECRET-KEY-ON-PHONE
+    effect: preserves
+  provenance:
+    kind: documented
+    source: 'README "Build config": "Both hold no secrets."'
+- name: TURNSTILE_SITE_KEY
+  default: 'empty: no captcha'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-CAPTCHA-VIEW-CONFINED
+    effect: preserves
+  provenance:
+    kind: documented
+    source: README "Build config"
+- name: config/review.json (REVIEW_SETUP)
+  default: 'none: no review entry'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-SESSION-OWN-RIGHTS
+    effect: preserves
+  provenance:
+    kind: documented
+    source: README "Sign-in for app review"
+- name: debug vs release build
+  default: release for Play; the car screen is built with --debug today
+  security_relevant: true
+  maintainer_stance: dev-only
+  affects_properties:
+  - property_id: P-NO-SECRET-KEY-ON-PHONE
+    effect: narrows
+  provenance:
+    kind: documented
+    source: android/app/src/debug/AndroidManifest.xml comment
+- name: upload key (BUSPILOT_UPLOAD_*, android/key.properties)
+  default: 'none: release signed with the debug key'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-RELEASE-UPLOAD-KEY
+    effect: voids
+  provenance:
+    kind: documented
+    source: 'android/app/build.gradle.kts comment: "Release signing with the Play upload key"'
+- name: app mode (shifts, dedicated, busScreen)
+  default: none until set up
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-POSITIONS-ONLY-IN-SHIFT
+    effect: narrows
+  provenance:
+    kind: documented
+    source: lib/src/setup/setup_store.dart AppMode
+- name: phone kind (personal, shelf)
+  default: personal
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-SHELF-PHONE-SIGNS-OUT
+    effect: voids
+  provenance:
+    kind: documented
+    source: README "Phone setup QR code"
+- name: 'settings: Buspilot address and device ID'
+  default: from the bus phone code
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-DEVICE-ID-RANDOM
+    effect: narrows
+  provenance:
+    kind: documented
+    source: README "Code for a phone that stays in one bus"
+- name: 'settings: engine URL and vehicle token'
+  default: 'empty: no vehicle events'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-EVENTS-NO-PERSONAL-DATA
+    effect: preserves
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: device owner, kiosk mode
+  default: 'off'
+  security_relevant: false
+  maintainer_stance: supported
+  affects_properties: []
+  provenance:
+    kind: documented
+    source: docs/dedicated-phone.md, sections 2 and 3
+- name: KUKSA_ADDRESS, MAPLIBRE_IVI_LIBRARY
+  default: 127.0.0.1:55555; the library path
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-POSITIONS-ONLY-IN-SHIFT
+    effect: preserves
+  provenance:
+    kind: documented
+    source: docs/car-screen.md
+- name: min_build / latest_build
+  default: '0'
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-UPDATE-NEVER-MID-SHIFT
+    effect: preserves
+  provenance:
+    kind: documented
+    source: README "Minimum supported build"
+properties_claimed:
+- id: P-SESSION-OWN-RIGHTS
+  kind: integrity
+  components:
+  - shift-app
+  - staff-sign-in
+  - bus-screen
+  - phone-setup
+  - release
+  tier: security-critical
+  conditions: only the publishable key and the person's or bus account's own session; no secret key; no account creation;
+    shift actions are single server calls
+  violation_symptoms:
+  - integrity-bypass
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'lib/src/shift/sign_in_screen.dart header: "nobody can sign up here"; README "First start: sign in first": "allowed
+      by row-level security"'
+- id: P-NO-SECRET-KEY-ON-PHONE
+  kind: confidentiality
+  components:
+  - phone-setup
+  tier: security-critical
+  conditions: secret keys, non-anon JWTs and, in release builds, non-https URLs are refused in setup codes, typed setups and
+    the build service
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'lib/src/setup/setup_payload.dart comment: "so the app never stores one, even if a wrong code was printed"'
+- id: P-TOKEN-IN-HEADER-ONLY
+  kind: confidentiality
+  components:
+  - shift-app
+  tier: security-critical
+  conditions: the access token only in the Authorization header, to the setup's Supabase project and the Engine origin from
+    its positions URL
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: server model R-CLIENT-TOKENS; lib/src/road/road_api.dart:108; lib/src/check/system_check_api.dart:50
+- id: P-DEVICE-ID-RANDOM
+  kind: authentication
+  components:
+  - position-sending
+  - phone-setup
+  - car-screen
+  tier: security-critical
+  conditions: tracking IDs are bpv- plus 128 secure random bits, never from hardware IDs, sent in the form body
+  violation_symptoms:
+  - integrity-bypass
+  provenance:
+    kind: documented
+    source: 'lib/src/config/tracking_config.dart header: "never derived from IMEI"; README "Positions", **No token**'
+- id: P-POSITIONS-ONLY-IN-SHIFT
+  kind: confidentiality
+  components:
+  - position-sending
+  - shift-app
+  - car-screen
+  tier: security-critical
+  conditions: positions only during a shift and only from the driver's phone; a shift the server ended stops tracking
+  violation_symptoms:
+  - x-tracking-outside-shift
+  provenance:
+    kind: documented
+    source: 'README "Shifts": "Positions are sent only during a shift, and only by the driver''s phone."; lib/src/tracking/shift_watch.dart
+      header'
+- id: P-SHELF-PHONE-SIGNS-OUT
+  kind: authentication
+  components:
+  - staff-sign-in
+  - bus-screen
+  - phone-setup
+  tier: security-critical
+  conditions: a shelf phone signs out after each shift; a bus screen forgets the person picked; set up again signs out
+  violation_symptoms:
+  - x-session-left-behind
+  provenance:
+    kind: documented
+    source: 'README "Shifts", **Sign-in**; README "First start: sign in first", **Set up again**; lib/src/shift/bus_screen_api.dart
+      header'
+- id: P-CAPTCHA-VIEW-CONFINED
+  kind: integrity
+  components:
+  - staff-sign-in
+  tier: security-critical
+  conditions: the captcha web view loads only its own page and Cloudflare's challenge frames
+  violation_symptoms:
+  - x-script-injection
+  provenance:
+    kind: documented
+    source: 'lib/src/ui/captcha_view.dart comment: "Only the captcha page and Cloudflare''s challenge frames load here;"'
+- id: P-BUS-SCREEN-BUILD-SERVICE-ONLY
+  kind: confidentiality
+  components:
+  - bus-screen
+  tier: security-critical
+  conditions: bus screen codes go only to the build's own service; the screen keeps the bus account's session
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:246
+- id: P-EVENTS-NO-PERSONAL-DATA
+  kind: confidentiality
+  components:
+  - dedicated-phone
+  tier: security-critical
+  conditions: vehicle events carry only tag IDs with RSSI and battery values; none in shift mode
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: 'lib/src/events/vehicle_event.dart comment: "never names, MAC"; lib/src/shift/shift_tracking.dart comment: "No
+      vehicle events in shift mode"'
+- id: P-RELEASE-UPLOAD-KEY
+  kind: integrity
+  components:
+  - release
+  tier: correctness-only
+  conditions: release bundles must be signed with the upload key; the upload script checks the signer
+  violation_symptoms:
+  - integrity-bypass
+  provenance:
+    kind: documented
+    source: README "Release (Android
+- id: P-UPDATE-NEVER-MID-SHIFT
+  kind: availability
+  components:
+  - shift-app
+  tier: correctness-only
+  conditions: the minimum-build screen never shows during a shift; a failed read never blocks
+  violation_symptoms:
+  - x-tracking-interrupted
+  provenance:
+    kind: documented
+    source: 'README "Minimum supported build": "never blocks"'
+properties_disclaimed:
+- id: D-CLIENT-CHECKS-ADVISORY
+  components:
+  - shift-app
+  - staff-sign-in
+  statement: 'access control or validation in the app: which buttons a person sees, which vehicles are offered and the form
+    checks help the person; the server decides'
+  conditions: 'shift-app, staff-sign-in; server P-TENANT-RLS. Basis: stated, by maintainer ruling 2026-12'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-SETUP-IS-TRUSTED-CONFIG
+  components:
+  - phone-setup
+  - position-sending
+  - shift-app
+  statement: 'a check of where a setup sends things: the setup code, the bus phone code and the settings name the Supabase
+    project, the positions URL and with it the Engine origin that gets the access token; the app checks only their form (HTTPS,
+    a host, a publishable key)'
+  conditions: 'phone-setup, position-sending, shift-app; a phone set up by "sign in first" or as a bus screen uses the build''s
+    service. Basis: stated, by maintainer ruling 2026-12; the improvement is tracked in buspilot-org/vehicle-app#161'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-DEVICE-ID-IS-CREDENTIAL
+  components:
+  - position-sending
+  - dedicated-phone
+  - bus-screen
+  - car-screen
+  statement: 'authentication of positions beyond the device ID: whoever reads a phone''s tracking ID, a bus phone''s ID or
+    a bus screen''s ID can send positions for its vehicle while it may send'
+  conditions: 'position-sending, dedicated-phone, bus-screen, car-screen; server D-POSITION-ID-IS-CREDENTIAL. Basis: stated'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: documented
+    source: 'README "Positions", **No token**: "the long random ID is the phone''s credential."'
+- id: D-CREDENTIALS-IN-APP-STORAGE
+  components:
+  - staff-sign-in
+  - position-sending
+  - bus-screen
+  - dedicated-phone
+  statement: 'protection of what the app stores beyond Android''s app sandbox: the session with its refresh token, the tracking
+    ID, a vehicle token and the setup are kept unencrypted in app storage, and no backup rule keeps them out of Android''s
+    backup or device transfer'
+  conditions: 'staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12;
+    the improvement is tracked in buspilot-org/vehicle-app#162'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-DEDICATED-PHONE-HOLDER
+  components:
+  - dedicated-phone
+  - position-sending
+  statement: 'protection of a phone''s settings from whoever holds it: on a dedicated phone kiosk mode can be left with a
+    long press and no PIN, and outside it the settings show and change the address, the device ID and the vehicle token; a
+    shift phone''s settings, also when signed out, show its tracking ID'
+  conditions: 'dedicated-phone, position-sending; whoever holds the phone holds the bus''s credential (a shift phone''s ID
+    works only while its shift is open). Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12;
+    the improvement is tracked in buspilot-org/vehicle-app#163'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'docs/dedicated-phone.md: "This is not protected by a PIN yet, so anyone in the bus who knows it can do it."'
+- id: D-SHARED-PHONE-HOLDER
+  components:
+  - shift-app
+  - staff-sign-in
+  statement: 'authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until
+    the shift ends on a shelf phone and until "sign out" on a personal one; a checklist answer, the alcohol check included,
+    names the signed-in person'
+  conditions: 'shift-app, staff-sign-in. Basis: stated, by maintainer ruling 2026-12'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-BUS-SCREEN-PICK-NOT-AUTHENTICATED
+  components:
+  - bus-screen
+  statement: 'authentication of the person on a bus screen: anyone at the screen can tap any name on today''s crew and act
+    for them, the alcohol check included; the records name the person picked'
+  conditions: 'bus-screen; server P-BUS-SCREEN-OWN-BUS limits it to the screen''s bus and today''s crew. Basis: stated'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: documented
+    source: lib/src/shift/bus_screen_api.dart header; the ruling in buspilot-org/server#269, tap the name with no PIN; server
+      model, buspilot-org/server#275
+- id: D-CHECK-NOT-VERIFIED
+  components:
+  - shift-app
+  - bus-screen
+  statement: 'a check that an answer is true: the alcohol check records what the person enters (the result, the detector reading,
+    who confirmed); the app reads no detector and checks no identity'
+  conditions: 'shift-app, bus-screen. Basis: stated, by maintainer ruling 2026-12'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-POSITIONS-BUFFERED
+  components:
+  - position-sending
+  statement: 'deletion of unsent positions: the SDK keeps them on the phone while offline and sends them later, also after
+    the shift has ended on the server'
+  conditions: 'position-sending. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: README "Positions"
+- id: D-NO-CERT-PINNING
+  components:
+  - staff-sign-in
+  - shift-app
+  - position-sending
+  - bus-screen
+  - dedicated-phone
+  - car-screen
+  statement: 'certificate pinning: TLS uses the platform''s trust store'
+  conditions: 'all network families. Basis: stated, by maintainer ruling 2026-12'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-MAIN-IS-RELEASE
+  components:
+  - release
+  statement: 'a gate between main and a release other than the maintainer: main has no branch protection or ruleset, the check
+    runs on pull requests but no merge waits for it, and the maintainer builds and uploads from their own machine'
+  conditions: 'release. Basis: stated, by maintainer ruling 2026-12; the settings read from GitHub on 2026-12-16'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-CAR-BROKER-TRUSTED
+  components:
+  - car-screen
+  statement: 'a check of the car''s positions: whatever writes the position signals to the KUKSA Databroker decides where
+    the bus is; the broker is on the car and unauthenticated, and whatever can write to it already controls the car''s screens'
+  conditions: 'car-screen. Basis: stated, by maintainer ruling 2026-12'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-REVIEW-ENTRY-VISIBLE
+  components:
+  - staff-sign-in
+  statement: 'hiding the app review entry: the Play build shows it to every driver; only the review account can sign in through
+    it'
+  conditions: 'staff-sign-in; server P-PASSWORD-SIGNIN-REVIEW-ONLY. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README "Sign-in for app review": "so every driver can see the link"'
+downstream_responsibilities:
+- id: R-DEVICE-ID-SECRET
+  component: position-sending
+  statement: treat a device ID, a bus phone's code and a bus screen's session as the bus's credential; replace the code in
+    Office when one leaked .
+  enforces: []
+  provenance:
+    kind: documented
+    source: server model R-DEVICE-ID-SECRET
+- id: R-SETUP-CODE-FROM-OFFICE
+  component: phone-setup
+  statement: set phones up only with a code taken from Office (or "sign in first"), and replace a pinned setup code that may
+    have been changed .
+  enforces: []
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: R-SHARED-PHONE-AS-SHELF
+  component: staff-sign-in
+  statement: set a phone that several drivers share as shelf, so it signs out after each shift .
+  enforces: []
+  provenance:
+    kind: documented
+    source: "README \"Phone\n  setup QR code\""
+- id: R-DEDICATED-PHONE-SETUP
+  component: dedicated-phone
+  statement: 'set dedicated phones up as the guide says: no accounts on the phone, the app as device owner, kiosk mode on
+    .'
+  enforces: []
+  provenance:
+    kind: documented
+    source: docs/dedicated-phone.md, sections 1 to 3
+- id: R-LOST-DEVICE
+  component: bus-screen
+  statement: 'when a phone or bus screen is lost: end its open shift and revoke the bus screen ; replace a bus phone''s code
+    ; remove the person''s staff role if their phone stays signed in .'
+  enforces: []
+  provenance:
+    kind: documented
+    source: "server model,\n  buspilot-org/server#275, R-BUS-SCREEN-CODE"
+- id: R-BUILD-CONFIG
+  component: release
+  statement: put only the publishable key and HTTPS URLs of the service in config/service.json and the review operator's setup
+    code in config/review.json .
+  enforces: []
+  provenance:
+    kind: documented
+    source: README "Build config"
+- id: R-RELEASE-KEY
+  component: release
+  statement: keep the upload keystore and its secret outside the repository; build from a commit on main; ask Google for an
+    upload key reset if it leaked *", Upload key)*.
+  enforces: []
+  provenance:
+    kind: documented
+    source: README "Release (Android
+known_misuses:
+- id: mu-shared-phone-personal
+  components:
+  - staff-sign-in
+  pattern: a shared phone set up as personal
+  safer_alternative: set it up as shelf
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Shifts", "Phone setup QR code"; docs/dedicated-phone.md
+- id: mu-share-codes
+  components:
+  - position-sending
+  - bus-screen
+  pattern: photographing a bus phone code or a bus screen code and sending it in a chat
+  safer_alternative: show it only to the device it is for; replace it if it leaked
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Shifts", "Phone setup QR code"; docs/dedicated-phone.md
+- id: mu-foreign-setup-code
+  components:
+  - phone-setup
+  pattern: scanning a setup code that someone else pinned
+  safer_alternative: take the code from Office or sign in first
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Shifts", "Phone setup QR code"; docs/dedicated-phone.md
+- id: mu-dedicated-without-owner
+  components:
+  - dedicated-phone
+  pattern: a dedicated phone without device owner and screen pinning
+  safer_alternative: follow docs/dedicated-phone.md
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Shifts", "Phone setup QR code"; docs/dedicated-phone.md
+- id: mu-debug-build-in-bus
+  components:
+  - phone-setup
+  pattern: a debug build on a bus
+  safer_alternative: use the Play build
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Shifts", "Phone setup QR code"; docs/dedicated-phone.md
+known_non_findings:
+- id: KNF-PUBLISHABLE-KEY
+  components:
+  - phone-setup
+  - release
+  symptom: info-leak
+  tool_pattern: the Supabase URL and key are in the setup code, the build config or the app
+  conditions: the key is the project's publishable key and the report shows no read or write beyond what the server allows
+    that key
+  discharged_by:
+  - P-SESSION-OWN-RIGHTS
+  provenance:
+    kind: documented
+    source: 'README "Phone setup QR code": "The code holds no secrets."'
+- id: KNF-WEBVIEW-JAVASCRIPT
+  components:
+  - staff-sign-in
+  symptom: x-script-injection
+  tool_pattern: a scanner flags JavaScriptMode.unrestricted in the captcha view
+  conditions: 'navigations other than the captcha page, about:, data: and Cloudflare''s challenge host are refused'
+  discharged_by:
+  - P-CAPTCHA-VIEW-CONFINED
+  provenance:
+    kind: documented
+    source: lib/src/ui/captcha_view.dart comment
+- id: KNF-DEBUG-SIGNED-RELEASE
+  components:
+  - release
+  symptom: integrity-bypass
+  tool_pattern: a contributor's release build is signed with the debug key
+  conditions: Play rejects such bundles; the release script refuses them
+  discharged_by:
+  - P-RELEASE-UPLOAD-KEY
+  provenance:
+    kind: documented
+    source: 'android/app/build.gradle.kts comment: "Release signing with the Play upload key"'
+dispositions:
+- VALID
+- VALID-HARDENING
+- 'OUT-OF-MODEL: trusted-input'
+- 'OUT-OF-MODEL: adversary-not-in-scope'
+- 'OUT-OF-MODEL: unsupported-component'
+- 'OUT-OF-MODEL: non-default-build'
+- 'OUT-OF-MODEL: dependency-contract'
+- 'BY-DESIGN: property-disclaimed'
+- KNOWN-NON-FINDING
+- MODEL-GAP
+disposition_precedence:
+- KNOWN-NON-FINDING
+- 'OUT-OF-MODEL: unsupported-component'
+- 'OUT-OF-MODEL: non-default-build'
+- 'OUT-OF-MODEL: dependency-contract'
+- 'OUT-OF-MODEL: trusted-input'
+- 'OUT-OF-MODEL: adversary-not-in-scope'
+- 'BY-DESIGN: property-disclaimed'
+- VALID
+- VALID-HARDENING
+- MODEL-GAP
