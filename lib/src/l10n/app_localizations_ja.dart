@@ -2186,7 +2186,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get busScreenOtherPerson => '名前の一覧に戻る';
 
   @override
-  String get settingsLockedNote => '位置情報の送信先とIDは事業者が設定します。IDとトークンは一部だけ表示しています。';
+  String get settingsLockedNote =>
+      '位置情報の送信先とIDは事務所が設定します。IDは最後の部分だけ表示し、トークンは表示しません。';
 
   @override
   String get settingsUnlockLongPress => '表示・変更（長押し）';
@@ -2199,7 +2200,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsUnlockBody =>
-      'これがあると、このバスの位置情報を送れます。事業者から頼まれたときだけ表示してください。変更すると、位置情報が届かなくなることがあります。';
+      'これがあると、このバスの位置情報を送れます。事務所から頼まれたときだけ表示してください。変更すると、位置情報が届かなくなることがあります。';
 
   @override
   String get settingsUnlockButton => '表示する';

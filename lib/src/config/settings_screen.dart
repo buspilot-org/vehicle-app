@@ -15,10 +15,12 @@ import 'tracking_config.dart';
 ///
 /// The ID and the token are the bus's credentials, and whoever holds the
 /// phone can open this screen (vehicle-app#163). So the addresses, the ID and
-/// the token are locked while they hold a value: the ID shows only its ends,
+/// the token are locked while they hold a value: the ID shows only its end,
 /// the token stays hidden, and none of them can be changed (a changed address
 /// would send the ID elsewhere). Showing and changing them needs a press and
 /// hold and a confirmation, the same as leaving kiosk mode. Not a PIN yet.
+/// The screen locks again when the app goes to the background, unless
+/// something was changed (that stays until saved or left).
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -45,7 +47,7 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   late final TrackingConfig _i = widget.initial;
   late final _serverUrl = TextEditingController(text: _i.serverUrl);
@@ -69,8 +71,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _showToken = false;
 
   /// The addresses, the ID and the token can be read and changed. Locked
-  /// while the ID or the token holds a value; empty ones hide nothing.
-  late bool _unlocked = _i.deviceId.trim().isEmpty && _i.vehicleToken.trim().isEmpty;
+  /// while the ID or the token holds a value, which is nearly always: the
+  /// store makes an ID on first use. Only empty ones hide nothing.
+  late final bool _lockable = _i.deviceId.trim().isNotEmpty || _i.vehicleToken.trim().isNotEmpty;
+  late bool _unlocked = !_lockable;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Left open after the office's visit: lock again when the phone is put
+    // away, unless there is something to save first.
+    if ((state == AppLifecycleState.hidden || state == AppLifecycleState.paused) && _lockable && _unlocked && !_dirty) {
+      setState(() {
+        _unlocked = false;
+        _showToken = false;
+      });
+    }
+  }
   late bool _oldAddress = _isOldAddress(_i.serverUrl);
   late bool _shortId = _isShortId(_i.deviceId);
   bool _saving = false;
@@ -84,6 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final c in [
       _serverUrl,
       _deviceId,
@@ -302,11 +325,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               gap,
               if (!_unlocked)
-                // Only the ends of the ID; the full ID is never on the
+                // Only the end of the ID; the full ID is never on the
                 // screen while locked. Still validated on save.
                 TextFormField(
                   key: const Key('settings-device-id-masked'),
-                  initialValue: maskId(_i.deviceId),
+                  initialValue: maskId(_deviceId.text),
                   readOnly: true,
                   enableInteractiveSelection: false,
                   decoration: InputDecoration(

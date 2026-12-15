@@ -2318,7 +2318,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLockedNote =>
-      'The office sets where this phone sends positions, and its ID. The ID and the token are partly hidden.';
+      'The office sets where this phone sends positions, and its ID. Only the end of the ID is shown; the token is hidden.';
 
   @override
   String get settingsUnlockLongPress => 'Show and change (press and hold)';

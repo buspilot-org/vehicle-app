@@ -43,7 +43,8 @@ void main() {
   }
 
   test('maskId shows only the ends of a long ID', () {
-    expect(maskId(id), 'bpv-••••••••d913');
+    expect(maskId(id), '••••••••d913');
+    expect(maskId('abcdefghijklmnop'), '••••••••mnop');
     expect(maskId('12345678'), '••••••••');
     expect(maskId(''), '');
   });
@@ -51,7 +52,7 @@ void main() {
   testWidgets('locked: the ID is masked, the token hidden, nothing can be changed', (tester) async {
     await pump(tester, config);
     expect(findText(id), findsNothing);
-    expect(findText('bpv-••••••••d913'), findsOneWidget);
+    expect(findText('••••••••d913'), findsOneWidget);
     expect(find.byTooltip('New random ID'), findsNothing);
     expect(find.byTooltip('Show'), findsNothing);
 
@@ -123,5 +124,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(findText('IDとトークンを表示しますか？'), findsOneWidget);
     expect(findText('表示する'), findsOneWidget);
+  });
+
+  testWidgets('a bus phone not set up yet: locked with its new ID, and Save asks to scan the code', (tester) async {
+    // The store makes an ID on first use, so the address is empty but the ID is not.
+    final saved = <TrackingConfig>[];
+    await tester.pumpWidget(
+      localizedApp(
+        SettingsScreen(
+          initial: const TrackingConfig(serverUrl: '', deviceId: id),
+          onSave: (c) async => saved.add(c),
+          allowHttp: false,
+          scanHint: true,
+        ),
+        branded: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-unlock')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings-save')));
+    await tester.pumpAndSettle();
+    expect(saved, isEmpty);
+    expect(findText('Missing. Scan the code from the office again.'), findsOneWidget);
+  });
+
+  testWidgets('it locks again when the app goes to the background, unless something was changed', (tester) async {
+    // No frames are drawn while the app is in the background: look after it is back.
+    Future<void> awayAndBack() async {
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await pump(tester, config);
+    await unlock(tester);
+    expect(findText(id), findsOneWidget);
+    await awayAndBack();
+    expect(findText(id), findsNothing);
+    expect(findText('••••••••d913'), findsOneWidget);
+    expect(find.byKey(const Key('settings-unlock')), findsOneWidget);
+
+    await unlock(tester);
+    await tester.tap(find.byTooltip('New random ID'));
+    await tester.pump();
+    await awayAndBack();
+    expect(find.byKey(const Key('settings-unlock')), findsNothing);
   });
 }

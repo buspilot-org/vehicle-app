@@ -268,7 +268,7 @@
       "parameter": "Buspilot address, device ID (on a shift phone its tracking ID), engine URL, vehicle token",
       "attacker_controllable": "yes",
       "component": "phone-setup",
-      "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER; while the ID or the token holds a value, the ID shows only its ends, the token stays hidden and none of the four can be changed until a press and hold and a confirmation",
+      "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER; while the ID or the token holds a value, the ID shows only its end, the token stays hidden and none of the four can be changed until a press and hold and a confirmation",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },
@@ -658,7 +658,7 @@
     },
     {
       "property": "D-DEDICATED-PHONE-HOLDER",
-      "reason": "dedicated-phone, position-sending; whoever holds the phone and knows the step holds the bus's credential (a shift phone's ID works only while its shift is open). Since buspilot-org/vehicle-app#163 the settings show the ID only by its first and last four characters and the token hidden, and change none of the addresses, the ID or the token, until that step: this keeps them from a passing look, not from someone who knows the step. Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; a PIN for both is a later improvement",
+      "reason": "dedicated-phone, position-sending; whoever holds the phone and knows the step holds the bus's credential (a shift phone's ID works only while its shift is open). Since buspilot-org/vehicle-app#163 the settings show the ID only by its last four characters and the token hidden, and change none of the addresses, the ID or the token, until that step: this keeps them from a passing look, not from someone who knows the step. Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; a PIN for both is a later improvement",
       "false_friend": false,
       "provenance": "documented",
       "source": "docs/dedicated-phone.md: \"This is not protected by a PIN yet, so anyone in the bus who knows it can do it.\""

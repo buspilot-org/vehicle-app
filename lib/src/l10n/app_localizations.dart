@@ -4001,7 +4001,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLockedNote.
   ///
   /// In en, this message translates to:
-  /// **'The office sets where this phone sends positions, and its ID. The ID and the token are partly hidden.'**
+  /// **'The office sets where this phone sends positions, and its ID. Only the end of the ID is shown; the token is hidden.'**
   String get settingsLockedNote;
 
   /// No description provided for @settingsUnlockLongPress.
