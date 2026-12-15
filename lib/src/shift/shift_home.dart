@@ -141,7 +141,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).
       final state = WidgetsBinding.instance.lifecycleState;
-      if (state == null || state == AppLifecycleState.resumed) _road!.start();
+      if (carScreen || state == null || state == AppLifecycleState.resumed) _road!.start();
     }
     // The builder listens to the new controller from the next build on.
     if (rebuild && mounted) setState(() {});
@@ -261,7 +261,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.paused) {
       _c.pause();
-      _road?.pause();
+      // A car screen keeps following the trip behind another app: the
+      // driver's screen shows it (vehicle-app#152), and the car has power.
+      if (!carScreen) _road?.pause();
     }
   }
 

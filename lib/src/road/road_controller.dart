@@ -68,6 +68,11 @@ class RoadController extends ChangeNotifier {
   List<GeoPoint>? line;
   String? lineFor;
 
+  /// The trip whose line could not be loaded the last time (the engine
+  /// answered, but not with a line): the car screen joins the stops
+  /// meanwhile (vehicle-app#152).
+  String? lineFailedFor;
+
   /// The trip whose map has been shown.
   String? _lineWantedFor;
   bool _lineLoading = false;
@@ -94,6 +99,10 @@ class RoadController extends ChangeNotifier {
       _notify();
     } on Object {
       // No connection: the stops stand in; the next poll tries again.
+      if (!_disposed && lineFailedFor != id) {
+        lineFailedFor = id;
+        _notify();
+      }
     } finally {
       _lineLoading = false;
     }

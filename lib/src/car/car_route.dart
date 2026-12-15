@@ -45,72 +45,120 @@ class KuksaCarRouteSink implements CarRouteSink {
 /// or is due (vehicle-app#152): its route line and its stops, and clears
 /// it when the trip ends, goes away or the shift ends ([dispose]).
 ///
-/// Writes only when something changed: once per trip, or again when its
-/// line arrives. A write that fails (no broker) is tried again with the
-/// controller's next update.
+/// Writes only when something changed (another trip, or its line
+/// arriving), and again every [refreshEvery], so that a broker that
+/// restarted gets the route back. One write at a time, the latest state
+/// last; a write that fails is tried again with the controller's next
+/// update.
 class CarRouteHandover {
-  CarRouteHandover(this.road, {CarRouteSink Function()? sink}) : _sink = (sink ?? KuksaCarRouteSink.new)() {
+  CarRouteHandover(
+    this.road, {
+    CarRouteSink Function()? sink,
+    DateTime Function()? clock,
+    this.refreshEvery = const Duration(minutes: 5),
+    this.writeTimeout = const Duration(seconds: 5),
+  }) : _sink = (sink ?? KuksaCarRouteSink.new)(),
+       _now = clock ?? DateTime.now {
     road.addListener(_update);
     _update();
   }
 
   final RoadController road;
   final CarRouteSink _sink;
+  final DateTime Function() _now;
 
-  /// The text the driver's screen has; null: not known (nothing written
-  /// yet, or the last write failed).
+  /// How often an unchanged route is written again.
+  final Duration refreshEvery;
+
+  /// A write that takes longer counts as failed (a broker that does not
+  /// answer).
+  final Duration writeTimeout;
+
+  /// The text the driver's screen should have; null: leave it alone.
+  String? _want;
+
+  /// The text it has, as far as known; null: unknown.
   String? _written;
+  DateTime? _writtenAt;
+
+  /// A route of this handover may be on the driver's screen (also when its
+  /// write failed or is still on its way).
+  bool _mayShow = false;
   bool _shuttleSet = false;
-  bool _writing = false;
+  Future<void>? _writing;
   bool _disposed = false;
 
   void _update() {
     if (_disposed) return;
     final trip = road.trip;
     if (trip == null) {
-      // Nothing written yet: leave the driver's screen as it is.
-      if (_written != null) unawaited(_write(''));
-      return;
+      // Nothing of ours shown: leave the driver's screen as it is.
+      _want = _mayShow ? '' : null;
+    } else {
+      // The line also when no map is on screen (a car screen without one).
+      road.wantLine();
+      final line = road.tripLine;
+      // Wait for the line once; without it (no connection, or the engine
+      // has none or cannot give it) the stops stand in.
+      if (line == null && !road.offline && road.lineFailedFor != trip.id) return;
+      _want = routeGeoJson(trip, line ?? const []);
     }
-    // The line also when no map is on screen (a car screen without one).
-    road.wantLine();
-    final line = road.tripLine;
-    // Wait for the line once; without a connection the stops stand in.
-    if (line == null && !road.offline) return;
-    unawaited(_write(routeGeoJson(trip, line ?? const [])));
+    final at = _writtenAt;
+    if (_want == _written && at != null && _now().difference(at) >= refreshEvery) {
+      // Again now and then: the broker may have restarted and lost it.
+      _written = null;
+      _shuttleSet = false;
+    }
+    _kick();
   }
 
-  Future<void> _write(String text) async {
-    if (text == _written || _writing) return;
-    _writing = true;
-    var ok = false;
-    try {
-      if (text.isNotEmpty && !_shuttleSet) {
-        await _sink.shuttle();
-        _shuttleSet = true;
+  void _kick() {
+    if (_disposed || _writing != null || _want == null || _want == _written) return;
+    _writing = _write().then((ok) {
+      _writing = null;
+      // Changed just as the write ended: write the latest. After a failure,
+      // the controller's next update tries again.
+      if (ok) _kick();
+    });
+  }
+
+  /// Writes until the driver's screen has [_want]; false after a failure.
+  Future<bool> _write() async {
+    while (!_disposed) {
+      final text = _want;
+      if (text == null || text == _written) return true;
+      try {
+        if (text.isNotEmpty) {
+          _mayShow = true;
+          if (!_shuttleSet) {
+            await _sink.shuttle().timeout(writeTimeout);
+            _shuttleSet = true;
+          }
+        }
+        await _sink.route(text).timeout(writeTimeout);
+        _written = text;
+        _writtenAt = _now();
+        if (text.isEmpty) _mayShow = false;
+      } on Object catch (e) {
+        // Unknown now; the next update tries again.
+        _written = null;
+        _shuttleSet = false;
+        debugPrint('car route: $e');
+        return false;
       }
-      await _sink.route(text);
-      _written = text;
-      ok = true;
-    } on Object catch (e) {
-      _written = null;
-      debugPrint('car route: $e');
-    } finally {
-      _writing = false;
     }
-    // Something changed while writing: write the latest. After a failure,
-    // the controller's next update tries again.
-    if (ok && !_disposed) _update();
+    return true;
   }
 
   /// The shift ended or the app closes: the route goes off the driver's
-  /// screen.
+  /// screen (after a write still on its way).
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
     road.removeListener(_update);
+    await _writing;
     try {
-      if (_written != null && _written!.isNotEmpty) await _sink.route('');
+      if (_mayShow) await _sink.route('').timeout(writeTimeout);
     } on Object catch (e) {
       debugPrint('car route: $e');
     }
@@ -118,33 +166,35 @@ class CarRouteHandover {
   }
 }
 
-/// How far a stop may be from the line on the driver's screen.
-const double stopsWithinMetres = 40;
+/// How far a stop may be from the line: the driver's screen allows 40 m,
+/// measured a little differently.
+const double stopsWithinMetres = 38;
 
 /// The trip as the driver's screen reads it: a FeatureCollection with the
 /// route line (the stops joined when the engine has none) and the stops in
 /// order as Points with `kind: "stop"`, `name` (ja) and `name_en`.
 ///
 /// Stops without a place, or more than [stopsWithinMetres] from the line
-/// (the driver's screen refuses those), are left out and logged.
+/// (the driver's screen refuses those), are left out and logged. Without a
+/// line of two points: an empty text (no route).
 String routeGeoJson(RoadTrip trip, List<GeoPoint> line) {
   final stops = [
     for (final s in trip.stops)
       if (s.location != null) s,
   ];
   final points = line.length >= 2 ? line : [for (final s in stops) s.location!];
+  if (points.length < 2) return '';
   final features = <Map<String, Object?>>[
-    if (points.length >= 2)
-      {
-        'type': 'Feature',
-        'properties': {'kind': 'route'},
-        'geometry': {
-          'type': 'LineString',
-          'coordinates': [
-            for (final p in points) [p.lon, p.lat],
-          ],
-        },
+    {
+      'type': 'Feature',
+      'properties': {'kind': 'route'},
+      'geometry': {
+        'type': 'LineString',
+        'coordinates': [
+          for (final p in points) [p.lon, p.lat],
+        ],
       },
+    },
   ];
   for (final s in stops) {
     final at = s.location!;

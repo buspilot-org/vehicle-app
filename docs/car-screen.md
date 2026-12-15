@@ -45,11 +45,15 @@ vehicle-app#152) hands it to the driver's screen of maplibre-ivi over the same b
 - `Vehicle.Cabin.Infotainment.Navigation.Route.GeoJSON` gets a FeatureCollection: the trip's
   route line (`/v1/live/trips/:id/shape`; the stops joined when the engine has none), then the
   stops in order as Points with `kind: "stop"`, `name` (ja) and `name_en`;
-- a stop without a place, or more than 40 m from the line, is left out and logged (the driver's
-  screen refuses a route with such a stop);
-- it is written again only when it changes (another trip, or the line arriving), and cleared
-  (an empty text) when the trip ends or goes away and when the shift ends. Without a trip since
-  Crew started, the driver's screen is left as it is.
+- a stop without a place is left out;
+- a stop more than 38 m from the line is left out and logged (the driver's screen refuses a
+  route with a stop more than 40 m away, measured a little differently); without a line of two
+  points, no route is sent;
+- it is written when it changes (another trip, or the line arriving) and again every 5 minutes, so
+  a restarted broker gets it back. It is cleared (an empty text) when the trip ends or goes away
+  and when the shift ends. Without a route of Crew's since it started, the driver's screen is left
+  as it is;
+- the trip is followed also while another app is in front of Crew on the car screen.
 
 ## Build and run
 

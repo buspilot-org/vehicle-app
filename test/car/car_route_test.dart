@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/car/car_route.dart';
 import 'package:buspilot_vehicle/src/map/geo_point.dart';
+import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/road/road_controller.dart';
 import 'package:buspilot_vehicle/src/road/road_trip.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,9 @@ import '../helpers/road_fakes.dart';
 /// The driver's screen's side of KUKSA, as the test sees it.
 class FakeRouteSink implements CarRouteSink {
   final routes = <String>[];
+
+  /// While set, route writes wait for it.
+  Completer<void>? hold;
   int shuttles = 0;
   bool fail = false;
   bool closed = false;
@@ -18,6 +23,7 @@ class FakeRouteSink implements CarRouteSink {
   @override
   Future<void> route(String geojson) async {
     if (fail) throw StateError('no broker');
+    await hold?.future;
     routes.add(geojson);
   }
 
@@ -159,5 +165,89 @@ void main() {
       expect((features(sink.routes.single).first['geometry']['coordinates'] as List).length, 5);
       await handover.dispose();
     });
+
+    test('a clear that failed is tried again, and the shift end clears too', () async {
+      final handover = CarRouteHandover(road, sink: () => sink);
+      await road.refresh();
+      await pumpEventQueue();
+      sink.fail = true;
+      api.tripNow = null;
+      await road.refresh();
+      await pumpEventQueue();
+      sink.fail = false;
+      await road.refresh();
+      await pumpEventQueue();
+      expect(sink.routes.last, '');
+      sink.fail = true;
+      api.tripNow = demoTrip(located: true);
+      await road.refresh();
+      await pumpEventQueue();
+      sink.fail = false;
+      await handover.dispose();
+      expect(sink.routes.last, '', reason: 'a route may be shown: cleared at the end');
+    });
+
+    test('the shift ends while the first route is on its way: cleared after it', () async {
+      sink.hold = Completer<void>();
+      final handover = CarRouteHandover(road, sink: () => sink);
+      await road.refresh();
+      await pumpEventQueue();
+      final done = handover.dispose();
+      await pumpEventQueue();
+      expect(sink.routes, isEmpty);
+      sink.hold!.complete();
+      sink.hold = null;
+      await done;
+      expect(sink.routes, hasLength(2));
+      expect(sink.routes.last, '');
+    });
+
+    test('the line cannot be loaded while online: the stops stand in, the line replaces them later', () async {
+      final api2 = _FailingLine(api);
+      final road2 = RoadController(api: api2, vehicleId: 'v1');
+      final h2 = CarRouteHandover(road2, sink: () => sink);
+      await road2.refresh();
+      await pumpEventQueue();
+      expect(road2.offline, isFalse);
+      expect((features(sink.routes.last).first['geometry']['coordinates'] as List).length, 5);
+      api2.failLine = false;
+      await road2.refresh();
+      await pumpEventQueue();
+      expect((features(sink.routes.last).first['geometry']['coordinates'] as List).length, demoLine(5).length);
+      await h2.dispose();
+      road2.dispose();
+    });
+
+    test('no line and too few placed stops: no route sent (the old one is cleared)', () {
+      expect(routeGeoJson(demoTrip(), const []), '');
+    });
+
+    test('the same route again after a while: a restarted broker gets it back', () async {
+      var now = DateTime(2026, 12, 15, 9);
+      final handover = CarRouteHandover(road, sink: () => sink, clock: () => now);
+      await road.refresh();
+      await pumpEventQueue();
+      now = now.add(const Duration(minutes: 6));
+      await road.refresh();
+      await pumpEventQueue();
+      expect(sink.routes, hasLength(2));
+      expect(sink.shuttles, 2);
+      await handover.dispose();
+    });
   });
+}
+
+/// The engine answers the trip, but not its line, until [failLine] is off.
+class _FailingLine extends FakeRoadApi {
+  _FailingLine(FakeRoadApi a) : super(tripNow: a.tripNow) {
+    lineNow = a.lineNow;
+  }
+
+  bool failLine = true;
+
+  @override
+  Future<List<GeoPoint>> line(String tripInstanceId) async {
+    if (failLine) throw const EngineCheckException(500);
+    return super.line(tripInstanceId);
+  }
 }
