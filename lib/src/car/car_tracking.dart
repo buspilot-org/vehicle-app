@@ -11,20 +11,22 @@ import 'car_positions.dart';
 /// position over KUKSA, sent to the engine as a phone sends it (OsmAnd,
 /// the shift's device ID), every [TrackingConfig.defaultIntervalSeconds].
 ///
-/// A car standing still writes the same position again and again; the
-/// broker passes on only changes, so the last position is sent again with
-/// the current time as long as the car still writes it. When the car
-/// writes nothing (or the broker is gone), nothing is sent and [silent]
-/// says so: the bus then shows as "position missing" in Office, as a phone
-/// without GPS would.
+/// The broker keeps the last value of a signal after its writer has gone,
+/// and its subscription also passes on other signals (speed, doors) with the
+/// old position. So a position counts only while the car writes it right
+/// now: before each send the broker is asked ([CarPositions.isWritten]).
+/// A car standing still keeps writing the same values, so it stays live
+/// and its position goes out again with the current time.
+///
+/// When the car writes nothing, there is no broker, or no position has come
+/// yet, nothing is sent and [silent] says so: the bus then shows as
+/// "position missing" in Office, as a phone without GPS would.
 class CarScreenTracking implements ShiftTracking {
   CarScreenTracking({
     CarPositions Function()? positions,
     http.Client? client,
     DateTime Function()? clock,
     this.every = const Duration(seconds: TrackingConfig.defaultIntervalSeconds),
-    this.freshFor = const Duration(seconds: 15),
-    this.checkEvery = const Duration(seconds: 30),
   }) : _positions = positions ?? KuksaCarPositions.new,
        _client = client ?? http.Client(),
        _now = clock ?? DateTime.now;
@@ -33,15 +35,8 @@ class CarScreenTracking implements ShiftTracking {
   final http.Client _client;
   final DateTime Function() _now;
 
-  /// How often a position goes to the engine.
+  /// How often the broker is asked and a position goes to the engine.
   final Duration every;
-
-  /// A position from the car counts as current this long.
-  final Duration freshFor;
-
-  /// How often to ask whether the car still writes its position, once no
-  /// new position came for [freshFor].
-  final Duration checkEvery;
 
   final _changes = _Changes();
   CarPositions? _source;
@@ -50,60 +45,74 @@ class CarScreenTracking implements ShiftTracking {
   Uri? _server;
   String? _deviceId;
 
-  CarFix? _last;
-  DateTime? _lastAt;
+  /// Counts starts and stops: work begun for an earlier start is dropped.
+  int _run = 0;
 
-  /// When the car was last seen writing (a check said so).
-  DateTime? _writtenAt;
-  DateTime? _checkedAt;
-  bool _checking = false;
+  /// Starts and stops one after the other.
+  Future<void> _queue = Future.value();
+
+  /// The latest values from the car (may be old: see the class comment).
+  CarFix? _last;
+  bool _ticking = false;
   bool _silent = false;
 
-  /// The car sends no position right now (after the first check): said
-  /// calmly on the shift screen. False while not tracking.
+  /// The car sends no position right now: said calmly on the shift screen.
+  /// Also true right after start until the car is seen writing.
   bool get silent => _silent;
+
+  Future<T> _serial<T>(Future<T> Function() f) {
+    final next = _queue.then((_) => f());
+    _queue = next.then((_) {}, onError: (_) {});
+    return next;
+  }
 
   @override
   Future<void> init() async {}
 
   @override
-  Future<bool> start({required String serverUrl, required String deviceId}) async {
+  Future<bool> start({required String serverUrl, required String deviceId}) => _serial(() async {
     final uri = Uri.tryParse(serverUrl);
     if (uri == null || !uri.hasScheme) return false;
     if (_timer != null && _server == uri && _deviceId == deviceId) return true;
-    await stop();
+    await _stop();
+    final run = ++_run;
     _server = uri;
     _deviceId = deviceId;
-    final source = _positions();
-    _source = source;
-    _sub = source.fixes.listen((fix) {
-      _last = fix;
-      _lastAt = _now();
-      _setSilent(false);
-    }, onError: (_) {});
-    _timer = Timer.periodic(every, (_) => _tick());
+    _silent = true;
+    try {
+      final source = _positions();
+      _source = source;
+      _sub = source.fixes.listen((fix) {
+        if (run == _run) _last = fix;
+      }, onError: (_) {});
+    } catch (e) {
+      // A wrong KUKSA_ADDRESS: the shift runs, the car stays silent.
+      debugPrint('car positions: $e');
+    }
+    _timer = Timer.periodic(every, (_) => _tick(run));
     _changes.notify();
     return true;
-  }
+  });
 
   @override
   Future<void> resume({required String serverUrl, required String deviceId}) => start(serverUrl: serverUrl, deviceId: deviceId);
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() => _serial(_stop);
+
+  Future<void> _stop() async {
+    _run++;
     _timer?.cancel();
     _timer = null;
     // Not awaited: nothing comes after it that needs the stream gone.
     unawaited(_sub?.cancel());
     _sub = null;
-    await _source?.close();
+    final source = _source;
     _source = null;
     _last = null;
-    _lastAt = null;
-    _writtenAt = null;
-    _checkedAt = null;
     _silent = false;
     _changes.notify();
+    await source?.close().catchError((_) {});
   }
 
   @override
@@ -124,54 +133,44 @@ class CarScreenTracking implements ShiftTracking {
     _changes.notify();
   }
 
-  bool _within(DateTime? at, DateTime now, Duration window) => at != null && now.difference(at) < window;
-
-  Future<void> _tick() async {
-    final now = _now();
-    // A new position came lately: the car drives (or just stopped).
-    final moving = _within(_lastAt, now, freshFor + every);
-    // Standing still, or nothing came: ask the broker now and then.
-    if (!moving) await _check(now);
-    // The last check said the car still writes; good until the next one.
-    final written = _within(_writtenAt, now, checkEvery + every * 2);
-    final fix = _last;
-    if (fix == null || !(moving || written)) return;
-    await _send(fix, now);
-  }
-
-  /// Asks the broker whether the car still writes its position, at most
-  /// every [checkEvery].
-  Future<void> _check(DateTime now) async {
-    final checked = _checkedAt;
-    if (_checking || (checked != null && now.difference(checked) < checkEvery)) return;
-    final source = _source;
-    if (source == null) return;
-    _checking = true;
-    _checkedAt = now;
-    bool? written;
+  Future<void> _tick(int run) async {
+    // A slow broker or engine: the next tick waits for this one.
+    if (_ticking) return;
+    _ticking = true;
     try {
-      written = await source.isWritten();
-    } catch (_) {
-      written = null;
+      final source = _source;
+      bool? written;
+      try {
+        written = source == null ? null : await source.isWritten();
+      } catch (_) {
+        written = null;
+      }
+      if (run != _run) return;
+      final fix = _last;
+      final live = written == true && fix != null;
+      _setSilent(!live);
+      if (live) await _send(fix, _now(), run);
     } finally {
-      _checking = false;
+      _ticking = false;
     }
-    if (_source != source) return;
-    if (written == true) _writtenAt = _now();
-    _setSilent(written != true);
   }
 
-  Future<void> _send(CarFix fix, DateTime at) async {
+  Future<void> _send(CarFix fix, DateTime at, int run) async {
     final server = _server;
     final id = _deviceId;
-    if (server == null || id == null) return;
-    final body = osmAndBody(id, fix, at);
+    if (server == null || id == null || run != _run) return;
     try {
-      await _client.post(server, headers: {'content-type': 'application/x-www-form-urlencoded'}, body: body).timeout(every);
+      await _client
+          .post(server, headers: {'content-type': 'application/x-www-form-urlencoded'}, body: osmAndBody(id, fix, at))
+          .timeout(every);
     } catch (_) {
       // Offline or the engine is busy: the next tick sends a newer one.
     }
   }
+}
+
+class _Changes extends ChangeNotifier {
+  void notify() => notifyListeners();
 }
 
 /// The OsmAnd form the engine takes (`/v1/positions`): as the Traccar Client
@@ -187,7 +186,3 @@ String osmAndBody(String deviceId, CarFix fix, DateTime at) => Uri(
     'bearing': fix.headingDeg.toStringAsFixed(1),
   },
 ).query;
-
-class _Changes extends ChangeNotifier {
-  void notify() => notifyListeners();
-}

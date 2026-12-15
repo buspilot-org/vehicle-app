@@ -70,11 +70,15 @@ void main() {
     expect(body['bearing'], '90.0');
   });
 
+  void startTracking(FakeAsync async) {
+    tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
+    async.flushMicrotasks();
+  }
+
   test('driving: the latest position every 10 s, with the shift device ID', () {
     fakeAsync((async) {
       setUpTracking(async);
-      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
-      async.flushMicrotasks();
+      startTracking(async);
       expect(tracking.running, isTrue);
       car.controller.add(_fix);
       advance(async, const Duration(seconds: 10));
@@ -85,16 +89,13 @@ void main() {
       expect(sent, hasLength(2));
       expect(sent.last['bearing'], '45.0');
       expect(tracking.silent, isFalse);
-      // Only while the car drives does the broker stay unasked.
-      expect(car.checks, 0);
     });
   });
 
   test('standing still: the same position again with the current time while the car still writes it', () {
     fakeAsync((async) {
       setUpTracking(async);
-      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
-      async.flushMicrotasks();
+      startTracking(async);
       car.controller.add(_fix);
       for (var i = 0; i < 12; i++) {
         advance(async, const Duration(seconds: 10));
@@ -102,65 +103,137 @@ void main() {
       expect(sent, hasLength(12));
       expect(sent.map((p) => p['timestamp']).toSet(), hasLength(12));
       expect(tracking.silent, isFalse);
-      // Asked now and then, not every time.
-      expect(car.checks, inInclusiveRange(2, 5));
     });
   });
 
-  test('the car sends nothing: nothing is sent, said calmly; back as soon as it sends', () {
+  test('the position stops being written: nothing more is sent from the next tick on, said calmly; back when it is written again', () {
     fakeAsync((async) {
       setUpTracking(async);
       var changes = 0;
       tracking.changes.addListener(() => changes++);
-      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
-      async.flushMicrotasks();
+      startTracking(async);
       car.controller.add(_fix);
       advance(async, const Duration(seconds: 10));
       expect(sent, hasLength(1));
-      // The feeder stops: the broker keeps the old value, nothing writes it.
       car.written = false;
-      for (var i = 0; i < 10; i++) {
-        advance(async, const Duration(seconds: 10));
-      }
+      advance(async, const Duration(seconds: 10));
+      expect(sent, hasLength(1), reason: 'no old position sent as new');
       expect(tracking.silent, isTrue);
-      final before = sent.length;
-      advance(async, const Duration(seconds: 60));
-      expect(sent.length, before, reason: 'no old position sent as new');
       final changesBefore = changes;
       car.written = true;
-      car.controller.add(_fix);
       advance(async, const Duration(seconds: 10));
       expect(tracking.silent, isFalse);
       expect(changes, greaterThan(changesBefore));
-      expect(sent.length, before + 1);
+      expect(sent, hasLength(2));
     });
   });
 
-  test('no broker at all: silent, nothing sent', () {
+  test('other signals keep coming with a frozen position: still not sent (vehicle-app#151 review)', () {
     fakeAsync((async) {
       setUpTracking(async);
-      car.written = null;
-      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
+      startTracking(async);
+      car.written = false;
+      for (var i = 0; i < 6; i++) {
+        // The broker passes on the old position with each speed or door change.
+        car.controller.add(_fix);
+        advance(async, const Duration(seconds: 10));
+      }
+      expect(sent, isEmpty);
+      expect(tracking.silent, isTrue);
+    });
+  });
+
+  test('the stored value right after start is not sent unless the car writes it', () {
+    fakeAsync((async) {
+      setUpTracking(async);
+      car.written = false;
+      startTracking(async);
+      expect(tracking.silent, isTrue, reason: 'nothing seen yet');
+      car.controller.add(_fix);
+      advance(async, const Duration(seconds: 10));
+      expect(sent, isEmpty);
+    });
+  });
+
+  test('written but no position has come (the subscription fails): silent, nothing sent', () {
+    fakeAsync((async) {
+      setUpTracking(async);
+      startTracking(async);
       advance(async, const Duration(seconds: 30));
       expect(tracking.silent, isTrue);
       expect(sent, isEmpty);
     });
   });
 
-  test('stop closes the connection to the car; start again with the same values does not restart', () {
+  test('no broker, or the check fails: silent, nothing sent', () {
     fakeAsync((async) {
       setUpTracking(async);
-      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
+      car.written = null;
+      startTracking(async);
+      car.controller.add(_fix);
+      advance(async, const Duration(seconds: 30));
+      expect(tracking.silent, isTrue);
+      expect(sent, isEmpty);
+    });
+  });
+
+  test('a wrong broker address: the shift still starts, the car is silent', () {
+    fakeAsync((async) {
+      sent = [];
+      tracking = CarScreenTracking(positions: () => throw const FormatException('host:abc'), client: MockClient((r) async => http.Response('', 200)));
+      bool? ok;
+      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef').then((v) => ok = v);
       async.flushMicrotasks();
+      expect(ok, isTrue);
+      async.elapse(const Duration(seconds: 20));
+      expect(tracking.silent, isTrue);
+      expect(tracking.running, isTrue);
+    });
+  });
+
+  test('stop closes the connection to the car; start again with the same values does not restart; another device ID does', () {
+    fakeAsync((async) {
+      setUpTracking(async);
+      var made = 0;
+      tracking = CarScreenTracking(
+        positions: () {
+          made++;
+          return car = FakeCarPositions();
+        },
+        client: MockClient((r) async => http.Response('', 200)),
+      );
+      startTracking(async);
       final first = car;
-      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
-      async.flushMicrotasks();
+      startTracking(async);
+      expect(made, 1);
       expect(first.closed, isFalse);
+      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-fedcba9876543210');
+      async.flushMicrotasks();
+      expect(made, 2);
+      expect(first.closed, isTrue);
       tracking.stop();
       async.flushMicrotasks();
-      expect(first.closed, isTrue);
+      expect(car.closed, isTrue);
       expect(tracking.running, isFalse);
       expect(tracking.silent, isFalse);
+    });
+  });
+
+  test('overlapping starts make one connection', () {
+    fakeAsync((async) {
+      setUpTracking(async);
+      var made = 0;
+      tracking = CarScreenTracking(
+        positions: () {
+          made++;
+          return FakeCarPositions();
+        },
+        client: MockClient((r) async => http.Response('', 200)),
+      );
+      tracking.start(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
+      tracking.resume(serverUrl: 'https://engine.example/v1/positions', deviceId: 'bpv-0123456789abcdef');
+      async.flushMicrotasks();
+      expect(made, 1);
     });
   });
 }

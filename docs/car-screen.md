@@ -27,9 +27,10 @@ Databroker, with the Dart client of [maplibre-ivi](https://github.com/dkastl/map
 phone does: OsmAnd to `/v1/positions` with the shift's device ID, every 10 s.
 
 - The broker's address is `KUKSA_ADDRESS`, else `127.0.0.1:55555`.
-- A car standing still writes the same values again; the broker passes on only changes, so the
-  last position is sent again with the current time as long as the car still writes it (checked
-  every 30 s).
+- The broker keeps a signal's last value after its writer has gone. So before each send Crew asks
+  whether the car writes its position right now (a new latitude timestamp within 2.5 s). The
+  car's position source must therefore write at least once a second, also while standing still;
+  then a standing bus stays live and its position goes out again with the current time.
 - When the car writes nothing, or there is no broker, nothing is sent. The shift screen says
   calmly that the car is not sending its location right now, and Office shows the bus as
   "position missing". It goes on by itself once the car sends again.
