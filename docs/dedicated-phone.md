@@ -62,6 +62,12 @@ Without device owner the app still works, with two limits:
   protected by a PIN yet, so anyone in the bus who knows it can do it.
 - In kiosk mode the app cannot open system settings. Leave kiosk mode first
   when you need them.
+- **The phone's ID and vehicle token:** the app's settings show the Buspilot
+  address, the device ID and the vehicle token locked: the ID only by its
+  first and last four characters, the token hidden. To see or change them,
+  **long-press** "Show and change" and confirm, the same as leaving kiosk
+  mode. Like that, it keeps them from a passing glance, not from someone who
+  knows the step; a PIN for both is a later improvement.
 
 ## 4. Start on boot
 

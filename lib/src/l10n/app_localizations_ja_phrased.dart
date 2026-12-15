@@ -1960,4 +1960,22 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get busScreenOtherPerson => _p(super.busScreenOtherPerson);
+
+  @override
+  String get settingsLockedNote => _p(super.settingsLockedNote);
+
+  @override
+  String get settingsUnlockLongPress => _p(super.settingsUnlockLongPress);
+
+  @override
+  String get settingsUnlockHint => _p(super.settingsUnlockHint);
+
+  @override
+  String get settingsUnlockTitle => _p(super.settingsUnlockTitle);
+
+  @override
+  String get settingsUnlockBody => _p(super.settingsUnlockBody);
+
+  @override
+  String get settingsUnlockButton => _p(super.settingsUnlockButton);
 }

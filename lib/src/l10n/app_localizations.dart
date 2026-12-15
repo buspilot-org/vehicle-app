@@ -3997,6 +3997,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the names'**
   String get busScreenOtherPerson;
+
+  /// No description provided for @settingsLockedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The office sets where this phone sends positions, and its ID. The ID and the token are partly hidden.'**
+  String get settingsLockedNote;
+
+  /// No description provided for @settingsUnlockLongPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Show and change (press and hold)'**
+  String get settingsUnlockLongPress;
+
+  /// No description provided for @settingsUnlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold to show them.'**
+  String get settingsUnlockHint;
+
+  /// No description provided for @settingsUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the ID and the token?'**
+  String get settingsUnlockTitle;
+
+  /// No description provided for @settingsUnlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'With them, positions can be sent for this bus. Show them only when the office asks you to. After a change, positions may stop arriving.'**
+  String get settingsUnlockBody;
+
+  /// No description provided for @settingsUnlockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get settingsUnlockButton;
 }
 
 class _AppLocalizationsDelegate

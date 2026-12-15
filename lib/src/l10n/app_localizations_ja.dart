@@ -2184,4 +2184,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get busScreenOtherPerson => '名前の一覧に戻る';
+
+  @override
+  String get settingsLockedNote => '位置情報の送信先とIDは事業者が設定します。IDとトークンは一部だけ表示しています。';
+
+  @override
+  String get settingsUnlockLongPress => '表示・変更（長押し）';
+
+  @override
+  String get settingsUnlockHint => '長押しで表示します。';
+
+  @override
+  String get settingsUnlockTitle => 'IDとトークンを表示しますか？';
+
+  @override
+  String get settingsUnlockBody =>
+      'これがあると、このバスの位置情報を送れます。事業者から頼まれたときだけ表示してください。変更すると、位置情報が届かなくなることがあります。';
+
+  @override
+  String get settingsUnlockButton => '表示する';
 }

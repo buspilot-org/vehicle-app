@@ -669,5 +669,11 @@
   "busScreenShiftOpenNoName": "このバスで乗務中の人がいます。",
   "busScreenInactive": "このバスは Buspilot Office で使わない設定になっています。事務所が使う設定に戻すと、乗務を始められます。",
   "busScreenDisconnected": "この画面はバスにつながっていません。もう一度使うときは、Buspilot Office で新しいコードを作り、設定し直してください。",
-  "busScreenOtherPerson": "名前の一覧に戻る"
+  "busScreenOtherPerson": "名前の一覧に戻る",
+  "settingsLockedNote": "位置情報の送信先とIDは事業者が設定します。IDとトークンは一部だけ表示しています。",
+  "settingsUnlockLongPress": "表示・変更（長押し）",
+  "settingsUnlockHint": "長押しで表示します。",
+  "settingsUnlockTitle": "IDとトークンを表示しますか？",
+  "settingsUnlockBody": "これがあると、このバスの位置情報を送れます。事業者から頼まれたときだけ表示してください。変更すると、位置情報が届かなくなることがあります。",
+  "settingsUnlockButton": "表示する"
 }

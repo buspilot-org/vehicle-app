@@ -130,6 +130,11 @@ void main() {
     expect(findText('This looks like the previous address. Buspilot addresses end in /v1/positions.'), findsOneWidget);
     const short = 'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.';
     expect(findText(short), findsOneWidget); // hint while the old address works
+    // The address and the ID are locked until a press and hold (vehicle-app#163).
+    await tester.longPress(find.byKey(const Key('settings-unlock')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Show'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'https://engine.example.org/v1/positions');
     await tester.pump();
     expect(findText('Where this phone sends the bus position'), findsOneWidget);

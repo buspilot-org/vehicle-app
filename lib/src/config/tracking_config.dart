@@ -424,3 +424,13 @@ String generateDeviceId([Random? random]) {
   final rng = random ?? Random.secure();
   return 'bpv-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
 }
+
+/// [id] for the screen while the settings are locked (vehicle-app#163): the
+/// first and last four characters of a long ID ("bpv-" and enough to tell
+/// two phones apart), dots for the rest; a short ID only dots.
+String maskId(String id) {
+  final v = id.trim();
+  if (v.isEmpty) return '';
+  if (v.length < 16) return '••••••••';
+  return '${v.substring(0, 4)}••••••••${v.substring(v.length - 4)}';
+}
