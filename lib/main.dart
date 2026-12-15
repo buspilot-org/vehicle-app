@@ -19,9 +19,9 @@ Future<void> main() async {
     // The phrase model for Japanese line breaks (budoux_dart's own licence
     // file is the unfilled Apache template).
     yield const LicenseEntryWithLineBreaks(['budoux_dart'], _budouxNotice);
-    // The KUKSA client (vehicle-app#151): its licence file is at the
+    // The car screen's map and KUKSA client (vehicle-app#151, #153): its licence file is at the
     // repository's root, outside the package, so Flutter does not find it.
-    yield const LicenseEntryWithLineBreaks(['maplibre_ivi_vehicle'], _maplibreIviNotice);
+    yield const LicenseEntryWithLineBreaks(['maplibre_ivi', 'maplibre_ivi_vehicle'], _maplibreIviNotice);
   });
   // The foreground service exists only on phones (vehicle-app#150).
   if (!carScreen) initTrackingCommunication();

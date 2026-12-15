@@ -26,13 +26,16 @@ plain data as on phones (`RoadMapData`, `roadLineGeoJson` and the other two):
 
 - maplibre-ivi takes its sources from the style, so Crew fetches the map style once, adds the
   route's three GeoJSON sources and the layers in the phone's colours on top, makes the style's
-  relative URLs absolute and loads it from a temporary file. Without a connection it tries again
-  every 30 s; meanwhile the map column stays empty;
+  relative URLs absolute and loads it from a file in the app's cache folder. Without a connection
+  it tries again every 30 s; meanwhile the map column stays empty. A new style (theme, language)
+  is set on the same map once it is ready;
 - the bus is followed at zoom 16; without a bus the camera shows the whole line;
 - no gestures; the attribution of the style's sources is shown in a small line;
-- the tile cache is a file in the temporary folder;
+- the tile cache is a file in the app's cache folder (per user, `XDG_CACHE_HOME`);
 - the native library comes from `MAPLIBRE_IVI_LIBRARY`, else `libmaplibre_ivi.so` on the library
-  path. When it does not load, the on-the-road screen has no map column.
+  path. When it does not load, or lacks a call the map needs, the on-the-road screen has no map
+  column. The library bundles MapLibre Native and its dependencies: their licence notices ship
+  with it on the car's image, not with Crew.
 
 ## The bus's position from the car
 

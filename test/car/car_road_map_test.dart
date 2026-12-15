@@ -43,8 +43,27 @@ void main() {
     expect(style['sources']['hills']['tiles'], ['https://maps.example/hills/{z}/{x}/{y}.png']);
   });
 
+  test('several sprites and a GeoJSON source by URL also made absolute', () {
+    final b = base()
+      ..['sprite'] = [
+        {'id': 'default', 'url': '/sprites/a'},
+      ];
+    (b['sources'] as Map<String, dynamic>)['areas'] = {'type': 'geojson', 'data': 'areas.geojson'};
+    final style = carMapStyle(b, Uri.parse('https://maps.example/styles/x.json'), colours);
+    expect(style['sprite'][0]['url'], 'https://maps.example/sprites/a');
+    expect(style['sources']['areas']['data'], 'https://maps.example/styles/areas.geojson');
+  });
+
   test('the attribution as plain text', () {
     expect(carMapAttribution(base()), '© OpenMapTiles © OpenStreetMap contributors');
+    expect(
+      carMapAttribution({
+        'sources': {
+          'a': {'attribution': 'Tiles&nbsp;&amp; data'},
+        },
+      }),
+      'Tiles & data',
+    );
   });
 
   test('the camera fits the line, not closer than following the bus', () {

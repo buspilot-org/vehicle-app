@@ -4,8 +4,10 @@ import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_ivi/maplibre_ivi.dart' as ivi;
+import 'package:path_provider/path_provider.dart';
 
 import '../map/geo_point.dart';
 import '../map/map_style.dart';
@@ -18,16 +20,36 @@ import '../ui/theme.dart';
 Widget carRoadMap(BuildContext context, RoadMapData data) => CarRoadMap(data: data);
 
 /// Whether the map's native library loads (`MAPLIBRE_IVI_LIBRARY`, else
-/// `libmaplibre_ivi.so` on the library path). Without it the on-the-road
-/// screen has no map column, rather than an error in the driver's view.
+/// `libmaplibre_ivi.so` on the library path) and has every call the map
+/// needs. Without it the on-the-road screen has no map column, rather than
+/// an error in the driver's view.
 bool get carMapAvailable => _available ??= _probe();
 bool? _available;
+
+/// The calls the plugin needs, and `set_geojson` for the route.
+const _needed = [
+  'mlivi_map_create',
+  'mlivi_map_texture_id',
+  'mlivi_map_set_size',
+  'mlivi_map_set_style_url',
+  'mlivi_map_jump_to',
+  'mlivi_map_move_by',
+  'mlivi_map_scale_by',
+  'mlivi_map_rotate_by',
+  'mlivi_map_pitch_by',
+  'mlivi_map_destroy',
+  'mlivi_last_error',
+  'mlivi_map_set_geojson',
+];
 
 bool _probe() {
   final path = Platform.environment['MAPLIBRE_IVI_LIBRARY'];
   try {
-    DynamicLibrary.open(path != null && path.isNotEmpty ? path : 'libmaplibre_ivi.so');
-    return true;
+    final lib = DynamicLibrary.open(path != null && path.isNotEmpty ? path : 'libmaplibre_ivi.so');
+    final missing = [for (final n in _needed) if (!lib.providesSymbol(n)) n];
+    if (missing.isEmpty) return true;
+    debugPrint('car map: map library too old, missing ${missing.join(', ')}');
+    return false;
   } on Object catch (e) {
     debugPrint('car map: no map library: $e');
     return false;
@@ -122,11 +144,18 @@ void _absoluteUrls(Map<String, dynamic> style, Uri base) {
   for (final key in ['sprite', 'glyphs']) {
     if (style[key] is String) style[key] = fix(style[key] as String);
   }
+  // Several sprites: `[{id, url}]`.
+  if (style['sprite'] is List) {
+    for (final s in style['sprite'] as List) {
+      if (s is Map && s['url'] is String) s['url'] = fix(s['url'] as String);
+    }
+  }
   final sources = style['sources'];
   if (sources is Map) {
     for (final s in sources.values) {
       if (s is! Map) continue;
       if (s['url'] is String) s['url'] = fix(s['url'] as String);
+      if (s['type'] == 'geojson' && s['data'] is String) s['data'] = fix(s['data'] as String);
       if (s['tiles'] is List) s['tiles'] = [for (final t in s['tiles'] as List) t is String ? fix(t) : t];
     }
   }
@@ -142,7 +171,13 @@ String carMapAttribution(Map<String, dynamic> style) {
     for (final s in sources.values) {
       final a = s is Map ? s['attribution'] : null;
       if (a is! String) continue;
-      final text = a.replaceAll(RegExp(r'<[^>]*>'), '').replaceAll('&copy;', '©').replaceAll(RegExp(r'\s+'), ' ').trim();
+      final text = a
+          .replaceAll(RegExp(r'<[^>]*>'), '')
+          .replaceAll('&copy;', '©')
+          .replaceAll('&nbsp;', ' ')
+          .replaceAll('&amp;', '&')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
       if (text.isNotEmpty) parts.add(text);
     }
   }
@@ -150,34 +185,43 @@ String carMapAttribution(Map<String, dynamic> style) {
 }
 
 /// A style ready for the map: a file URL and its attribution line.
-typedef _ReadyStyle = ({String url, String attribution});
+typedef _ReadyStyle = ({String url, String attribution, String cachePath});
 
 final _styles = <String, Future<_ReadyStyle>>{};
 
+/// The app's cache folder for the map (per user, `XDG_CACHE_HOME`).
+Future<Directory> _cacheDir() async {
+  final dir = Directory('${(await getApplicationCacheDirectory()).path}/map');
+  await dir.create(recursive: true);
+  return dir;
+}
+
 /// Fetches the style once per URL and colours, adds the route's layers and
-/// writes it to a file (maplibre-ivi takes a style by URL).
+/// writes it to a file in the cache folder, one per style (maplibre-ivi
+/// takes a style by URL).
 Future<_ReadyStyle> _readyStyle(String url, CarMapColours colours) {
   final key = '$url ${colours.primary} ${colours.accent} ${colours.unknown}';
   return _styles.putIfAbsent(key, () async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
-      final base = Uri.parse(url);
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-      try {
-        final res = await (await client.getUrl(base)).close().timeout(const Duration(seconds: 20));
+      return await () async {
+        final base = Uri.parse(url);
+        final res = await (await client.getUrl(base)).close();
         if (res.statusCode != 200) throw HttpException('style: ${res.statusCode}');
         final text = await res.transform(utf8.decoder).join();
         final style = carMapStyle(jsonDecode(text) as Map<String, dynamic>, base, colours);
-        final dir = await Directory.systemTemp.createTemp('buspilot-crew-map-');
-        final file = File('${dir.path}/style.json');
+        final name = 'style-${key.hashCode.toUnsigned(32).toRadixString(16)}.json';
+        final dir = await _cacheDir();
+        final file = File('${dir.path}/$name');
         await file.writeAsString(jsonEncode(style), flush: true);
-        return (url: Uri.file(file.path).toString(), attribution: carMapAttribution(style));
-      } finally {
-        client.close();
-      }
+        return (url: Uri.file(file.path).toString(), attribution: carMapAttribution(style), cachePath: '${dir.path}/tiles.db');
+      }().timeout(const Duration(seconds: 30));
     } on Object {
       // Try again next time (no connection yet).
       unawaited(Future<void>(() => _styles.remove(key)));
       rethrow;
+    } finally {
+      client.close(force: true);
     }
   });
 }
@@ -227,69 +271,92 @@ class CarRoadMap extends StatefulWidget {
 
 class _CarRoadMapState extends State<CarRoadMap> {
   final _c = ivi.MapLibreMapController();
+
+  /// The style shown; a new one (theme, language) replaces it on the same
+  /// map once it is ready, and the map keeps the route's data meanwhile.
   _ReadyStyle? _style;
-  String? _styleFor;
+
+  /// The style wanted (URL and colours), and whether it is being loaded.
+  String? _want;
+  bool _loading = false;
   Timer? _retry;
 
-  /// What the map has, by source; the map is told only about changes (the
-  /// screen rebuilds every few seconds for its clock).
-  final _drawn = <String, String>{};
+  /// What the map has: it is told only about changes (the screen rebuilds
+  /// every few seconds for its clock).
+  List<GeoPoint>? _drawnLine;
+  bool? _drawnStraight;
+  String? _drawnStops;
+  GeoPoint? _drawnBus;
+  bool _busDrawn = false;
   int _drawnGeneration = -1;
   GeoPoint? _cameraAt;
   bool _framed = false;
   Size _size = Size.zero;
 
-  /// Tries left while the style is still loading (sources not there yet).
+  /// Tries left when the map refused the data (not created yet).
   int _tries = 0;
 
   void _loadStyle(String url, CarMapColours colours) {
-    if (_styleFor == url && (_style != null || _retry != null)) return;
-    _styleFor = url;
+    final want = '$url ${colours.primary} ${colours.accent} ${colours.unknown}';
+    if (want == _want && (_loading || _retry != null || _style != null)) return;
+    _want = want;
+    _loading = true;
     _retry?.cancel();
     _retry = null;
     _readyStyle(url, colours).then(
       (s) {
-        if (!mounted || _styleFor != url) return;
+        if (!mounted || _want != want) return;
+        _loading = false;
         setState(() => _style = s);
       },
       onError: (Object e) {
         debugPrint('car map: style not loaded: $e');
-        if (!mounted || _styleFor != url) return;
-        // Again in a while; meanwhile the column stays calm and empty.
+        if (!mounted || _want != want) return;
+        _loading = false;
+        // Again in a while; meanwhile the column stays calm (empty, or the
+        // style shown so far).
         _retry = Timer(const Duration(seconds: 30), () {
           _retry = null;
-          if (mounted) setState(() => _styleFor = null);
+          if (mounted) setState(() => _want = null);
         });
       },
     );
   }
 
-  /// Draws what changed. The style may not have loaded yet ([setGeoJson]
-  /// is false): then again shortly.
+  /// Draws what changed. The map refuses data only before it is created:
+  /// then again shortly.
   void _draw() {
     if (!_c.isReady || !mounted) return;
     if (_c.generation != _drawnGeneration) {
       // A new map (created anew): it has nothing yet.
-      _drawn.clear();
+      _drawnLine = null;
+      _drawnStraight = null;
+      _drawnStops = null;
+      _busDrawn = false;
       _cameraAt = null;
       _framed = false;
       _drawnGeneration = _c.generation;
     }
     final d = widget.data;
     var missed = false;
-    void put(String id, Map<String, Object?> geojson) {
-      final text = jsonEncode(geojson);
-      if (_drawn[id] == text) return;
-      if (_c.setGeoJson(id, text)) {
-        _drawn[id] = text;
-      } else {
-        missed = true;
-      }
+    bool put(String id, Map<String, Object?> geojson) {
+      final ok = _c.setGeoJson(id, jsonEncode(geojson));
+      if (!ok) missed = true;
+      return ok;
     }
 
-    put(_srcLine, roadLineGeoJson(d));
-    put(_srcStops, roadStopsGeoJson(d));
-    put(_srcBus, roadBusGeoJson(d.bus));
+    if (!(identical(_drawnLine, d.line) || listEquals(_drawnLine, d.line)) || _drawnStraight != d.lineFromStops) {
+      if (put(_srcLine, roadLineGeoJson(d))) {
+        _drawnLine = d.line;
+        _drawnStraight = d.lineFromStops;
+      }
+    }
+    final stopsKey = [for (final s in d.stops) '${s.sequence}:${s.kind.name}:${s.point.lat},${s.point.lon}'].join(' ');
+    if (stopsKey != _drawnStops && put(_srcStops, roadStopsGeoJson(d))) _drawnStops = stopsKey;
+    if ((!_busDrawn || d.bus != _drawnBus) && put(_srcBus, roadBusGeoJson(d.bus))) {
+      _drawnBus = d.bus;
+      _busDrawn = true;
+    }
     _moveCamera(d);
     if (!missed) {
       _tries = 0;
@@ -336,7 +403,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
     final url = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness);
     _loadStyle(url, (primary: bp.primary, accent: bp.accent, unknown: bp.unknown));
     final style = _style;
-    if (style == null || _styleFor != url) return const SizedBox.expand();
+    if (style == null) return const SizedBox.expand();
     final d = widget.data;
     final start = d.bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
     // The map is created on the first layout; draw once it is there.
@@ -348,12 +415,13 @@ class _CarRoadMapState extends State<CarRoadMap> {
           children: [
             // Nothing to pan or zoom while driving.
             IgnorePointer(
+              // One map for good: a new style URL is set on it (a new map
+              // would leave the controller without one).
               child: ivi.MapLibreMap(
-                key: ValueKey(style.url),
                 styleUrl: style.url,
                 controller: _c,
                 initialCamera: ivi.MapCamera(latitude: start.lat, longitude: start.lon, zoom: CarRoadMap.followZoom),
-                cachePath: '${Directory.systemTemp.path}/buspilot-crew-map-cache.db',
+                cachePath: style.cachePath,
               ),
             ),
             if (style.attribution.isNotEmpty)
