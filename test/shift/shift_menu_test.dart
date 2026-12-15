@@ -1,4 +1,8 @@
+import 'package:buspilot_vehicle/src/car/car_screen.dart';
 import 'package:buspilot_vehicle/src/l10n/ja_phrases.dart' show wordJoiner;
+import 'package:buspilot_vehicle/src/shift/shift_api.dart' show ShiftApiError, ShiftApiException;
+import 'package:buspilot_vehicle/src/shift/shift_texts.dart' show apiErrorText;
+import 'package:buspilot_vehicle/src/l10n/l10n.dart';
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart' show HowItWorksScreen;
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
@@ -312,6 +316,35 @@ void main() {
       expect(find.byType(MenuDot), findsNothing);
       await openMenu(tester);
       expect(find.text("What's new"), findsNothing);
+    });
+  });
+
+  group('car screen (vehicle-app#150)', () {
+    setUp(() => carScreenOverride = true);
+    tearDown(() => carScreenOverride = false);
+
+    testWidgets('no joining by code: there is no camera', (tester) async {
+      await pumpHome(tester);
+      expect(controller.phase, ShiftPhase.checkIn);
+      expect(findText('Bus 2'), findsWidgets);
+      expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
+    });
+
+    testWidgets('in a shift: says calmly that this screen shares no location yet, nothing to fix', (tester) async {
+      await pumpHome(tester);
+      await tester.tap(findText('Bus 2').first);
+      await tester.pumpAndSettle();
+      expect(controller.phase, ShiftPhase.inShift);
+      expect(controller.tracksShift, isTrue);
+      expect(findText('This screen does not share the bus location yet.'), findsOneWidget);
+      expect(findText('Fix'), findsNothing);
+    });
+
+    test('sign-in that wants a captcha: ask the office, no update advice', () async {
+      final l = await AppLocalizations.delegate.load(const Locale('en'));
+      final text = apiErrorText(l, const ShiftApiException(ShiftApiError.captchaNotSetUp));
+      expect(text, contains('this screen'));
+      expect(text, isNot(contains('update')));
     });
   });
 

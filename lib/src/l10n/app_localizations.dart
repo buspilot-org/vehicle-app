@@ -2492,6 +2492,12 @@ abstract class AppLocalizations {
   /// **'The bus location is not shared yet. Tap “Fix” to allow it.'**
   String get shiftTrackingFailed;
 
+  /// No description provided for @shiftTrackingCarScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen does not share the bus location yet.'**
+  String get shiftTrackingCarScreen;
+
   /// No description provided for @shiftTrackedByOtherPhone.
   ///
   /// In en, this message translates to:
@@ -2629,6 +2635,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You cannot sign in with this version of the app. Please update the app, or ask your office.'**
   String get errCaptchaNotSetUp;
+
+  /// No description provided for @errCarScreenSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with an email code does not work on this screen yet. Please ask your office.'**
+  String get errCarScreenSignIn;
 
   /// No description provided for @errSignedOut.
   ///

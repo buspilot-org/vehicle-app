@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../check/system_check.dart';
+import '../car/car_screen.dart';
 import '../l10n/l10n.dart';
 import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
@@ -106,9 +107,13 @@ class ShiftScreen extends StatelessWidget {
             });
           }
           final driver = c.crewRole == CrewRole.driver;
-          final tracking = c.tracksShift;
+          // A car screen sends no positions of its own yet (vehicle-app#151):
+          // said calmly, with nothing to fix.
+          final tracking = c.tracksShift && !carScreen;
           final String trackingText;
-          if (tracking) {
+          if (c.tracksShift && carScreen) {
+            trackingText = l.shiftTrackingCarScreen;
+          } else if (tracking) {
             trackingText = c.trackingRunning ? l.shiftTrackingOn : l.shiftTrackingFailed;
           } else if (s.trackingDeviceId != null) {
             trackingText = l.shiftTrackedByOtherPhone;

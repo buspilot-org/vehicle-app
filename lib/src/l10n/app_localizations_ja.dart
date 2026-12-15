@@ -1341,6 +1341,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shiftTrackingFailed => 'まだ車両の位置を共有できていません。「設定する」を押して許可してください。';
 
   @override
+  String get shiftTrackingCarScreen => 'この画面からは、まだ車両の位置を共有しません。';
+
+  @override
   String get shiftTrackedByOtherPhone => '運転手の端末が車両の位置を共有しています。';
 
   @override
@@ -1416,6 +1419,9 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get errCaptchaNotSetUp =>
       'このままではログインできません。アプリを最新版に更新するか、事務所に確認してください。';
+
+  @override
+  String get errCarScreenSignIn => 'この画面では、まだメールのコードでログインできません。事務所に確認してください。';
 
   @override
   String get errSignedOut => 'もう一度ログインしてください。';

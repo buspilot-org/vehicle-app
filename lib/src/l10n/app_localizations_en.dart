@@ -1407,6 +1407,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The bus location is not shared yet. Tap “Fix” to allow it.';
 
   @override
+  String get shiftTrackingCarScreen =>
+      'This screen does not share the bus location yet.';
+
+  @override
   String get shiftTrackedByOtherPhone =>
       'The driver\'s phone shares the bus location.';
 
@@ -1491,6 +1495,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errCaptchaNotSetUp =>
       'You cannot sign in with this version of the app. Please update the app, or ask your office.';
+
+  @override
+  String get errCarScreenSignIn =>
+      'Signing in with an email code does not work on this screen yet. Please ask your office.';
 
   @override
   String get errSignedOut => 'Please sign in again.';

@@ -9,7 +9,7 @@ import '../helpers/localized_app.dart';
 // A car screen (vehicle-app#150): no Android services, no camera.
 void main() {
   setUp(() => carScreenOverride = true);
-  tearDown(() => carScreenOverride = null);
+  tearDown(() => carScreenOverride = false);
 
   test('the car screen follows the override in tests', () {
     expect(carScreen, isTrue);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../car/car_screen.dart';
 import '../l10n/l10n.dart';
 import '../setup/setup_payload.dart';
 import 'shift_api.dart';
@@ -10,7 +11,8 @@ String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error)
   ShiftApiError.invalidCode => l.errInvalidCode,
   ShiftApiError.rateLimited => l.errRateLimited,
   ShiftApiError.captchaFailed => l.errCaptchaFailed,
-  ShiftApiError.captchaNotSetUp => l.errCaptchaNotSetUp,
+  // No captcha on a car screen (vehicle-app#150): no update helps there.
+  ShiftApiError.captchaNotSetUp => carScreen ? l.errCarScreenSignIn : l.errCaptchaNotSetUp,
   ShiftApiError.signedOut => l.errSignedOut,
   ShiftApiError.notAllowed => l.errNotAllowed,
   ShiftApiError.refused => e.detail == 'vehicle is not active' ? l.errVehicleInactive : l.errDeviceRefused,
