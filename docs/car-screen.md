@@ -36,6 +36,25 @@ phone does: OsmAnd to `/v1/positions` with the shift's device ID, every 10 s.
   "position missing". It goes on by itself once the car sends again.
 - Positions that cannot be sent (offline) are not kept: the next one is newer.
 
+## The trip on the driver's screen
+
+While a trip of the shift's bus runs or is due, `CarRouteHandover` (`lib/src/car/car_route.dart`,
+vehicle-app#152) hands it to the driver's screen of maplibre-ivi over the same broker:
+
+- `Vehicle.Cabin.Infotainment.Demo.Mode` is set to `shuttle`, once;
+- `Vehicle.Cabin.Infotainment.Navigation.Route.GeoJSON` gets a FeatureCollection: the trip's
+  route line (`/v1/live/trips/:id/shape`; the stops joined when the engine has none), then the
+  stops in order as Points with `kind: "stop"`, `name` (ja) and `name_en`;
+- a stop without a place is left out;
+- a stop more than 38 m from the line is left out and logged (the driver's screen refuses a
+  route with a stop more than 40 m away, measured a little differently); without a line of two
+  points, no route is sent;
+- it is written when it changes (another trip, or the line arriving) and again every 5 minutes, so
+  a restarted broker gets it back. It is cleared (an empty text) when the trip ends or goes away
+  and when the shift ends. Without a route of Crew's since it started, the driver's screen is left
+  as it is;
+- the trip is followed also while another app is in front of Crew on the car screen.
+
 ## Build and run
 
 With the Flutter version of ivi-homescreen (see `.flutter-version` there):

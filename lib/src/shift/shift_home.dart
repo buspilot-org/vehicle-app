@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../car/car_route.dart';
+import '../car/car_screen.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
@@ -40,6 +44,7 @@ class ShiftHome extends StatefulWidget {
     this.checkApi,
     this.phoneChecks,
     this.roadApi,
+    this.carRoute,
     this.keepScreenOn,
     this.roadMap,
     this.intro = false,
@@ -56,6 +61,10 @@ class ShiftHome extends StatefulWidget {
   /// The engine calls of the on-the-road screen (vehicle-app#19); null: not
   /// shown (no engine address).
   final RoadApi? roadApi;
+
+  /// Makes the trip handover to the driver's screen on a car screen; tests
+  /// give a fake one (vehicle-app#152).
+  final CarRouteHandover Function(RoadController road)? carRoute;
 
   /// Keeps the screen on while the on-the-road screen is shown.
   final Future<void> Function(bool on)? keepScreenOn;
@@ -102,6 +111,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   /// Follows the trip of the shift's vehicle while a shift is shown.
   RoadController? _road;
 
+  /// Hands the trip to the driver's screen on a car screen (vehicle-app#152).
+  CarRouteHandover? _carRoute;
+
   /// The trip for which the driver opened the shift details: the
   /// on-the-road screen comes back by itself with the next trip.
   String? _detailsFor;
@@ -116,6 +128,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     final api = widget.roadApi;
     final vehicleId = _c.phase == ShiftPhase.inShift ? _c.shift?.vehicleId : null;
     if (_road?.vehicleId == vehicleId && _road?.api == api) return;
+    unawaited(_carRoute?.dispose());
+    _carRoute = null;
     _road?.removeListener(_roadChanged);
     _road?.dispose();
     _road = null;
@@ -124,9 +138,10 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _roadOpened = false;
     if (api != null && vehicleId != null) {
       _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now)..addListener(_roadChanged);
+      if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).
       final state = WidgetsBinding.instance.lifecycleState;
-      if (state == null || state == AppLifecycleState.resumed) _road!.start();
+      if (carScreen || state == null || state == AppLifecycleState.resumed) _road!.start();
     }
     // The builder listens to the new controller from the next build on.
     if (rebuild && mounted) setState(() {});
@@ -232,6 +247,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _c.removeListener(_syncRoad);
+    unawaited(_carRoute?.dispose());
     _road?.removeListener(_roadChanged);
     _road?.dispose();
     super.dispose();
@@ -245,7 +261,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.paused) {
       _c.pause();
-      _road?.pause();
+      // A car screen keeps following the trip behind another app: the
+      // driver's screen shows it (vehicle-app#152), and the car has power.
+      if (!carScreen) _road?.pause();
     }
   }
 
