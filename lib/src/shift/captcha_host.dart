@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../car/car_screen.dart';
 import '../ui/captcha_view.dart';
 import 'shift_api.dart';
 
@@ -34,7 +35,8 @@ mixin CaptchaHost<T extends StatefulWidget> on State<T> {
   /// [ShiftApiError.captchaNotSetUp] when Supabase wants a token and this
   /// build has no site key.
   Future<void> withCaptcha(Future<void> Function(String? captchaToken) request) async {
-    if (captchaSiteKey.isEmpty) {
+    // No web view on a car screen: sent without a token (vehicle-app#150).
+    if (captchaSiteKey.isEmpty || carScreen) {
       try {
         return await request(null);
       } on ShiftApiException catch (e) {

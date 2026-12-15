@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../check/system_check.dart';
 import '../check/system_check_screen.dart';
+import '../car/car_screen.dart';
 import '../l10n/l10n.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -389,7 +390,7 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
       content: Text(
         !driver
             ? c.l10n.leaveShiftConfirmBody
-            : controller.tracksShift
+            : controller.tracksShift && !carScreen
             ? c.l10n.endShiftConfirmBody
             : c.l10n.endShiftConfirmBodyNoTracking,
       ),

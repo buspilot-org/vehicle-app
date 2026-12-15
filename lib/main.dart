@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app_home.dart';
+import 'src/car/car_screen.dart';
 import 'src/l10n/l10n.dart';
 
 import 'src/tracking/tracking_controller.dart';
@@ -19,7 +20,8 @@ Future<void> main() async {
     // file is the unfilled Apache template).
     yield const LicenseEntryWithLineBreaks(['budoux_dart'], _budouxNotice);
   });
-  initTrackingCommunication();
+  // The foreground service exists only on phones (vehicle-app#150).
+  if (!carScreen) initTrackingCommunication();
   // The splash's wordmark decodes while the theme is read.
   prepareSplash();
   // Read before the first frame, so a chosen theme does not flash and the

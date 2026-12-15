@@ -21,8 +21,8 @@ class SetupScreen extends StatelessWidget {
     super.key,
     required this.allowHttp,
     required this.onSetUp,
-    required this.onFixed,
-    required this.onDedicated,
+    this.onFixed,
+    this.onDedicated,
     this.onSignIn,
     this.onReviewSignIn,
     this.busy = false,
@@ -36,10 +36,12 @@ class SetupScreen extends StatelessWidget {
   final Future<void> Function(SetupPayload payload) onSetUp;
 
   /// The bus's code (a phone that stays in one bus) was scanned.
-  final Future<void> Function(FixedPhonePayload payload) onFixed;
+  /// Null: no phone that stays in one bus here (a car screen,
+  /// vehicle-app#150); the section and the bus's code are not offered.
+  final Future<void> Function(FixedPhonePayload payload)? onFixed;
 
   /// "Advanced": a phone that stays in one bus, typed in the settings.
-  final Future<void> Function() onDedicated;
+  final Future<void> Function()? onDedicated;
 
   /// Opens the scanner; replaced in tests.
   final ScanCode? scan;
@@ -59,8 +61,9 @@ class SetupScreen extends StatelessWidget {
     if (text == null || !context.mounted) return;
     try {
       // The bus's code works here too: one step, no questions.
-      if (FixedPhonePayload.isFixedCode(text)) {
-        await onFixed(FixedPhonePayload.parse(text, allowHttp: allowHttp));
+      final fixed = onFixed;
+      if (fixed != null && FixedPhonePayload.isFixedCode(text)) {
+        await fixed(FixedPhonePayload.parse(text, allowHttp: allowHttp));
         return;
       }
       final payload = SetupPayload.parse(text, allowHttp: allowHttp);
@@ -78,11 +81,11 @@ class SetupScreen extends StatelessWidget {
     if (choice == null || !context.mounted) return;
     switch (choice) {
       case FixedPhoneScanned(:final payload):
-        await onFixed(payload);
+        await onFixed?.call(payload);
       case FixedPhoneUseSignIn(:final payload):
         await confirmSetup(context, payload, onSetUp);
       case FixedPhoneManual():
-        await onDedicated();
+        await onDedicated?.call();
     }
   }
 
@@ -157,20 +160,22 @@ class SetupScreen extends StatelessWidget {
             const SizedBox(height: 24),
             ...codeWays,
           ],
-          const SizedBox(height: 32),
-          const Divider(),
-          const SizedBox(height: 20),
-          Text(l.setupDedicatedTitle, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(l.setupDedicatedBody, style: muted),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const Key('setup-dedicated'),
-              onPressed: () => _fixedPhone(context),
-              child: Text(l.setupDedicatedButton),
+          if (onFixed != null) ...[
+            const SizedBox(height: 32),
+            const Divider(),
+            const SizedBox(height: 20),
+            Text(l.setupDedicatedTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(l.setupDedicatedBody, style: muted),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('setup-dedicated'),
+                onPressed: () => _fixedPhone(context),
+                child: Text(l.setupDedicatedButton),
+              ),
             ),
-          ),
+          ],
           // The app review entry (vehicle-app#81): only in builds with the
           // review setup, which is the Play build, so every driver sees it.
           // Quiet and last, and it says whom it is for.

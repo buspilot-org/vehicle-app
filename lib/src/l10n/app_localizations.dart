@@ -2054,6 +2054,24 @@ abstract class AppLocalizations {
   /// **'The camera cannot be used right now. You can enter the values by hand instead.'**
   String get cameraUnavailable;
 
+  /// No description provided for @codePasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen has no camera. Paste or type the code\'s text here.'**
+  String get codePasteHint;
+
+  /// No description provided for @codePasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get codePasteLabel;
+
+  /// No description provided for @codePasteUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this code'**
+  String get codePasteUse;
+
   /// No description provided for @signInTitle.
   ///
   /// In en, this message translates to:
@@ -2474,6 +2492,12 @@ abstract class AppLocalizations {
   /// **'The bus location is not shared yet. Tap “Fix” to allow it.'**
   String get shiftTrackingFailed;
 
+  /// No description provided for @shiftTrackingCarScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen does not share the bus location yet.'**
+  String get shiftTrackingCarScreen;
+
   /// No description provided for @shiftTrackedByOtherPhone.
   ///
   /// In en, this message translates to:
@@ -2611,6 +2635,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You cannot sign in with this version of the app. Please update the app, or ask your office.'**
   String get errCaptchaNotSetUp;
+
+  /// No description provided for @errCarScreenSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with an email code does not work on this screen yet. Please ask your office.'**
+  String get errCarScreenSignIn;
 
   /// No description provided for @errSignedOut.
   ///

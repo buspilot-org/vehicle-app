@@ -990,6 +990,15 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get cameraUnavailable => _p(super.cameraUnavailable);
 
   @override
+  String get codePasteHint => _p(super.codePasteHint);
+
+  @override
+  String get codePasteLabel => _p(super.codePasteLabel);
+
+  @override
+  String get codePasteUse => _p(super.codePasteUse);
+
+  @override
   String get signInTitle => _p(super.signInTitle);
 
   @override
@@ -1200,6 +1209,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get shiftTrackingFailed => _p(super.shiftTrackingFailed);
 
   @override
+  String get shiftTrackingCarScreen => _p(super.shiftTrackingCarScreen);
+
+  @override
   String get shiftTrackedByOtherPhone => _p(super.shiftTrackedByOtherPhone);
 
   @override
@@ -1267,6 +1279,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get errCaptchaNotSetUp => _p(super.errCaptchaNotSetUp);
+
+  @override
+  String get errCarScreenSignIn => _p(super.errCarScreenSignIn);
 
   @override
   String get errSignedOut => _p(super.errSignedOut);

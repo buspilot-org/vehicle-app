@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config/tracking_config.dart' show isEnginePositionsUrl;
+import '../car/car_screen.dart';
 import '../l10n/l10n.dart';
 import '../setup/qr_scan_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -184,20 +185,24 @@ class CheckInScreen extends StatelessWidget {
                 // A newer build is in the store (vehicle-app#103): a calm
                 // line after today's choices, never during a shift.
                 const UpdateAvailableNotice(),
-                const SizedBox(height: 12),
-                SectionTitle(l.joinTitle),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(l.joinBody, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: Text(l.joinButton),
-                    onPressed: busy ? null : () => _join(context),
+                // Joining scans the driver's QR code; a car screen has no
+                // camera and is the bus's own screen (vehicle-app#150).
+                if (!carScreen) ...[
+                  const SizedBox(height: 12),
+                  SectionTitle(l.joinTitle),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(l.joinBody, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: Text(l.joinButton),
+                      onPressed: busy ? null : () => _join(context),
+                    ),
+                  ),
+                ],
                 if (busy) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
               ],
             ),

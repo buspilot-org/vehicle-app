@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'car/car_screen.dart';
 import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
 import 'map/map_style.dart' show mapsAvailable;
@@ -29,6 +30,7 @@ import 'shift/shift_home.dart';
 import 'shift/shift_models.dart' show StaffOperator;
 import 'shift/shift_tracking.dart';
 import 'tracking/tracking_controller.dart';
+import 'tracking/tracking_permissions.dart';
 import 'tracking/tracking_screen.dart';
 import 'ui/splash.dart';
 import 'update/app_version.dart';
@@ -56,7 +58,7 @@ class AppHome extends StatefulWidget {
 
 class _AppHomeState extends State<AppHome> {
   late final SetupStore _store = widget.store ?? SetupStore();
-  late final ShiftTracking _tracking = TrackingShiftTracking(widget.trackingController);
+  late final ShiftTracking _tracking = carScreen ? CarScreenTracking() : TrackingShiftTracking(widget.trackingController);
   AppMode? _mode;
 
   /// Whether the welcome and privacy pages were shown on this phone.
@@ -164,7 +166,11 @@ class _AppHomeState extends State<AppHome> {
       await Supabase.initialize(
         url: url,
         publishableKey: publishableKey,
-        authOptions: signedOut ? FlutterAuthClientOptions(localStorage: _ForgetStoredSession(url)) : const FlutterAuthClientOptions(),
+        // No sign-in links to catch on a car screen (no app links there).
+        authOptions: FlutterAuthClientOptions(
+          localStorage: signedOut ? _ForgetStoredSession(url) : null,
+          detectSessionInUri: !carScreen,
+        ),
       );
       _supabaseFor = key;
     } else if (signedOut && Supabase.instance.client.auth.currentUser != null) {
@@ -385,8 +391,10 @@ class _AppHomeState extends State<AppHome> {
           allowHttp: TrackingController.allowHttp,
           onSetUp: _setUpFromCode,
           busy: _starting,
-          onFixed: _fixed,
-          onDedicated: _dedicated,
+          // A phone that stays in one bus runs the Traccar SDK; a car
+          // screen gets its own bus mode later (vehicle-app#154).
+          onFixed: carScreen ? null : _fixed,
+          onDedicated: carScreen ? null : _dedicated,
           onSignIn: _service == null ? null : _signInFirst,
           onReviewSignIn: _reviewSetup == null ? null : _reviewSignIn,
         );
@@ -396,19 +404,25 @@ class _AppHomeState extends State<AppHome> {
         return ShiftHome(
           key: ObjectKey(_shift),
           controller: _shift!,
-          onSettings: _openSettings,
-          onDeviceStatus: () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
+          // The position settings and the phone's status are the Traccar
+          // SDK's and Android's: not on a car screen.
+          onSettings: carScreen ? null : _openSettings,
+          onDeviceStatus: carScreen
+              ? null
+              : () => Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
           onSetUpAgain: _setUpAgain,
           onPhoneKind: _phoneKind,
           // The phone check needs the engine's address (the setup's position URL).
           // The same API and connection as the on-the-road screen, made once
           // per setup (vehicle-app#131).
           checkApi: _roadApi?.checkApi,
-          phoneChecks: DevicePhoneChecks(),
+          // The phone check and the screen lock are Android's (vehicle-app#150).
+          phoneChecks: carScreen ? null : DevicePhoneChecks(),
+          permissions: carScreen ? const CarScreenPermissions() : const TrackingPermissions(),
           // The on-the-road screen reads the trip from the engine as well.
           roadApi: _roadApi,
-          keepScreenOn: DeviceChannel().keepScreenOn,
+          keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
           // MapLibre on phones and tablets; the car screen brings its own
           // map later (vehicle-app#137).
           roadMap: mapsAvailable && (Platform.isAndroid || Platform.isIOS) ? maplibreRoadMap : null,
