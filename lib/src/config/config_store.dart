@@ -5,9 +5,9 @@ import 'tracking_config.dart';
 /// Stores [TrackingConfig] on the device with shared_preferences (app-private
 /// storage).
 ///
-/// Uses [SharedPreferencesAsync] (no in-memory cache) because the settings are
-/// read both by the UI and by the foreground service, which runs in its own
-/// isolate.
+/// Uses [SharedPreferencesAsync] (no cache shared across isolates on phones)
+/// because the settings are read both by the UI and by the foreground service,
+/// which runs in its own isolate.
 class ConfigStore {
   ConfigStore([SharedPreferencesAsync? prefs])
     : _prefs = prefs ?? SharedPreferencesAsync();

@@ -15,6 +15,12 @@ void main() {
     expect(sessionKey('http://127.0.0.1:54321'), 'sb-127-auth-token');
   });
 
+  test('phones and tests keep Supabase\'s default storage', () {
+    expect(sessionInCrewStore, isFalse);
+  });
+
+  // Only checks that the session and Crew's own keys share one store; the
+  // clash of two caches on Linux needs the real file and is not recreated.
   test('keeps the session next to Crew\'s own settings', () async {
     final prefs = SharedPreferencesAsync();
     final storage = CrewSessionStorage(_url, prefs: prefs);
@@ -35,6 +41,13 @@ void main() {
     expect(await prefs.getString('setup.busScreenVehicleName'), '1号車');
   });
 
+  test('removes a session saved under Supabase\'s default storage', () async {
+    final prefs = SharedPreferencesAsync();
+    await prefs.setString('flutter.sb-abcdefgh-auth-token', '{"old":1}');
+    await CrewSessionStorage(_url, prefs: prefs).initialize();
+    expect(await prefs.containsKey('flutter.sb-abcdefgh-auth-token'), isFalse);
+  });
+
   test('forgets a stored session when Supabase starts signed out', () async {
     final prefs = SharedPreferencesAsync();
     await CrewSessionStorage(_url, prefs: prefs).persistSession('{"session":1}');
@@ -46,9 +59,9 @@ void main() {
 
   test('keeps a pending sign-in\'s PKCE verifier', () async {
     final pkce = CrewPkceStorage(SharedPreferencesAsync());
-    await pkce.setItem(key: 'sb-abcdefgh-auth-token-code-verifier', value: 'v');
-    expect(await pkce.getItem(key: 'sb-abcdefgh-auth-token-code-verifier'), 'v');
-    await pkce.removeItem(key: 'sb-abcdefgh-auth-token-code-verifier');
-    expect(await pkce.getItem(key: 'sb-abcdefgh-auth-token-code-verifier'), isNull);
+    await pkce.setItem(key: 'supabase.auth.token-code-verifier', value: 'v');
+    expect(await pkce.getItem(key: 'supabase.auth.token-code-verifier'), 'v');
+    await pkce.removeItem(key: 'supabase.auth.token-code-verifier');
+    expect(await pkce.getItem(key: 'supabase.auth.token-code-verifier'), isNull);
   });
 }

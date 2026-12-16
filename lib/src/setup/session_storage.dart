@@ -9,15 +9,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// stores do. On Linux, [SharedPreferences] (Supabase's default) and
 /// [SharedPreferencesAsync] write the same file, each from its own copy in
 /// memory, so a write of one drops what the other wrote since: a sign-in was
-/// lost at the next write of Crew's settings. Phones keep the two apart and
-/// keep Supabase's default (their stored sessions stay).
+/// lost at the next write of Crew's settings. Phones store each key on its
+/// own and keep Supabase's default (their stored sessions stay).
 bool get sessionInCrewStore => !kIsWeb && Platform.isLinux;
 
 /// Supabase's own key for the session of the project at [url].
 String sessionKey(String url) => 'sb-${Uri.parse(url).host.split('.').first}-auth-token';
 
 /// The session in [SharedPreferencesAsync]. With [forget], a stored session
-/// is removed when Supabase starts, before it is read.
+/// is removed when Supabase starts, before it is read. A session saved
+/// before, under Supabase's default storage (`flutter.` + key), is removed
+/// too: it is no longer read, and would keep its refresh token in the file.
 class CrewSessionStorage extends LocalStorage {
   CrewSessionStorage(String url, {this.forget = false, SharedPreferencesAsync? prefs})
     : key = sessionKey(url),
@@ -29,6 +31,7 @@ class CrewSessionStorage extends LocalStorage {
 
   @override
   Future<void> initialize() async {
+    await _prefs.remove('flutter.$key');
     if (forget) await removePersistedSession();
   }
 
