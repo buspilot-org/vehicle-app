@@ -73,6 +73,14 @@ void main() {
     await type(tester, 'Engine URL', 'https://engine.example.org:8443');
     await save(tester);
     expect(saved, isEmpty);
+    expect(findText(refused), findsOneWidget);
+  });
+
+  testWidgets('an address with a backslash is refused', (tester) async {
+    final saved = await pump(tester, config, service: service);
+    await type(tester, 'Engine URL', r'https://engine.example.org\@elsewhere.example.net');
+    await save(tester);
+    expect(saved, isEmpty);
   });
 
   testWidgets("the service's own addresses, or an empty engine address, are saved", (tester) async {
@@ -94,6 +102,22 @@ void main() {
     await save(tester);
     expect(saved.single.serverUrl, older.serverUrl);
     expect(saved.single.intervalSeconds, 15);
+  });
+
+  testWidgets('a stored address changed to another host is refused; typed again as it was, it is kept', (tester) async {
+    const older = TrackingConfig(
+      serverUrl: 'https://older.example.net/v1/positions',
+      deviceId: 'bpv-3f9c2a71d04e4b6c9a1f0e52c7b8d913',
+    );
+    final saved = await pump(tester, older, service: service);
+    await type(tester, 'Buspilot address', 'https://other.example.net/v1/positions');
+    await save(tester);
+    expect(saved, isEmpty);
+    expect(findText(refused), findsOneWidget);
+
+    await type(tester, 'Buspilot address', ' ${older.serverUrl} ');
+    await save(tester);
+    expect(saved.single.serverUrl, older.serverUrl);
   });
 
   testWidgets('a build without a service takes any valid address, as before', (tester) async {

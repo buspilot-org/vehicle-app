@@ -69,6 +69,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     final service = widget.service;
     final v = value.trim();
     if (service == null || v.isEmpty || v == stored.trim()) return false;
+    // A backslash: the position client might read the host differently.
+    if (v.contains(r'\')) return true;
     return !sameOrigin(v, service.positionsUrl);
   }
   late final _serverUrl = TextEditingController(text: _i.serverUrl);
