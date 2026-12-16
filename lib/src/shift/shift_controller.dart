@@ -7,6 +7,7 @@ import '../setup/setup_payload.dart';
 import '../setup/setup_store.dart';
 import 'shift_api.dart';
 import 'shift_models.dart';
+import 'shift_stream.dart';
 import 'shift_tracking.dart';
 
 enum ShiftPhase {
@@ -34,6 +35,7 @@ class ShiftController extends ChangeNotifier {
     required this.tracking,
     DateTime Function()? clock,
     String? busScreenDeviceId,
+    this.stream,
   }) : _clock = clock ?? DateTime.now,
        _deviceId = busScreenDeviceId,
        busScreen = busScreenDeviceId != null;
@@ -43,6 +45,12 @@ class ShiftController extends ChangeNotifier {
   SetupPayload setup;
   final ShiftTracking tracking;
   final DateTime Function() _clock;
+
+  /// The engine's stream for the open shift (buspilot-org/server#286): the
+  /// shift is read as soon as it changes (ended in Office, someone joined),
+  /// and while the stream is live, the poll reads only every [checkEvery].
+  /// Null without an engine: the poll alone, as before.
+  final ShiftStream? stream;
 
   /// A bus screen (vehicle-app#154): signed in as its bus, working for the
   /// person picked from today's crew list; it sends with its own ID and
@@ -598,6 +606,34 @@ class ShiftController extends ChangeNotifier {
     // with [resume].
     if (_inBackground) return;
     _poll = Timer.periodic(pollInterval, (_) => pollTick());
+    final s = shift;
+    if (s != null) stream?.follow(s.id, (e) => _onStream(s.id, e));
+  }
+
+  /// What the engine's stream says about the shift [id].
+  void _onStream(String id, ShiftStreamEvent e) {
+    if (shift?.id != id || _inBackground) return;
+    switch (e) {
+      case ShiftStreamEvent.changed:
+        checkShift();
+      case ShiftStreamEvent.gone:
+        // Ended, or no longer this person's: read it. Still open (a moment
+        // the engine had not caught up): follow it again.
+        unawaited(_readAfterGone(id));
+      case ShiftStreamEvent.connected:
+        _tellServiceAppWatches();
+      case ShiftStreamEvent.down:
+        break;
+    }
+  }
+
+  Future<void> _readAfterGone(String id) async {
+    // A check already running answers for this one; wait for it.
+    while (_checking) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    await checkShift();
+    if (shift?.id == id && !_inBackground && _poll != null) stream?.follow(id, (e) => _onStream(id, e));
   }
 
   /// One tick of the poll: reads the shift unless the engine vouched for it
@@ -605,9 +641,15 @@ class ShiftController extends ChangeNotifier {
   @visibleForTesting
   void pollTick() {
     final now = _clock();
-    final engineSays = _engineSaidAt != null && now.difference(_engineSaidAt!) < engineWordFor;
+    final streamLive = stream?.live ?? false;
+    final engineSays = (_engineSaidAt != null && now.difference(_engineSaidAt!) < engineWordFor) || streamLive;
     final recent = _checkedAt != null && now.difference(_checkedAt!) < checkEvery;
-    if (engineSays && recent) return;
+    if (engineSays && recent) {
+      // The stream would say if the shift changed: the background service
+      // may rest its own checks too.
+      if (streamLive) _tellServiceAppWatches();
+      return;
+    }
     checkShift();
   }
 
@@ -665,6 +707,7 @@ class ShiftController extends ChangeNotifier {
   void stopPolling() {
     _poll?.cancel();
     _poll = null;
+    stream?.stop();
   }
 
   /// Whether the shift is still open; called periodically and when the app
