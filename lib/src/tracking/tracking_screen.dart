@@ -12,6 +12,7 @@ import '../device/sending_info.dart';
 import '../device/device_warnings.dart';
 import '../ble/tag_scan_service.dart';
 import '../l10n/l10n.dart';
+import '../setup/service_config.dart' show buildService;
 import 'permission_screen.dart';
 import 'tracking_controller.dart';
 import 'tracking_permissions.dart';
@@ -126,6 +127,7 @@ class _TrackingScreenState extends State<TrackingScreen>
           initial: config,
           onSave: _c.saveConfig,
           allowHttp: TrackingController.allowHttp,
+          service: buildService(allowHttp: TrackingController.allowHttp),
           scanHint: widget.onScanCode != null,
           // A phone that stays in one bus: showing only this app is set up here.
           onOneBus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OneBusScreen())),

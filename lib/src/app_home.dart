@@ -446,7 +446,7 @@ class _AppHomeState extends State<AppHome> {
     if (config == null || !mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SettingsScreen(initial: config, onSave: tc.saveConfig, allowHttp: TrackingController.allowHttp),
+        builder: (_) => SettingsScreen(initial: config, onSave: tc.saveConfig, allowHttp: TrackingController.allowHttp, service: _service),
       ),
     );
   }

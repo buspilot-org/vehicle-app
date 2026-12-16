@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:6252582315b5db9c5fc560a8f189a4a94b763c161d0b96455ddf4fc6aa9888f0
+prose_version: threat-model.md@sha256:008b1475695f85566dc438f122a274e4223b8788c127ef85ac2d046c22a63fb5
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 178
+  documented: 179
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -282,7 +282,8 @@ entry_points:
     control_kinds:
     - data
     caller_must_enforce: none — D-DEDICATED-PHONE-HOLDER; while the ID or the token holds a value, the ID shows only its end,
-      the token stays hidden and none of the four can be changed until a press and hold and a confirmation
+      the token stays hidden and none of the four can be changed until a press and hold and a confirmation; in a build with
+      a service a changed address must be the service's engine (P-SETUP-FOR-BUILD-SERVICE)
     provenance:
       kind: maintainer
       date: 2026-12
@@ -1522,7 +1523,8 @@ properties_claimed:
   - position-sending
   tier: security-critical
   conditions: in a build with a service, setup codes, typed setups and bus phone codes must name the service's Supabase and
-    engine origins; the access token goes only to the service's engine
+    engine origins; the access token goes only to the service's engine; a changed position or engine address on the settings
+    screen must be the service's engine (buspilot-org/vehicle-app#169)
   violation_symptoms:
   - info-leak
   provenance:
@@ -1661,7 +1663,9 @@ properties_disclaimed:
     bus phone code and the settings name the Supabase project, the positions URL and with it the Engine origin that gets the
     access token; the app checks their form (HTTPS, a host, a publishable key); it shows the hosts of the operator''s setup
     code, scanned or typed, before it is used, while a bus phone code is taken in one step and the settings show none. In
-    every build the settings can change where positions go, not where the token goes'
+    a build without a service the settings can also change where positions go and, through the engine URL, where the vehicle
+    token goes; in a build with a service only to the service''s engine (buspilot-org/vehicle-app#169). In no build can they
+    change where the person''s access token goes'
   conditions: 'phone-setup, position-sending, shift-app; a build with a service checks codes against it (P-SETUP-FOR-BUILD-SERVICE),
     and a phone set up by "sign in first" or as a bus screen uses the build''s service. Basis: stated, by maintainer ruling
     2026-12; narrowed to builds without a service by buspilot-org/vehicle-app#161'
