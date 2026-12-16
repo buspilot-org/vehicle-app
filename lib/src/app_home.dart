@@ -22,6 +22,7 @@ import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
 import 'setup/review_setup.dart';
 import 'setup/service_config.dart';
+import 'setup/session_storage.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
 import 'setup/setup_store.dart';
@@ -207,7 +208,10 @@ class _AppHomeState extends State<AppHome> {
         publishableKey: publishableKey,
         // No sign-in links to catch on a car screen (no app links there).
         authOptions: FlutterAuthClientOptions(
-          localStorage: signedOut ? _ForgetStoredSession(url) : null,
+          localStorage: sessionInCrewStore
+              ? CrewSessionStorage(url, forget: signedOut)
+              : (signedOut ? _ForgetStoredSession(url) : null),
+          pkceAsyncStorage: sessionInCrewStore ? CrewPkceStorage() : null,
           detectSessionInUri: !carScreen,
         ),
       );
@@ -586,7 +590,7 @@ class _AppHomeState extends State<AppHome> {
 /// Supabase's own session storage (the same key as its default), which
 /// forgets the stored session when Supabase starts, before it is read.
 class _ForgetStoredSession extends SharedPreferencesLocalStorage {
-  _ForgetStoredSession(String url) : super(persistSessionKey: 'sb-${Uri.parse(url).host.split('.').first}-auth-token');
+  _ForgetStoredSession(String url) : super(persistSessionKey: sessionKey(url));
 
   @override
   Future<void> initialize() async {
