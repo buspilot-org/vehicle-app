@@ -32,6 +32,7 @@ import 'shift/shift_controller.dart';
 import 'shift/review_sign_in_screen.dart';
 import 'shift/shift_home.dart';
 import 'shift/shift_models.dart' show StaffOperator;
+import 'shift/shift_stream.dart';
 import 'shift/shift_tracking.dart';
 import 'tracking/tracking_controller.dart';
 import 'tracking/tracking_permissions.dart';
@@ -223,10 +224,24 @@ class _AppHomeState extends State<AppHome> {
     await _supabase(setup.supabaseUrl, setup.supabaseKey);
     _shift?.dispose();
     _busApi = null;
-    _shift = ShiftController(api: SupabaseShiftApi(Supabase.instance.client), store: _store, setup: setup, tracking: _tracking);
+    _shift = ShiftController(
+      api: SupabaseShiftApi(Supabase.instance.client),
+      store: _store,
+      setup: setup,
+      tracking: _tracking,
+      stream: _shiftStream(setup),
+    );
     _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
         : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service);
+  }
+
+  /// The engine's stream for the open shift (server#286), on the engine of
+  /// this build's service only; null without one.
+  ShiftStream? _shiftStream(SetupPayload setup) {
+    final engine = trustedEngineBase(setup.traccarUrl, _service);
+    if (engine.isEmpty) return null;
+    return EngineShiftStream(engineBase: engine, accessToken: EngineTokens.of(Supabase.instance.client).token);
   }
 
   /// A bus screen (vehicle-app#154): signed in as its bus; the usual shift
@@ -243,7 +258,14 @@ class _AppHomeState extends State<AppHome> {
     // so the usual restore (also offline, with its retry) runs for them.
     final owner = await _store.currentShiftUser();
     if (owner != null && await _store.currentShiftId() != null) api.pick(owner);
-    _shift = ShiftController(api: api, store: _store, setup: setup, tracking: _tracking, busScreenDeviceId: deviceId);
+    _shift = ShiftController(
+      api: api,
+      store: _store,
+      setup: setup,
+      tracking: _tracking,
+      busScreenDeviceId: deviceId,
+      stream: _shiftStream(setup),
+    );
     _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
         : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, busScreen: true);
