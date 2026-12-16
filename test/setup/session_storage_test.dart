@@ -1,4 +1,6 @@
 // The Supabase session in Crew's own preference store on Linux (vehicle-app#174).
+import 'dart:io' show Platform;
+
 import 'package:buspilot_vehicle/src/setup/session_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,8 +17,8 @@ void main() {
     expect(sessionKey('http://127.0.0.1:54321'), 'sb-127-auth-token');
   });
 
-  test('phones and tests keep Supabase\'s default storage', () {
-    expect(sessionInCrewStore, isFalse);
+  test('only Linux keeps the session in Crew\'s store; phones keep Supabase\'s default', () {
+    expect(sessionInCrewStore, Platform.isLinux);
   });
 
   // Only checks that the session and Crew's own keys share one store; the
