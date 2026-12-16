@@ -21,6 +21,10 @@ BUNDLE="${BUNDLE:-$WORK/ivi-homescreen/bundle/plugin-example-debug-$ARCH}"
 CREW_BUNDLE="${CREW_BUNDLE:-$WORK/crew-bundle}"
 CONFIG="${CONFIG:-$ROOT/config/service.json}"
 
+if pgrep -x homescreen >/dev/null; then
+  echo "homescreen already runs; stop it first (pkill -x homescreen; pkill -x sway)"
+  exit 1
+fi
 build=1
 case "${1:-}" in
   "") ;;
@@ -48,7 +52,7 @@ cp "$BUNDLE/lib/libflutter_engine.so" "$CREW_BUNDLE/lib/"
 cp -R "$ROOT/build/flutter_assets" "$CREW_BUNDLE/data/flutter_assets"
 
 # Crew shows the time of the place where the bus drives: the demo bus is in
-# Tokyo.
+# Tokyo. The cluster gets the same time zone.
 export TZ="${TZ:-Asia/Tokyo}"
 export BUNDLE CENTRE_BUNDLE="$CREW_BUNDLE" CENTRE_PIXEL_RATIO="${CENTRE_PIXEL_RATIO:-1.5}"
 exec "$MAPLIBRE_IVI/tools/run-two-screens.sh"

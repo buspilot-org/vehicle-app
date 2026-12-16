@@ -111,13 +111,12 @@ headless outputs, with the CPU drawing (llvmpipe).
 
 1. **The container and the cluster.** Set up the container and build the plugin and the example
    app as maplibre-ivi's `docs/texture-plugin.md` says, with maplibre-ivi checked out at
-   `/work/maplibre-ivi` (else set `MAPLIBRE_IVI`). The plugin must have its own C++ runtime
+   `/work/maplibre-ivi` (else set `MAPLIBRE_IVI`). Publish VNC's port when you create the
+   container, on the host's loopback only, for example `-p 127.0.0.1:5901:5900`. The plugin must have its own C++ runtime
    (maplibre-ivi#72); with an older one Crew stops within minutes when map fonts fail to load.
 2. **A bus to drive.** On the project Crew connects to, the Tokyo demo operator from the server's
-   `supabase/scripts/demo-car-screen.sql`: one bus, 1号車, with sign-in on, two drivers planned for
-   the whole day and a trip every 30 minutes around the clock. Then a code for the bus's screen: in
-   Office, Vehicles, the bus's "Bus screen" (an owner or editor). The code works once, for 30
-   minutes.
+   `supabase/scripts/demo-car-screen.sql` (server#296): one bus, 1号車, with sign-in on, two drivers planned for
+   the whole day and a trip every 30 minutes around the clock.
 3. **The broker and the drive.** Start the KUKSA Databroker with maplibre-ivi's VSS overlay, and the
    simulated drive in shuttle mode, as maplibre-ivi's `docs/simulated-drive.md` ("Running it")
    says:
@@ -136,15 +135,18 @@ headless outputs, with the CPU drawing (llvmpipe).
    It builds Crew, puts its bundle together (`/work/crew-bundle`) and starts both screens with
    maplibre-ivi's `tools/run-two-screens.sh`; `--no-build` starts the last build. Crew shows Tokyo
    time (`TZ`, `Asia/Tokyo` unless set).
-5. **Connect the bus screen.** Open VNC on port 5900 (Crew's screen; publish the port on the host's
-   loopback only). Tap "Use as the bus screen", type the code and connect, then tap a driver's name
-   and start the drive. Crew stays connected across restarts; this needs vehicle-app#174 fixed.
+5. **Connect the bus screen.** Make a code for the bus's screen in Office: Vehicles, the bus's "Bus
+   screen" (as an owner or editor). The code works once, for 30 minutes. Open VNC on the published
+   port (5901 in the example above; it shows Crew's screen), tap "Use as the bus screen", type the
+   code and connect, then tap a driver's name and start the drive. Until vehicle-app#174 is fixed,
+   Crew forgets the connection when it restarts; make a new code then.
 6. **Watch.** Crew shares the car's position. When the bus reaches the first stop of a due trip,
    the trip starts and Crew shows the on-the-road screen with the map; at the same moment the
    cluster shows the route and its stops (the cluster's log says "route set over KUKSA"). A lap
-   takes about 12 minutes, so a trip runs for about 12 of every 30 minutes.
+   took 10 to 12 minutes in our runs, so a trip runs for about a third of every 30 minutes.
 
-To record a video, stream screenshots of both screens from the container into a file on the host:
+To record a video, stream screenshots of both screens from the container into a file on the host.
+Replace `wayland-1` with the display name the script printed first (`sway display: …`):
 
 ```sh
 podman exec maplibre-ivi-spike bash -c 'end=$(( $(date +%s) + 120 )); \
@@ -153,5 +155,3 @@ podman exec maplibre-ivi-spike bash -c 'end=$(( $(date +%s) + 120 )); \
   | ffmpeg -loglevel error -use_wallclock_as_timestamps 1 -f image2pipe -c:v ppm -i - \
       -vf fps=30 -c:v libx264 -pix_fmt yuv420p -crf 20 car-screen-demo.mp4
 ```
-
-The sway display's name is in the script's first lines of output (`sway display: wayland-1`).
