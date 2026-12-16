@@ -140,10 +140,11 @@ headless outputs, with the CPU drawing (llvmpipe).
    port (5901 in the example above; it shows Crew's screen), tap "Use as the bus screen", type the
    code and connect, then tap a driver's name and start the drive. Until vehicle-app#174 is fixed,
    Crew forgets the connection when it restarts; make a new code then.
-6. **Watch.** Crew shares the car's position. When the bus reaches the first stop of a due trip,
-   the trip starts and Crew shows the on-the-road screen with the map; at the same moment the
-   cluster shows the route and its stops (the cluster's log says "route set over KUKSA"). A lap
-   took 10 to 12 minutes in our runs, so a trip runs for about a third of every 30 minutes.
+6. **Watch.** Crew shares the car's position. When a trip of the bus is due, Crew hands its route
+   and stops to the cluster (the cluster's log says "route set over KUKSA"), and the shift screen
+   offers "On-the-road screen" with the map and the stops. The trip starts when the bus reaches its
+   first stop. A lap took 10 to 12 minutes in our runs, so the bus is on a trip for about a third
+   of every 30 minutes.
 
 To record a video, stream screenshots of both screens from the container into a file on the host.
 Replace `wayland-1` with the display name the script printed first (`sway display: …`):
