@@ -69,7 +69,8 @@ Without device owner the app still works, with two limits:
   **long-press** "Show and change" and confirm, the same as leaving kiosk
   mode. The settings lock again when the app goes to the background. This
   keeps them from a passing glance, not from someone who knows the step; a
-  PIN for both is a later improvement.
+  PIN for both is a later improvement. In the Play build, a changed address
+  must be the Buspilot service's own; another one is refused.
 
 ## 4. Start on boot
 

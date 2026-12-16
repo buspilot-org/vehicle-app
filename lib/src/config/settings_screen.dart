@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../setup/service_config.dart';
 import '../ui/theme_choice.dart';
 import 'tracking_config.dart';
 
@@ -21,6 +22,13 @@ import 'tracking_config.dart';
 /// hold and a confirmation, the same as leaving kiosk mode. Not a PIN yet.
 /// The screen locks again when the app goes to the background, unless
 /// something was changed (that stays until saved or left).
+///
+/// In a build with a [service] (the Play build), a changed address must be
+/// that service's engine, the same rule as for the bus's code
+/// (vehicle-app#169): the positions with the ID, and the vehicle token sent
+/// to the engine address, must not go to another host. An address that was
+/// already stored (an older bus code) is kept, so the other settings can
+/// still be saved.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -29,6 +37,7 @@ class SettingsScreen extends StatefulWidget {
     required this.allowHttp,
     this.scanHint = false,
     this.onOneBus,
+    this.service,
   });
 
   final TrackingConfig initial;
@@ -43,6 +52,9 @@ class SettingsScreen extends StatefulWidget {
   /// Set on a phone that stays in one bus; shift phones do not get it.
   final VoidCallback? onOneBus;
 
+  /// The build's service, or null in a build without one (any address).
+  final ServiceConfig? service;
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -50,6 +62,17 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   late final TrackingConfig _i = widget.initial;
+
+  /// Whether a changed [value] (of a field stored as [stored]) is not the
+  /// build service's engine (vehicle-app#169).
+  bool _otherService(String value, String stored) {
+    final service = widget.service;
+    final v = value.trim();
+    if (service == null || v.isEmpty || v == stored.trim()) return false;
+    // A backslash: the position client might read the host differently.
+    if (v.contains(r'\')) return true;
+    return !sameOrigin(v, service.positionsUrl);
+  }
   late final _serverUrl = TextEditingController(text: _i.serverUrl);
   late final _deviceId = TextEditingController(text: _i.deviceId);
   late final _interval = TextEditingController(text: '${_i.intervalSeconds}');
@@ -318,10 +341,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 validator: (v) => (v ?? '').trim().isEmpty && widget.scanHint
                     ? l.settingsScanAgain
                     : validateServerUrl(
-                        v ?? '',
-                        allowHttp: widget.allowHttp,
-                        l10n: l,
-                      ),
+                            v ?? '',
+                            allowHttp: widget.allowHttp,
+                            l10n: l,
+                          ) ??
+                          (_otherService(v ?? '', _i.serverUrl) ? l.setupErrOtherAddress : null),
               ),
               gap,
               if (!_unlocked)
@@ -382,14 +406,17 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   hintText: 'https://engine.example.org',
                   helperText: l.engineUrlHelper,
                   helperMaxLines: 3,
+                  errorMaxLines: 3,
                 ),
                 keyboardType: TextInputType.url,
                 autocorrect: false,
-                validator: (v) => validateEngineUrl(
-                  v ?? '',
-                  allowHttp: widget.allowHttp,
-                  l10n: l,
-                ),
+                validator: (v) =>
+                    validateEngineUrl(
+                      v ?? '',
+                      allowHttp: widget.allowHttp,
+                      l10n: l,
+                    ) ??
+                    (_otherService(v ?? '', _i.engineUrl) ? l.setupErrOtherAddress : null),
               ),
               gap,
               TextFormField(

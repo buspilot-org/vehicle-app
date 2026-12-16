@@ -156,7 +156,10 @@ could be printed and pinned in the depot, and someone could replace it, so:
   `positionsUrl`. Any other code is refused before anything is saved ("This
   code cannot be used with this app … ask your office for a new code"). The
   same holds for values typed by hand and for the code of a phone that stays
-  in one bus (its `positionsUrl`).
+  in one bus (its `positionsUrl`), and for a Buspilot address or engine URL
+  changed on the settings screen (vehicle-app#169): it must be the service's
+  engine. An address stored earlier is kept, so the other settings can
+  still be saved.
 - The access token goes only to the engine of the build's service: the app
   makes no engine call when the setup's engine is another origin. A setup
   for another service saved before this check existed is not started; the

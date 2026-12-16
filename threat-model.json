@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 230,
+    "documented": 231,
     "inferred": 0
   },
   "components": [
@@ -268,7 +268,7 @@
       "parameter": "Buspilot address, device ID (on a shift phone its tracking ID), engine URL, vehicle token",
       "attacker_controllable": "yes",
       "component": "phone-setup",
-      "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER; while the ID or the token holds a value, the ID shows only its end, the token stays hidden and none of the four can be changed until a press and hold and a confirmation",
+      "caller_must_enforce": "none — D-DEDICATED-PHONE-HOLDER; while the ID or the token holds a value, the ID shows only its end, the token stays hidden and none of the four can be changed until a press and hold and a confirmation; in a build with a service a changed address must be the service's engine (P-SETUP-FOR-BUILD-SERVICE)",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },
@@ -566,7 +566,7 @@
       "property": "P-SETUP-FOR-BUILD-SERVICE",
       "violation_symptom": "info-leak",
       "severity_tier": "security",
-      "conditions": "in a build with a service, setup codes, typed setups and bus phone codes must name the service's Supabase and engine origins; the access token goes only to the service's engine",
+      "conditions": "in a build with a service, setup codes, typed setups and bus phone codes must name the service's Supabase and engine origins; the access token goes only to the service's engine; a changed position or engine address on the settings screen must be the service's engine (buspilot-org/vehicle-app#169)",
       "provenance": "documented",
       "source": "lib/src/setup/service_config.dart comment: \"must be for that service, its project and its engine\"; lib/src/check/system_check.dart:493"
     },
