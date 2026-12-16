@@ -615,16 +615,25 @@ class ShiftController extends ChangeNotifier {
     if (shift?.id != id || _inBackground) return;
     switch (e) {
       case ShiftStreamEvent.changed:
-      case ShiftStreamEvent.gone:
         checkShift();
+      case ShiftStreamEvent.gone:
+        // Ended, or no longer this person's: read it. Still open (a moment
+        // the engine had not caught up): follow it again.
+        unawaited(_readAfterGone(id));
       case ShiftStreamEvent.connected:
-        // Back after a gap: a change may have been missed. (Not read since
-        // the shift was entered: the poll's first tick reads it.)
         _tellServiceAppWatches();
-        if (_checkedAt != null && _clock().difference(_checkedAt!) >= pollInterval) checkShift();
       case ShiftStreamEvent.down:
         break;
     }
+  }
+
+  Future<void> _readAfterGone(String id) async {
+    // A check already running answers for this one; wait for it.
+    while (_checking) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    await checkShift();
+    if (shift?.id == id && !_inBackground && _poll != null) stream?.follow(id, (e) => _onStream(id, e));
   }
 
   /// One tick of the poll: reads the shift unless the engine vouched for it
@@ -632,9 +641,15 @@ class ShiftController extends ChangeNotifier {
   @visibleForTesting
   void pollTick() {
     final now = _clock();
-    final engineSays = (_engineSaidAt != null && now.difference(_engineSaidAt!) < engineWordFor) || (stream?.live ?? false);
+    final streamLive = stream?.live ?? false;
+    final engineSays = (_engineSaidAt != null && now.difference(_engineSaidAt!) < engineWordFor) || streamLive;
     final recent = _checkedAt != null && now.difference(_checkedAt!) < checkEvery;
-    if (engineSays && recent) return;
+    if (engineSays && recent) {
+      // The stream would say if the shift changed: the background service
+      // may rest its own checks too.
+      if (streamLive) _tellServiceAppWatches();
+      return;
+    }
     checkShift();
   }
 

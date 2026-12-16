@@ -143,6 +143,37 @@ void main() {
     expect(stream.following, isNull, reason: 'the shift ended: the stream stops');
   });
 
+  testWidgets('a live stream alone lets the poll rest; without it, the poll reads', (tester) async {
+    final stream = FakeShiftStream();
+    roadApi.openShiftId = shiftId;
+    await startShift(tester, stream: stream);
+    await controller.checkShift();
+    shiftApi.shiftChecks = 0;
+    // The engine's check is older than it counts for (4 min); the last read is not 5 min old.
+    now = now.add(const Duration(minutes: 4, seconds: 30));
+    stream.live = true;
+    controller.pollTick();
+    await tester.pump();
+    expect(shiftApi.shiftChecks, 0);
+    stream.live = false;
+    controller.pollTick();
+    await tester.pump();
+    expect(shiftApi.shiftChecks, 1);
+  });
+
+  testWidgets('gone: the shift is read; still open, the stream follows it again', (tester) async {
+    final stream = FakeShiftStream();
+    roadApi.openShiftId = shiftId;
+    await startShift(tester, stream: stream);
+    shiftApi.shiftChecks = 0;
+    stream.say(ShiftStreamEvent.gone, live: false);
+    stream.following = null;
+    await tester.pump();
+    await tester.pump();
+    expect(shiftApi.shiftChecks, 1);
+    expect(stream.following, shiftId);
+  });
+
   testWidgets('the stream stops in the background and follows again when back', (tester) async {
     final stream = FakeShiftStream();
     await startShift(tester, stream: stream);

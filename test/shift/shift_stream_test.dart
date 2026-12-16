@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 import 'dart:math';
 
 import 'package:buspilot_vehicle/src/shift/shift_stream.dart';
@@ -29,6 +30,7 @@ void main() {
     late List<http.BaseRequest> requests;
     late List<int> statuses;
     late List<bool> refreshes;
+    String? retryAfter;
 
     EngineShiftStream make() => EngineShiftStream(
       engineBase: 'https://engine.example',
@@ -43,7 +45,7 @@ void main() {
         bodies.add(body);
         final status = statuses.isEmpty ? 200 : statuses.removeAt(0);
         if (status != 200) unawaited(body.close());
-        return http.StreamedResponse(body.stream, status);
+        return http.StreamedResponse(body.stream, status, headers: {'retry-after': ?retryAfter});
       }),
     );
 
@@ -52,9 +54,12 @@ void main() {
       requests = [];
       statuses = [];
       refreshes = [];
+      retryAfter = null;
     });
 
     void send(String text) => bodies.last.add(utf8.encode(text));
+    // The connection is cut (a network drop).
+    void cut() => bodies.last.addError(const SocketException('cut'));
 
     test('asks for the topic with the token; connected, then changed', () {
       fakeAsync((async) {
@@ -89,17 +94,82 @@ void main() {
       });
     });
 
-    test('dropped: down, back after 5 s; quiet for 45 s counts as dropped', () {
+    test('dropped after a while: down, back after 5 s; the same state is no change, another one is', () {
       fakeAsync((async) {
         final events = <ShiftStreamEvent>[];
         make().follow('s1', events.add);
         async.flushMicrotasks();
         send('event: shift\ndata: {"v":1,"state":"a"}\n\n');
-        async.flushMicrotasks();
+        for (var i = 0; i < 4; i++) {
+          async.elapse(const Duration(seconds: 20));
+          send(': ping\n\n');
+        }
+        // Then quiet for 45 s (no pings): dropped.
         async.elapse(const Duration(seconds: 46));
         expect(events, [ShiftStreamEvent.connected, ShiftStreamEvent.down]);
         async.elapse(const Duration(seconds: 5));
         expect(requests, hasLength(2));
+        send('event: shift\ndata: {"v":1,"state":"a"}\n\n');
+        async.flushMicrotasks();
+        expect(events.last, ShiftStreamEvent.connected);
+        cut();
+        async.elapse(const Duration(seconds: 7));
+        expect(requests, hasLength(3));
+        // Changed while there was no connection.
+        send('event: shift\ndata: {"v":1,"state":"b"}\n\n');
+        async.flushMicrotasks();
+        expect(events.last, ShiftStreamEvent.changed);
+      });
+    });
+
+    test('a connection that drops soon after it opened backs off', () {
+      fakeAsync((async) {
+        make().follow('s1', (_) {});
+        for (var i = 0; i < 4; i++) {
+          async.flushMicrotasks();
+          send(': ping\n\nevent: shift\ndata: {"v":1,"state":"a"}\n\n');
+          async.flushMicrotasks();
+          cut();
+          async.flushMicrotasks();
+          // 5, 10, 20, 40 s (±20 %).
+          async.elapse(Duration(seconds: (5 << i) * 6 ~/ 5 + 1));
+        }
+        expect(requests, hasLength(5));
+        cut();
+        async.elapse(const Duration(seconds: 60));
+        expect(requests, hasLength(5), reason: 'the next wait is about 80 s');
+      });
+    });
+
+    test('429 waits for Retry-After; token_expired reconnects with the token as it is', () {
+      fakeAsync((async) {
+        statuses = [429];
+        retryAfter = '30';
+        make().follow('s1', (_) {});
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 29));
+        expect(requests, hasLength(1));
+        async.elapse(const Duration(seconds: 2));
+        expect(requests, hasLength(2));
+        send('event: end\ndata: {"reason":"token_expired"}\n\n');
+        async.elapse(const Duration(seconds: 2));
+        expect(requests, hasLength(3));
+        expect(refreshes, everyElement(isFalse));
+      });
+    });
+
+    test('follow replaces a running stream: the old one is closed and says nothing more', () {
+      fakeAsync((async) {
+        final a = <ShiftStreamEvent>[];
+        final s = make()..follow('s1', a.add);
+        async.flushMicrotasks();
+        final first = bodies.last;
+        s.follow('s2', (_) {});
+        async.flushMicrotasks();
+        expect(requests.last.url.queryParameters['topics'], 'shift:s2');
+        first.add(utf8.encode('event: shift\ndata: {"v":1,"state":"a"}\n\n'));
+        async.elapse(const Duration(minutes: 5));
+        expect(a, isEmpty);
       });
     });
 

@@ -224,24 +224,27 @@ class _AppHomeState extends State<AppHome> {
     await _supabase(setup.supabaseUrl, setup.supabaseKey);
     _shift?.dispose();
     _busApi = null;
+    final tokens = EngineTokens.of(Supabase.instance.client);
     _shift = ShiftController(
       api: SupabaseShiftApi(Supabase.instance.client),
       store: _store,
       setup: setup,
       tracking: _tracking,
-      stream: _shiftStream(setup),
+      stream: _shiftStream(setup, tokens),
     );
     _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
-        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service);
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, tokens: tokens);
   }
 
   /// The engine's stream for the open shift (server#286), on the engine of
-  /// this build's service only; null without one.
-  ShiftStream? _shiftStream(SetupPayload setup) {
+  /// this build's service only; null without one. It shares [tokens] with
+  /// the road API, so that their refreshes wait for each other
+  /// (vehicle-app#135).
+  ShiftStream? _shiftStream(SetupPayload setup, EngineTokens tokens) {
     final engine = trustedEngineBase(setup.traccarUrl, _service);
     if (engine.isEmpty) return null;
-    return EngineShiftStream(engineBase: engine, accessToken: EngineTokens.of(Supabase.instance.client).token);
+    return EngineShiftStream(engineBase: engine, accessToken: tokens.token);
   }
 
   /// A bus screen (vehicle-app#154): signed in as its bus; the usual shift
@@ -258,17 +261,18 @@ class _AppHomeState extends State<AppHome> {
     // so the usual restore (also offline, with its retry) runs for them.
     final owner = await _store.currentShiftUser();
     if (owner != null && await _store.currentShiftId() != null) api.pick(owner);
+    final tokens = EngineTokens.of(Supabase.instance.client);
     _shift = ShiftController(
       api: api,
       store: _store,
       setup: setup,
       tracking: _tracking,
       busScreenDeviceId: deviceId,
-      stream: _shiftStream(setup),
+      stream: _shiftStream(setup, tokens),
     );
     _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
-        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, busScreen: true);
+        : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, busScreen: true, tokens: tokens);
   }
 
   /// "Use as the bus screen": the code from Office's vehicle page signs

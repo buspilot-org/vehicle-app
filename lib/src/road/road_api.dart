@@ -44,7 +44,8 @@ class EngineRoadApi implements RoadApi {
     http.Client? httpClient,
     Future<String?> Function({required bool refresh})? accessToken,
     bool busScreen = false,
-  }) : this._(client, positionsUrl, service, httpClient ?? engineHttpClient(), accessToken, EngineTokens.of(client), busScreen);
+    EngineTokens? tokens,
+  }) : this._(client, positionsUrl, service, httpClient ?? engineHttpClient(), accessToken, tokens ?? EngineTokens.of(client), busScreen);
 
   // The check and the trip share one token source, so that their refreshes
   // wait for each other (vehicle-app#135).

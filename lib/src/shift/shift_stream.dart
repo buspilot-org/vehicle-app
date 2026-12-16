@@ -6,11 +6,13 @@ import 'package:http/http.dart' as http;
 
 /// What the engine's stream says about the shift (buspilot-org/server#286).
 enum ShiftStreamEvent {
-  /// Connected: the shift's first state on this connection. Something may
-  /// have changed while there was no connection.
+  /// Connected: the shift's state is the same as before the connection
+  /// (or the first one known).
   connected,
 
-  /// The shift changed (its bus, tracking phone, crew or planned end).
+  /// The shift changed (its bus, tracking phone, crew or planned end), also
+  /// while there was no connection (or the engine restarted: its hashes
+  /// change then).
   changed,
 
   /// The shift is no longer open, or no longer this person's.
@@ -62,6 +64,10 @@ class EngineShiftStream implements ShiftStream {
   static const minBackoff = Duration(seconds: 5);
   static const maxBackoff = Duration(minutes: 3);
 
+  /// A connection open this long worked: its drop resets the back-off. One
+  /// that drops sooner (a network cutting long connections) backs off.
+  static const lasted = Duration(minutes: 1);
+
   int _run = 0;
   http.Client? _open;
   Completer<void>? _wait;
@@ -106,6 +112,8 @@ class EngineShiftStream implements ShiftStream {
     bool current() => run == _run;
     var backoff = minBackoff;
     var refresh = false;
+    // The shift's last state on this follow, across connections.
+    String? lastState;
     Future<void> retry([Duration? at]) async {
       final wait = at ?? _jitter(backoff);
       backoff = backoff * 2 > maxBackoff ? maxBackoff : backoff * 2;
@@ -122,6 +130,9 @@ class EngineShiftStream implements ShiftStream {
       }
       final client = _client();
       _open = client;
+      // Set once the connection has been open for [lasted].
+      var lastedLong = false;
+      final lastedTimer = Timer(lasted, () => lastedLong = true);
       var delivered = false;
       String? end;
       try {
@@ -131,10 +142,10 @@ class EngineShiftStream implements ShiftStream {
         final res = await client.send(req).timeout(idle);
         if (!current()) return;
         if (res.statusCode == 400 || res.statusCode == 404) {
-          // 400: an engine without the topic; 404: the shift is not (or no
-          // longer) open for this person. The poll covers both.
+          // 400: an engine without the topic; 404: an engine before the
+          // topic stream (a newer one sends nothing for a shift it does not
+          // show). The poll covers both.
           unawaited(res.stream.drain<void>().catchError((Object _) {}));
-          if (res.statusCode == 404) on(ShiftStreamEvent.gone);
           return;
         }
         if (res.statusCode == 401) {
@@ -167,10 +178,14 @@ class EngineShiftStream implements ShiftStream {
             for (final e in parsed.events) {
               if (e.name == 'shift') {
                 final first = !delivered;
+                final state = e.data?['state'] is String ? e.data!['state'] as String : null;
+                // The first state of a connection: the same as before the
+                // gap (or the first ever) is no change.
+                final changed = !first || (lastState != null && state != lastState);
+                lastState = state ?? lastState;
                 delivered = true;
                 _live = true;
-                backoff = minBackoff;
-                on(first ? ShiftStreamEvent.connected : ShiftStreamEvent.changed);
+                on(changed ? ShiftStreamEvent.changed : ShiftStreamEvent.connected);
               } else if (e.name == 'gone') {
                 end = 'gone';
               } else if (e.name == 'end') {
@@ -189,6 +204,7 @@ class EngineShiftStream implements ShiftStream {
       } on Object {
         // Dropped, refused, or quiet for too long.
       } finally {
+        lastedTimer.cancel();
         unawaited(Future(client.close));
         if (identical(_open, client)) _open = null;
       }
@@ -201,10 +217,12 @@ class EngineShiftStream implements ShiftStream {
       }
       if (wasLive) on(ShiftStreamEvent.down);
       if (end == 'token_expired') {
-        refresh = true;
+        // The session has usually been refreshed by now; [EngineTokens]
+        // refreshes a token that is still expired.
         await _sleep(const Duration(seconds: 1));
-      } else if (delivered && end == null) {
+      } else if (delivered && end == null && lastedLong) {
         // A connection that worked: back after the engine's retry time.
+        backoff = minBackoff;
         await _sleep(minBackoff);
       } else {
         await retry(end == null ? null : _jitter(const Duration(seconds: 15)));
