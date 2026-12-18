@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:ui' show Locale, PlatformDispatcher;
 
-import 'package:flutter/foundation.dart' show SynchronousFuture, debugPrint;
+import 'package:flutter/foundation.dart' show SynchronousFuture, debugPrint, visibleForTesting;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:material_ui/material_ui.dart'
     show BuildContext, GlobalMaterialLocalizations, LocalizationsDelegate;
@@ -131,13 +131,19 @@ List<Locale> systemLocales(Map<String, String> env) {
 /// The locales Crew goes by, from those the platform [reported]. On a car
 /// screen, ivi-homescreen reports only its built-in en-US, whatever the car's
 /// language (vehicle-app#177); then the system's languages from [env] (the
-/// process environment unless given) come first. Once the embedder reports
-/// the real languages, they are used as they are.
+/// process environment unless given) come first. A car really set to en-US
+/// looks the same and gets en-US from the system too. Once the embedder
+/// reports the real languages, they are used as they are.
 List<Locale>? appLocales(List<Locale>? reported, {Map<String, String>? env}) {
   final embedderDefault = reported != null && reported.length == 1 && reported.first == const Locale('en', 'US');
   if (!carScreen || !embedderDefault) return reported;
-  return [...systemLocales(env ?? Platform.environment), ...reported];
+  return [...systemLocales(env ?? systemEnvOverride ?? Platform.environment), ...reported];
 }
+
+/// Tests set this so the machine's own LANG never changes their texts; null:
+/// the process environment.
+@visibleForTesting
+Map<String, String>? systemEnvOverride;
 
 /// The app's language for the phone's preferred [locales]: the first one
 /// with texts, else English. Used by MaterialApp and by [appL10n], so the UI
@@ -160,7 +166,8 @@ Locale resolveAppLocales(List<Locale>? locales) {
 /// it in a Flutter engine of its own, also after a reboot without any UI)
 /// and reach the UI as plain strings in a `CompanionStatus` message, or go
 /// straight to Android (notification text, channel name). Both isolates get
-/// the phone's locales from the platform through [PlatformDispatcher], so
+/// the phone's locales from the platform through [PlatformDispatcher] (on a
+/// car screen with the system's languages, see [appLocales]), so
 /// looking the texts up there gives the same language as the UI, which also
 /// follows the phone, without changing the isolate message format.
 ///

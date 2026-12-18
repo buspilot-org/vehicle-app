@@ -15,6 +15,8 @@ void main() {
       ]);
       expect(systemLocales({'LANG': 'ja'}), const [Locale('ja')]);
       expect(systemLocales({'LANG': 'de_DE.UTF-8@euro'}), const [Locale('de', 'DE')]);
+      expect(systemLocales({'LANG': 'ja_JP.UTF-8@x'}), const [Locale('ja', 'JP')]);
+      expect(systemLocales({'LANG': 'JA_jp'}), const [Locale('ja', 'JP')]);
     });
 
     test('LANGUAGE goes first, only with a real locale', () {
@@ -24,6 +26,10 @@ void main() {
         Locale('en', 'US'),
       ]);
       expect(systemLocales({'LANGUAGE': 'ja', 'LANG': 'C.UTF-8'}), isEmpty);
+      expect(systemLocales({'LANGUAGE': 'ja::ja:en_US', 'LANG': 'en_US.UTF-8'}), const [
+        Locale('ja'),
+        Locale('en', 'US'),
+      ]);
     });
 
     test('no language without a locale', () {
@@ -36,7 +42,7 @@ void main() {
   });
 
   group('appLocales', () {
-    tearDown(() => carScreenOverride = null);
+    tearDown(() => carScreenOverride = false);
     const embedderDefault = [Locale('en', 'US')];
 
     test('a car screen goes by the system when the embedder only gives its en-US', () {
