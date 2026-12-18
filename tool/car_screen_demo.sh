@@ -54,5 +54,10 @@ cp -R "$ROOT/build/flutter_assets" "$CREW_BUNDLE/data/flutter_assets"
 # Crew shows the time of the place where the bus drives: the demo bus is in
 # Tokyo. The cluster gets the same time zone.
 export TZ="${TZ:-Asia/Tokyo}"
-export BUNDLE CENTRE_BUNDLE="$CREW_BUNDLE" CENTRE_PIXEL_RATIO="${CENTRE_PIXEL_RATIO:-1.5}"
+# Sized to watch both screens over VNC on a laptop. Crew at 1280x800 and a
+# pixel ratio of 1.1 is 1163 dp wide: the on-the-road screen keeps its map
+# column (from 1100 dp). For a car's own screens, for example
+# CENTRE_SIZE=1920x1080 CENTRE_PIXEL_RATIO=1.5 CLUSTER_SIZE=1920x720.
+export CENTRE_SIZE="${CENTRE_SIZE:-1280x800}" CLUSTER_SIZE="${CLUSTER_SIZE:-1280x480}"
+export BUNDLE CENTRE_BUNDLE="$CREW_BUNDLE" CENTRE_PIXEL_RATIO="${CENTRE_PIXEL_RATIO:-1.1}"
 exec "$MAPLIBRE_IVI/tools/run-two-screens.sh"

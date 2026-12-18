@@ -111,8 +111,8 @@ headless outputs, with the CPU drawing (llvmpipe).
 
 1. **The container and the cluster.** Set up the container and build the plugin and the example
    app as maplibre-ivi's `docs/texture-plugin.md` says, with maplibre-ivi checked out at
-   `/work/maplibre-ivi` (else set `MAPLIBRE_IVI`). Publish VNC's port when you create the
-   container, on the host's loopback only, for example `-p 127.0.0.1:5901:5900`. The plugin must have its own C++ runtime
+   `/work/maplibre-ivi` (else set `MAPLIBRE_IVI`). Publish two VNC ports when you create the
+   container, on the host's loopback only: `-p 127.0.0.1:5901:5900 -p 127.0.0.1:5902:5901`. The plugin must have its own C++ runtime
    (maplibre-ivi#72); with an older one Crew stops within minutes when map fonts fail to load.
 2. **A bus to drive.** On the project Crew connects to, the Tokyo demo operator from the server's
    `supabase/scripts/demo-car-screen.sql` (server#296): one bus, 1号車, with sign-in on, two drivers planned for
@@ -129,15 +129,19 @@ headless outputs, with the CPU drawing (llvmpipe).
    container:
 
    ```sh
-   VNC_PORT=5900 tool/car_screen_demo.sh
+   VNC_PORT=5900 CLUSTER_VNC_PORT=5901 tool/car_screen_demo.sh
    ```
 
    It builds Crew, puts its bundle together (`/work/crew-bundle`) and starts both screens with
    maplibre-ivi's `tools/run-two-screens.sh`; `--no-build` starts the last build. Crew shows Tokyo
-   time (`TZ`, `Asia/Tokyo` unless set).
+   time (`TZ`, `Asia/Tokyo` unless set). The screens are sized to fit both VNC windows on a laptop:
+   Crew 1280x800 at a pixel ratio of 1.1 (wide enough for the on-the-road screen's map column),
+   the cockpit 1280x480. For a car's sizes, set `CENTRE_SIZE=1920x1080 CENTRE_PIXEL_RATIO=1.5
+   CLUSTER_SIZE=1920x720`.
 5. **Connect the bus screen.** Make a code for the bus's screen in Office: Vehicles, the bus's "Bus
-   screen" (as an owner or editor). The code works once, for 30 minutes. Open VNC on the published
-   port (5901 in the example above; it shows Crew's screen), tap "Use as the bus screen", type the
+   screen" (as an owner or editor). The code works once, for 30 minutes. Open two VNC viewers:
+   Crew's screen on the host's port 5901 and the cockpit on 5902 (with TigerVNC,
+   `127.0.0.1::5901` and `127.0.0.1::5902`). In Crew's, tap "Use as the bus screen", type the
    code and connect, then tap a driver's name and start the drive. Until vehicle-app#174 is fixed,
    Crew forgets the connection when it restarts; make a new code then.
 6. **Watch.** Crew shares the car's position. When a trip of the bus is due, Crew hands its route
