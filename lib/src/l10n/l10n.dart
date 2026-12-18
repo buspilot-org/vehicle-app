@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show SynchronousFuture, debugPrint;
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:material_ui/material_ui.dart'
     show BuildContext, GlobalMaterialLocalizations, LocalizationsDelegate;
 
+import '../car/car_screen.dart' show carScreen;
 import 'app_localizations.dart';
 import 'app_localizations_ja_phrased.dart';
 import 'ja_phrases.dart';
@@ -93,6 +95,50 @@ Locale resolveAppLocale(Locale? locale) {
   return const Locale('en');
 }
 
+/// The languages the system asks for, read from [env] as glibc reads it
+/// (vehicle-app#177): the locale is the first set of `LC_ALL`, `LC_MESSAGES`
+/// and `LANG`; `LANGUAGE` (a list, `ja:en`) goes before it, but only with a
+/// real locale. `C` and `POSIX` are no language. `ja_JP.UTF-8@x` gives
+/// `ja_JP`.
+List<Locale> systemLocales(Map<String, String> env) {
+  String? first(List<String> names) {
+    for (final n in names) {
+      final v = env[n];
+      if (v != null && v.isNotEmpty) return v;
+    }
+    return null;
+  }
+
+  Locale? parse(String value) {
+    final name = value.split('@').first.split('.').first;
+    if (name.isEmpty || name == 'C' || name == 'POSIX') return null;
+    final parts = name.split('_');
+    if (!RegExp(r'^[a-zA-Z]{2,3}$').hasMatch(parts.first)) return null;
+    final country = parts.length > 1 && RegExp(r'^[a-zA-Z]{2}$|^[0-9]{3}$').hasMatch(parts[1]) ? parts[1] : null;
+    return Locale(parts.first.toLowerCase(), country?.toUpperCase());
+  }
+
+  final locale = first(const ['LC_ALL', 'LC_MESSAGES', 'LANG']);
+  final primary = locale == null ? null : parse(locale);
+  if (primary == null) return const [];
+  final result = <Locale>[];
+  for (final l in [...?env['LANGUAGE']?.split(':').map(parse), primary]) {
+    if (l != null && !result.contains(l)) result.add(l);
+  }
+  return result;
+}
+
+/// The locales Crew goes by, from those the platform [reported]. On a car
+/// screen, ivi-homescreen reports only its built-in en-US, whatever the car's
+/// language (vehicle-app#177); then the system's languages from [env] (the
+/// process environment unless given) come first. Once the embedder reports
+/// the real languages, they are used as they are.
+List<Locale>? appLocales(List<Locale>? reported, {Map<String, String>? env}) {
+  final embedderDefault = reported != null && reported.length == 1 && reported.first == const Locale('en', 'US');
+  if (!carScreen || !embedderDefault) return reported;
+  return [...systemLocales(env ?? Platform.environment), ...reported];
+}
+
 /// The app's language for the phone's preferred [locales]: the first one
 /// with texts, else English. Used by MaterialApp and by [appL10n], so the UI
 /// and the texts made without a BuildContext always agree (for example
@@ -123,4 +169,4 @@ Locale resolveAppLocales(List<Locale>? locales) {
 /// restarted). Technical details from Android or the network inside these
 /// texts stay as they come, usually English.
 AppLocalizations appL10n([PlatformDispatcher? dispatcher]) =>
-    lookupAppLocalizations(resolveAppLocales((dispatcher ?? PlatformDispatcher.instance).locales));
+    lookupAppLocalizations(resolveAppLocales(appLocales((dispatcher ?? PlatformDispatcher.instance).locales)));
