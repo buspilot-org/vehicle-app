@@ -16,7 +16,10 @@ Android has (vehicle-app#150):
 - no camera: a setup or join code is pasted or typed instead of scanned;
 - no web view, so no captcha: the email sign-in only works against a project without captcha (a
   local stack). The real car screen signs in as its bus (vehicle-app#154);
-- no "phone that stays in one bus" setup.
+- no "phone that stays in one bus" setup;
+- the language comes from the system (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`, read as glibc
+  does), and with it the map's labels. ivi-homescreen tells Flutter only its built-in en-US, so Crew
+  reads them itself while that is all the embedder reports (vehicle-app#177).
 
 ## The map
 
@@ -134,7 +137,8 @@ headless outputs, with the CPU drawing (llvmpipe).
 
    It builds Crew, puts its bundle together (`/work/crew-bundle`) and starts both screens with
    maplibre-ivi's `tools/run-two-screens.sh`; `--no-build` starts the last build. Crew shows Tokyo
-   time (`TZ`, `Asia/Tokyo` unless set). The screens are sized to fit both VNC windows on a laptop:
+   time and speaks Japanese (`TZ` and `LANG`, `Asia/Tokyo` and `ja_JP.UTF-8` unless set;
+   `LANG=en_US.UTF-8` for English). The screens are sized to fit both VNC windows on a laptop:
    Crew 1280x800 at a pixel ratio of 1.1 (wide enough for the on-the-road screen's map column),
    the cockpit 1280x480. For a car's sizes, set `CENTRE_SIZE=1920x1080 CENTRE_PIXEL_RATIO=1.5
    CLUSTER_SIZE=1920x720`.

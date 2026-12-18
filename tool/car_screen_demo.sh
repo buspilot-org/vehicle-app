@@ -56,8 +56,9 @@ cp "$BUNDLE/lib/libflutter_engine.so" "$CREW_BUNDLE/lib/"
 cp -R "$ROOT/build/flutter_assets" "$CREW_BUNDLE/data/flutter_assets"
 
 # Crew shows the time of the place where the bus drives: the demo bus is in
-# Tokyo. The cluster gets the same time zone.
-export TZ="${TZ:-Asia/Tokyo}"
+# Tokyo. The cluster gets the same time zone. Crew speaks the system's
+# language (vehicle-app#177): Japanese unless LANG is set.
+export TZ="${TZ:-Asia/Tokyo}" LANG="${LANG:-ja_JP.UTF-8}"
 # Sized to watch both screens over VNC on a laptop. Crew at 1280x800 and a
 # pixel ratio of 1.1 is 1163 dp wide: the on-the-road screen keeps its map
 # column (from 1100 dp). For a car's own screens, for example
