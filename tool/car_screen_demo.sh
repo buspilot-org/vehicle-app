@@ -8,8 +8,8 @@
 #
 # In the maplibre-ivi development container, with the KUKSA databroker and the
 # simulated drive already running. maplibre-ivi's tools/run-two-screens.sh
-# starts sway and both apps; its settings (VNC_PORT, OUT_DIR, SECONDS_RUN, ...)
-# pass through.
+# starts sway and both apps; its settings (VNC_PORT, CLUSTER_VNC_PORT,
+# CENTRE_SIZE, CLUSTER_SIZE, OUT_DIR, SECONDS_RUN, ...) pass through.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,6 +33,10 @@ case "${1:-}" in
 esac
 [ -x "$MAPLIBRE_IVI/tools/run-two-screens.sh" ] \
   || { echo "no maplibre-ivi checkout at $MAPLIBRE_IVI (set MAPLIBRE_IVI)"; exit 1; }
+# Screen sizes and the cluster's VNC came with maplibre-ivi#75; an older
+# script would ignore them.
+grep -q CLUSTER_VNC_PORT "$MAPLIBRE_IVI/tools/run-two-screens.sh" \
+  || { echo "maplibre-ivi at $MAPLIBRE_IVI is too old: update it (maplibre-ivi#75)"; exit 1; }
 [ -f "$BUNDLE/lib/libflutter_engine.so" ] \
   || { echo "no cluster bundle at $BUNDLE (set BUNDLE)"; exit 1; }
 
@@ -54,5 +58,10 @@ cp -R "$ROOT/build/flutter_assets" "$CREW_BUNDLE/data/flutter_assets"
 # Crew shows the time of the place where the bus drives: the demo bus is in
 # Tokyo. The cluster gets the same time zone.
 export TZ="${TZ:-Asia/Tokyo}"
-export BUNDLE CENTRE_BUNDLE="$CREW_BUNDLE" CENTRE_PIXEL_RATIO="${CENTRE_PIXEL_RATIO:-1.5}"
+# Sized to watch both screens over VNC on a laptop. Crew at 1280x800 and a
+# pixel ratio of 1.1 is 1163 dp wide: the on-the-road screen keeps its map
+# column (from 1100 dp). For a car's own screens, for example
+# CENTRE_SIZE=1920x1080 CENTRE_PIXEL_RATIO=1.5 CLUSTER_SIZE=1920x720.
+export CENTRE_SIZE="${CENTRE_SIZE:-1280x800}" CLUSTER_SIZE="${CLUSTER_SIZE:-1280x480}"
+export BUNDLE CENTRE_BUNDLE="$CREW_BUNDLE" CENTRE_PIXEL_RATIO="${CENTRE_PIXEL_RATIO:-1.1}"
 exec "$MAPLIBRE_IVI/tools/run-two-screens.sh"
