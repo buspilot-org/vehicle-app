@@ -8,8 +8,8 @@
 #
 # In the maplibre-ivi development container, with the KUKSA databroker and the
 # simulated drive already running. maplibre-ivi's tools/run-two-screens.sh
-# starts sway and both apps; its settings (VNC_PORT, OUT_DIR, SECONDS_RUN, ...)
-# pass through.
+# starts sway and both apps; its settings (VNC_PORT, CLUSTER_VNC_PORT,
+# CENTRE_SIZE, CLUSTER_SIZE, OUT_DIR, SECONDS_RUN, ...) pass through.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,6 +33,10 @@ case "${1:-}" in
 esac
 [ -x "$MAPLIBRE_IVI/tools/run-two-screens.sh" ] \
   || { echo "no maplibre-ivi checkout at $MAPLIBRE_IVI (set MAPLIBRE_IVI)"; exit 1; }
+# Screen sizes and the cluster's VNC came with maplibre-ivi#75; an older
+# script would ignore them.
+grep -q CLUSTER_VNC_PORT "$MAPLIBRE_IVI/tools/run-two-screens.sh" \
+  || { echo "maplibre-ivi at $MAPLIBRE_IVI is too old: update it (maplibre-ivi#75)"; exit 1; }
 [ -f "$BUNDLE/lib/libflutter_engine.so" ] \
   || { echo "no cluster bundle at $BUNDLE (set BUNDLE)"; exit 1; }
 

@@ -140,7 +140,7 @@ headless outputs, with the CPU drawing (llvmpipe).
    CLUSTER_SIZE=1920x720`.
 5. **Connect the bus screen.** Make a code for the bus's screen in Office: Vehicles, the bus's "Bus
    screen" (as an owner or editor). The code works once, for 30 minutes. Open two VNC viewers:
-   Crew's screen on the host's port 5901 and the cockpit on 5902 (with TigerVNC,
+   Crew's screen on the host's port 5901 and the cockpit (maplibre-ivi's cluster) on 5902 (with TigerVNC,
    `127.0.0.1::5901` and `127.0.0.1::5902`). In Crew's, tap "Use as the bus screen", type the
    code and connect, then tap a driver's name and start the drive. Until vehicle-app#174 is fixed,
    Crew forgets the connection when it restarts; make a new code then.
