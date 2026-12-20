@@ -2116,6 +2116,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadMenuWhenStopped => 'バスが止まってから使えます。';
 
   @override
+  String get roadOpenMaps => 'Google マップで道案内';
+
+  @override
+  String get roadMapsTitle => 'Google マップを開きますか？';
+
+  @override
+  String roadMapsBody(String destination) {
+    return '$destination までの道を Google マップが案内します。この便の経路は知らないので、別の道を通ることがあります。バスの位置はこれまでどおり送られます。戻るときは、Buspilot Crew をもう一度開いてください。\n\nGoogle マップは乗用車向けの道を案内します。大きなバスでは、高さや幅の制限に気をつけてください。';
+  }
+
+  @override
+  String get roadMapsOpen => 'Google マップを開く';
+
+  @override
+  String get roadMapsFailed => 'Google マップを開けませんでした。';
+
+  @override
+  String get roadMapsLastStop => '終点';
+
+  @override
   String get endTripChanged => 'この便の状況が変わりました。もう一度確かめてください。';
 
   @override

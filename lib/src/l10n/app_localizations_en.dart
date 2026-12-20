@@ -2247,6 +2247,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadMenuWhenStopped => 'Available when the bus has stopped.';
 
   @override
+  String get roadOpenMaps => 'Directions in Google Maps';
+
+  @override
+  String get roadMapsTitle => 'Open Google Maps?';
+
+  @override
+  String roadMapsBody(String destination) {
+    return 'Google Maps shows the way to $destination. It does not know the route of this trip and may take other roads. The bus\'s position is sent as before. To come back, open Buspilot Crew again.\n\nGoogle Maps plans routes for cars. With a large bus, watch for height and width limits.';
+  }
+
+  @override
+  String get roadMapsOpen => 'Open Google Maps';
+
+  @override
+  String get roadMapsFailed => 'Google Maps could not be opened.';
+
+  @override
+  String get roadMapsLastStop => 'the last stop';
+
+  @override
   String get endTripChanged => 'The trip has changed. Please look again.';
 
   @override

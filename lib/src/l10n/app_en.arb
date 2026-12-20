@@ -768,6 +768,13 @@
   "endTripAlreadyEnded": "This trip has already ended.",
   "endTripNotAllowed": "Only the office can end this trip. Please contact the office.",
   "roadMenuWhenStopped": "Available when the bus has stopped.",
+  "roadOpenMaps": "Directions in Google Maps",
+  "roadMapsTitle": "Open Google Maps?",
+  "roadMapsBody": "Google Maps shows the way to {destination}. It does not know the route of this trip and may take other roads. The bus's position is sent as before. To come back, open Buspilot Crew again.\n\nGoogle Maps plans routes for cars. With a large bus, watch for height and width limits.",
+  "@roadMapsBody": {"placeholders": {"destination": {"type": "String"}}},
+  "roadMapsOpen": "Open Google Maps",
+  "roadMapsFailed": "Google Maps could not be opened.",
+  "roadMapsLastStop": "the last stop",
   "endTripChanged": "The trip has changed. Please look again.",
 
   "busScreenSetupSectionTitle": "Screen that stays in one bus",

@@ -145,6 +145,7 @@ void main() {
       bool landscape = false,
       Size? size,
       RoadMapBuilder? map,
+      Future<bool> Function(Uri uri)? openMaps,
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
@@ -163,12 +164,144 @@ void main() {
             onPhoneCheck: onCheck,
             keepScreenOn: awake == null ? null : (on) async => awake.add(on),
             holdWhileMoving: holdWhileMoving,
+            openMaps: openMaps,
           ),
           branded: true,
         ),
       );
       await tester.pump();
     }
+
+    group('Google Maps (vehicle-app#182)', () {
+      testWidgets('no button without a place for the destination, or without a way to open links', (tester) async {
+        await pumpRoad(tester, demoTrip(), openMaps: (_) async => true);
+        expect(find.byKey(const Key('road-open-maps')), findsNothing);
+        await pumpRoad(tester, demoTrip(located: true));
+        expect(find.byKey(const Key('road-open-maps')), findsNothing);
+      });
+
+      testWidgets('at a stop: a short note, then the directions open', (tester) async {
+        final opened = <Uri>[];
+        await pumpRoad(
+          tester,
+          demoTrip(reached: 3, standing: true, located: true),
+          at: t0.add(const Duration(minutes: 4, seconds: 10)),
+          openMaps: (uri) async {
+            opened.add(uri);
+            return true;
+          },
+        );
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        expect(findText('Open Google Maps?'), findsOneWidget);
+        expect(find.textContaining('Google Maps shows the way to School.', findRichText: true), findsOneWidget);
+        await tester.tap(find.byKey(const Key('road-maps-open')));
+        await tester.pumpAndSettle();
+        expect(opened, hasLength(1));
+        expect(opened.single.queryParameters['destination'], '34.693637,135.212000');
+        expect(opened.single.queryParameters['travelmode'], 'driving');
+      });
+
+      testWidgets('cancel opens nothing; a failure says so', (tester) async {
+        var calls = 0;
+        await pumpRoad(
+          tester,
+          demoTrip(reached: 3, standing: true, located: true),
+          at: t0.add(const Duration(minutes: 4, seconds: 10)),
+          openMaps: (_) async {
+            calls++;
+            return false;
+          },
+        );
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(calls, 0);
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('road-maps-open')));
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+        expect(findText('Google Maps could not be opened.'), findsOneWidget);
+      });
+
+      testWidgets('while the bus moves: only "when stopped", no dialog', (tester) async {
+        var calls = 0;
+        await pumpRoad(tester, demoTrip(located: true), openMaps: (_) async {
+          calls++;
+          return true;
+        });
+        expect(road.moving, isTrue);
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pump();
+        expect(find.byKey(const Key('road-when-stopped')), findsOneWidget);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(calls, 0);
+      });
+
+      testWidgets("on an assistant's phone the note opens while the bus moves", (tester) async {
+        var calls = 0;
+        await pumpRoad(tester, demoTrip(located: true), holdWhileMoving: false, openMaps: (_) async {
+          calls++;
+          return true;
+        });
+        expect(road.moving, isTrue);
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('road-maps-open')));
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+      });
+
+      testWidgets('the note closes when the bus starts moving, and nothing opens', (tester) async {
+        var calls = 0;
+        await pumpRoad(
+          tester,
+          demoTrip(reached: 3, standing: true, located: true),
+          at: t0.add(const Duration(minutes: 4, seconds: 10)),
+          openMaps: (_) async {
+            calls++;
+            return true;
+          },
+        );
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        api.tripNow = demoTrip(reached: 3, located: true);
+        await road.refresh();
+        await tester.pumpAndSettle();
+        expect(road.moving, isTrue);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(calls, 0);
+      });
+
+      testWidgets('a last stop without a name: "the last stop"', (tester) async {
+        final t = demoTrip(reached: 3, standing: true, located: true);
+        final stops = [...t.stops];
+        stops[4] = RoadStop(sequence: stops[4].sequence, location: stops[4].location);
+        await pumpRoad(
+          tester,
+          RoadTrip(id: t.id, status: t.status, stops: stops, startedAt: t.startedAt, scheduledStart: t.scheduledStart),
+          at: t0.add(const Duration(minutes: 4, seconds: 10)),
+          openMaps: (_) async => true,
+        );
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('the way to the last stop.', findRichText: true), findsOneWidget);
+      });
+
+      testWidgets('three times the text size: the app bar still fits', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpRoad(tester, demoTrip(located: true), onDetails: () {}, onCheck: () async {}, openMaps: (_) async => true);
+        tester.view.physicalSize = const Size(880, 1562);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('road-open-maps')), findsOneWidget);
+        expect(find.byKey(const Key('road-shift-details')), findsOneWidget);
+      });
+    });
 
     testWidgets('driving: next stop and its planned arrival in the ring, the bus on the strip', (tester) async {
       await pumpRoad(tester, demoTrip());
