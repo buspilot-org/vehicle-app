@@ -140,6 +140,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   static bool _nearOf(RoadView? v) => v != null && v.ring == RingMode.driving && (v.ringStop?.state == StopState.approaching || v.fill >= 0.85);
 
   void _checkCue() {
+    _closeMapsWhenMoving();
     final view = widget.controller.view;
     if (view == null) {
       // The pages go away; they come back on the driving view.
@@ -190,29 +191,51 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   /// Directions to the trip's destination in Google Maps (vehicle-app#182):
   /// at stops only, like the shift details, and after a short note that
   /// Crew keeps sending positions and that Google plans for cars.
-  VoidCallback? _onMaps(Uri uri, String destination) {
+  ///
+  /// The note closes by itself when the bus starts moving (nothing to read
+  /// while driving), and nothing opens when the trip changed meanwhile.
+  VoidCallback? _onMaps(String tripId, String destination) {
     final open = widget.openMaps;
     if (open == null) return null;
     if (!_stopped && widget.holdWhileMoving) return _whenStopped;
     return () async {
       final go = await showDialog<bool>(
         context: context,
-        builder: (c) => AlertDialog(
-          title: Text(c.l10n.roadMapsTitle),
-          content: Text(c.l10n.roadMapsBody(destination)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
-            FilledButton(key: const Key('road-maps-open'), onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.roadMapsOpen)),
-          ],
-        ),
+        builder: (c) {
+          _mapsDialog = c;
+          return AlertDialog(
+            title: Text(c.l10n.roadMapsTitle),
+            content: Text(c.l10n.roadMapsBody(destination)),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
+              FilledButton(key: const Key('road-maps-open'), onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.roadMapsOpen)),
+            ],
+          );
+        },
       );
+      _mapsDialog = null;
       if (go != true || !mounted) return;
+      final trip = widget.controller.trip;
+      final uri = trip?.id == tripId ? googleMapsDirections(trip!) : null;
+      if (uri == null || (!_stopped && widget.holdWhileMoving)) return;
       final opened = await open(uri);
       if (opened || !mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(SnackBar(content: Text(context.l10n.roadMapsFailed)));
     };
+  }
+
+  /// The Google Maps note while it is shown.
+  BuildContext? _mapsDialog;
+
+  /// The bus started moving: the note goes away (nothing to read while
+  /// driving).
+  void _closeMapsWhenMoving() {
+    final dialog = _mapsDialog;
+    if (dialog == null || _stopped || !widget.holdWhileMoving || !dialog.mounted) return;
+    _mapsDialog = null;
+    Navigator.pop(dialog, false);
   }
 
   /// While the bus moves: a calm line that the button works at stops.
@@ -324,14 +347,14 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   Widget? _mapsButton(BuildContext context) {
     final trip = widget.controller.trip;
     if (widget.openMaps == null || trip == null) return null;
-    final uri = googleMapsDirections(trip);
-    if (uri == null) return null;
-    final destination = trip.stops.last.label(Localizations.localeOf(context).languageCode);
+    if (googleMapsDirections(trip) == null) return null;
+    final name = trip.stops.last.label(Localizations.localeOf(context).languageCode);
+    final destination = name.trim().isEmpty ? context.l10n.roadMapsLastStop : name;
     return IconButton(
       key: const Key('road-open-maps'),
       tooltip: context.l10n.roadOpenMaps,
       icon: const Icon(Icons.directions_outlined),
-      onPressed: _onMaps(uri, destination),
+      onPressed: _onMaps(trip.id, destination),
     );
   }
 

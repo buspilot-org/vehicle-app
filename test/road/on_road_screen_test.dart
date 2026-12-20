@@ -240,6 +240,57 @@ void main() {
         expect(calls, 0);
       });
 
+      testWidgets("on an assistant's phone the note opens while the bus moves", (tester) async {
+        var calls = 0;
+        await pumpRoad(tester, demoTrip(located: true), holdWhileMoving: false, openMaps: (_) async {
+          calls++;
+          return true;
+        });
+        expect(road.moving, isTrue);
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('road-maps-open')));
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+      });
+
+      testWidgets('the note closes when the bus starts moving, and nothing opens', (tester) async {
+        var calls = 0;
+        await pumpRoad(
+          tester,
+          demoTrip(reached: 3, standing: true, located: true),
+          at: t0.add(const Duration(minutes: 4, seconds: 10)),
+          openMaps: (_) async {
+            calls++;
+            return true;
+          },
+        );
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        api.tripNow = demoTrip(reached: 3, located: true);
+        await road.refresh();
+        await tester.pumpAndSettle();
+        expect(road.moving, isTrue);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(calls, 0);
+      });
+
+      testWidgets('a last stop without a name: "the last stop"', (tester) async {
+        final t = demoTrip(reached: 3, standing: true, located: true);
+        final stops = [...t.stops];
+        stops[4] = RoadStop(sequence: stops[4].sequence, location: stops[4].location);
+        await pumpRoad(
+          tester,
+          RoadTrip(id: t.id, status: t.status, stops: stops, startedAt: t.startedAt, scheduledStart: t.scheduledStart),
+          at: t0.add(const Duration(minutes: 4, seconds: 10)),
+          openMaps: (_) async => true,
+        );
+        await tester.tap(find.byKey(const Key('road-open-maps')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('the way to the last stop.', findRichText: true), findsOneWidget);
+      });
+
       testWidgets('three times the text size: the app bar still fits', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = 3;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

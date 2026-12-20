@@ -651,9 +651,10 @@
   "roadMenuWhenStopped": "バスが止まってから使えます。",
   "roadOpenMaps": "Google マップで道案内",
   "roadMapsTitle": "Google マップを開きますか？",
-  "roadMapsBody": "{destination} までの道を Google マップが案内します。その間も Buspilot Crew はバスの位置を送り続けます。戻るときは、Buspilot Crew をもう一度開いてください。\n\nGoogle マップは乗用車向けの道を案内します。大きなバスでは、高さや幅の制限に気をつけてください。",
+  "roadMapsBody": "{destination} までの道を Google マップが案内します。この便の経路は知らないので、別の道を通ることがあります。バスの位置はこれまでどおり送られます。戻るときは、Buspilot Crew をもう一度開いてください。\n\nGoogle マップは乗用車向けの道を案内します。大きなバスでは、高さや幅の制限に気をつけてください。",
   "roadMapsOpen": "Google マップを開く",
   "roadMapsFailed": "Google マップを開けませんでした。",
+  "roadMapsLastStop": "終点",
   "endTripChanged": "この便の状況が変わりました。もう一度確かめてください。",
 
   "busScreenSetupSectionTitle": "バスに置く画面",

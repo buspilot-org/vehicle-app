@@ -40,6 +40,16 @@ void main() {
       expect(uri.queryParameters.containsKey('waypoints'), isFalse);
     });
 
+    test('a stop left upcoming before a reached one is not ahead', () {
+      final t = demoTrip(reached: 3, located: true);
+      final stops = [...t.stops];
+      // Stop 2 (index 1) never got its arrival; stop 3 did.
+      final s = stops[1];
+      stops[1] = RoadStop(sequence: s.sequence, name: s.name, location: s.location);
+      final uri = googleMapsDirections(RoadTrip(id: t.id, status: t.status, stops: stops))!;
+      expect(uri.queryParameters['waypoints'], '34.693990,135.204000');
+    });
+
     test('no place for the destination, or no stops: no link', () {
       expect(googleMapsDirections(demoTrip()), isNull);
       expect(googleMapsDirections(const RoadTrip(id: 'x', status: 'active', stops: [])), isNull);

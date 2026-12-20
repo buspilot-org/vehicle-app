@@ -3893,7 +3893,7 @@ abstract class AppLocalizations {
   /// No description provided for @roadMapsBody.
   ///
   /// In en, this message translates to:
-  /// **'Google Maps shows the way to {destination}. Buspilot Crew keeps sending the bus\'s position meanwhile. To come back, open Buspilot Crew again.\n\nGoogle Maps plans routes for cars. With a large bus, watch for height and width limits.'**
+  /// **'Google Maps shows the way to {destination}. It does not know the route of this trip and may take other roads. The bus\'s position is sent as before. To come back, open Buspilot Crew again.\n\nGoogle Maps plans routes for cars. With a large bus, watch for height and width limits.'**
   String roadMapsBody(String destination);
 
   /// No description provided for @roadMapsOpen.
@@ -3907,6 +3907,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Google Maps could not be opened.'**
   String get roadMapsFailed;
+
+  /// No description provided for @roadMapsLastStop.
+  ///
+  /// In en, this message translates to:
+  /// **'the last stop'**
+  String get roadMapsLastStop;
 
   /// No description provided for @endTripChanged.
   ///

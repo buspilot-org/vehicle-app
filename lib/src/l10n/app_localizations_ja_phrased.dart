@@ -1917,6 +1917,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get roadMapsFailed => _p(super.roadMapsFailed);
 
   @override
+  String get roadMapsLastStop => _p(super.roadMapsLastStop);
+
+  @override
   String get endTripChanged => _p(super.endTripChanged);
 
   @override

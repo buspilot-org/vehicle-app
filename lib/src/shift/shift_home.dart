@@ -450,7 +450,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             map: widget.roadMap,
             // Directions for a trip where only the destination matters
             // (vehicle-app#182); Crew keeps sending positions meanwhile.
-            openMaps: openWebPage,
+            // Not on a car screen: no Google Maps there, and the route goes
+            // to the car's own navigation (CarRouteHandover).
+            openMaps: carScreen ? null : openWebPage,
             // An assistant's phone does not drive: their menu opens while moving.
             holdWhileMoving: _c.crewRole != CrewRole.assistant,
             onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null

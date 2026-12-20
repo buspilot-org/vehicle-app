@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'road_trip.dart';
 
 /// Directions to the trip's destination in Google Maps (vehicle-app#182),
@@ -8,19 +10,20 @@ import 'road_trip.dart';
 /// directions, or the phone's map app or browser without it. Crew keeps
 /// sending positions in the background meanwhile.
 ///
-/// The destination is the trip's last stop. The stops still ahead before it
-/// go along as waypoints when there are at most [maxWaypoints]; with more,
-/// Google Maps would drop them or plan an odd order, so it gets the
-/// destination only. Null when the last stop has no place on the map.
+/// The destination is the trip's last stop. The stops after the last one
+/// reached go along as waypoints (as the on-the-road screen counts: a stop
+/// left `upcoming` before a reached one was skipped, not ahead), when there
+/// are at most [maxWaypoints]; with more, Google Maps would drop them or
+/// plan an odd order, so it gets the destination only. Null when the last
+/// stop has no place on the map.
 Uri? googleMapsDirections(RoadTrip trip) {
   final stops = trip.stops;
   if (stops.isEmpty) return null;
   final destination = stops.last.location;
   if (destination == null) return null;
-  final ahead = [
-    for (final s in stops.take(stops.length - 1))
-      if (!s.reached) s,
-  ];
+  final reached = stops.lastIndexWhere((s) => s.reached);
+  final last = stops.length - 1;
+  final ahead = stops.sublist(math.min(reached + 1, last), last);
   final waypoints = ahead.length <= maxWaypoints && ahead.every((s) => s.location != null)
       ? [for (final s in ahead) _point(s.location!.lat, s.location!.lon)]
       : const <String>[];
