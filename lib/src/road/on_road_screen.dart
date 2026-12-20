@@ -10,6 +10,7 @@ import '../map/road_map_layer.dart';
 import '../shift/shift_models.dart' show i18nText;
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'maps_link.dart';
 import 'road_controller.dart';
 import 'road_map_view.dart';
 import 'road_trip.dart';
@@ -36,9 +37,14 @@ class OnRoadScreen extends StatefulWidget {
     this.keepScreenOn,
     this.holdWhileMoving = true,
     this.map,
+    this.openMaps,
   });
 
   final RoadController controller;
+
+  /// Opens a Google Maps link (vehicle-app#182); null: no button. Answers
+  /// false when nothing opened.
+  final Future<bool> Function(Uri uri)? openMaps;
 
   /// Draws the map view; null: no map view (a build without maps, tests).
   final RoadMapBuilder? map;
@@ -178,11 +184,42 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
     final open = widget.onShiftDetails;
     if (open == null) return null;
     if (_stopped || !widget.holdWhileMoving) return open;
-    return () {
+    return _whenStopped;
+  }
+
+  /// Directions to the trip's destination in Google Maps (vehicle-app#182):
+  /// at stops only, like the shift details, and after a short note that
+  /// Crew keeps sending positions and that Google plans for cars.
+  VoidCallback? _onMaps(Uri uri, String destination) {
+    final open = widget.openMaps;
+    if (open == null) return null;
+    if (!_stopped && widget.holdWhileMoving) return _whenStopped;
+    return () async {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(c.l10n.roadMapsTitle),
+          content: Text(c.l10n.roadMapsBody(destination)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
+            FilledButton(key: const Key('road-maps-open'), onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.roadMapsOpen)),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+      final opened = await open(uri);
+      if (opened || !mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(key: const Key('road-when-stopped'), content: Text(context.l10n.roadMenuWhenStopped)));
+      messenger.showSnackBar(SnackBar(content: Text(context.l10n.roadMapsFailed)));
     };
+  }
+
+  /// While the bus moves: a calm line that the button works at stops.
+  void _whenStopped() {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(key: const Key('road-when-stopped'), content: Text(context.l10n.roadMenuWhenStopped)));
   }
 
   /// One phone check at a time (a quick double tap pushes it once).
@@ -227,6 +264,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
                 ),
               ),
             ),
+            ?_mapsButton(context),
             if (widget.onShiftDetails != null)
               IconButton(
                 key: const Key('road-shift-details'),
@@ -280,6 +318,20 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget? _mapsButton(BuildContext context) {
+    final trip = widget.controller.trip;
+    if (widget.openMaps == null || trip == null) return null;
+    final uri = googleMapsDirections(trip);
+    if (uri == null) return null;
+    final destination = trip.stops.last.label(Localizations.localeOf(context).languageCode);
+    return IconButton(
+      key: const Key('road-open-maps'),
+      tooltip: context.l10n.roadOpenMaps,
+      icon: const Icon(Icons.directions_outlined),
+      onPressed: _onMaps(uri, destination),
     );
   }
 

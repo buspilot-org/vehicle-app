@@ -3878,6 +3878,36 @@ abstract class AppLocalizations {
   /// **'Available when the bus has stopped.'**
   String get roadMenuWhenStopped;
 
+  /// No description provided for @roadOpenMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions in Google Maps'**
+  String get roadOpenMaps;
+
+  /// No description provided for @roadMapsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Maps?'**
+  String get roadMapsTitle;
+
+  /// No description provided for @roadMapsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Maps shows the way to {destination}. Buspilot Crew keeps sending the bus\'s position meanwhile. To come back, open Buspilot Crew again.\n\nGoogle Maps plans routes for cars. With a large bus, watch for height and width limits.'**
+  String roadMapsBody(String destination);
+
+  /// No description provided for @roadMapsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Maps'**
+  String get roadMapsOpen;
+
+  /// No description provided for @roadMapsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Maps could not be opened.'**
+  String get roadMapsFailed;
+
   /// No description provided for @endTripChanged.
   ///
   /// In en, this message translates to:

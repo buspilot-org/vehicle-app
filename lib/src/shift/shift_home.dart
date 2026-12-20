@@ -448,6 +448,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             controller: _road!,
             keepScreenOn: widget.keepScreenOn,
             map: widget.roadMap,
+            // Directions for a trip where only the destination matters
+            // (vehicle-app#182); Crew keeps sending positions meanwhile.
+            openMaps: openWebPage,
             // An assistant's phone does not drive: their menu opens while moving.
             holdWhileMoving: _c.crewRole != CrewRole.assistant,
             onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null
