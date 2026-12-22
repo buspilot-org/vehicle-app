@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +52,7 @@ class SetupStore {
   static const _kOwnNameUser = 'shift.ownNameUserId';
   static const _kBookings = 'shift.bookings';
   static const _kBookingsUser = 'shift.bookingsUserId';
+  static const _kKeptShift = 'shift.kept';
   static const _kWelcomeSeen = 'intro.welcomeSeen';
   static const _kPrivacyShownAt = 'intro.privacyShownAt';
   static const _kIntroUsers = 'intro.userIds';
@@ -97,7 +99,7 @@ class SetupStore {
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift]) {
       await _prefs.remove(k);
     }
   }
@@ -215,6 +217,23 @@ class SetupStore {
     await _prefs.remove(_kBookings);
   }
 
+  /// The open shift as last read (JSON with its crew role), kept for a
+  /// start without connection (vehicle-app#187). Like [ownName]: only given
+  /// back to the person it was read for.
+  Future<String?> keptShift(String userId) async {
+    final json = await _prefs.getString(_kKeptShift);
+    if (json == null) return null;
+    try {
+      final kept = jsonDecode(json);
+      return kept is Map && kept['user'] == userId ? json : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Keeps [json] (which names its user) as the open shift; null forgets it.
+  Future<void> setKeptShift(String? json) => json == null ? _prefs.remove(_kKeptShift) : _prefs.setString(_kKeptShift, json);
+
   Future<String?> currentShiftId() => _prefs.getString(_kCurrentShift);
 
   /// Who the current shift belongs to (a shared phone changes hands).
@@ -224,6 +243,7 @@ class SetupStore {
     if (id == null) {
       await _prefs.remove(_kCurrentShift);
       await _prefs.remove(_kCurrentShiftUser);
+      await _prefs.remove(_kKeptShift);
     } else {
       await _prefs.setString(_kCurrentShift, id);
       if (userId != null) await _prefs.setString(_kCurrentShiftUser, userId);

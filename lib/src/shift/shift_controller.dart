@@ -128,6 +128,10 @@ class ShiftController extends ChangeNotifier {
   Shift? shift;
   CrewRole? crewRole;
 
+  /// [shift] is the copy kept on the phone (the app started without
+  /// connection, vehicle-app#187) until the server answers again.
+  bool shiftKept = false;
+
   /// A shift that ended without this phone ending it (automatically, taken
   /// over, or in Office). Shown once on the check-in screen.
   Shift? endedElsewhere;
@@ -248,9 +252,19 @@ class ShiftController extends ChangeNotifier {
         _useKeptBookings(await _keptBookings(userId));
       }
       _onError(e);
-      // Offline at start with a stored tracking shift: keep it tracking and
-      // try again every minute, so that it stops soon after the shift ended.
-      if (phase == ShiftPhase.loading) {
+      // Offline at start in this person's shift (the app was closed or the
+      // phone restarted on the road, vehicle-app#187): the shift as last
+      // read, so that the crew keep their screen; the shift poll reads it
+      // again and ends it here if it ended meanwhile.
+      final kept = phase == ShiftPhase.loading && api.userId == userId ? await _keptOpenShift(userId) : null;
+      if (kept != null) {
+        loadError = null;
+        await _enterShift(kept.$1, kept.$2, resume: true);
+        shiftKept = true;
+      } else if (phase == ShiftPhase.loading) {
+        // Offline at start with a stored tracking shift: keep it tracking
+        // and try again every minute, so that it stops soon after the shift
+        // ended.
         if (await store.currentShiftId() != null) {
           await tracking.resume(serverUrl: setup.traccarUrl, deviceId: await deviceId());
           _poll?.cancel();
@@ -276,12 +290,40 @@ class ShiftController extends ChangeNotifier {
     }
   }
 
-  /// Forgets the name and bookings kept for this person.
+  /// Forgets the name, bookings and shift kept for this person.
   Future<void> _forgetKept() async {
     _keptOwnName = null;
     _dropBookings();
     await store.forgetOwnName();
     await store.forgetKeptBookings();
+    await store.setKeptShift(null);
+  }
+
+  /// Keeps [s] on the phone as this person's open shift, for a start
+  /// without connection (vehicle-app#187).
+  Future<void> _keepShift(Shift s, CrewRole r) async {
+    final uid = api.userId;
+    if (uid == null) return;
+    await store.setKeptShift(jsonEncode({'user': uid, 'operator': setup.operatorId, 'role': r.name, 'shift': s.toKept()}));
+  }
+
+  /// The shift kept for [userId] at this phone's operator, when it is still
+  /// the phone's current shift and theirs.
+  Future<(Shift, CrewRole)?> _keptOpenShift(String userId) async {
+    final id = await store.currentShiftId();
+    if (id == null || await store.currentShiftUser() != userId) return null;
+    final json = await store.keptShift(userId);
+    if (json == null) return null;
+    try {
+      final kept = jsonDecode(json);
+      if (kept is! Map || kept['operator'] != setup.operatorId || kept['shift'] is! Map) return null;
+      final s = Shift.fromJson(Map<String, dynamic>.from(kept['shift'] as Map));
+      final r = CrewRole.values.where((r) => r.name == kept['role']).firstOrNull;
+      return s.id == id && r != null ? (s, r) : null;
+    } on Object {
+      // Not readable (an older or broken copy): as if none.
+      return null;
+    }
   }
 
   void _dropBookings() {
@@ -428,6 +470,7 @@ class ShiftController extends ChangeNotifier {
     lastCheckOk = null;
     shift = null;
     crewRole = null;
+    shiftKept = false;
     trackingError = null;
   }
 
@@ -565,8 +608,10 @@ class ShiftController extends ChangeNotifier {
     if (!resume) checkPending = true;
     shift = s;
     crewRole = r;
+    shiftKept = false;
     phase = ShiftPhase.inShift;
     await store.setCurrentShiftId(s.id, userId: api.userId);
+    await _keepShift(s, r);
     await deviceId();
     trackingError = null;
     if (tracksShift) {
@@ -730,6 +775,13 @@ class ShiftController extends ChangeNotifier {
         await _ended(now ?? s, byMe: false);
       } else {
         shift = now;
+        await _keepShift(now, crewRole ?? r);
+        // Started from the kept copy: the person's details too, now that
+        // the server answers.
+        if (shiftKept) {
+          shiftKept = false;
+          if (staff == null) unawaited(_load());
+        }
         _tellServiceAppWatches();
         if (tracksShift && !tracking.running && trackingError == null) {
           if (!await tracking.start(serverUrl: setup.traccarUrl, deviceId: await deviceId())) {
@@ -808,6 +860,7 @@ class ShiftController extends ChangeNotifier {
     if (tracking.running || tracksShift) await tracking.stop();
     shift = null;
     crewRole = null;
+    shiftKept = false;
     trackingError = null;
     checkPending = false;
     lastCheckOk = null;

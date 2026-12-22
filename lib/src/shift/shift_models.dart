@@ -269,6 +269,16 @@ class Shift {
   final String? endedBy;
 
   bool get open => endedAt == null;
+
+  /// The open shift as kept on the phone (vehicle-app#187); read back with
+  /// [Shift.fromJson].
+  Map<String, dynamic> toKept() => {
+    'id': id,
+    'vehicle_id': vehicleId,
+    'vehicle_name': vehicleName,
+    'tracking_device_id': trackingDeviceId,
+    'started_at': startedAt.toUtc().toIso8601String(),
+  };
 }
 
 /// Someone else's open shift that blocks a start ("Bus 2 is in a shift with

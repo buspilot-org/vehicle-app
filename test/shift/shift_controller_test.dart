@@ -335,6 +335,85 @@ void main() {
     expect(tracking.log.single, startsWith('resume'));
   });
 
+  group('offline restart in a shift (vehicle-app#187)', () {
+    test('shows the kept shift, then the server takes over', () async {
+      final first = make();
+      await first.init();
+      await first.requestStart(bus2);
+      first.dispose();
+      // The app is killed; it starts again without connection.
+      api.offline = true;
+      tracking.log.clear();
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.phase, ShiftPhase.inShift);
+      expect(c.shift?.id, shiftId);
+      expect(c.shift?.vehicleName, first.shift?.vehicleName);
+      expect(c.crewRole, CrewRole.driver);
+      expect(c.shiftKept, isTrue);
+      expect(c.loadError, isNull);
+      expect(c.tracksShift, isTrue);
+      expect(tracking.log.first, startsWith('resume'));
+      // Still offline: the poll keeps the shift.
+      await c.checkShift();
+      expect(c.phase, ShiftPhase.inShift);
+      expect(c.shiftKept, isTrue);
+      // Back online: the server's shift, and the person's details.
+      api.offline = false;
+      await c.checkShift();
+      await pumpEventQueue();
+      expect(c.shiftKept, isFalse);
+      expect(c.staff, isNotNull);
+      expect(c.phase, ShiftPhase.inShift);
+    });
+
+    test('a shift that ended meanwhile ends when the server answers', () async {
+      final first = make();
+      await first.init();
+      await first.requestStart(bus2);
+      first.dispose();
+      api.offline = true;
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.phase, ShiftPhase.inShift);
+      api.offline = false;
+      api.shifts[shiftId] = testShift(device: await store.deviceId(), endedAt: DateTime(2026, 11, 30, 9), how: EndedHow.automatic);
+      await c.checkShift();
+      expect(c.phase, ShiftPhase.checkIn);
+      expect(c.endedElsewhere?.id, shiftId);
+      expect(await store.keptShift('u1'), isNull);
+    });
+
+    test("another person's kept shift is not used", () async {
+      final first = make();
+      await first.init();
+      await first.requestStart(bus2);
+      first.dispose();
+      api.user = 'u2';
+      api.offline = true;
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.phase, ShiftPhase.checkIn);
+      expect(c.shift, isNull);
+    });
+
+    test('nothing is kept after the shift ended here or after sign-out', () async {
+      final c = make();
+      addTearDown(c.dispose);
+      await c.init();
+      await c.requestStart(bus2);
+      expect(await store.keptShift('u1'), isNotNull);
+      await c.endShift();
+      expect(await store.keptShift('u1'), isNull);
+      await c.requestStart(bus2);
+      await c.signOut();
+      expect(await store.keptShift('u1'), isNull);
+    });
+  });
+
   test('a slow poll does not end the next shift', () async {
     final c = make();
     await c.init();
@@ -433,8 +512,10 @@ void main() {
     await d.requestStart(bus2);
     api.crew.remove('s3');
     api.failNext = const ShiftApiException(ShiftApiError.network);
-    api.user = 'u3';
+    // Another person (the fake signs in [FakeShiftApi.signInUser]).
+    api.signInUser = 'u3';
     await d.verifyCode('c@example.org', '123456');
+    expect(d.shift, isNull);
     await d.checkShift();
     expect(d.endedElsewhere, isNull);
     expect(api.calls, isNot(contains('signOut')));

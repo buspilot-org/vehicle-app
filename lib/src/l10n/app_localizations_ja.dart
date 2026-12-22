@@ -1831,6 +1831,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadOffline => '通信できません。\nつながると自動で更新されます。';
 
   @override
+  String roadOfflineKept(String time) {
+    return '通信できません。$time時点の表示です。\nつながると自動で更新されます。';
+  }
+
+  @override
   String roadStripLabel(int passed, int total) {
     return '$total 停留所のうち $passed 停留所を通過';
   }
