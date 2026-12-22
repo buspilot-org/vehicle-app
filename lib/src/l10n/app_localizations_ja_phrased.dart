@@ -1647,6 +1647,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get roadOffline => _p(super.roadOffline);
 
   @override
+  String get shiftKeptOffline => _p(super.shiftKeptOffline);
+
+  @override
   String roadOfflineKept(String time) => _p(super.roadOfflineKept(time));
 
   @override

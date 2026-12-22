@@ -383,7 +383,29 @@ void main() {
       await c.checkShift();
       expect(c.phase, ShiftPhase.checkIn);
       expect(c.endedElsewhere?.id, shiftId);
+      // The check-in loads although the start never read the person.
+      expect(c.vehicles, isNotEmpty);
+      expect(c.staff, isNotNull);
       expect(await store.keptShift('u1'), isNull);
+    });
+
+    test('a kept shift from long ago is not shown', () async {
+      final first = make();
+      await first.init();
+      await first.requestStart(bus2);
+      first.dispose();
+      api.offline = true;
+      final c = ShiftController(
+        api: api,
+        store: store,
+        setup: testSetup,
+        tracking: tracking,
+        clock: () => DateTime(2026, 11, 30, 7, 41).add(ShiftController.keptShiftFor),
+      );
+      addTearDown(c.dispose);
+      await c.init();
+      expect(c.phase, ShiftPhase.checkIn);
+      expect(c.shift, isNull);
     });
 
     test("another person's kept shift is not used", () async {

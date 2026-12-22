@@ -294,17 +294,46 @@ class ShiftController extends ChangeNotifier {
   Future<void> _forgetKept() async {
     _keptOwnName = null;
     _dropBookings();
+    _keptShiftJson = null;
     await store.forgetOwnName();
     await store.forgetKeptBookings();
     await store.setKeptShift(null);
+    await store.forgetKeptTrip();
   }
 
   /// Keeps [s] on the phone as this person's open shift, for a start
-  /// without connection (vehicle-app#187).
+  /// without connection (vehicle-app#187); written only when it changed.
   Future<void> _keepShift(Shift s, CrewRole r) async {
     final uid = api.userId;
     if (uid == null) return;
-    await store.setKeptShift(jsonEncode({'user': uid, 'operator': setup.operatorId, 'role': r.name, 'shift': s.toKept()}));
+    final json = jsonEncode({'user': uid, 'operator': setup.operatorId, 'role': r.name, 'shift': s.toKept()});
+    if (json == _keptShiftJson) return;
+    _keptShiftJson = json;
+    await store.setKeptShift(json);
+  }
+
+  String? _keptShiftJson;
+
+  /// A kept shift that started longer ago is not shown: it has surely
+  /// ended (the phone was off overnight), and the server will say so.
+  static const keptShiftFor = Duration(hours: 20);
+
+  /// Reads the signed-in person's details (staff row, own name) without
+  /// touching the shift: after a start from the kept shift. False when they
+  /// could not be read.
+  Future<bool> _loadStaff() async {
+    final uid = api.userId;
+    if (uid == null) return false;
+    try {
+      final s = await api.staffSelf(setup.operatorId);
+      if (api.userId != uid) return false;
+      staff = s;
+      role = s?.operator.role;
+      if (s != null) await _keepOwnName(uid, s);
+      return s != null;
+    } on ShiftApiException {
+      return false;
+    }
   }
 
   /// The shift kept for [userId] at this phone's operator, when it is still
@@ -319,7 +348,8 @@ class ShiftController extends ChangeNotifier {
       if (kept is! Map || kept['operator'] != setup.operatorId || kept['shift'] is! Map) return null;
       final s = Shift.fromJson(Map<String, dynamic>.from(kept['shift'] as Map));
       final r = CrewRole.values.where((r) => r.name == kept['role']).firstOrNull;
-      return s.id == id && r != null ? (s, r) : null;
+      final age = _clock().difference(s.startedAt);
+      return s.id == id && r != null && age < keptShiftFor ? (s, r) : null;
     } on Object {
       // Not readable (an older or broken copy): as if none.
       return null;
@@ -776,12 +806,10 @@ class ShiftController extends ChangeNotifier {
       } else {
         shift = now;
         await _keepShift(now, crewRole ?? r);
+        shiftKept = false;
         // Started from the kept copy: the person's details too, now that
-        // the server answers.
-        if (shiftKept) {
-          shiftKept = false;
-          if (staff == null) unawaited(_load());
-        }
+        // the server answers (again at the next read if that fails).
+        if (staff == null) await _loadStaff();
         _tellServiceAppWatches();
         if (tracksShift && !tracking.running && trackingError == null) {
           if (!await tracking.start(serverUrl: setup.traccarUrl, deviceId: await deviceId())) {
@@ -865,12 +893,15 @@ class ShiftController extends ChangeNotifier {
     checkPending = false;
     lastCheckOk = null;
     await store.setCurrentShiftId(null);
+    _keptShiftJson = null;
     endedElsewhere = byMe ? null : s;
     if (setup.phone == PhoneKind.shelf) {
       await signOut();
       return;
     }
     phase = ShiftPhase.checkIn;
+    // Started from the kept shift: the person's role was never read.
+    if (role == null) await _loadStaff();
     try {
       await _loadCheckIn();
     } on ShiftApiException catch (e) {

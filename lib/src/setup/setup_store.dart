@@ -53,6 +53,9 @@ class SetupStore {
   static const _kBookings = 'shift.bookings';
   static const _kBookingsUser = 'shift.bookingsUserId';
   static const _kKeptShift = 'shift.kept';
+
+  /// [KeptTrips]' key: forgotten with the shift.
+  static const _kKeptTrip = 'road.keptTrip';
   static const _kWelcomeSeen = 'intro.welcomeSeen';
   static const _kPrivacyShownAt = 'intro.privacyShownAt';
   static const _kIntroUsers = 'intro.userIds';
@@ -99,7 +102,7 @@ class SetupStore {
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kKeptTrip]) {
       await _prefs.remove(k);
     }
   }
@@ -234,6 +237,9 @@ class SetupStore {
   /// Keeps [json] (which names its user) as the open shift; null forgets it.
   Future<void> setKeptShift(String? json) => json == null ? _prefs.remove(_kKeptShift) : _prefs.setString(_kKeptShift, json);
 
+  /// Forgets the trip kept by [KeptTrips] (sign-out).
+  Future<void> forgetKeptTrip() => _prefs.remove(_kKeptTrip);
+
   Future<String?> currentShiftId() => _prefs.getString(_kCurrentShift);
 
   /// Who the current shift belongs to (a shared phone changes hands).
@@ -244,6 +250,7 @@ class SetupStore {
       await _prefs.remove(_kCurrentShift);
       await _prefs.remove(_kCurrentShiftUser);
       await _prefs.remove(_kKeptShift);
+      await _prefs.remove(_kKeptTrip);
     } else {
       await _prefs.setString(_kCurrentShift, id);
       if (userId != null) await _prefs.setString(_kCurrentShiftUser, userId);

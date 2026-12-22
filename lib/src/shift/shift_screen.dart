@@ -181,6 +181,9 @@ class ShiftScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              // Started without connection from the shift kept on the phone
+              // (vehicle-app#187): calm, nothing to do.
+              if (c.shiftKept) Notice(key: const Key('shift-kept'), text: l.shiftKeptOffline, icon: Icons.cloud_off),
               Notice(
                 text: trackingText,
                 tone: trackingTone,

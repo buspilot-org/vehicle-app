@@ -105,6 +105,33 @@ void main() {
     expect((await startOffline()).trip, isNull);
   });
 
+  test('not an hour after its planned end', () async {
+    await seen();
+    // The last stop is planned at 07:44.
+    now = DateTime(2026, 11, 30, 8, 45);
+    expect((await startOffline()).trip, isNull);
+  });
+
+  test('a line added later keeps the time the trip came', () async {
+    final api = FakeRoadApi(tripNow: liveTrip())..lineNow = line;
+    final first = RoadController(api: api, vehicleId: 'v2', clock: () => now, kept: kept, shiftId: 's1');
+    await first.refresh();
+    await pumpEventQueue();
+    first.dispose();
+    now = now.add(const Duration(minutes: 5));
+    final c = await startOffline();
+    expect(c.tripLine, isNull);
+    // Only the line answers (the trip and check still fail).
+    (c.api as FakeRoadApi).fail = null;
+    (c.api as FakeRoadApi).lineNow = line;
+    c.wantLine();
+    await pumpEventQueue();
+    expect(c.tripLine, line);
+    final k = await kept.load();
+    expect(k!.line, line);
+    expect(k.keptAt, DateTime(2026, 11, 30, 7, 43));
+  });
+
   test('a trip that is over is not kept for later', () async {
     await seen();
     final api = FakeRoadApi(tripNow: liveTrip(status: 'completed'));

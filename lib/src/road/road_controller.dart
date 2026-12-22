@@ -39,8 +39,11 @@ class RoadController extends ChangeNotifier {
   final KeptTrips? kept;
   final String? shiftId;
 
-  /// A kept trip is shown only this long after the engine sent it.
-  static const keptFor = Duration(hours: 12);
+  /// A kept trip is shown only this long after the engine sent it (an app
+  /// kill or a phone restart on the road), and only until an hour after its
+  /// planned end.
+  static const keptFor = Duration(hours: 3);
+  static const keptAfterEnd = Duration(hours: 1);
 
   /// The kept copy of a trip that keeps changing (times, position) is
   /// written at most this often; another trip or its line at once.
@@ -214,8 +217,12 @@ class RoadController extends ChangeNotifier {
     if (k == null || _disposed || _answered || trip != null) return;
     final age = now.difference(k.keptAt);
     if (k.shiftId != sid || k.vehicleId != vehicleId || k.trip.over || age.isNegative || age > keptFor) return;
+    final last = k.trip.stops.lastOrNull;
+    final end = last?.scheduledArrival ?? last?.scheduledDeparture;
+    if (end != null && now.isAfter(end.add(keptAfterEnd))) return;
     trip = k.trip;
     _keptTrip = k.trip;
+    _keptTripAt = k.keptAt;
     _keptLine = k.line;
     if (k.line != null) {
       line = k.line;
@@ -230,6 +237,10 @@ class RoadController extends ChangeNotifier {
   RoadTrip? _keptTrip;
   List<GeoPoint>? _keptLine;
   DateTime? _keptWrittenAt;
+
+  /// When the engine sent [_keptTrip] (kept with it, also when only its line
+  /// is added later).
+  DateTime? _keptTripAt;
   bool _forgot = false;
 
   /// Keeps the trip shown (and its line) for a start without connection;
@@ -243,6 +254,7 @@ class RoadController extends ChangeNotifier {
       if (_keptTrip == null && _forgot) return;
       _keptTrip = null;
       _keptLine = null;
+      _keptTripAt = null;
       _forgot = true;
       await store.forget();
       return;
@@ -253,11 +265,14 @@ class RoadController extends ChangeNotifier {
     final written = _keptWrittenAt;
     final sameTrip = _keptTrip?.id == t.id && identical(l, _keptLine);
     if (sameTrip && written != null && at.difference(written).abs() < keepEvery) return;
+    // Only the line is new: the trip is still as of when it came.
+    final tripAt = identical(t, _keptTrip) ? (_keptTripAt ?? at) : at;
     _keptTrip = t;
     _keptLine = l;
     _keptWrittenAt = at;
+    _keptTripAt = tripAt;
     _forgot = false;
-    await store.save(sid, vehicleId, at, t, l);
+    await store.save(sid, vehicleId, tripAt, t, l);
   }
 
   /// One call, then the next one at the interval that fits; [run] ends it
