@@ -1461,7 +1461,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errServer => 'うまくいきませんでした。少し待ってからもう一度お試しください。続くときは事務所に連絡してください。';
 
   @override
-  String get errServerBusy => 'Buspilot に接続できません。少し待ってからもう一度お試しください。';
+  String get errServerBusy => 'Buspilotに接続できません。少し待ってからもう一度お試しください。';
 
   @override
   String get errAnswerTooLong => '長すぎる回答があります。短くしてから、もう一度「送信」を押してください。';
