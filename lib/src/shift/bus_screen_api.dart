@@ -230,8 +230,8 @@ class BusScreenShiftApi implements ShiftApi {
       Future.error(_notHere);
 
   @override
-  Future<String> endShift(String shiftId) => SupabaseShiftApi.guard(() async {
-    final r = await _client.rpc<dynamic>('bus_end_shift', params: {'p_shift_id': shiftId});
+  Future<String> endShift(String shiftId, {DateTime? endedAt}) => SupabaseShiftApi.guard(() async {
+    final r = await _client.rpc<dynamic>('bus_end_shift', params: {'p_shift_id': shiftId, ...SupabaseShiftApi.endedAtParam(endedAt)});
     return (r as Map)['status'] as String;
   });
 
@@ -352,10 +352,18 @@ class BusScreenShiftApi implements ShiftApi {
     required Map<String, Object?> answers,
     String? shiftId,
     String? deviceId,
+    String? clientId,
+    DateTime? checkedAt,
   }) => SupabaseShiftApi.guard(() async {
     final r = await _client.rpc<dynamic>(
       'bus_submit_checklist',
-      params: {'p_user_id': _uid, 'p_checklist_id': checklistId, 'p_answers': answers, 'p_shift_id': shiftId},
+      params: {
+        'p_user_id': _uid,
+        'p_checklist_id': checklistId,
+        'p_answers': answers,
+        'p_shift_id': shiftId,
+        ...SupabaseShiftApi.runParams(clientId, checkedAt),
+      },
     );
     return ChecklistResult.fromJson(Map<String, dynamic>.from(r as Map));
   });

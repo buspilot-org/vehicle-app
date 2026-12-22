@@ -8,6 +8,7 @@ import 'shift_api.dart';
 /// The message for a failed server call.
 String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error) {
   ShiftApiError.network => l.errNetwork,
+  ShiftApiError.serverBusy => l.errServerBusy,
   ShiftApiError.invalidCode => l.errInvalidCode,
   ShiftApiError.rateLimited => l.errRateLimited,
   ShiftApiError.captchaFailed => l.errCaptchaFailed,

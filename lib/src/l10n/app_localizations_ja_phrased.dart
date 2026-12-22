@@ -1317,6 +1317,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get errServer => _p(super.errServer);
 
   @override
+  String get errServerBusy => _p(super.errServerBusy);
+
+  @override
   String get errAnswerTooLong => _p(super.errAnswerTooLong);
 
   @override
@@ -1648,6 +1651,18 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get shiftKeptOffline => _p(super.shiftKeptOffline);
+
+  @override
+  String get shiftEndWaiting => _p(super.shiftEndWaiting);
+
+  @override
+  String get shiftLeaveWaiting => _p(super.shiftLeaveWaiting);
+
+  @override
+  String get endCheckUndelivered => _p(super.endCheckUndelivered);
+
+  @override
+  String get checklistFailedQueuedNote => _p(super.checklistFailedQueuedNote);
 
   @override
   String roadOfflineKept(String time) => _p(super.roadOfflineKept(time));

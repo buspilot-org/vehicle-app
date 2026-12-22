@@ -1461,6 +1461,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errServer => 'うまくいきませんでした。少し待ってからもう一度お試しください。続くときは事務所に連絡してください。';
 
   @override
+  String get errServerBusy => 'Buspilot に接続できません。少し待ってからもう一度お試しください。';
+
+  @override
   String get errAnswerTooLong => '長すぎる回答があります。短くしてから、もう一度「送信」を押してください。';
 
   @override
@@ -1833,6 +1836,19 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get shiftKeptOffline =>
       '通信できません。最後に読み込んだシフトを表示しています。\nつながると自動で更新されます。';
+
+  @override
+  String get shiftEndWaiting => '運行を終えました。\n電波が戻ったら自動で送ります。';
+
+  @override
+  String get shiftLeaveWaiting => '添乗を終えました。\n電波が戻ったら自動で送ります。';
+
+  @override
+  String get endCheckUndelivered => '終業時のチェックを送れませんでした。事務所に伝えてください。';
+
+  @override
+  String get checklistFailedQueuedNote =>
+      'この端末に保存しました。事務所で確認が必要な回答があります。電波が戻ると事務所に届きます。';
 
   @override
   String roadOfflineKept(String time) {

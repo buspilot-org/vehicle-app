@@ -524,6 +524,28 @@ class ChecklistItem {
   final List<ChoiceOption> options;
   final bool blocksStart;
 
+  /// The item as kept on the phone with its checklist ([Checklist.toKept]);
+  /// read back with [ChecklistItem.fromJson].
+  Map<String, dynamic> toKept(int position) => {
+    'id': id,
+    'key': key,
+    if (prefill) 'prefill': 'last_answer',
+    'label': label,
+    'help': help,
+    'kind': switch (kind) {
+      ItemKind.yesNo => 'yes_no',
+      ItemKind.number => 'number',
+      ItemKind.text => 'text',
+      ItemKind.choice => 'choice',
+      ItemKind.photo => 'photo',
+    },
+    'required': required,
+    'expected': expected,
+    'options': [for (final o in options) {'value': o.value, 'label': o.label}],
+    'blocks_start': blocksStart,
+    'position': position,
+  };
+
   /// Whether [answer] is one the server counts as failed (only items with an
   /// expectation can fail). Shown before sending, so the driver sees it.
   bool fails(Object? answer) {
@@ -581,6 +603,17 @@ class Checklist {
 
   ChecklistItem? itemByKey(String key) => items.where((i) => i.key == key).firstOrNull;
 
+  /// The checklist as kept on the phone for an end without signal
+  /// (vehicle-app#189); read back with [Checklist.fromJson].
+  Map<String, dynamic> toKept() => {
+    'id': id,
+    'name': name,
+    'moment': momentName(moment),
+    'template': template,
+    'template_kind': templateKind,
+    'checklist_item': [for (var i = 0; i < items.length; i++) items[i].toKept(i)],
+  };
+
   /// The alcohol check's kind, or null for any other checklist. The short
   /// screen is used only when the items are the short ones (an office
   /// switch in the middle must not hide a question).
@@ -597,7 +630,7 @@ class Checklist {
 
 /// The answer of `submit_checklist`.
 class ChecklistResult {
-  const ChecklistResult({required this.id, required this.passed, required this.blockingFailed, this.failedItems = const []});
+  const ChecklistResult({required this.id, required this.passed, required this.blockingFailed, this.failedItems = const [], this.queued = false});
 
   factory ChecklistResult.fromJson(Map<String, dynamic> j) => ChecklistResult(
     id: j['id'] as String,
@@ -610,6 +643,10 @@ class ChecklistResult {
   final bool passed;
   final bool blockingFailed;
   final List<String> failedItems;
+
+  /// Not sent yet: kept on the phone to send when there is signal
+  /// (vehicle-app#189), worked out on the phone.
+  final bool queued;
 }
 
 /// What an assistant scans on the driver's phone to join the shift

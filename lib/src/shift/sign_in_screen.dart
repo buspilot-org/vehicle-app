@@ -119,6 +119,7 @@ class _EmailCodeFormState extends State<EmailCodeForm> with CaptchaHost {
       if (const {
         ShiftApiError.rateLimited,
         ShiftApiError.network,
+        ShiftApiError.serverBusy,
         ShiftApiError.captchaFailed,
         ShiftApiError.captchaNotSetUp,
       }.contains(e.error)) {
