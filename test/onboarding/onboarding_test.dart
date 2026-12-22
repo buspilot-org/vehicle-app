@@ -94,7 +94,7 @@ void main() {
 
   testWidgets('in Japanese first', (tester) async {
     await tester.pumpWidget(localizedApp(WelcomeFlow(onDone: () {}), locale: const Locale('ja'), branded: true));
-    expect(findText('バスパイロット クルーへようこそ'), findsOneWidget);
+    expect(findText('Buspilot Crewへようこそ'), findsOneWidget);
     expect(findText('はじめる'), findsOneWidget);
   });
 

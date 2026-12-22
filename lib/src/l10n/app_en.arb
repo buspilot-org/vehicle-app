@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "appTitle": "Buspilot Crew",
-  "@appTitle": {"description": "App name: Buspilot Crew; in Japanese the brand's Japanese name バスパイロット plus クルー."},
+  "@appTitle": {"description": "App name: Buspilot Crew; in Japanese the brand's Japanese name バスパイロット plus クルー. Only here: Japanese sentences write the Latin Buspilot, Buspilot Crew or Buspilot Office, with no spaces around it."},
 
   "notificationText": "Tracking is on",
   "@notificationText": {"description": "Text of the permanent Android notification while tracking runs."},
