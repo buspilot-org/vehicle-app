@@ -14,14 +14,15 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../helpers/localized_app.dart';
 import '../helpers/road_fakes.dart';
 
-/// A trip as the engine sends it, so that it can be kept.
+/// A trip as the engine sends it, so that it can be kept. Times without an
+/// offset: local, like the test clock, in any time zone (CI runs in UTC).
 RoadTrip liveTrip({String status = 'active'}) => RoadTrip.fromLiveJson({
   'route': {'shortName': 'A'},
   'trip': {
     'id': roadTripId,
     'status': status,
     'headsign': 'School',
-    'scheduledStart': '2026-11-30T07:40:00+09:00',
+    'scheduledStart': '2026-11-30T07:40:00',
     'stops': [
       for (var i = 0; i < 3; i++)
         {
@@ -31,7 +32,7 @@ RoadTrip liveTrip({String status = 'active'}) => RoadTrip.fromLiveJson({
             'name': {'ja': 'Stop $i'},
             'location': [135.19 + i / 100, 34.69],
           },
-          'scheduledArrival': '2026-11-30T07:4${i * 2}:00+09:00',
+          'scheduledArrival': '2026-11-30T07:4${i * 2}:00',
         },
     ],
   },
