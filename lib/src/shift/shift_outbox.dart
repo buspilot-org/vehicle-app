@@ -99,10 +99,19 @@ class OutboxItem {
 /// order, in app-private storage (key `shift.outbox`). Kept over app
 /// restarts and sign-outs: each one is sent with its own person's session.
 class ShiftOutbox {
-  ShiftOutbox([SharedPreferencesAsync? prefs]) : _prefs = prefs ?? SharedPreferencesAsync();
+  ShiftOutbox([SharedPreferencesAsync? prefs, DateTime Function()? clock]) : _prefs = prefs ?? SharedPreferencesAsync(), _clock = clock ?? DateTime.now;
 
   final SharedPreferencesAsync _prefs;
+  final DateTime Function() _clock;
   static const key = 'shift.outbox';
+
+  /// Items older than this (by their own time: the check or the end) are
+  /// dropped right before a send (vehicle-app#192): the server keeps a run's
+  /// real time for up to 7 days (server#350), and items must not wait on the
+  /// phone forever, for example after a sign-out until the person signs in
+  /// again. Items dated this far in the future are dropped too (the clock
+  /// was wrong when they were made).
+  static const maxAge = Duration(days: 7);
 
   /// The people whose checklist run was refused for good and dropped: a
   /// note on their check-in until they close it.
@@ -147,9 +156,38 @@ class ShiftOutbox {
   /// Whether a checklist run of [userId] was refused for good.
   Future<bool> undelivered(String userId) async => (await _prefs.getStringList(undeliveredKey) ?? const []).contains(userId);
 
-  Future<void> _noteUndelivered(String userId) => _locked(() async {
+  Future<void> _noteUndelivered(String userId) => _locked(() => _addUndelivered({userId}));
+
+  /// Not locked: inside [_locked] only.
+  Future<void> _addUndelivered(Set<String> userIds) async {
     final ids = await _prefs.getStringList(undeliveredKey) ?? const [];
-    if (!ids.contains(userId)) await _prefs.setStringList(undeliveredKey, [...ids, userId]);
+    final add = userIds.where((u) => !ids.contains(u));
+    if (add.isNotEmpty) await _prefs.setStringList(undeliveredKey, [...ids, ...add]);
+  }
+
+  /// Whether [i] is more than [maxAge] from [now], past or future. This
+  /// trusts the phone's clock.
+  static bool _tooOld(OutboxItem i, DateTime now) => now.difference(i.at).abs() > maxAge;
+
+  /// Drops the items of everyone that are more than [maxAge] from now, past
+  /// or future, except the one being sent ([_sending]). Only in [_flush],
+  /// once the server has answered in it: this trusts the phone's clock, and
+  /// a clock set far ahead must not empty the outbox while there is no
+  /// signal.
+  ///
+  /// A dropped checklist run leaves the not-delivered note for its person.
+  /// A dropped end does not: after 7 days the engine (automatic end) or the
+  /// office has ended that shift, so nothing restores it on this phone.
+  Future<void> _dropOld() => _locked(() async {
+    final all = await items();
+    final now = _clock();
+    final old = all.where((i) => i.clientId != _sending && _tooOld(i, now)).toList();
+    if (old.isEmpty) return;
+    for (final i in old) {
+      debugPrint('Shift outbox: the ${i.kind.name} ${i.clientId} of shift ${i.shiftId} waited over ${maxAge.inDays} days, dropped');
+    }
+    await _write([...all.where((i) => !old.contains(i))]);
+    await _addUndelivered({for (final i in old) if (i.kind == OutboxKind.checklist) i.userId});
   });
 
   /// The person closed the note.
@@ -172,6 +210,10 @@ class ShiftOutbox {
 
   Future<bool>? _flushing;
   String? _flushingFor;
+
+  /// The client ID of the item a [_flush] is sending now: never dropped as
+  /// old meanwhile (the server may have taken it).
+  String? _sending;
 
   /// Sends [userId]'s items in order with [api] (signed in as them), also
   /// ones added meanwhile. Stops at the first one that cannot be sent now
@@ -197,17 +239,39 @@ class ShiftOutbox {
   }
 
   Future<bool> _flush(ShiftApi api, String userId) async {
+    // Old items go only once the server has answered here (vehicle-app#192).
+    var reached = false;
     while (true) {
       if (api.userId != userId) return false;
-      final item = (await itemsOf(userId)).firstOrNull;
-      if (item == null) return true;
+      if (reached) await _dropOld();
+      final mine = await itemsOf(userId);
+      if (mine.isEmpty) return true;
+      final now = _clock();
+      // The first one young enough to send; older ones before it are
+      // dropped after this send anyway, so the order still holds.
+      final item = mine.where((i) => !_tooOld(i, now)).firstOrNull;
+      if (item == null) {
+        // Only old ones: is the server there? A read says so without
+        // writing anything.
+        try {
+          await api.shift(mine.first.shiftId);
+        } on ShiftApiException catch (e) {
+          if (e.unreachable || e.error == ShiftApiError.signedOut) return false;
+        }
+        reached = true;
+        continue;
+      }
+      _sending = item.clientId;
       try {
         await _send(api, item);
       } on ShiftApiException catch (e) {
         if (e.unreachable || e.error == ShiftApiError.signedOut) return false;
         debugPrint('Shift outbox: the server refused the ${item.kind.name} ${item.clientId} of shift ${item.shiftId} for good, dropped: $e');
         if (item.kind == OutboxKind.checklist) await _noteUndelivered(userId);
+      } finally {
+        _sending = null;
       }
+      reached = true;
       await _remove(item.clientId);
     }
   }
