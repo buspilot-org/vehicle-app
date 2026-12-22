@@ -485,7 +485,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceIdTooShort.
   ///
   /// In en, this message translates to:
-  /// **'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.'**
+  /// **'This ID is too short for Buspilot. Make a new ID and enter it in Buspilot Office for this bus.'**
   String get deviceIdTooShort;
 
   /// No description provided for @settingsUpdateTitle.
@@ -3617,7 +3617,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateStoreNotOpened.
   ///
   /// In en, this message translates to:
-  /// **'The Play Store did not open. Please open it from the home screen and search for Buspilot.'**
+  /// **'The Play Store did not open. Please open it from the home screen and search for Buspilot Crew.'**
   String get updateStoreNotOpened;
 
   /// No description provided for @updateAvailableBody.

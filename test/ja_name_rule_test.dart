@@ -10,7 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('Japanese texts name the service Buspilot, バスパイロット only as the title', () {
     final arb = jsonDecode(File('lib/src/l10n/app_ja.arb').readAsStringSync()) as Map<String, dynamic>;
-    final spaced = RegExp(r'[\u3040-\u30ff\u4e00-\u9fff] Buspilot|Buspilot(?: Office| Crew)? [\u3040-\u30ff\u4e00-\u9fff]');
+    // Japanese letters and punctuation, full-width forms; any kind of space.
+    const ja = r'[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]';
+    const space = r'[ \u3000\u00a0]';
+    final spaced = RegExp('$ja${space}Buspilot|Buspilot(?: Office| Crew)?$space$ja');
     final wrong = <String>[];
     arb.forEach((key, value) {
       if (key.startsWith('@') || value is! String || key == 'appTitle') return;

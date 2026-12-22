@@ -216,7 +216,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get deviceIdTooShort =>
-      'このIDはBuspilotには短すぎます。新しいIDを作成して、Officeでこのバスに入力してください。';
+      'このIDはBuspilotには短すぎます。新しいIDを作成して、Buspilot Officeでこのバスに入力してください。';
 
   @override
   String get settingsUpdateTitle => '設定の更新が必要です';

@@ -224,7 +224,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceIdTooShort =>
-      'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.';
+      'This ID is too short for Buspilot. Make a new ID and enter it in Buspilot Office for this bus.';
 
   @override
   String get settingsUpdateTitle => 'Settings need an update';
@@ -2105,7 +2105,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateStoreNotOpened =>
-      'The Play Store did not open. Please open it from the home screen and search for Buspilot.';
+      'The Play Store did not open. Please open it from the home screen and search for Buspilot Crew.';
 
   @override
   String get updateAvailableBody =>

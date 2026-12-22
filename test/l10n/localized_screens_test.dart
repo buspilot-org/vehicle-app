@@ -128,7 +128,7 @@ void main() {
       ),
     );
     expect(findText('This looks like the previous address. Buspilot addresses end in /v1/positions.'), findsOneWidget);
-    const short = 'This ID is too short for Buspilot. Make a new ID and enter it in Office for this bus.';
+    const short = 'This ID is too short for Buspilot. Make a new ID and enter it in Buspilot Office for this bus.';
     expect(findText(short), findsOneWidget); // hint while the old address works
     // The address and the ID are locked until a press and hold (vehicle-app#163).
     await tester.longPress(find.byKey(const Key('settings-unlock')));
