@@ -250,6 +250,28 @@ void main() {
       });
     });
 
+    test('an end sent later: the driver\'s times and the run ID (vehicle-app#189)', () async {
+      api.pick(hana);
+      await api.endShift(busShiftId, endedAt: DateTime.utc(2026, 12, 15, 8, 30));
+      await api.submitChecklist(
+        checklistId: 'c1',
+        vehicleId: busId,
+        answers: {'i1': true},
+        shiftId: busShiftId,
+        clientId: '0f8fad5b-d9cb-469f-a165-70867728950e',
+        checkedAt: DateTime.utc(2026, 12, 15, 8, 29),
+      );
+      expect(server.calls[0].$2, {'p_shift_id': busShiftId, 'p_ended_at': '2026-12-15T08:30:00.000Z'});
+      expect(server.calls[1].$2, {
+        'p_user_id': hana,
+        'p_checklist_id': 'c1',
+        'p_answers': {'i1': true},
+        'p_shift_id': busShiftId,
+        'p_client_id': '0f8fad5b-d9cb-469f-a165-70867728950e',
+        'p_checked_at': '2026-12-15T08:29:00.000Z',
+      });
+    });
+
     test('nothing for a person who is not picked', () async {
       await expectLater(api.startShift(vehicleId: busId), throwsA(isA<ShiftApiException>().having((e) => e.error, 'error', ShiftApiError.signedOut)));
       expect(server.calls, isEmpty);

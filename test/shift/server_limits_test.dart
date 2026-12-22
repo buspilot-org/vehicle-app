@@ -31,6 +31,15 @@ void main() {
       expect(map('22023', 'answer too long (at most 1000 characters)', 'limit:checklist_answer:1000').error, ShiftApiError.answerTooLong);
     });
 
+    test('a server that cannot answer now reads as no connection (a waiting write is kept)', () {
+      expect(map('503', 'Service Unavailable').error, ShiftApiError.network);
+      expect(map('502', '<html>Bad gateway</html>').error, ShiftApiError.network);
+      expect(map('PGRST001', 'Database client error').error, ShiftApiError.network);
+      expect(map('500', 'x').error, ShiftApiError.network);
+      expect(map('400', 'x').error, ShiftApiError.other);
+      expect(map('23505', 'checklist run ID already used').error, ShiftApiError.other);
+    });
+
     test('other 22023 errors keep their meaning', () {
       expect(map('22023', 'answer for an unknown item 0b3f').error, ShiftApiError.checklistChanged);
       expect(map('22023', 'missing answer for item 0b3f').error, ShiftApiError.checklistChanged);

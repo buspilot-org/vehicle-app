@@ -1953,6 +1953,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection. Your shift as last loaded; the screen updates by itself.';
 
   @override
+  String get shiftEndWaiting =>
+      'Your drive has ended. It will be sent when there is signal.';
+
+  @override
+  String get shiftLeaveWaiting =>
+      'You stopped riding along. It will be sent when there is signal.';
+
+  @override
   String roadOfflineKept(String time) {
     return 'No connection. Shown as of $time. The screen updates by itself.';
   }

@@ -53,6 +53,7 @@ class SetupStore {
   static const _kBookings = 'shift.bookings';
   static const _kBookingsUser = 'shift.bookingsUserId';
   static const _kKeptShift = 'shift.kept';
+  static const _kEndChecklists = 'shift.endChecklists';
 
   /// [KeptTrips]' key: forgotten with the shift.
   static const _kKeptTrip = 'road.keptTrip';
@@ -101,8 +102,10 @@ class SetupStore {
 
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
+  /// Not the shift ends still waiting to be sent (`shift.outbox`,
+  /// vehicle-app#189): they are each person's and go out with their session.
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kKeptTrip]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kKeptTrip]) {
       await _prefs.remove(k);
     }
   }
@@ -237,6 +240,25 @@ class SetupStore {
   /// Keeps [json] (which names its user) as the open shift; null forgets it.
   Future<void> setKeptShift(String? json) => json == null ? _prefs.remove(_kKeptShift) : _prefs.setString(_kKeptShift, json);
 
+  /// The shift-end checklists of the shift's vehicle as last read (JSON
+  /// naming its user, shift and vehicle), kept for an end without signal
+  /// (vehicle-app#189). Like [keptShift]: only given back to its person.
+  Future<String?> keptEndChecklists(String userId) async {
+    final json = await _prefs.getString(_kEndChecklists);
+    if (json == null) return null;
+    try {
+      final kept = jsonDecode(json);
+      return kept is Map && kept['user'] == userId ? json : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Keeps [json] (which names its user) as the shift-end checklists; null
+  /// forgets them. Forgotten with the shift.
+  Future<void> setKeptEndChecklists(String? json) =>
+      json == null ? _prefs.remove(_kEndChecklists) : _prefs.setString(_kEndChecklists, json);
+
   /// Forgets the trip kept by [KeptTrips] (sign-out).
   Future<void> forgetKeptTrip() => _prefs.remove(_kKeptTrip);
 
@@ -250,6 +272,7 @@ class SetupStore {
       await _prefs.remove(_kCurrentShift);
       await _prefs.remove(_kCurrentShiftUser);
       await _prefs.remove(_kKeptShift);
+      await _prefs.remove(_kEndChecklists);
       await _prefs.remove(_kKeptTrip);
     } else {
       await _prefs.setString(_kCurrentShift, id);

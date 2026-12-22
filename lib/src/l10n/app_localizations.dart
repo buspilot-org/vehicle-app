@@ -3374,6 +3374,18 @@ abstract class AppLocalizations {
   /// **'No connection. Your shift as last loaded; the screen updates by itself.'**
   String get shiftKeptOffline;
 
+  /// No description provided for @shiftEndWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drive has ended. It will be sent when there is signal.'**
+  String get shiftEndWaiting;
+
+  /// No description provided for @shiftLeaveWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped riding along. It will be sent when there is signal.'**
+  String get shiftLeaveWaiting;
+
   /// No description provided for @roadOfflineKept.
   ///
   /// In en, this message translates to:

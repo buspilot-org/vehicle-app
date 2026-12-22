@@ -41,6 +41,7 @@ Future<ChecklistsOutcome> runChecklists(
   String? vehicleName,
   String? driverName,
   DateTime Function() clock = DateTime.now,
+  SubmitChecklist? submit,
 }) async {
   for (var i = 0; i < checklists.length; i++) {
     final r = await Navigator.of(context).push<ChecklistResult>(
@@ -55,6 +56,7 @@ Future<ChecklistsOutcome> runChecklists(
           vehicleName: vehicleName,
           driverName: driverName,
           clock: clock,
+          submit: submit,
         ),
       ),
     );
@@ -377,7 +379,9 @@ Future<bool> _shiftRequestFlow(
 bool _sameIds(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
 
 /// Ends the shift: the shift-end checklists (driver only; the alcohol check
-/// is the driver's), then `end_shift`. An assistant just leaves.
+/// is the driver's), then `end_shift`. An assistant just leaves. Without
+/// signal (vehicle-app#189) the checklists kept on the phone are used, and
+/// the answers and the end wait in the outbox ([ShiftController.endShift]).
 Future<void> endShiftFlow(BuildContext context, ShiftController controller) async {
   final l = context.l10n;
   final shift = controller.shift;
@@ -403,7 +407,7 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
   if (ok != true || !context.mounted) return;
   try {
     if (driver && shift.vehicleId != null) {
-      final lists = await controller.api.checklistsFor(controller.setup.operatorId, shift.vehicleId!, ChecklistMoment.shiftEnd);
+      final lists = await _endChecklists(controller, shift.vehicleId!);
       final device = controller.tracksShift ? await controller.deviceId() : null;
       if (!context.mounted) return;
       if (lists.isNotEmpty) {
@@ -417,6 +421,8 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
           vehicleName: shift.vehicleName,
           driverName: _driverName(controller),
           clock: () => controller.now,
+          submit: (list, answers) =>
+              controller.submitEndChecklist(list, answers, shiftId: shift.id, vehicleId: shift.vehicleId!, deviceId: device),
         );
         if (outcome == ChecklistsOutcome.cancelled || !context.mounted) return;
       }
@@ -424,6 +430,18 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
     await controller.endShift();
   } on ShiftApiException catch (e) {
     if (context.mounted) showError(context, apiErrorText(l, e));
+  }
+}
+
+/// The shift-end checklists of [vehicleId]; without signal the ones kept on
+/// the phone for this shift. None kept: the error stands (the end-of-shift
+/// alcohol check is never skipped unasked).
+Future<List<Checklist>> _endChecklists(ShiftController controller, String vehicleId) async {
+  try {
+    return await controller.api.checklistsFor(controller.setup.operatorId, vehicleId, ChecklistMoment.shiftEnd);
+  } on ShiftApiException catch (e) {
+    if (e.error != ShiftApiError.network) rethrow;
+    return await controller.keptEndChecklists() ?? (throw e);
   }
 }
 

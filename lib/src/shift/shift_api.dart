@@ -141,8 +141,10 @@ abstract class ShiftApi {
   /// is the phone that tracks on the new bus; null keeps the shift's phone.
   Future<StartShiftResult> changeShiftVehicle({required String shiftId, required String vehicleId, String? deviceId, bool takeover = false});
 
-  /// Returns the status: `ended`, `left` or `already_ended`.
-  Future<String> endShift(String shiftId);
+  /// Returns the status: `ended`, `left` or `already_ended`. [endedAt]:
+  /// when the driver ended it on the phone (an end sent later, server#348;
+  /// the server keeps it between the start and now); null: now.
+  Future<String> endShift(String shiftId, {DateTime? endedAt});
 
   /// Ends a trip early (`end_trip_early`, server#237): `cancelled` (not
   /// started: it won't run), `ended` (ends here), `completed` (at the final
@@ -183,12 +185,19 @@ abstract class ShiftApi {
   /// rule of `submit_checklist`). False when unsure.
   Future<bool> canAnswerAgain(List<String> recordIds);
 
+  /// Sends one checklist run. [clientId]: the run's ID made on the phone
+  /// (server#348): sent again with the same ID, the server returns the first
+  /// result and records nothing new. [checkedAt]: when it was answered (a
+  /// run sent later; the server keeps it within the last 24 hours). Both
+  /// are sent only when given, so servers before server#348 keep working.
   Future<ChecklistResult> submitChecklist({
     required String checklistId,
     required String vehicleId,
     required Map<String, Object?> answers,
     String? shiftId,
     String? deviceId,
+    String? clientId,
+    DateTime? checkedAt,
   });
 }
 
@@ -365,8 +374,8 @@ class SupabaseShiftApi implements ShiftApi {
       });
 
   @override
-  Future<String> endShift(String shiftId) => _call(() async {
-    final r = await _client.rpc('end_shift', params: {'p_shift_id': shiftId});
+  Future<String> endShift(String shiftId, {DateTime? endedAt}) => _call(() async {
+    final r = await _client.rpc('end_shift', params: {'p_shift_id': shiftId, ...endedAtParam(endedAt)});
     return (r as Map)['status'] as String;
   });
 
@@ -513,6 +522,8 @@ class SupabaseShiftApi implements ShiftApi {
     required Map<String, Object?> answers,
     String? shiftId,
     String? deviceId,
+    String? clientId,
+    DateTime? checkedAt,
   }) => _call(() async {
     final r = await _client.rpc(
       'submit_checklist',
@@ -522,10 +533,23 @@ class SupabaseShiftApi implements ShiftApi {
         'p_answers': answers,
         'p_shift_id': shiftId,
         'p_device_id': deviceId,
+        ...runParams(clientId, checkedAt),
       },
     );
     return ChecklistResult.fromJson(Map<String, dynamic>.from(r as Map));
   });
+
+  /// `p_ended_at` of `end_shift`, only when given (servers before
+  /// server#348 do not know it).
+  static Map<String, Object> endedAtParam(DateTime? endedAt) => {
+    if (endedAt != null) 'p_ended_at': endedAt.toUtc().toIso8601String(),
+  };
+
+  /// `p_client_id` and `p_checked_at` of `submit_checklist`, only when given.
+  static Map<String, Object> runParams(String? clientId, DateTime? checkedAt) => {
+    'p_client_id': ?clientId,
+    if (checkedAt != null) 'p_checked_at': checkedAt.toUtc().toIso8601String(),
+  };
 
   /// `submit_checklist` refused the answers because the items changed since
   /// the checklist was loaded (the office switched the alcohol check kind).
@@ -568,9 +592,16 @@ class SupabaseShiftApi implements ShiftApi {
       // submit_checklist: the items changed since the checklist was loaded.
       _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
       'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
+      // The server is there but cannot answer now (no database connection,
+      // a gateway error): as no connection, so that a write waiting to be
+      // sent (vehicle-app#189) is tried again, never dropped.
+      'PGRST000' || 'PGRST001' || 'PGRST002' || 'PGRST003' => const ShiftApiException(ShiftApiError.network),
+      final String c when _http5xx.hasMatch(c) => const ShiftApiException(ShiftApiError.network),
       _ => ShiftApiException(ShiftApiError.other, e.message),
     };
   }
+
+  static final _http5xx = RegExp(r'^5\d\d$');
 
   /// Maps client errors to [ShiftApiException] (also for the bus screen's
   /// calls).

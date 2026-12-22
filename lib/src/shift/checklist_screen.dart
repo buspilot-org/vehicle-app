@@ -22,6 +22,9 @@ import 'shift_texts.dart';
 /// When a shift-start alcohol check blocks the start, this screen says so
 /// calmly itself (and, after a mistaken short "No", offers to answer again)
 /// and pops with the result when the person closes it.
+/// Sends one run of [checklist] with [answers] (see [ChecklistScreen.submit]).
+typedef SubmitChecklist = Future<ChecklistResult> Function(Checklist checklist, Map<String, Object?> answers);
+
 class ChecklistScreen extends StatefulWidget {
   const ChecklistScreen({
     super.key,
@@ -34,9 +37,15 @@ class ChecklistScreen extends StatefulWidget {
     this.vehicleName,
     this.driverName,
     this.clock = DateTime.now,
+    this.submit,
   });
 
   final ShiftApi api;
+
+  /// Sends the answers in place of [ShiftApi.submitChecklist] (the shift
+  /// end: with an ID made on the phone, and kept to send later without
+  /// signal, vehicle-app#189).
+  final SubmitChecklist? submit;
   final Checklist checklist;
   final String vehicleId;
   final String? shiftId;
@@ -174,13 +183,16 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           if (e.value != null && (e.value is! String || (e.value as String).trim().isNotEmpty))
             e.key: e.value is String ? (e.value as String).trim() : e.value,
       };
-      final r = await widget.api.submitChecklist(
-        checklistId: _list.id,
-        vehicleId: widget.vehicleId,
-        answers: answers,
-        shiftId: widget.shiftId,
-        deviceId: widget.deviceId,
-      );
+      final submit = widget.submit;
+      final r = submit != null
+          ? await submit(_list, answers)
+          : await widget.api.submitChecklist(
+              checklistId: _list.id,
+              vehicleId: widget.vehicleId,
+              answers: answers,
+              shiftId: widget.shiftId,
+              deviceId: widget.deviceId,
+            );
       if (!mounted) return;
       if (r.blockingFailed && _list.alcoholKind != null && _list.moment == ChecklistMoment.shiftStart) {
         setState(() {

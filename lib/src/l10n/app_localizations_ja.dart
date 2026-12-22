@@ -1835,6 +1835,12 @@ class AppLocalizationsJa extends AppLocalizations {
       '通信できません。最後に読み込んだシフトを表示しています。\nつながると自動で更新されます。';
 
   @override
+  String get shiftEndWaiting => '運行を終えました。\n電波が戻ったら自動で送ります。';
+
+  @override
+  String get shiftLeaveWaiting => '添乗を終えました。\n電波が戻ったら自動で送ります。';
+
+  @override
   String roadOfflineKept(String time) {
     return '通信できません。$time時点の表示です。\nつながると自動で更新されます。';
   }

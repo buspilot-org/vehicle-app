@@ -564,6 +564,8 @@
   "roadOffRoute": "いつもの道から外れています。利用者には最後の予想時刻が見えています。",
   "roadOffline": "通信できません。\nつながると自動で更新されます。",
   "shiftKeptOffline": "通信できません。最後に読み込んだシフトを表示しています。\nつながると自動で更新されます。",
+  "shiftEndWaiting": "運行を終えました。\n電波が戻ったら自動で送ります。",
+  "shiftLeaveWaiting": "添乗を終えました。\n電波が戻ったら自動で送ります。",
   "roadOfflineKept": "通信できません。{time}時点の表示です。\nつながると自動で更新されます。",
   "roadStripLabel": "{total} 停留所のうち {passed} 停留所を通過",
   "roadStopsDone": "{count} 停留所 済み",
