@@ -12,6 +12,10 @@ enum ShiftApiError {
   /// No connection or the server did not answer.
   network,
 
+  /// The server is there but cannot answer now (a gateway or database
+  /// error, a busy or restarting database): try again in a moment.
+  serverBusy,
+
   /// The email code is wrong or expired.
   invalidCode,
 
@@ -61,6 +65,10 @@ class ShiftApiException implements Exception {
 
   final ShiftApiError error;
   final String? detail;
+
+  /// The server could not be reached or could not answer now: a write
+  /// waiting to be sent is kept (vehicle-app#189).
+  bool get unreachable => error == ShiftApiError.network || error == ShiftApiError.serverBusy;
 
   @override
   String toString() => 'ShiftApiException($error${detail == null ? '' : ': $detail'})';
@@ -141,8 +149,10 @@ abstract class ShiftApi {
   /// is the phone that tracks on the new bus; null keeps the shift's phone.
   Future<StartShiftResult> changeShiftVehicle({required String shiftId, required String vehicleId, String? deviceId, bool takeover = false});
 
-  /// Returns the status: `ended`, `left` or `already_ended`.
-  Future<String> endShift(String shiftId);
+  /// Returns the status: `ended`, `left` or `already_ended`. [endedAt]:
+  /// when the driver ended it on the phone (an end sent later, server#348;
+  /// the server keeps it between the start and now); null: now.
+  Future<String> endShift(String shiftId, {DateTime? endedAt});
 
   /// Ends a trip early (`end_trip_early`, server#237): `cancelled` (not
   /// started: it won't run), `ended` (ends here), `completed` (at the final
@@ -183,12 +193,19 @@ abstract class ShiftApi {
   /// rule of `submit_checklist`). False when unsure.
   Future<bool> canAnswerAgain(List<String> recordIds);
 
+  /// Sends one checklist run. [clientId]: the run's ID made on the phone
+  /// (server#348): sent again with the same ID, the server returns the first
+  /// result and records nothing new. [checkedAt]: when it was answered (a
+  /// run sent later; the server keeps it within the last 24 hours). Both
+  /// are sent only when given, so servers before server#348 keep working.
   Future<ChecklistResult> submitChecklist({
     required String checklistId,
     required String vehicleId,
     required Map<String, Object?> answers,
     String? shiftId,
     String? deviceId,
+    String? clientId,
+    DateTime? checkedAt,
   });
 }
 
@@ -365,8 +382,8 @@ class SupabaseShiftApi implements ShiftApi {
       });
 
   @override
-  Future<String> endShift(String shiftId) => _call(() async {
-    final r = await _client.rpc('end_shift', params: {'p_shift_id': shiftId});
+  Future<String> endShift(String shiftId, {DateTime? endedAt}) => _call(() async {
+    final r = await _client.rpc('end_shift', params: {'p_shift_id': shiftId, ...endedAtParam(endedAt)});
     return (r as Map)['status'] as String;
   });
 
@@ -513,6 +530,8 @@ class SupabaseShiftApi implements ShiftApi {
     required Map<String, Object?> answers,
     String? shiftId,
     String? deviceId,
+    String? clientId,
+    DateTime? checkedAt,
   }) => _call(() async {
     final r = await _client.rpc(
       'submit_checklist',
@@ -522,10 +541,23 @@ class SupabaseShiftApi implements ShiftApi {
         'p_answers': answers,
         'p_shift_id': shiftId,
         'p_device_id': deviceId,
+        ...runParams(clientId, checkedAt),
       },
     );
     return ChecklistResult.fromJson(Map<String, dynamic>.from(r as Map));
   });
+
+  /// `p_ended_at` of `end_shift`, only when given (servers before
+  /// server#348 do not know it).
+  static Map<String, Object> endedAtParam(DateTime? endedAt) => {
+    if (endedAt != null) 'p_ended_at': endedAt.toUtc().toIso8601String(),
+  };
+
+  /// `p_client_id` and `p_checked_at` of `submit_checklist`, only when given.
+  static Map<String, Object> runParams(String? clientId, DateTime? checkedAt) => {
+    'p_client_id': ?clientId,
+    if (checkedAt != null) 'p_checked_at': checkedAt.toUtc().toIso8601String(),
+  };
 
   /// `submit_checklist` refused the answers because the items changed since
   /// the checklist was loaded (the office switched the alcohol check kind).
@@ -568,9 +600,25 @@ class SupabaseShiftApi implements ShiftApi {
       // submit_checklist: the items changed since the checklist was loaded.
       _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
       'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
+      // The server is there but cannot answer now: so that a write waiting
+      // to be sent (vehicle-app#189) is tried again, never dropped.
+      final String c when transient(c) => ShiftApiException(ShiftApiError.serverBusy, e.message),
       _ => ShiftApiException(ShiftApiError.other, e.message),
     };
   }
+
+  static final _http5xx = RegExp(r'^5\d\d$');
+
+  /// A Data API error code that says "not now", not "no": HTTP 5xx
+  /// (gateway), PostgREST's database connection errors, and the Postgres
+  /// classes for a lost connection (08), a serialization failure or
+  /// deadlock (40001, 40P01), too few resources (53) and a cancelled or
+  /// restarting database (57014, 57P01-57P03).
+  @visibleForTesting
+  static bool transient(String code) =>
+      _http5xx.hasMatch(code) ||
+      const {'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '40001', '40P01', '57014', '57P01', '57P02', '57P03'}.contains(code) ||
+      (code.length == 5 && (code.startsWith('08') || code.startsWith('53')));
 
   /// Maps client errors to [ShiftApiException] (also for the bus screen's
   /// calls).

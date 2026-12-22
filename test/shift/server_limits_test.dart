@@ -31,6 +31,22 @@ void main() {
       expect(map('22023', 'answer too long (at most 1000 characters)', 'limit:checklist_answer:1000').error, ShiftApiError.answerTooLong);
     });
 
+    test('a server that cannot answer now is serverBusy (a waiting write is kept)', () {
+      for (final code in ['503', '502', '500', 'PGRST001', 'PGRST003', '08006', '40001', '40P01', '53300', '57014', '57P01']) {
+        final e = map(code, 'x');
+        expect(e.error, ShiftApiError.serverBusy, reason: code);
+        expect(e.unreachable, isTrue, reason: code);
+      }
+      expect(map('400', 'x').error, ShiftApiError.other);
+      expect(map('23505', 'checklist run ID already used').error, ShiftApiError.other);
+      expect(map('22023', 'checklist is not active').unreachable, isFalse);
+    });
+
+    test('serverBusy reads calmly', () {
+      final l = lookupAppLocalizations(const Locale('en'));
+      expect(apiErrorText(l, const ShiftApiException(ShiftApiError.serverBusy)), "Buspilot can't be reached right now. Please try again in a moment.");
+    });
+
     test('other 22023 errors keep their meaning', () {
       expect(map('22023', 'answer for an unknown item 0b3f').error, ShiftApiError.checklistChanged);
       expect(map('22023', 'missing answer for item 0b3f').error, ShiftApiError.checklistChanged);

@@ -120,6 +120,21 @@ class CheckInScreen extends StatelessWidget {
                 if (!isEnginePositionsUrl(c.setup.traccarUrl))
                   Notice(text: l.setupOldAddress, icon: Icons.qr_code_scanner),
                 if (c.endedElsewhere != null) EndedNotice(shift: c.endedElsewhere!, onDismiss: c.dismissEndedNotice),
+                // Ended without signal (vehicle-app#189): sent by itself.
+                if (c.endWaiting)
+                  Notice(
+                    key: const Key('end-waiting'),
+                    text: c.leaveWaiting ? l.shiftLeaveWaiting : l.shiftEndWaiting,
+                    icon: Icons.cloud_upload_outlined,
+                  ),
+                // A queued end-of-drive check the server refused for good.
+                if (c.endCheckUndelivered)
+                  Notice(
+                    key: const Key('end-check-undelivered'),
+                    text: l.endCheckUndelivered,
+                    onDismiss: c.dismissUndelivered,
+                    dismissTooltip: l.closeButton,
+                  ),
                 if (c.loadError != null)
                   Notice(
                     text: apiErrorText(l, c.loadError!),

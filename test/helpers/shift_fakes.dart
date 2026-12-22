@@ -50,7 +50,32 @@ class FakeShiftApi implements ShiftApi {
   List<Checklist> checklists = [];
   ChecklistResult Function(String checklistId, Map<String, Object?> answers)? onSubmit;
   final List<(String, Map<String, Object?>, String?)> submitted = [];
+
+  /// The run ID and time of each submit_checklist call, as [submitted].
+  final List<({String? clientId, DateTime? checkedAt})> submittedRuns = [];
   final List<String> ended = [];
+
+  /// The end time sent with each end_shift call, as [ended].
+  final List<DateTime?> endedAts = [];
+
+  /// end_shift calls, also the ones that failed.
+  int endShiftTries = 0;
+
+  /// Holds end_shift until completed.
+  Completer<void>? endGate;
+
+  /// The next end_shift calls that find no connection (the rest works).
+  int endShiftFailures = 0;
+
+  /// Shifts already ended (in Office): end_shift answers `already_ended`.
+  final Set<String> alreadyEnded = {};
+
+  /// Fails the next end_shift or submit_checklist after the server did the
+  /// work (a reply lost on the way back).
+  bool loseNextReply = false;
+
+  /// Results of submit_checklist by run ID (sent again: the first one).
+  final Map<String, ChecklistResult> _runs = {};
 
   /// end_trip_early calls (trip instance, reason) and the status it answers.
   final List<(String, String?)> tripsEnded = [];
@@ -219,6 +244,7 @@ class FakeShiftApi implements ShiftApi {
     if (r is ShiftStarted) {
       shifts[r.shift.id] = r.shift;
       crew[r.shift.id] = CrewRole.driver;
+      alreadyEnded.remove(r.shift.id);
     }
     return r;
   }
@@ -273,9 +299,18 @@ class FakeShiftApi implements ShiftApi {
   }
 
   @override
-  Future<String> endShift(String id) async {
+  Future<String> endShift(String id, {DateTime? endedAt}) async {
+    endShiftTries++;
     _maybeFail();
+    await endGate?.future;
+    if (endShiftFailures > 0) {
+      endShiftFailures--;
+      throw const ShiftApiException(ShiftApiError.network);
+    }
+    calls.add('endShift $id');
+    if (alreadyEnded.contains(id)) return 'already_ended';
     ended.add(id);
+    endedAts.add(endedAt);
     final s = shifts[id];
     if (s != null) {
       shifts[id] = Shift(
@@ -284,11 +319,14 @@ class FakeShiftApi implements ShiftApi {
         vehicleName: s.vehicleName,
         trackingDeviceId: s.trackingDeviceId,
         startedAt: s.startedAt,
-        endedAt: DateTime(2026, 11, 30, 17),
+        endedAt: endedAt ?? DateTime(2026, 11, 30, 17),
         endedHow: EndedHow.byHand,
       );
     }
-    return crew[id] == CrewRole.assistant ? 'left' : 'ended';
+    final status = crew[id] == CrewRole.assistant ? 'left' : 'ended';
+    if (crew[id] != CrewRole.assistant) alreadyEnded.add(id);
+    _maybeLoseReply();
+    return status;
   }
 
   @override
@@ -332,9 +370,14 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<List<Checklist>> checklistsById(List<String> ids) async => checklists.where((c) => ids.contains(c.id)).toList();
 
+  int checklistsForCalls = 0;
+
   @override
-  Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment) async =>
-      checklists.where((c) => c.moment == moment).toList();
+  Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment) async {
+    checklistsForCalls++;
+    if (offline) throw const ShiftApiException(ShiftApiError.network);
+    return checklists.where((c) => c.moment == moment).toList();
+  }
 
   /// When set, checklist_prefill answers only once it completes (slow net).
   Completer<void>? prefillGate;
@@ -362,10 +405,25 @@ class FakeShiftApi implements ShiftApi {
     required Map<String, Object?> answers,
     String? shiftId,
     String? deviceId,
+    String? clientId,
+    DateTime? checkedAt,
   }) async {
     _maybeFail();
+    calls.add('submitChecklist $checklistId');
+    final first = clientId == null ? null : _runs[clientId];
+    if (first != null) return first;
     submitted.add((checklistId, answers, shiftId));
-    return onSubmit?.call(checklistId, answers) ?? ChecklistResult(id: 'r${submitted.length}', passed: true, blockingFailed: false);
+    submittedRuns.add((clientId: clientId, checkedAt: checkedAt));
+    final r = onSubmit?.call(checklistId, answers) ?? ChecklistResult(id: 'r${submitted.length}', passed: true, blockingFailed: false);
+    if (clientId != null) _runs[clientId] = r;
+    _maybeLoseReply();
+    return r;
+  }
+
+  void _maybeLoseReply() {
+    if (!loseNextReply) return;
+    loseNextReply = false;
+    throw const ShiftApiException(ShiftApiError.network);
   }
 }
 
