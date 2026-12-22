@@ -216,7 +216,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get deviceIdTooShort =>
-      'このIDはBuspilotには短すぎます。新しいIDを作成して、Officeでこのバスに入力してください。';
+      'このIDはBuspilotには短すぎます。新しいIDを作成して、Buspilot Officeでこのバスに入力してください。';
 
   @override
   String get settingsUpdateTitle => '設定の更新が必要です';
@@ -395,7 +395,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'この端末は、画面が消えているときもバスの位置を Buspilot に送ります。送るのは、バスの場所・速度・向きと、端末の電池の残りです。次の項目を許可してください。';
+      'この端末は、画面が消えているときもバスの位置をBuspilotに送ります。送るのは、バスの場所・速度・向きと、端末の電池の残りです。次の項目を許可してください。';
 
   @override
   String get allowButton => '許可する';
@@ -644,7 +644,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introGo => 'はじめる';
 
   @override
-  String get introWelcomeTitle => 'バスパイロット クルーへようこそ';
+  String get introWelcomeTitle => 'Buspilot Crewへようこそ';
 
   @override
   String get introWelcomeBody =>
@@ -721,7 +721,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introMorningBody => '4つのステップです。毎回アプリが案内します。';
 
   @override
-  String get introMorningOpen => 'バスパイロット クルーを開きます。';
+  String get introMorningOpen => 'Buspilot Crewを開きます。';
 
   @override
   String get introMorningStart => '乗るバスの「運行を始める」を押します。';
@@ -986,7 +986,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get startSharedBody =>
-      '事務所に置いて何人かで使う端末は、事務所の QR コードで設定します。パソコンで Buspilot Office を開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
+      '事務所に置いて何人かで使う端末は、事務所の QR コードで設定します。パソコンでBuspilot Officeを開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
 
   @override
   String get pickOperatorTitle => '事業者を選ぶ';
@@ -1000,16 +1000,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String noOperatorBody(String email) {
-    return '$email は、まだどの事業者にも登録されていません。事務所に Buspilot への招待をお願いしてください。';
+    return '$email は、まだどの事業者にも登録されていません。事務所にBuspilotへの招待をお願いしてください。';
   }
 
   @override
   String get noOperatorBodyNoEmail =>
-      'このアカウントは、まだどの事業者にも登録されていません。事務所に Buspilot への招待をお願いしてください。';
+      'このアカウントは、まだどの事業者にも登録されていません。事務所にBuspilotへの招待をお願いしてください。';
 
   @override
   String get setupIntro =>
-      'パソコンで Buspilot Office を開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
+      'パソコンでBuspilot Officeを開き、「スマートフォンを接続」に表示される QR コードを読み取ってください。';
 
   @override
   String get setupScanButton => 'QR コードを読み取る';
@@ -1018,7 +1018,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupScanTitle => '設定用 QR コード';
 
   @override
-  String get setupScanHint => 'Buspilot Office の QR コードにカメラを向けてください。';
+  String get setupScanHint => 'Buspilot Officeの QR コードにカメラを向けてください。';
 
   @override
   String get setupManualButton => '手入力で設定';
@@ -1133,7 +1133,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String signInCodeIntro(String email) {
-    return '$email が Buspilot のアカウントなら、確認コードを送りました。ここに入力してください。';
+    return '$email がBuspilotのアカウントなら、確認コードを送りました。ここに入力してください。';
   }
 
   @override
@@ -1461,7 +1461,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errServer => 'うまくいきませんでした。少し待ってからもう一度お試しください。続くときは事務所に連絡してください。';
 
   @override
-  String get errServerBusy => 'Buspilot に接続できません。少し待ってからもう一度お試しください。';
+  String get errServerBusy => 'Buspilotに接続できません。少し待ってからもう一度お試しください。';
 
   @override
   String get errAnswerTooLong => '長すぎる回答があります。短くしてから、もう一度「送信」を押してください。';
@@ -1565,14 +1565,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get fixedScanTitle => 'バスのコード';
 
   @override
-  String get fixedScanHint => 'Buspilot Office に出ている、このバスのコードにカメラを向けてください。';
+  String get fixedScanHint => 'Buspilot Officeに出ている、このバスのコードにカメラを向けてください。';
 
   @override
   String get fixedShiftCodeTitle => 'これはログインして使うスマートフォン用のコードです';
 
   @override
   String get fixedShiftCodeBody =>
-      'バスに置いておくスマートフォンには、Buspilot Office の「車両」で、そのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
+      'バスに置いておくスマートフォンには、Buspilot Officeの「車両」で、そのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
 
   @override
   String get fixedShiftCodeUseSignIn => 'ログインして使う設定にする';
@@ -1586,13 +1586,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fixedHowTo =>
-      '事務所のパソコンで Buspilot Office を開き、「車両」でこのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
+      '事務所のパソコンでBuspilot Officeを開き、「車両」でこのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
 
   @override
   String get fixedScanButton => '事務所のコードを読み取る';
 
   @override
-  String get fixedAdvancedTitle => '詳しい設定（Buspilot チーム向け）';
+  String get fixedAdvancedTitle => '詳しい設定（Buspilotチーム向け）';
 
   @override
   String get fixedAdvancedBody => '設定画面で、アドレスと ID を手で入力します。コードがないときだけ使います。';
@@ -1669,7 +1669,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checkBattery => '電池';
 
   @override
-  String get checkReceived => 'Buspilot にバスの位置が届く';
+  String get checkReceived => 'Buspilotにバスの位置が届く';
 
   @override
   String get checkTrip => '今日の便';
@@ -1688,7 +1688,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checkRiders => '利用者からバスが見える';
 
   @override
-  String get checkFixLocation => 'Buspilot が位置情報を「常に」使えるように許可してください。';
+  String get checkFixLocation => 'Buspilotが位置情報を「常に」使えるように許可してください。';
 
   @override
   String get checkFixConnection => '通信できません。電波の届く場所に移動するか、モバイルデータをオンにしてください。';
@@ -1697,7 +1697,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checkFixBatteryLow => 'スマホを充電してください。';
 
   @override
-  String get checkFixBatteryBackground => '画面を閉じても Buspilot が動き続けるように許可してください。';
+  String get checkFixBatteryBackground => '画面を閉じてもBuspilotが動き続けるように許可してください。';
 
   @override
   String get checkFixNotReceived => 'バスの位置が届いていません。もう一度確認するか、事務所に電話してください。';
@@ -1771,7 +1771,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get checkFixService =>
-      '今は Buspilot で確認できません。少し待ってもう一度確認するか、事務所に伝えてください。';
+      '今はBuspilotで確認できません。少し待ってもう一度確認するか、事務所に伝えてください。';
 
   @override
   String get roadTitle => '運行中';
@@ -2001,7 +2001,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateStoreNotOpened =>
-      'Play ストアを開けませんでした。ホーム画面から Play ストアを開き、「バスパイロット」を検索してください。';
+      'Play ストアを開けませんでした。ホーム画面から Play ストアを開き、「Buspilot Crew」を検索してください。';
 
   @override
   String get updateAvailableBody => 'アプリの新しいバージョンがあります。都合のよいときに更新してください。';
@@ -2148,7 +2148,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String roadMapsBody(String destination) {
-    return '$destination までの道を Google マップが案内します。この便の経路は知らないので、別の道を通ることがあります。バスの位置はこれまでどおり送られます。戻るときは、Buspilot Crew をもう一度開いてください。\n\nGoogle マップは乗用車向けの道を案内します。大きなバスでは、高さや幅の制限に気をつけてください。';
+    return '$destination までの道を Google マップが案内します。この便の経路は知らないので、別の道を通ることがあります。バスの位置はこれまでどおり送られます。戻るときは、Buspilot Crewをもう一度開いてください。\n\nGoogle マップは乗用車向けの道を案内します。大きなバスでは、高さや幅の制限に気をつけてください。';
   }
 
   @override
@@ -2168,7 +2168,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get busScreenSetupSectionBody =>
-      '1 台のバスに置くタブレットや、車の画面で使います。乗務する人は、ログインせずに自分の名前をタップして乗務を始めます。Buspilot Office でバスごとに作るコードが必要です。';
+      '1 台のバスに置くタブレットや、車の画面で使います。乗務する人は、ログインせずに自分の名前をタップして乗務を始めます。Buspilot Officeでバスごとに作るコードが必要です。';
 
   @override
   String get busScreenSetupButton => 'バス用画面として使う';
@@ -2178,7 +2178,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get busScreenSetupBody =>
-      'Buspilot Office に表示された、このバスの画面用のコードを入力してください。コードは 30 分間、1 回だけ使えます。';
+      'Buspilot Officeに表示された、このバスの画面用のコードを入力してください。コードは 30 分間、1 回だけ使えます。';
 
   @override
   String get busScreenCodeLabel => 'コード';
@@ -2191,14 +2191,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get busScreenCodeInvalid =>
-      'このコードは使えません。入力を確かめるか、Buspilot Office で新しいコードを作ってください。';
+      'このコードは使えません。入力を確かめるか、Buspilot Officeで新しいコードを作ってください。';
 
   @override
   String get busScreenCodeOffline => 'インターネットにつながっていません。接続を確かめてから、もう一度お試しください。';
 
   @override
   String get busScreenCodeFailed =>
-      '画面をつなげませんでした。Buspilot Office で新しいコードを作って、もう一度お試しください。';
+      '画面をつなげませんでした。Buspilot Officeで新しいコードを作って、もう一度お試しください。';
 
   @override
   String get busScreenPickName => '乗務する人は、自分の名前をタップしてください。';
@@ -2217,7 +2217,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get busScreenNoCrew =>
-      '今日このバスに乗務する人がいません。事務所が Buspilot Office でこのバスの乗務員か今日の予定を登録すると、ここに名前が出ます。';
+      '今日このバスに乗務する人がいません。事務所がBuspilot Officeでこのバスの乗務員か今日の予定を登録すると、ここに名前が出ます。';
 
   @override
   String get busScreenNotOnList =>
@@ -2233,11 +2233,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get busScreenInactive =>
-      'このバスは Buspilot Office で使わない設定になっています。事務所が使う設定に戻すと、乗務を始められます。';
+      'このバスはBuspilot Officeで使わない設定になっています。事務所が使う設定に戻すと、乗務を始められます。';
 
   @override
   String get busScreenDisconnected =>
-      'この画面はバスにつながっていません。もう一度使うときは、Buspilot Office で新しいコードを作り、設定し直してください。';
+      'この画面はバスにつながっていません。もう一度使うときは、Buspilot Officeで新しいコードを作り、設定し直してください。';
 
   @override
   String get busScreenOtherPerson => '名前の一覧に戻る';
