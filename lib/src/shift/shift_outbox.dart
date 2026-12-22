@@ -99,10 +99,18 @@ class OutboxItem {
 /// order, in app-private storage (key `shift.outbox`). Kept over app
 /// restarts and sign-outs: each one is sent with its own person's session.
 class ShiftOutbox {
-  ShiftOutbox([SharedPreferencesAsync? prefs]) : _prefs = prefs ?? SharedPreferencesAsync();
+  ShiftOutbox([SharedPreferencesAsync? prefs, DateTime Function()? clock]) : _prefs = prefs ?? SharedPreferencesAsync(), _clock = clock ?? DateTime.now;
 
   final SharedPreferencesAsync _prefs;
+  final DateTime Function() _clock;
   static const key = 'shift.outbox';
+
+  /// Items older than this (by their own time: the check or the end) are
+  /// dropped when the outbox is read for sending or for the note
+  /// (vehicle-app#192): the server keeps a run's real time for up to 7 days
+  /// (server#350), and items must not wait on the phone forever, for example
+  /// after a sign-out until the person signs in again.
+  static const maxAge = Duration(days: 7);
 
   /// The people whose checklist run was refused for good and dropped: a
   /// note on their check-in until they close it.
@@ -147,9 +155,28 @@ class ShiftOutbox {
   /// Whether a checklist run of [userId] was refused for good.
   Future<bool> undelivered(String userId) async => (await _prefs.getStringList(undeliveredKey) ?? const []).contains(userId);
 
-  Future<void> _noteUndelivered(String userId) => _locked(() async {
+  Future<void> _noteUndelivered(String userId) => _locked(() => _addUndelivered({userId}));
+
+  /// Not locked: inside [_locked] only.
+  Future<void> _addUndelivered(Set<String> userIds) async {
     final ids = await _prefs.getStringList(undeliveredKey) ?? const [];
-    if (!ids.contains(userId)) await _prefs.setStringList(undeliveredKey, [...ids, userId]);
+    final add = userIds.where((u) => !ids.contains(u));
+    if (add.isNotEmpty) await _prefs.setStringList(undeliveredKey, [...ids, ...add]);
+  }
+
+  /// Drops the items older than [maxAge], of everyone. A dropped checklist
+  /// run leaves the not-delivered note for its person; a dropped end does
+  /// not (the engine or the office has ended the shift by then).
+  Future<void> _dropOld() => _locked(() async {
+    final all = await items();
+    final now = _clock();
+    final old = all.where((i) => now.difference(i.at) > maxAge).toList();
+    if (old.isEmpty) return;
+    for (final i in old) {
+      debugPrint('Shift outbox: the ${i.kind.name} ${i.clientId} of shift ${i.shiftId} waited over ${maxAge.inDays} days, dropped');
+    }
+    await _write([...all.where((i) => !old.contains(i))]);
+    await _addUndelivered({for (final i in old) if (i.kind == OutboxKind.checklist) i.userId});
   });
 
   /// The person closed the note.
@@ -167,8 +194,12 @@ class ShiftOutbox {
   Future<bool> endWaits(String userId, String shiftId) async =>
       (await itemsOf(userId)).any((i) => i.kind == OutboxKind.end && i.shiftId == shiftId);
 
-  /// What waits for [userId], oldest first.
-  Future<List<OutboxItem>> itemsOf(String userId) async => [...(await items()).where((i) => i.userId == userId)];
+  /// What waits for [userId], oldest first; items older than [maxAge] are
+  /// dropped first.
+  Future<List<OutboxItem>> itemsOf(String userId) async {
+    await _dropOld();
+    return [...(await items()).where((i) => i.userId == userId)];
+  }
 
   Future<bool>? _flushing;
   String? _flushingFor;

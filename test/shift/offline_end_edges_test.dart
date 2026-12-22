@@ -120,7 +120,7 @@ void main() {
   });
 
   test('an end added while a send is under way is sent too, and nothing is lost', () async {
-    final outbox = ShiftOutbox();
+    final outbox = ShiftOutbox(null, () => now);
     await outbox.add(endItem('u1', 'shift-a'));
     final gate = api.endGate = Completer<void>();
     final flush = outbox.flush(api, 'u1');
@@ -133,7 +133,7 @@ void main() {
   });
 
   test('server busy keeps the item; a refusal (23505) drops it with a note', () async {
-    final outbox = ShiftOutbox();
+    final outbox = ShiftOutbox(null, () => now);
     await outbox.add(
       OutboxItem(
         kind: OutboxKind.checklist,
@@ -237,6 +237,49 @@ void main() {
       expect(c.crewRole, CrewRole.assistant);
       expect(c.phase, ShiftPhase.inShift);
       expect(await c.outbox.items(), isEmpty);
+    });
+  });
+
+  group('items older than 7 days (vehicle-app#192)', () {
+    /// A checklist run and the end, made without signal at 17:00 on
+    /// 30 November; the app starts again at [later] with signal.
+    Future<ShiftController> restartAt(DateTime later, {bool checklist = true}) async {
+      final first = await inShift();
+      api.offline = true;
+      now = DateTime(2026, 11, 30, 17);
+      if (checklist) await answer(first);
+      await first.endShift();
+      first.dispose();
+      made.remove(first);
+      api.offline = false;
+      now = later;
+      final c = make();
+      await c.init();
+      return c;
+    }
+
+    test('dropped, with the not-delivered note for the checklist run', () async {
+      final c = await restartAt(DateTime(2026, 12, 7, 17, 1));
+      expect(api.submitted, isEmpty);
+      expect(api.ended, isEmpty);
+      expect(await c.outbox.items(), isEmpty);
+      expect(c.endWaiting, isFalse);
+      expect(c.endCheckUndelivered, isTrue);
+    });
+
+    test('a dropped end alone leaves no note', () async {
+      final c = await restartAt(DateTime(2026, 12, 8), checklist: false);
+      expect(api.ended, isEmpty);
+      expect(await c.outbox.items(), isEmpty);
+      expect(c.endCheckUndelivered, isFalse);
+    });
+
+    test('6 days old: still sent', () async {
+      final c = await restartAt(DateTime(2026, 12, 6, 17));
+      expect(api.submittedRuns.single.checkedAt, DateTime(2026, 11, 30, 17));
+      expect(api.endedAts.single, DateTime(2026, 11, 30, 17));
+      expect(await c.outbox.items(), isEmpty);
+      expect(c.endCheckUndelivered, isFalse);
     });
   });
 

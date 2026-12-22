@@ -263,7 +263,7 @@ void main() {
   group('OutboxSender', () {
     test('tries again after 30 s, then longer, up to 5 min', () {
       fakeAsync((async) {
-        final outbox = ShiftOutbox();
+        final outbox = ShiftOutbox(null, () => now);
         final sender = OutboxSender(outbox: outbox, api: api, onChanged: () {});
         api.offline = true;
         sender.add(OutboxItem(kind: OutboxKind.end, userId: 'u1', shiftId: shiftId, clientId: newClientId(), at: DateTime(2026, 11, 30, 17)));
@@ -293,7 +293,7 @@ void main() {
 
     test('dispose stops the retries', () {
       fakeAsync((async) {
-        final sender = OutboxSender(outbox: ShiftOutbox(), api: api, onChanged: () {});
+        final sender = OutboxSender(outbox: ShiftOutbox(null, () => now), api: api, onChanged: () {});
         api.offline = true;
         sender.add(OutboxItem(kind: OutboxKind.end, userId: 'u1', shiftId: shiftId, clientId: newClientId(), at: DateTime(2026, 11, 30, 17)));
         async.flushMicrotasks();
@@ -305,7 +305,7 @@ void main() {
   });
 
   test('a broken entry is skipped, the others kept in order', () async {
-    final outbox = ShiftOutbox();
+    final outbox = ShiftOutbox(null, () => now);
     final a = OutboxItem(
       kind: OutboxKind.checklist,
       userId: 'u1',

@@ -44,7 +44,7 @@ class ShiftController extends ChangeNotifier {
   }) : _clock = clock ?? DateTime.now,
        _deviceId = busScreenDeviceId,
        busScreen = busScreenDeviceId != null,
-       outbox = outbox ?? ShiftOutbox();
+       outbox = outbox ?? ShiftOutbox(null, clock);
 
   final ShiftApi api;
   final SetupStore store;
