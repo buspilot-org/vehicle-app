@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../check/system_check.dart';
 import '../map/geo_point.dart';
+import 'kept_trip.dart';
 import 'road_api.dart';
 import 'road_trip.dart';
 
@@ -26,10 +27,31 @@ class RoadController extends ChangeNotifier {
     this.idleInterval = const Duration(seconds: 60),
     this.checkEvery = const Duration(minutes: 3),
     this.checkOnStartAfter = const Duration(seconds: 30),
+    this.kept,
+    this.shiftId,
   }) : _clock = clock ?? DateTime.now;
 
   final RoadApi api;
   final String vehicleId;
+
+  /// Keeps the last trip on the phone for a start without connection
+  /// (vehicle-app#187), for the shift [shiftId]; null: nothing kept.
+  final KeptTrips? kept;
+  final String? shiftId;
+
+  /// A kept trip is shown only this long after the engine sent it (an app
+  /// kill or a phone restart on the road), and only until an hour after its
+  /// planned end.
+  static const keptFor = Duration(hours: 3);
+  static const keptAfterEnd = Duration(hours: 1);
+
+  /// The kept copy of a trip that keeps changing (times, position) is
+  /// written at most this often; another trip or its line at once.
+  static const keepEvery = Duration(minutes: 1);
+
+  /// [trip] is the kept copy from this time (no answer since the app
+  /// started); null once the engine answered.
+  DateTime? keptAt;
 
   /// For the names in the engine's check (route, live trip title).
   String language;
@@ -97,6 +119,7 @@ class RoadController extends ChangeNotifier {
       line = l;
       lineFor = id;
       _notify();
+      unawaited(_keep());
     } on Object {
       // No connection: the stops stand in; the next poll tries again.
       if (!_disposed && lineFailedFor != id) {
@@ -154,7 +177,10 @@ class RoadController extends ChangeNotifier {
   /// The crew ended [tripInstanceId] from this phone: it goes away now.
   void tripEnded(String tripInstanceId) {
     _endedHere.add(tripInstanceId);
-    if (trip?.id == tripInstanceId) trip = null;
+    if (trip?.id == tripInstanceId) {
+      trip = null;
+      unawaited(_keep());
+    }
     _notify();
   }
 
@@ -169,7 +195,84 @@ class RoadController extends ChangeNotifier {
     _failures = 0;
     final checkedAt = _checkedAt;
     if (checkedAt == null || now.difference(checkedAt) >= checkOnStartAfter) _checkedAt = null;
+    if (!_restored) {
+      _restored = true;
+      unawaited(_restore());
+    }
     _cycle(++_run);
+  }
+
+  bool _restored = false;
+
+  /// The engine answered since the app started.
+  bool _answered = false;
+
+  /// Shows the kept trip until the engine answers: the app started without
+  /// connection on the road (an app kill, a phone restart).
+  Future<void> _restore() async {
+    final store = kept;
+    final sid = shiftId;
+    if (store == null || sid == null) return;
+    final k = await store.load();
+    if (k == null || _disposed || _answered || trip != null) return;
+    final age = now.difference(k.keptAt);
+    if (k.shiftId != sid || k.vehicleId != vehicleId || k.trip.over || age.isNegative || age > keptFor) return;
+    final last = k.trip.stops.lastOrNull;
+    final end = last?.scheduledArrival ?? last?.scheduledDeparture;
+    if (end != null && now.isAfter(end.add(keptAfterEnd))) return;
+    trip = k.trip;
+    _keptTrip = k.trip;
+    _keptTripAt = k.keptAt;
+    _keptLine = k.line;
+    if (k.line != null) {
+      line = k.line;
+      lineFor = k.trip.id;
+    }
+    keptAt = k.keptAt;
+    offline = true;
+    _notify();
+  }
+
+  /// What is kept on the phone now (by identity: a 304 gives the same trip).
+  RoadTrip? _keptTrip;
+  List<GeoPoint>? _keptLine;
+  DateTime? _keptWrittenAt;
+
+  /// When the engine sent [_keptTrip] (kept with it, also when only its line
+  /// is added later).
+  DateTime? _keptTripAt;
+  bool _forgot = false;
+
+  /// Keeps the trip shown (and its line) for a start without connection;
+  /// forgets the kept one when there is no trip.
+  Future<void> _keep() async {
+    final store = kept;
+    final sid = shiftId;
+    if (store == null || sid == null || _disposed) return;
+    final t = trip;
+    if (t == null) {
+      if (_keptTrip == null && _forgot) return;
+      _keptTrip = null;
+      _keptLine = null;
+      _keptTripAt = null;
+      _forgot = true;
+      await store.forget();
+      return;
+    }
+    final l = lineFor == t.id ? line : null;
+    if (identical(t, _keptTrip) && identical(l, _keptLine)) return;
+    final at = now;
+    final written = _keptWrittenAt;
+    final sameTrip = _keptTrip?.id == t.id && identical(l, _keptLine);
+    if (sameTrip && written != null && at.difference(written).abs() < keepEvery) return;
+    // Only the line is new: the trip is still as of when it came.
+    final tripAt = identical(t, _keptTrip) ? (_keptTripAt ?? at) : at;
+    _keptTrip = t;
+    _keptLine = l;
+    _keptWrittenAt = at;
+    _keptTripAt = tripAt;
+    _forgot = false;
+    await store.save(sid, vehicleId, tripAt, t, l);
   }
 
   /// One call, then the next one at the interval that fits; [run] ends it
@@ -249,6 +352,12 @@ class RoadController extends ChangeNotifier {
       offline = true;
     } finally {
       _refreshing = false;
+      // An answer (a trip, none, or a refusal): no longer the kept copy.
+      if (!offline && !_disposed) {
+        _answered = true;
+        keptAt = null;
+        unawaited(_keep());
+      }
       _notify();
       unawaited(_loadLine());
     }

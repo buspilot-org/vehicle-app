@@ -1949,6 +1949,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadOffline => 'No connection. The screen updates by itself.';
 
   @override
+  String get shiftKeptOffline =>
+      'No connection. Your shift as last loaded; the screen updates by itself.';
+
+  @override
+  String roadOfflineKept(String time) {
+    return 'No connection. Shown as of $time. The screen updates by itself.';
+  }
+
+  @override
   String roadStripLabel(int passed, int total) {
     return '$passed of $total stops done';
   }

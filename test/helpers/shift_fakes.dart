@@ -58,7 +58,11 @@ class FakeShiftApi implements ShiftApi {
   final List<String> calls = [];
   ShiftApiException? failNext;
 
+  /// No connection: every call fails until cleared.
+  bool offline = false;
+
   void _maybeFail() {
+    if (offline) throw const ShiftApiException(ShiftApiError.network);
     final f = failNext;
     if (f != null) {
       failNext = null;

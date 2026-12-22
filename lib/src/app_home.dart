@@ -16,6 +16,7 @@ import 'check/system_check.dart';
 import 'check/system_check_api.dart';
 import 'device/device_channel.dart';
 import 'device/sending_info.dart';
+import 'road/kept_trip.dart';
 import 'road/road_api.dart';
 import 'setup/account_sign_in_screen.dart';
 import 'setup/fixed_phone_payload.dart';
@@ -558,6 +559,7 @@ class _AppHomeState extends State<AppHome> {
       permissions: carScreen ? const CarScreenPermissions() : const TrackingPermissions(),
       // The on-the-road screen reads the trip from the engine as well.
       roadApi: _roadApi,
+      keptTrips: KeptTrips(),
       keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
       // MapLibre on phones and tablets; the car screen brings its own
       // map later (vehicle-app#137).

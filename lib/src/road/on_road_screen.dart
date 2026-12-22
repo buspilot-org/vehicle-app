@@ -461,7 +461,7 @@ class _RoadBodyState extends State<_RoadBody> {
         : trip.offRoute
         ? l.roadOffRoute
         : controller.offline
-        ? l.roadOffline
+        ? (controller.keptAt != null ? l.roadOfflineKept(planTime(controller.keptAt!)) : l.roadOffline)
         : null;
 
     final top = <Widget>[

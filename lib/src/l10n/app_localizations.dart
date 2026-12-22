@@ -3368,6 +3368,18 @@ abstract class AppLocalizations {
   /// **'No connection. The screen updates by itself.'**
   String get roadOffline;
 
+  /// No description provided for @shiftKeptOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Your shift as last loaded; the screen updates by itself.'**
+  String get shiftKeptOffline;
+
+  /// No description provided for @roadOfflineKept.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Shown as of {time}. The screen updates by itself.'**
+  String roadOfflineKept(String time);
+
   /// No description provided for @roadStripLabel.
   ///
   /// In en, this message translates to:

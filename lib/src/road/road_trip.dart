@@ -84,6 +84,7 @@ class RoadTrip {
     this.atStartStop = false,
     this.bus,
     this.heading,
+    this.source,
   });
 
   /// Parses `{ v, generatedAt, operator, route, trip }`.
@@ -116,8 +117,13 @@ class RoadTrip {
       atStartStopSince: at is Map ? _time(at['since']) : null,
       bus: lon is num && lat is num ? GeoPoint(lat.toDouble(), lon.toDouble()) : null,
       heading: heading is num ? heading.toDouble() : null,
+      source: body,
     );
   }
+
+  /// The engine's answer this trip was read from, kept on the phone
+  /// (vehicle-app#187); null for a trip made in the app.
+  final Map<String, Object?>? source;
 
   final String id;
 
