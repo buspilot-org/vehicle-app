@@ -1,0 +1,96 @@
+part of 'shift_controller.dart';
+
+/// Shift ends made without signal (vehicle-app#189): sending what waits in
+/// the [ShiftController.outbox], and the shift-end checklists kept on the
+/// phone for them.
+extension ShiftControllerOutbox on ShiftController {
+  /// Sends what waits for the signed-in person: at once when asked, and on
+  /// a retry timer while something waits. A shared phone kept signed in only
+  /// for it signs out once it is all sent. Not while the controller is busy
+  /// or loading (they send it themselves): tried again later then.
+  Future<void> sendWaiting() async {
+    if (_busy || _loading) {
+      _sender.retryLater();
+      return;
+    }
+    await _sendWaiting();
+  }
+
+  /// [sendWaiting]; true when it signed out.
+  Future<bool> _sendWaiting() async {
+    final uid = api.userId;
+    if (uid == null) return false;
+    final had = (await outbox.itemsOf(uid)).isNotEmpty;
+    if (!await _sender.flush() || !had) return false;
+    if (!await _keptOnlyToSend(uid) || shift != null || await store.currentShiftId() != null) return false;
+    await signOut();
+    return true;
+  }
+
+  /// Whether [uid]'s session on this shared phone stays only until their
+  /// shift end is sent.
+  Future<bool> _keptOnlyToSend(String uid) async =>
+      setup.phone == PhoneKind.shelf && api.userId == uid && await store.sessionKeptFor() == uid;
+
+  /// Before a start or a join: what waits goes first. A shared phone kept
+  /// signed in only to send the last person's end never starts as them: it
+  /// sends and signs out (the next person signs in).
+  Future<void> _sendBeforeStart() async {
+    final uid = api.userId;
+    if (uid != null && await _keptOnlyToSend(uid)) {
+      if (!await _sender.flush()) throw const ShiftApiException(ShiftApiError.network);
+      await signOut();
+      throw const ShiftApiException(ShiftApiError.signedOut);
+    }
+    await _sender.flush();
+  }
+
+  /// Whether the signed-in person's end of [shiftId] waits to be sent.
+  Future<bool> _endQueued(String shiftId) async {
+    final uid = api.userId;
+    return uid != null && await outbox.endWaits(uid, shiftId);
+  }
+
+  /// Closes the note about an end-of-drive check the server refused.
+  Future<void> dismissUndelivered() => _sender.dismissUndelivered();
+
+  /// The shift-end checklists of [s]'s vehicle, kept on the phone for an end
+  /// without signal (the driver only).
+  Future<void> _keepEndChecklists(Shift s) async {
+    final uid = api.userId;
+    if (uid == null || crewRole != CrewRole.driver) return;
+    await _endLists.keep(api, setup.operatorId, uid, s, _clock(), () => shift?.id == s.id && shift?.vehicleId == s.vehicleId && api.userId == uid);
+  }
+
+  /// The shift-end checklists kept for the current shift and its vehicle;
+  /// null when none were kept.
+  Future<List<Checklist>?> keptEndChecklists() async {
+    final s = shift;
+    final uid = api.userId;
+    return s == null || uid == null ? null : _endLists.load(uid, s);
+  }
+
+  /// Sends a shift-end checklist run with an ID made on the phone and the
+  /// time of the answer; without signal it waits in the [outbox], sent
+  /// before the end ([OutboxSender.submitChecklist]).
+  Future<ChecklistResult> submitEndChecklist(
+    Checklist list,
+    Map<String, Object?> answers, {
+    required String shiftId,
+    required String vehicleId,
+    String? deviceId,
+  }) => _sender.submitChecklist(
+    list,
+    OutboxItem(
+      kind: OutboxKind.checklist,
+      userId: api.userId ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
+      shiftId: shiftId,
+      clientId: newClientId(),
+      at: _clock(),
+      checklistId: list.id,
+      vehicleId: vehicleId,
+      answers: answers,
+      deviceId: deviceId,
+    ),
+  );
+}

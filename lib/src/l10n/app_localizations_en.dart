@@ -1543,6 +1543,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'That did not work this time. Please try again in a moment; if it happens again, contact your office.';
 
   @override
+  String get errServerBusy =>
+      'Buspilot can\'t be reached right now. Please try again in a moment.';
+
+  @override
   String get errAnswerTooLong =>
       'One of your answers is too long. Please make it shorter, then press Send again.';
 
@@ -1959,6 +1963,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shiftLeaveWaiting =>
       'You stopped riding along. It will be sent when there is signal.';
+
+  @override
+  String get endCheckUndelivered =>
+      'Your end-of-drive check could not be sent. Please tell the office.';
+
+  @override
+  String get checklistFailedQueuedNote =>
+      'Saved on this phone. Some answers need a look from the office; they will see them once there is signal.';
 
   @override
   String roadOfflineKept(String time) {

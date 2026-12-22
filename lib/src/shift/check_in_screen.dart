@@ -127,6 +127,14 @@ class CheckInScreen extends StatelessWidget {
                     text: c.leaveWaiting ? l.shiftLeaveWaiting : l.shiftEndWaiting,
                     icon: Icons.cloud_upload_outlined,
                   ),
+                // A queued end-of-drive check the server refused for good.
+                if (c.endCheckUndelivered)
+                  Notice(
+                    key: const Key('end-check-undelivered'),
+                    text: l.endCheckUndelivered,
+                    onDismiss: c.dismissUndelivered,
+                    dismissTooltip: l.closeButton,
+                  ),
                 if (c.loadError != null)
                   Notice(
                     text: apiErrorText(l, c.loadError!),

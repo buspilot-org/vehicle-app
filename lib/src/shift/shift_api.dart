@@ -12,6 +12,10 @@ enum ShiftApiError {
   /// No connection or the server did not answer.
   network,
 
+  /// The server is there but cannot answer now (a gateway or database
+  /// error, a busy or restarting database): try again in a moment.
+  serverBusy,
+
   /// The email code is wrong or expired.
   invalidCode,
 
@@ -61,6 +65,10 @@ class ShiftApiException implements Exception {
 
   final ShiftApiError error;
   final String? detail;
+
+  /// The server could not be reached or could not answer now: a write
+  /// waiting to be sent is kept (vehicle-app#189).
+  bool get unreachable => error == ShiftApiError.network || error == ShiftApiError.serverBusy;
 
   @override
   String toString() => 'ShiftApiException($error${detail == null ? '' : ': $detail'})';
@@ -592,16 +600,25 @@ class SupabaseShiftApi implements ShiftApi {
       // submit_checklist: the items changed since the checklist was loaded.
       _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
       'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
-      // The server is there but cannot answer now (no database connection,
-      // a gateway error): as no connection, so that a write waiting to be
-      // sent (vehicle-app#189) is tried again, never dropped.
-      'PGRST000' || 'PGRST001' || 'PGRST002' || 'PGRST003' => const ShiftApiException(ShiftApiError.network),
-      final String c when _http5xx.hasMatch(c) => const ShiftApiException(ShiftApiError.network),
+      // The server is there but cannot answer now: so that a write waiting
+      // to be sent (vehicle-app#189) is tried again, never dropped.
+      final String c when transient(c) => ShiftApiException(ShiftApiError.serverBusy, e.message),
       _ => ShiftApiException(ShiftApiError.other, e.message),
     };
   }
 
   static final _http5xx = RegExp(r'^5\d\d$');
+
+  /// A Data API error code that says "not now", not "no": HTTP 5xx
+  /// (gateway), PostgREST's database connection errors, and the Postgres
+  /// classes for a lost connection (08), a serialization failure or
+  /// deadlock (40001, 40P01), too few resources (53) and a cancelled or
+  /// restarting database (57014, 57P01-57P03).
+  @visibleForTesting
+  static bool transient(String code) =>
+      _http5xx.hasMatch(code) ||
+      const {'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '40001', '40P01', '57014', '57P01', '57P02', '57P03'}.contains(code) ||
+      (code.length == 5 && (code.startsWith('08') || code.startsWith('53')));
 
   /// Maps client errors to [ShiftApiException] (also for the bus screen's
   /// calls).

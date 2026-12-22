@@ -61,6 +61,12 @@ class FakeShiftApi implements ShiftApi {
   /// end_shift calls, also the ones that failed.
   int endShiftTries = 0;
 
+  /// Holds end_shift until completed.
+  Completer<void>? endGate;
+
+  /// The next end_shift calls that find no connection (the rest works).
+  int endShiftFailures = 0;
+
   /// Shifts already ended (in Office): end_shift answers `already_ended`.
   final Set<String> alreadyEnded = {};
 
@@ -296,6 +302,11 @@ class FakeShiftApi implements ShiftApi {
   Future<String> endShift(String id, {DateTime? endedAt}) async {
     endShiftTries++;
     _maybeFail();
+    await endGate?.future;
+    if (endShiftFailures > 0) {
+      endShiftFailures--;
+      throw const ShiftApiException(ShiftApiError.network);
+    }
     calls.add('endShift $id');
     if (alreadyEnded.contains(id)) return 'already_ended';
     ended.add(id);

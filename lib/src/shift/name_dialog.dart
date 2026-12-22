@@ -66,7 +66,7 @@ class _NameDialogState extends State<_NameDialog> {
       setState(() {
         _saving = false;
         _error = switch (e.error) {
-          ShiftApiError.network => l.nameSaveFailed,
+          ShiftApiError.network || ShiftApiError.serverBusy => l.nameSaveFailed,
           ShiftApiError.refused => l.nameRefused,
           _ => apiErrorText(l, e),
         };

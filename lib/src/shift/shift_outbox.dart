@@ -104,6 +104,20 @@ class ShiftOutbox {
   final SharedPreferencesAsync _prefs;
   static const key = 'shift.outbox';
 
+  /// The people whose checklist run was refused for good and dropped: a
+  /// note on their check-in until they close it.
+  static const undeliveredKey = 'shift.outboxUndelivered';
+
+  /// Every change of the stored lists runs after the one before. The app
+  /// has one outbox (its controller's).
+  Future<void> _tail = Future<void>.value();
+
+  Future<T> _locked<T>(Future<T> Function() f) {
+    final r = _tail.then((_) => f());
+    _tail = r.then<void>((_) {}, onError: (Object _) {});
+    return r;
+  }
+
   /// Everything waiting, oldest first.
   Future<List<OutboxItem>> items() async {
     final json = await _prefs.getString(key);
@@ -126,9 +140,32 @@ class ShiftOutbox {
   }
 
   /// Puts [item] at the end.
-  Future<void> add(OutboxItem item) async => _write([...await items(), item]);
+  Future<void> add(OutboxItem item) => _locked(() async => _write([...await items(), item]));
 
-  Future<void> _remove(String clientId) async => _write([...(await items()).where((i) => i.clientId != clientId)]);
+  Future<void> _remove(String clientId) => _locked(() async => _write([...(await items()).where((i) => i.clientId != clientId)]));
+
+  /// Whether a checklist run of [userId] was refused for good.
+  Future<bool> undelivered(String userId) async => (await _prefs.getStringList(undeliveredKey) ?? const []).contains(userId);
+
+  Future<void> _noteUndelivered(String userId) => _locked(() async {
+    final ids = await _prefs.getStringList(undeliveredKey) ?? const [];
+    if (!ids.contains(userId)) await _prefs.setStringList(undeliveredKey, [...ids, userId]);
+  });
+
+  /// The person closed the note.
+  Future<void> dismissUndelivered(String userId) => _locked(() async {
+    final ids = [...(await _prefs.getStringList(undeliveredKey) ?? const <String>[])]..remove(userId);
+    if (ids.isEmpty) {
+      await _prefs.remove(undeliveredKey);
+    } else {
+      await _prefs.setStringList(undeliveredKey, ids);
+    }
+  });
+
+  /// Whether the end (or leave) of [shiftId] by [userId] waits here: that
+  /// shift is ended on this phone.
+  Future<bool> endWaits(String userId, String shiftId) async =>
+      (await itemsOf(userId)).any((i) => i.kind == OutboxKind.end && i.shiftId == shiftId);
 
   /// What waits for [userId], oldest first.
   Future<List<OutboxItem>> itemsOf(String userId) async => [...(await items()).where((i) => i.userId == userId)];
@@ -136,12 +173,13 @@ class ShiftOutbox {
   Future<bool>? _flushing;
   String? _flushingFor;
 
-  /// Sends [userId]'s items in order with [api] (signed in as them). Stops
-  /// at the first one that cannot be sent now (no connection, signed out)
-  /// and keeps it and the ones after it. One the server refuses for good is
-  /// dropped, with a note in the log. True when nothing of theirs waits any
-  /// more. A send for the same person already under way answers for this
-  /// one.
+  /// Sends [userId]'s items in order with [api] (signed in as them), also
+  /// ones added meanwhile. Stops at the first one that cannot be sent now
+  /// (no connection, server busy, signed out) and keeps it and the ones
+  /// after it. One the server refuses for good is dropped, with a note in
+  /// the log (and for a checklist run, on the person's check-in). True when
+  /// nothing of theirs waits any more. A send for the same person already
+  /// under way answers for this one.
   Future<bool> flush(ShiftApi api, String userId) async {
     while (_flushing != null) {
       if (_flushingFor == userId) return _flushing!;
@@ -159,17 +197,19 @@ class ShiftOutbox {
   }
 
   Future<bool> _flush(ShiftApi api, String userId) async {
-    for (final item in await itemsOf(userId)) {
+    while (true) {
       if (api.userId != userId) return false;
+      final item = (await itemsOf(userId)).firstOrNull;
+      if (item == null) return true;
       try {
         await _send(api, item);
       } on ShiftApiException catch (e) {
-        if (e.error == ShiftApiError.network || e.error == ShiftApiError.signedOut) return false;
+        if (e.unreachable || e.error == ShiftApiError.signedOut) return false;
         debugPrint('Shift outbox: the server refused the ${item.kind.name} ${item.clientId} of shift ${item.shiftId} for good, dropped: $e');
+        if (item.kind == OutboxKind.checklist) await _noteUndelivered(userId);
       }
       await _remove(item.clientId);
     }
-    return true;
   }
 
   static Future<void> _send(ShiftApi api, OutboxItem item) async {
@@ -217,8 +257,14 @@ class OutboxSender {
   /// look).
   bool waiting = false;
 
+  /// Their shift end (or leave) waits to be sent (for the note).
+  bool endWaiting = false;
+
   /// The end that waits is an assistant leaving (for the note).
   bool waitingLeave = false;
+
+  /// A checklist run of theirs was refused for good (a note until closed).
+  bool undelivered = false;
 
   Timer? _retry;
   Duration _pause = firstRetry;
@@ -230,17 +276,35 @@ class OutboxSender {
   /// Looks again at what waits for the signed-in person.
   Future<void> refresh() async {
     final uid = api.userId;
-    final items = uid == null ? const <OutboxItem>[] : await outbox.itemsOf(uid);
-    _set(items);
+    if (uid == null) {
+      _set(const [], false);
+      return;
+    }
+    final items = await outbox.itemsOf(uid);
+    final undelivered = await outbox.undelivered(uid);
+    // Signed out or someone else meanwhile: the next look answers.
+    if (api.userId == uid) _set(items, undelivered);
   }
 
-  void _set(List<OutboxItem> items) {
+  void _set(List<OutboxItem> items, bool undelivered) {
+    final ends = items.where((i) => i.kind == OutboxKind.end);
     final w = items.isNotEmpty;
-    final leave = items.any((i) => i.kind == OutboxKind.end && i.leave) && !items.any((i) => i.kind == OutboxKind.end && !i.leave);
-    if (w == waiting && leave == waitingLeave) return;
+    final end = ends.isNotEmpty;
+    final leave = end && ends.every((i) => i.leave);
+    if (w == waiting && end == endWaiting && leave == waitingLeave && undelivered == this.undelivered) return;
     waiting = w;
+    endWaiting = end;
     waitingLeave = leave;
+    this.undelivered = undelivered;
     if (!_disposed) onChanged();
+  }
+
+  /// Closes the note about a checklist run that was refused for good.
+  Future<void> dismissUndelivered() async {
+    final uid = api.userId;
+    if (uid == null) return;
+    await outbox.dismissUndelivered(uid);
+    await refresh();
   }
 
   /// Puts [item] in the outbox and plans a retry.
@@ -258,7 +322,7 @@ class OutboxSender {
     try {
       return await _sendChecklist(api, item);
     } on ShiftApiException catch (e) {
-      if (e.error != ShiftApiError.network) rethrow;
+      if (!e.unreachable) rethrow;
       await add(item);
       return localChecklistResult(list, item.answers!, item.clientId);
     }
@@ -270,12 +334,12 @@ class OutboxSender {
     final uid = api.userId;
     if (uid == null) return true;
     if ((await outbox.itemsOf(uid)).isEmpty) {
-      _set(const []);
+      await refresh();
       return true;
     }
     final done = await outbox.flush(api, uid);
     if (_disposed) return done;
-    if (api.userId == uid) _set(await outbox.itemsOf(uid));
+    await refresh();
     if (done) {
       _retry?.cancel();
       _retry = null;
@@ -316,16 +380,27 @@ String newClientId([Random? random]) {
 }
 
 /// The result of a checklist run kept in the outbox, worked out on the
-/// phone from [checklist]'s items as the server would: an item with an
-/// expectation that the answer misses fails. An unanswered required item
-/// counts as failed too (the server would refuse it; the screen does not
-/// send one). Its ID is the run's [clientId].
+/// phone from [checklist]'s items as the server would (`submit_checklist`):
+/// an item with an expectation that the answer misses fails, and so does an
+/// unanswered item that blocks the start, except the alcohol check's
+/// detector reading. An unanswered required item counts as failed too (the
+/// server would refuse it; the screen does not send one). Its ID is the
+/// run's [clientId]; it is marked [ChecklistResult.queued].
 ChecklistResult localChecklistResult(Checklist checklist, Map<String, Object?> answers, String clientId) {
+  bool unanswered(ChecklistItem i) {
+    final a = answers[i.id];
+    return a == null || (a is String && a.trim().isEmpty);
+  }
+
+  bool readingExempt(ChecklistItem i) => checklist.template == 'alcohol_check' && i.key == 'reading' && i.kind == ItemKind.number;
   final failed = [
     for (final i in checklist.items)
-      if (i.fails(answers[i.id]) || (i.required && i.kind != ItemKind.photo && answers[i.id] == null)) i,
+      if (i.fails(answers[i.id]) ||
+          (unanswered(i) && ((i.required && i.kind != ItemKind.photo) || (i.blocksStart && !readingExempt(i)))))
+        i,
   ];
   return ChecklistResult(
+    queued: true,
     id: clientId,
     passed: failed.isEmpty,
     blockingFailed: failed.any((i) => i.blocksStart),

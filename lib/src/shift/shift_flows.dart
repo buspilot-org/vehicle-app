@@ -71,7 +71,7 @@ Future<ChecklistsOutcome> runChecklists(
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
-          content: Text(c.l10n.checklistFailedNote),
+          content: Text(r.queued ? c.l10n.checklistFailedQueuedNote : c.l10n.checklistFailedNote),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(c.l10n.okButton))],
         ),
       );
@@ -440,7 +440,7 @@ Future<List<Checklist>> _endChecklists(ShiftController controller, String vehicl
   try {
     return await controller.api.checklistsFor(controller.setup.operatorId, vehicleId, ChecklistMoment.shiftEnd);
   } on ShiftApiException catch (e) {
-    if (e.error != ShiftApiError.network) rethrow;
+    if (!e.unreachable) rethrow;
     return await controller.keptEndChecklists() ?? (throw e);
   }
 }

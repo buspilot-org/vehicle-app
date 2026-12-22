@@ -54,6 +54,7 @@ class SetupStore {
   static const _kBookingsUser = 'shift.bookingsUserId';
   static const _kKeptShift = 'shift.kept';
   static const _kEndChecklists = 'shift.endChecklists';
+  static const _kSessionKeptFor = 'shift.sessionKeptForOutbox';
 
   /// [KeptTrips]' key: forgotten with the shift.
   static const _kKeptTrip = 'road.keptTrip';
@@ -105,7 +106,7 @@ class SetupStore {
   /// Not the shift ends still waiting to be sent (`shift.outbox`,
   /// vehicle-app#189): they are each person's and go out with their session.
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kKeptTrip]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kSessionKeptFor, _kKeptTrip]) {
       await _prefs.remove(k);
     }
   }
@@ -258,6 +259,14 @@ class SetupStore {
   /// forgets them. Forgotten with the shift.
   Future<void> setKeptEndChecklists(String? json) =>
       json == null ? _prefs.remove(_kEndChecklists) : _prefs.setString(_kEndChecklists, json);
+
+  /// On a shared phone: the person whose session stays only until their
+  /// shift end, made without signal, is sent (vehicle-app#189); then the
+  /// phone signs out. Null when none.
+  Future<String?> sessionKeptFor() => _prefs.getString(_kSessionKeptFor);
+
+  Future<void> setSessionKeptFor(String? userId) =>
+      userId == null ? _prefs.remove(_kSessionKeptFor) : _prefs.setString(_kSessionKeptFor, userId);
 
   /// Forgets the trip kept by [KeptTrips] (sign-out).
   Future<void> forgetKeptTrip() => _prefs.remove(_kKeptTrip);

@@ -12,6 +12,8 @@ import 'shift_outbox.dart';
 import 'shift_stream.dart';
 import 'shift_tracking.dart';
 
+part 'shift_controller_outbox.dart';
+
 enum ShiftPhase {
   loading,
   signedOut,
@@ -52,14 +54,19 @@ class ShiftController extends ChangeNotifier {
 
   /// Shift ends made without signal, sent later (vehicle-app#189).
   final ShiftOutbox outbox;
-  late final OutboxSender _sender = OutboxSender(outbox: outbox, api: api, onChanged: notifyListeners, onRetry: sendWaiting);
+  late final OutboxSender _sender = OutboxSender(outbox: outbox, api: api, onChanged: notifyListeners, onRetry: () => sendWaiting());
+  late final _endLists = KeptEndChecklists(store);
 
   /// A shift end (or an assistant leaving) of the signed-in person was made
   /// without signal and waits to be sent; nothing for them to do.
-  bool get endWaiting => _sender.waiting;
+  bool get endWaiting => _sender.endWaiting;
 
   /// What waits is an assistant leaving (for the note).
   bool get leaveWaiting => _sender.waitingLeave;
+
+  /// An end-of-drive check of the signed-in person, made without signal,
+  /// was refused by the server for good: a calm note until they close it.
+  bool get endCheckUndelivered => _sender.undelivered;
 
   /// The engine's stream for the open shift (buspilot-org/server#286): the
   /// shift is read as soon as it changes (ended in Office, someone joined),
@@ -413,6 +420,10 @@ class ShiftController extends ChangeNotifier {
       await store.setCurrentShiftId(null);
       _dropShift();
       if (tracking.running) await tracking.stop();
+    } else if (id != null && await _endQueued(id)) {
+      // Ended on this phone, the end still waits to be sent (a kill between
+      // the two writes): not entered again.
+      await store.setCurrentShiftId(null);
     } else if (id != null) {
       final s = await api.shift(id);
       final r = s == null ? null : await api.crewRole(id);
@@ -426,7 +437,9 @@ class ShiftController extends ChangeNotifier {
       return true;
     }
     final mine = await api.openShift(setup.operatorId);
-    if (mine != null) {
+    // Its end waits to be sent (vehicle-app#189): ended here, not entered
+    // again, and no positions for it.
+    if (mine != null && !await _endQueued(mine.shift.id)) {
       await _enterShift(mine.shift, mine.role, resume: true);
       return true;
     }
@@ -470,7 +483,9 @@ class ShiftController extends ChangeNotifier {
         _useKeptBookings(await _keptBookings(userId));
       }
     }
-    phase = ShiftPhase.checkIn;
+    // Not after a sign-out meanwhile (a shared phone that sent its waiting
+    // shift end, vehicle-app#189).
+    if (api.userId == userId) phase = ShiftPhase.checkIn;
   }
 
   /// Today's bookings, or null when they cannot be read: they are a help
@@ -548,6 +563,8 @@ class ShiftController extends ChangeNotifier {
   Future<void> personPicked() => _signedIn();
 
   Future<void> _signedIn() async {
+    // A new sign-in is never signed out for an earlier shift end.
+    await store.setSessionKeptFor(null);
     // A shared phone may still show the previous person's notice, and hold
     // their shift in memory (their session was lost mid-shift).
     endedElsewhere = null;
@@ -566,6 +583,7 @@ class ShiftController extends ChangeNotifier {
     // A shift end that waits is sent first when it can be at once; else it
     // waits for this person's next sign-in on the phone.
     if (_sender.waiting) await _sender.flush().timeout(const Duration(seconds: 5), onTimeout: () => false);
+    await store.setSessionKeptFor(null);
     await _forgetKept();
     await api.signOut();
     // Again: a load that was under way may have kept them meanwhile.
@@ -585,10 +603,16 @@ class ShiftController extends ChangeNotifier {
   Future<StartShiftResult> requestStart(Vehicle vehicle, {String? plannedShiftId, bool takeover = false}) =>
       _guarded(() async {
         // A shift end that waits goes first; the start does not wait for it.
-        await _sendWaiting(signOut: false);
+        await _sendBeforeStart();
         final device = vehicle.signInRequired ? await deviceId() : null;
         var r = await api.startShift(vehicleId: vehicle.id, deviceId: device, plannedShiftId: plannedShiftId, takeover: takeover);
         if (r is ShiftConflict && r.openShift == null) {
+          r = await api.startShift(vehicleId: vehicle.id, deviceId: device, plannedShiftId: plannedShiftId, takeover: takeover);
+        }
+        // In the way: this person's own shift, ended on this phone and still
+        // waiting to be sent. Sent now, the start is tried again.
+        final inTheWay = r is ShiftConflict ? r.openShift?.id : null;
+        if (inTheWay != null && await _endQueued(inTheWay) && await _sender.flush()) {
           r = await api.startShift(vehicleId: vehicle.id, deviceId: device, plannedShiftId: plannedShiftId, takeover: takeover);
         }
         if (r is ShiftStarted) {
@@ -649,6 +673,8 @@ class ShiftController extends ChangeNotifier {
 
   /// Joins a shift as an assistant (scanned from the driver's phone).
   Future<void> join(String shiftId) => _guarded(() async {
+    // A leave that waits goes first, so it never takes out this new join.
+    await _sendBeforeStart();
     final s = await api.joinShift(shiftId);
     endedElsewhere = null;
     // The driver who scans their own code stays the driver.
@@ -881,11 +907,14 @@ class ShiftController extends ChangeNotifier {
       } on ShiftApiException catch (e) {
         // No answer: maybe ended, maybe not; sent again, an ended shift
         // answers `already_ended`.
-        if (e.error != ShiftApiError.network || uid == null) rethrow;
+        if (!e.unreachable || uid == null) rethrow;
         queue = true;
       }
     }
     if (queue) {
+      // Forgotten first: a kill before the end is kept restores the shift
+      // from the server, never as ended-but-tracking.
+      await store.setCurrentShiftId(null);
       await _sender.add(OutboxItem(kind: OutboxKind.end, userId: uid!, shiftId: s.id, clientId: newClientId(), at: at, leave: !driver));
       await _ended(s, byMe: true);
       return;
@@ -952,9 +981,12 @@ class ShiftController extends ChangeNotifier {
     endedElsewhere = byMe ? null : s;
     // A shared phone signs out, but keeps the session while this person's
     // end waits to be sent (vehicle-app#189): [sendWaiting] signs out then.
-    if (setup.phone == PhoneKind.shelf && !_sender.waiting) {
-      await signOut();
-      return;
+    if (setup.phone == PhoneKind.shelf) {
+      if (!_sender.waiting) {
+        await signOut();
+        return;
+      }
+      await store.setSessionKeptFor(api.userId);
     }
     phase = ShiftPhase.checkIn;
     // Started from the kept shift: the person's role was never read.
@@ -968,66 +1000,6 @@ class ShiftController extends ChangeNotifier {
     }
     notifyListeners();
   }
-
-  // --- Sent later (vehicle-app#189) -----------------------------------------
-
-  /// Sends what waits for the signed-in person: at once when asked, and on
-  /// a retry timer while something waits. On a shared phone with no shift,
-  /// signs out once it is all sent.
-  Future<void> sendWaiting() => _sendWaiting();
-
-  /// [sendWaiting]; true when it signed out.
-  Future<bool> _sendWaiting({bool signOut = true}) async {
-    final uid = api.userId;
-    if (uid == null) return false;
-    final had = (await outbox.itemsOf(uid)).isNotEmpty;
-    if (!await _sender.flush() || !had) return false;
-    if (!signOut || setup.phone != PhoneKind.shelf || api.userId != uid || shift != null || await store.currentShiftId() != null) return false;
-    await this.signOut();
-    return true;
-  }
-
-  /// The shift-end checklists of [s]'s vehicle, kept on the phone for an end
-  /// without signal (the driver only).
-  Future<void> _keepEndChecklists(Shift s) async {
-    final uid = api.userId;
-    if (uid == null || crewRole != CrewRole.driver) return;
-    await _endLists.keep(api, setup.operatorId, uid, s, () => shift?.id == s.id && shift?.vehicleId == s.vehicleId && api.userId == uid);
-  }
-
-  late final _endLists = KeptEndChecklists(store);
-
-  /// The shift-end checklists kept for the current shift and its vehicle;
-  /// null when none were kept.
-  Future<List<Checklist>?> keptEndChecklists() async {
-    final s = shift;
-    final uid = api.userId;
-    return s == null || uid == null ? null : _endLists.load(uid, s);
-  }
-
-  /// Sends a shift-end checklist run with an ID made on the phone and the
-  /// time of the answer; without signal it waits in the [outbox], sent
-  /// before the end ([OutboxSender.submitChecklist]).
-  Future<ChecklistResult> submitEndChecklist(
-    Checklist list,
-    Map<String, Object?> answers, {
-    required String shiftId,
-    required String vehicleId,
-    String? deviceId,
-  }) => _sender.submitChecklist(
-    list,
-    OutboxItem(
-      kind: OutboxKind.checklist,
-      userId: api.userId ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
-      shiftId: shiftId,
-      clientId: newClientId(),
-      at: _clock(),
-      checklistId: list.id,
-      vehicleId: vehicleId,
-      answers: answers,
-      deviceId: deviceId,
-    ),
-  );
 
   /// Whether the phone check should open now; true only once per shift start.
   bool takeCheckPending() {

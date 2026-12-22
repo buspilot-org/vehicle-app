@@ -2708,6 +2708,12 @@ abstract class AppLocalizations {
   /// **'That did not work this time. Please try again in a moment; if it happens again, contact your office.'**
   String get errServer;
 
+  /// No description provided for @errServerBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buspilot can\'t be reached right now. Please try again in a moment.'**
+  String get errServerBusy;
+
   /// No description provided for @errAnswerTooLong.
   ///
   /// In en, this message translates to:
@@ -3385,6 +3391,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You stopped riding along. It will be sent when there is signal.'**
   String get shiftLeaveWaiting;
+
+  /// No description provided for @endCheckUndelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your end-of-drive check could not be sent. Please tell the office.'**
+  String get endCheckUndelivered;
+
+  /// No description provided for @checklistFailedQueuedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Some answers need a look from the office; they will see them once there is signal.'**
+  String get checklistFailedQueuedNote;
 
   /// No description provided for @roadOfflineKept.
   ///

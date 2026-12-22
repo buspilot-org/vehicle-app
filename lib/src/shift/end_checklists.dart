@@ -5,28 +5,37 @@ import 'shift_api.dart';
 import 'shift_models.dart';
 
 /// The shift-end checklists of the shift's vehicle, kept on the phone for an
-/// end without signal (vehicle-app#189). Read once per shift and vehicle
-/// while the app runs (again after a read that failed); forgotten with the
-/// shift ([SetupStore.setCurrentShiftId]).
+/// end without signal (vehicle-app#189). Read when the shift is entered and
+/// again at a read of the shift once [freshFor] has passed (the office may
+/// change them); forgotten with the shift ([SetupStore.setCurrentShiftId]).
 class KeptEndChecklists {
   KeptEndChecklists(this.store);
 
   final SetupStore store;
 
-  /// `shift/vehicle` read in this run of the app.
+  static const freshFor = Duration(minutes: 30);
+
+  /// `shift/vehicle` read in this run of the app, and when.
   String? _keptFor;
+  DateTime? _keptAt;
 
   /// Reads them again for the next shift.
-  void reset() => _keptFor = null;
+  void reset() {
+    _keptFor = null;
+    _keptAt = null;
+  }
 
   /// Reads the shift-end checklists of [s]'s vehicle and keeps them for
   /// [userId], while [current] says the shift is still theirs and on that
-  /// vehicle. A failed read is tried again at the next call.
-  Future<void> keep(ShiftApi api, String operatorId, String userId, Shift s, bool Function() current) async {
+  /// vehicle; nothing when they were read for it less than [freshFor] before
+  /// [now]. A failed read is tried again at the next call.
+  Future<void> keep(ShiftApi api, String operatorId, String userId, Shift s, DateTime now, bool Function() current) async {
     final v = s.vehicleId;
     final key = '${s.id}/$v';
-    if (v == null || _keptFor == key) return;
+    final at = _keptAt;
+    if (v == null || (_keptFor == key && at != null && now.difference(at) < freshFor)) return;
     _keptFor = key;
+    _keptAt = now;
     try {
       final lists = await api.checklistsFor(operatorId, v, ChecklistMoment.shiftEnd);
       if (!current()) return;
@@ -39,7 +48,7 @@ class KeptEndChecklists {
         }),
       );
     } on ShiftApiException {
-      if (_keptFor == key) _keptFor = null;
+      if (_keptFor == key) reset();
     }
   }
 

@@ -630,7 +630,7 @@ class Checklist {
 
 /// The answer of `submit_checklist`.
 class ChecklistResult {
-  const ChecklistResult({required this.id, required this.passed, required this.blockingFailed, this.failedItems = const []});
+  const ChecklistResult({required this.id, required this.passed, required this.blockingFailed, this.failedItems = const [], this.queued = false});
 
   factory ChecklistResult.fromJson(Map<String, dynamic> j) => ChecklistResult(
     id: j['id'] as String,
@@ -643,6 +643,10 @@ class ChecklistResult {
   final bool passed;
   final bool blockingFailed;
   final List<String> failedItems;
+
+  /// Not sent yet: kept on the phone to send when there is signal
+  /// (vehicle-app#189), worked out on the phone.
+  final bool queued;
 }
 
 /// What an assistant scans on the driver's phone to join the shift

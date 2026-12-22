@@ -116,7 +116,9 @@ void main() {
     api.loseNextReply = true;
     final r = await answer(c);
     expect(api.submitted, hasLength(1), reason: 'the server recorded it');
-    expect(c.endWaiting, isTrue);
+    expect(r.queued, isTrue);
+    expect(await c.outbox.items(), hasLength(1));
+    expect(c.endWaiting, isFalse, reason: 'the drive has not ended yet');
     api.loseNextReply = true;
     await c.endShift();
     expect(c.phase, ShiftPhase.checkIn);
@@ -369,7 +371,7 @@ void main() {
     expect(api.ended, isEmpty);
     // Signal again: sent, the note goes away.
     api.offline = false;
-    await tester.runAsync(c.sendWaiting);
+    await c.sendWaiting();
     await tester.pumpAndSettle();
     expect(api.submitted.single.$1, 'c2');
     expect(api.ended, [shiftId]);
