@@ -223,6 +223,7 @@ class SystemCheckRunner extends ChangeNotifier {
     required this.language,
     this.shiftId,
     this.atStop = false,
+    this.practice = false,
     DateTime Function()? clock,
     this.pollInterval = const Duration(seconds: 3),
     this.receiveTimeout = const Duration(seconds: 20),
@@ -243,6 +244,11 @@ class SystemCheckRunner extends ChangeNotifier {
   /// Opened from the on-the-road screen while the bus stands at a stop of
   /// its running trip: the check runs although the trip runs.
   final bool atStop;
+
+  /// The intro's "Try it once" (vehicle-app#40): only what the phone can
+  /// tell before a drive (location, connection, battery). No test position,
+  /// nothing about a trip or riders, nothing saved.
+  final bool practice;
   final String language;
   final DateTime Function() _clock;
   final Duration pollInterval;
@@ -261,8 +267,10 @@ class SystemCheckRunner extends ChangeNotifier {
 
   bool _disposed = false;
 
+  static const _practiceItems = {CheckItem.location, CheckItem.connection, CheckItem.battery};
+
   List<CheckRow> _initialRows() => [
-    for (final i in CheckItem.values)
+    for (final i in practice ? CheckItem.values.where(_practiceItems.contains) : CheckItem.values)
       if (tracksShift || (i != CheckItem.location && i != CheckItem.battery)) CheckRow(i, CheckState.waiting),
   ];
 
@@ -318,7 +326,7 @@ class SystemCheckRunner extends ChangeNotifier {
       _set(CheckItem.connection, CheckState.warn, problem: _lastError?.service == true ? CheckProblem.service : CheckProblem.connection);
     } else {
       // Never while driving: the crew should not look at the phone then.
-      if (!atStop && engine.tripStatus == 'running' && engine.positionStatus == 'received') {
+      if (!atStop && !practice && engine.tripStatus == 'running' && engine.positionStatus == 'received') {
         rows = _initialRows();
         state = CheckRunState.onTrip;
         _notify();
@@ -338,6 +346,13 @@ class SystemCheckRunner extends ChangeNotifier {
       } else {
         _set(CheckItem.battery, CheckState.ok);
       }
+    }
+
+    if (practice) {
+      if (_disposed) return;
+      state = CheckRunState.done;
+      _notify();
+      return;
     }
 
     _set(CheckItem.received, CheckState.running);

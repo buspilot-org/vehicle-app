@@ -137,6 +137,7 @@ void main() {
       RoadTrip trip, {
       DateTime? at,
       List<bool>? awake,
+      Future<bool> Function()? charging,
       VoidCallback? onDetails,
       Future<void> Function()? onCheck,
       String position = 'received',
@@ -163,6 +164,7 @@ void main() {
             onShiftDetails: onDetails,
             onPhoneCheck: onCheck,
             keepScreenOn: awake == null ? null : (on) async => awake.add(on),
+            charging: charging,
             holdWhileMoving: holdWhileMoving,
             openMaps: openMaps,
           ),
@@ -482,7 +484,7 @@ void main() {
       expect(findText('Wait here'), findsOneWidget);
       await swipeToList(tester);
       now = t0.add(const Duration(minutes: 4, seconds: 35));
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(OnRoadScreen.redrawEvery);
       await tester.pumpAndSettle();
       expect(page(tester), 1, reason: 'wait turned into go; same stop');
     });
@@ -681,7 +683,7 @@ void main() {
       await pumpRoad(tester, demoTrip(), at: t0.add(const Duration(minutes: 3, seconds: 58)));
       expect(findText('07:43'), findsOneWidget);
       now = t0.add(const Duration(minutes: 4, seconds: 3));
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(OnRoadScreen.redrawEvery);
       expect(findText('07:44'), findsWidgets);
     });
 
@@ -806,6 +808,45 @@ void main() {
         await pumpRoad(tester, demoTrip(), riders: 'unknown');
         expect(find.bySemanticsLabel('Riders: checking'), findsOneWidget);
         expect(find.bySemanticsLabel("Riders can't see the bus yet"), findsNothing);
+      });
+    });
+
+    group('screen on (vehicle-app#133)', () {
+      // Waiting at the first stop; planned departure 07:40:30.
+      RoadTrip waiting() => demoTrip(reached: 0, status: 'planned', atStartStop: true);
+
+      testWidgets('waiting: only from 5 minutes before the departure', (tester) async {
+        final awake = <bool>[];
+        await pumpRoad(tester, waiting(), at: DateTime(2026, 11, 30, 7, 20), awake: awake);
+        expect(awake, isEmpty);
+        now = DateTime(2026, 11, 30, 7, 35, 30);
+        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(awake, [true]);
+      });
+
+      testWidgets('waiting on external power: on, and off again when unplugged', (tester) async {
+        final awake = <bool>[];
+        var plugged = true;
+        await pumpRoad(tester, waiting(), at: DateTime(2026, 11, 30, 7, 20), awake: awake, charging: () async => plugged);
+        expect(awake, [true]);
+        plugged = false;
+        await tester.pump(OnRoadScreen.redrawEvery);
+        await tester.pump();
+        expect(awake, [true, false]);
+      });
+
+      testWidgets('driving: on without power, also when the battery cannot be read', (tester) async {
+        final awake = <bool>[];
+        await pumpRoad(tester, demoTrip(), awake: awake, charging: () async => throw Exception('no battery'));
+        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(awake, [true]);
+      });
+
+      test('no trip or an ended one: only on external power', () {
+        expect(OnRoadScreen.keepsAwake(null, charging: false, now: t0), isFalse);
+        expect(OnRoadScreen.keepsAwake(null, charging: true, now: t0), isTrue);
+        final over = RoadView.of(demoTrip(status: 'completed'), t0);
+        expect(OnRoadScreen.keepsAwake(over, charging: false, now: t0), isFalse);
       });
     });
 

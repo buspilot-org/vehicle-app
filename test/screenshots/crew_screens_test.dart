@@ -17,6 +17,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:buspilot_vehicle/src/check/practice_check_page.dart';
 import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/check/system_check_screen.dart';
 import 'package:buspilot_vehicle/src/config/settings_screen.dart';
@@ -50,7 +51,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-import '../check/system_check_test.dart' show FakeCheckApi, FakePhone;
+import '../check/system_check_test.dart' show FakeCheckApi, FakePhone, engine;
 import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
 import '../helpers/road_fakes.dart';
@@ -803,6 +804,17 @@ void main() {
         // minute ago (vehicle-app#42); this phone allows everything.
         await pump(tester, AfterSignInIntro(key: const Key('first-person'), name: ja ? '佐藤' : 'Sato', showPrivacy: false, permissions: const GrantedPermissions(), onDone: () {}));
         await shot(tester, '58-intro-first-person');
+        // "Try it once" (vehicle-app#40): all well, then something to allow.
+        for (final (name, phone) in [
+          ('59-intro-practice', FakePhone()),
+          ('59-intro-practice-attention', FakePhone(status_: const PhoneStatus(locationOk: false, backgroundOk: true, batteryLevel: 80))),
+        ]) {
+          await pump(
+            tester,
+            PracticeCheckPage(key: Key(name), api: FakeCheckApi([engine()]), phone: phone, vehicleId: 'v2', step: 4, steps: 6, next: () {}, back: () {}),
+          );
+          await shot(tester, name);
+        }
       });
 
       testWidgets('40 alcohol check, short', skip: skip, (tester) async {

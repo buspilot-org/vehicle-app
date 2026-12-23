@@ -35,6 +35,7 @@ class OnRoadScreen extends StatefulWidget {
     this.onShiftDetails,
     this.onPhoneCheck,
     this.keepScreenOn,
+    this.charging,
     this.holdWhileMoving = true,
     this.map,
     this.openMaps,
@@ -61,8 +62,29 @@ class OnRoadScreen extends StatefulWidget {
   /// null: the dash only shows.
   final Future<void> Function()? onPhoneCheck;
 
-  /// Keeps the screen on while this screen is shown; null in tests.
+  /// Keeps the screen on while this screen is shown and [keepsAwake] says
+  /// so; null in tests.
   final Future<void> Function(bool on)? keepScreenOn;
+
+  /// Whether the phone is on external power; null: treated as not charging.
+  final Future<bool> Function()? charging;
+
+  /// While the bus waits, the screen stays on only from this long before the
+  /// planned departure (vehicle-app#133).
+  static const awakeBeforeDeparture = Duration(minutes: 5);
+
+  /// How often the screen redraws, so that the ring moves with the time.
+  static const redrawEvery = Duration(seconds: 15);
+
+  /// Whether the screen stays on: always while [charging] and while the bus
+  /// drives. A bus that waits for a later departure lets the phone's own
+  /// timeout turn the screen off: it uses the most battery of all.
+  static bool keepsAwake(RoadView? view, {required bool charging, required DateTime now}) {
+    if (charging) return true;
+    if (view == null || view.trip.over) return false;
+    final departsAt = view.departsAt;
+    return departsAt == null || !now.isBefore(departsAt.subtract(awakeBeforeDeparture));
+  }
 
   /// How long the stop list stays without being scrolled.
   static const listShownFor = Duration(seconds: 20);
@@ -75,7 +97,7 @@ class OnRoadScreen extends StatefulWidget {
 }
 
 class _OnRoadScreenState extends State<OnRoadScreen> {
-  /// Redraws every few seconds so that the ring moves with the time; only
+  /// Redraws now and then so that the ring moves with the time; only
   /// while this screen is shown.
   Timer? _tick;
 
@@ -98,13 +120,40 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   @override
   void initState() {
     super.initState();
-    widget.keepScreenOn?.call(true).catchError((_) {});
-    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
+    _tick = Timer.periodic(OnRoadScreen.redrawEvery, (_) {
       _checkCue();
+      _readCharging();
       setState(() {});
     });
     widget.controller.addListener(_checkCue);
     _checkCue();
+    _readCharging();
+  }
+
+  /// Whether this screen keeps the phone's screen on now.
+  bool _awake = false;
+  bool _charging = false;
+
+  void _setAwake(bool on) {
+    if (on == _awake) return;
+    _awake = on;
+    widget.keepScreenOn?.call(on).catchError((_) {});
+  }
+
+  void _updateAwake() => _setAwake(OnRoadScreen.keepsAwake(widget.controller.view, charging: _charging, now: widget.controller.now));
+
+  Future<void> _readCharging() async {
+    final read = widget.charging;
+    if (read == null) return;
+    bool charging;
+    try {
+      charging = await read();
+    } on Object {
+      charging = false;
+    }
+    if (!mounted) return;
+    _charging = charging;
+    _updateAwake();
   }
 
   @override
@@ -124,7 +173,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
     _back?.cancel();
     widget.controller.removeListener(_checkCue);
     _pages.dispose();
-    widget.keepScreenOn?.call(false).catchError((_) {});
+    _setAwake(false);
     super.dispose();
   }
 
@@ -140,6 +189,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   static bool _nearOf(RoadView? v) => v != null && v.ring == RingMode.driving && (v.ringStop?.state == StopState.approaching || v.fill >= 0.85);
 
   void _checkCue() {
+    _updateAwake();
     _closeMapsWhenMoving();
     final view = widget.controller.view;
     if (view == null) {

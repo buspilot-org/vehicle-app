@@ -36,14 +36,7 @@ class _SystemCheckScreenState extends State<SystemCheckScreen> {
   }
 
   Future<void> _fix(CheckProblem p) async {
-    switch (p) {
-      case CheckProblem.location:
-        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: widget.permissions)));
-      case CheckProblem.batteryBackground:
-        await widget.permissions.requestBatteryExemption();
-      default:
-        return;
-    }
+    if (!await fixCheckProblem(context, p, widget.permissions)) return;
     await widget.onPermissionsFixed?.call();
     if (mounted) await _r.run();
   }
@@ -66,11 +59,11 @@ class _SystemCheckScreenState extends State<SystemCheckScreen> {
               else ...[
                 Card(
                   child: Column(
-                    children: [for (final row in _r.rows) _CheckRowTile(row: row, onFix: running ? null : _fix)],
+                    children: [for (final row in _r.rows) CheckRowTile(row: row, onFix: running ? null : _fix)],
                   ),
                 ),
                 const SizedBox(height: 8),
-                _ResultLine(runner: _r),
+                CheckResultLine(runner: _r),
               ],
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -101,6 +94,19 @@ class _SystemCheckScreenState extends State<SystemCheckScreen> {
   }
 }
 
+/// Opens what helps with [p]; false when there is nothing to open.
+Future<bool> fixCheckProblem(BuildContext context, CheckProblem p, TrackingPermissions permissions) async {
+  switch (p) {
+    case CheckProblem.location:
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));
+    case CheckProblem.batteryBackground:
+      await permissions.requestBatteryExemption();
+    default:
+      return false;
+  }
+  return true;
+}
+
 String checkLabel(AppLocalizations l, BuildContext context, CheckRow row) => switch (row.item) {
   CheckItem.location => l.checkLocation,
   CheckItem.connection => l.checkConnection,
@@ -127,8 +133,9 @@ String checkProblemText(AppLocalizations l, CheckProblem p) => switch (p) {
   CheckProblem.ridersCantSee => l.checkFixRiders,
 };
 
-class _CheckRowTile extends StatelessWidget {
-  const _CheckRowTile({required this.row, required this.onFix});
+/// One row of the check: its state, and what to do when something is missing.
+class CheckRowTile extends StatelessWidget {
+  const CheckRowTile({super.key, required this.row, required this.onFix});
 
   final CheckRow row;
   final Future<void> Function(CheckProblem p)? onFix;
@@ -178,8 +185,9 @@ class _CheckRowTile extends StatelessWidget {
   };
 }
 
-class _ResultLine extends StatelessWidget {
-  const _ResultLine({required this.runner});
+/// The one line below the rows, once the check is done.
+class CheckResultLine extends StatelessWidget {
+  const CheckResultLine({super.key, required this.runner});
 
   final SystemCheckRunner runner;
 

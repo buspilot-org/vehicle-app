@@ -182,8 +182,8 @@ class AfterSignInIntro extends StatefulWidget {
   final VoidCallback onDone;
   final TrackingPermissions permissions;
 
-  /// Step 6, "Try it once": the system check (vehicle-app#18) in practice
-  /// mode, once it exists; null leaves the step out.
+  /// "Try it once": the phone check (vehicle-app#18) in practice mode
+  /// (`PracticeCheckPage`); null leaves the step out.
   final PracticeStep? practice;
 
   /// False for the first sign-in shortly after the privacy page was shown

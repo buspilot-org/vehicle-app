@@ -715,6 +715,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introAllowed => '許可されました。ありがとうございます。';
 
   @override
+  String get introPracticeTitle => '一度ためしてみましょう';
+
+  @override
+  String get introPracticeBody =>
+      '運行の前に、アプリがスマホの準備を確認します。こんな画面です。今は何も事務所に送りません。';
+
+  @override
+  String get introPracticeLater => '運行を始めると、バスの位置が届くかと、利用者からバスが見えるかも確認します。';
+
+  @override
   String get introMorningTitle => '運行の流れ';
 
   @override
