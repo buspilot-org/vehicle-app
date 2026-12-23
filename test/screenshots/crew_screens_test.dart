@@ -522,6 +522,7 @@ void main() {
         DateTime at, {
         Size size = _size,
         bool offline = false,
+        int? kept,
         String position = 'received',
         String riders = 'visible',
         bool list = false,
@@ -529,7 +530,7 @@ void main() {
         double textScale = 1,
       }) async {
         final api = FakeRoadApi(tripNow: trip, position: position, riders: riders)..lineNow = demoLine(trip.stops.length);
-        final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at);
+        final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at, countPositions: () async => kept);
         addTearDown(c.dispose);
         await tester.runAsync(c.refresh);
         if (offline) {
@@ -598,7 +599,24 @@ void main() {
       });
 
       testWidgets('66 on the road, landscape, no connection', skip: skip, (tester) async {
-        await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), size: Size(_size.height, _size.width), offline: true);
+        await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), size: Size(_size.height, _size.width), offline: true, kept: 124);
+      });
+
+      testWidgets('89 on the road, no connection, positions kept', skip: skip, (tester) async {
+        await road(tester, '89-road-positions-kept', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), offline: true, kept: 124);
+      });
+
+      testWidgets('91 signed out during the drive, then ended', skip: skip, (tester) async {
+        await pumpHome(tester);
+        await controller.requestStart(bus2);
+        api.user = null;
+        await controller.checkShift();
+        await shot(tester, '91-shift-sign-in-later');
+        controller.openSignIn();
+        await shot(tester, '92-sign-in-during-drive');
+        controller.backToShift();
+        await controller.endShift();
+        await shot(tester, '93-sign-in-end-waits');
       });
 
       testWidgets('80 on the road, all stops, driving', skip: skip, (tester) async {

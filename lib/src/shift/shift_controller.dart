@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../setup/setup_payload.dart';
 import '../setup/setup_store.dart';
+import '../tracking/shift_watch.dart' show ShiftWatchResult;
 import 'end_checklists.dart';
 import 'shift_api.dart';
 import 'shift_models.dart';
@@ -13,6 +14,7 @@ import 'shift_stream.dart';
 import 'shift_tracking.dart';
 
 part 'shift_controller_outbox.dart';
+part 'shift_controller_session.dart';
 
 enum ShiftPhase {
   loading,
@@ -40,6 +42,7 @@ class ShiftController extends ChangeNotifier {
     DateTime Function()? clock,
     String? busScreenDeviceId,
     this.stream,
+    this.askShiftOpen,
     ShiftOutbox? outbox,
   }) : _clock = clock ?? DateTime.now,
        _deviceId = busScreenDeviceId,
@@ -73,6 +76,11 @@ class ShiftController extends ChangeNotifier {
   /// and while the stream is live, the poll reads only every [checkEvery].
   /// Null without an engine: the poll alone, as before.
   final ShiftStream? stream;
+
+  /// Whether this phone's shift is still open on the server, asked with the
+  /// phone's ID alone (`ShiftWatch.check`): the only answer to be had while
+  /// nobody is signed in ([signInNeeded]). Null: not asked.
+  final Future<ShiftWatchResult> Function()? askShiftOpen;
 
   /// A bus screen (vehicle-app#154): signed in as its bus, working for the
   /// person picked from today's crew list; it sends with its own ID and
@@ -153,6 +161,21 @@ class ShiftController extends ChangeNotifier {
   /// [shift] is the copy kept on the phone (the app started without
   /// connection, vehicle-app#187) until the server answers again.
   bool shiftKept = false;
+
+  /// The server refuses this person's sign-in, or it is gone, during their
+  /// shift (vehicle-app#186): the shift and the positions go on, and the
+  /// sign-in comes after the shift ([ShiftControllerSession]).
+  bool signInNeeded = false;
+
+  /// Whose shift [shift] is, also without a session.
+  String? _shiftUser;
+
+  /// The signed-in person, or during a shift without a session its person.
+  String? get _person => api.userId ?? (shift == null ? null : _shiftUser);
+
+  /// A shift was ended here without a session: its end goes out with this
+  /// person's next sign-in (a note on the sign-in screen).
+  bool endWaitsForSignIn = false;
 
   /// A shift that ended without this phone ending it (automatically, taken
   /// over, or in Office). Shown once on the check-in screen.
@@ -245,9 +268,11 @@ class ShiftController extends ChangeNotifier {
     final userId = api.userId;
     if (userId == null) {
       staff = null;
+      // The session was lost during the shift: back to the shift, never to
+      // the sign-in (vehicle-app#186). None after a sign-out.
+      if (await _enterKeptShift(await store.currentShiftUser(), noSession: true)) return;
       await _forgetKept();
-      // Signed out with a shift still tracking (session lost): keep the
-      // positions going; the shift is checked again after sign-in.
+      await _noteEndForSignIn();
       phase = ShiftPhase.signedOut;
       notifyListeners();
       return;
@@ -270,7 +295,11 @@ class ShiftController extends ChangeNotifier {
         await _loadCheckIn();
       }
     } on ShiftApiException catch (e) {
-      if (e.error == ShiftApiError.signedOut) {
+      final refused = e.error == ShiftApiError.signedOut;
+      // Refused at the start, during this person's shift: the shift stays
+      // (vehicle-app#186).
+      if (refused && phase == ShiftPhase.loading && await _enterKeptShift(userId, noSession: true)) return;
+      if (refused) {
         staff = null;
         await _forgetKept();
       } else if (staff == null && api.userId == userId) {
@@ -284,11 +313,8 @@ class ShiftController extends ChangeNotifier {
       // phone restarted on the road, vehicle-app#187): the shift as last
       // read, so that the crew keep their screen; the shift poll reads it
       // again and ends it here if it ended meanwhile.
-      final kept = phase == ShiftPhase.loading && api.userId == userId ? await _keptOpenShift(userId) : null;
-      if (kept != null) {
+      if (phase == ShiftPhase.loading && api.userId == userId && await _enterKeptShift(userId)) {
         loadError = null;
-        await _enterShift(kept.$1, kept.$2, resume: true);
-        shiftKept = true;
       } else if (phase == ShiftPhase.loading) {
         // Offline at start with a stored tracking shift: keep it tracking
         // and try again every minute, so that it stops soon after the shift
@@ -525,6 +551,7 @@ class ShiftController extends ChangeNotifier {
 
   void _onError(ShiftApiException e) {
     if (e.error == ShiftApiError.signedOut) {
+      if (_sender.waiting) endWaitsForSignIn = true;
       phase = ShiftPhase.signedOut;
     } else {
       loadError = e;
@@ -540,6 +567,7 @@ class ShiftController extends ChangeNotifier {
     shift = null;
     crewRole = null;
     shiftKept = false;
+    signInNeeded = false;
     trackingError = null;
   }
 
@@ -549,12 +577,14 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> verifyCode(String email, String code) async {
     await api.verifyCode(email, code);
+    await _onlyShiftPerson();
     await _signedIn();
   }
 
   /// The app review sign-in (server#64); see [ShiftApi.signInWithPassword].
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) async {
     await api.signInWithPassword(email, password, captchaToken: captchaToken);
+    await _onlyShiftPerson();
     await _signedIn();
   }
 
@@ -565,6 +595,7 @@ class ShiftController extends ChangeNotifier {
   Future<void> _signedIn() async {
     // A new sign-in is never signed out for an earlier shift end.
     await store.setSessionKeptFor(null);
+    endWaitsForSignIn = false;
     // A shared phone may still show the previous person's notice, and hold
     // their shift in memory (their session was lost mid-shift).
     endedElsewhere = null;
@@ -694,6 +725,8 @@ class ShiftController extends ChangeNotifier {
     shift = s;
     crewRole = r;
     shiftKept = false;
+    signInNeeded = false;
+    _shiftUser = api.userId ?? await store.currentShiftUser();
     phase = ShiftPhase.inShift;
     await store.setCurrentShiftId(s.id, userId: api.userId);
     await _keepShift(s, r);
@@ -815,7 +848,7 @@ class ShiftController extends ChangeNotifier {
   /// check for a while (vehicle-app#135). Only after a real answer, so that
   /// an app stuck in front (signed out, failing) never holds it off.
   void _tellServiceAppWatches() {
-    if (phase == ShiftPhase.inShift && tracksShift && !_inBackground) tracking.appWatchesShift();
+    if (phase == ShiftPhase.inShift && tracksShift && !_inBackground && !signInNeeded) tracking.appWatchesShift();
   }
 
   /// The app went to the background: no shift reads there.
@@ -864,6 +897,7 @@ class ShiftController extends ChangeNotifier {
         shift = now;
         await _keepShift(now, crewRole ?? r);
         shiftKept = false;
+        signInNeeded = false;
         // Started from the kept copy: the person's details too, now that
         // the server answers (again at the next read if that fails).
         if (staff == null) await _loadStaff();
@@ -878,8 +912,9 @@ class ShiftController extends ChangeNotifier {
         }
       }
     } on ShiftApiException catch (e) {
-      // Offline: try again on the next tick. A lost session shows sign-in.
-      if (e.error == ShiftApiError.signedOut) phase = ShiftPhase.signedOut;
+      // Offline: try again on the next tick. Without a session the shift
+      // goes on (vehicle-app#186).
+      if (e.error == ShiftApiError.signedOut) await _sessionLost(s);
     } finally {
       _checking = false;
     }
@@ -892,22 +927,23 @@ class ShiftController extends ChangeNotifier {
   /// Without signal (vehicle-app#189) the end waits in the [outbox] with the
   /// time of the tap, after any checklist of this end that waits there, and
   /// the shift ends here at once: tracking stops and the check-in shows
-  /// ([endWaiting]).
+  /// ([endWaiting]). The same without a session (vehicle-app#186): the end
+  /// goes out with this person's next sign-in, which shows then.
   Future<void> endShift() => _guarded(() async {
     final s = shift;
     if (s == null) return;
     final driver = crewRole == CrewRole.driver;
     final at = _clock();
-    final uid = api.userId;
+    final uid = _person;
     // Checklist runs that wait go first, so the end never overtakes them.
-    var queue = uid != null && !await _sender.flush();
+    var queue = uid != null && (api.userId == null || !await _sender.flush());
     if (!queue) {
       try {
         await api.endShift(s.id, endedAt: at);
       } on ShiftApiException catch (e) {
         // No answer: maybe ended, maybe not; sent again, an ended shift
         // answers `already_ended`.
-        if (!e.unreachable || uid == null) rethrow;
+        if (!e.mayWait || uid == null) rethrow;
         queue = true;
       }
     }
@@ -973,12 +1009,23 @@ class ShiftController extends ChangeNotifier {
     shift = null;
     crewRole = null;
     shiftKept = false;
+    signInNeeded = false;
     trackingError = null;
     checkPending = false;
     lastCheckOk = null;
     await store.setCurrentShiftId(null);
     _keptShiftJson = null;
     endedElsewhere = byMe ? null : s;
+    // Without a session: now the sign-in (vehicle-app#186).
+    if (api.userId == null) {
+      await _forgetKept();
+      endWaitsForSignIn = byMe;
+      staff = null;
+      role = null;
+      phase = ShiftPhase.signedOut;
+      notifyListeners();
+      return;
+    }
     // A shared phone signs out, but keeps the session while this person's
     // end waits to be sent (vehicle-app#189): [sendWaiting] signs out then.
     if (setup.phone == PhoneKind.shelf) {
@@ -1029,6 +1076,9 @@ class ShiftController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// [notifyListeners] for the extensions.
+  void _changed() => notifyListeners();
 
   bool _disposed = false;
 

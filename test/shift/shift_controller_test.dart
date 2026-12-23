@@ -214,7 +214,8 @@ void main() {
       tracking.appWatches = 0;
       api.failNext = const ShiftApiException(ShiftApiError.signedOut);
       await tick(ShiftController.pollInterval);
-      expect(c.phase, ShiftPhase.signedOut);
+      expect(c.phase, ShiftPhase.inShift);
+      expect(c.signInNeeded, isTrue);
       c.engineSawShift(shiftId);
       await tick(ShiftController.pollInterval);
       expect(tracking.appWatches, 0);
@@ -507,39 +508,30 @@ void main() {
     expect(c.tracksShift, isTrue);
   });
 
-  test("a shared phone: the next person (not staff, or offline) never gets the previous shift's end", () async {
-    final setup = testSetup.copyWith(phone: PhoneKind.shelf);
-    final c = make(setup: setup);
-    await c.init();
-    await c.requestStart(bus2);
-    // A's session is lost while the app runs; B signs in on the same screen.
-    api.user = null;
-    await c.checkShift();
-    api.crew.remove(shiftId);
-    api.role = null;
-    await c.verifyCode('b@example.org', '123456');
-    expect(c.phase, ShiftPhase.notStaff);
-    await c.checkShift();
-    expect(c.endedElsewhere, isNull);
-    expect(api.calls, isNot(contains('signOut')));
-
-    // The same, with B's load failing (fresh phone state).
-    await store.setCurrentShiftId(null);
-    api.calls.clear();
-    final d = make(setup: setup);
-    api.role = StaffRole.driver;
-    api.user = 'u1';
-    await d.init();
-    api.startAnswers = [(call) => ShiftStarted(testShift(id: 's3', device: call.deviceId))];
-    await d.requestStart(bus2);
-    api.crew.remove('s3');
-    api.failNext = const ShiftApiException(ShiftApiError.network);
-    // Another person (the fake signs in [FakeShiftApi.signInUser]).
-    api.signInUser = 'u3';
-    await d.verifyCode('c@example.org', '123456');
-    expect(d.shift, isNull);
-    await d.checkShift();
-    expect(d.endedElsewhere, isNull);
-    expect(api.calls, isNot(contains('signOut')));
-  });
+  for (final offline in [false, true]) {
+    test("a shared phone: the next person (${offline ? 'offline' : 'not staff'}) signs in after the open drive has ended, and never gets its end", () async {
+      final c = make(setup: testSetup.copyWith(phone: PhoneKind.shelf));
+      await c.init();
+      await c.requestStart(bus2);
+      // A's session is lost while the app runs; B signs in on the same screen.
+      api.user = null;
+      await c.checkShift();
+      api.signInUser = 'u3';
+      await expectLater(c.verifyCode('b@example.org', '123456'), throwsA(isA<ShiftApiException>()));
+      expect(c.shift, isNotNull, reason: "A's drive goes on");
+      await c.endShift();
+      if (offline) {
+        api.failNext = const ShiftApiException(ShiftApiError.network);
+      } else {
+        api.role = null;
+      }
+      await c.verifyCode('b@example.org', '123456');
+      expect(c.phase, offline ? ShiftPhase.checkIn : ShiftPhase.notStaff);
+      await c.checkShift();
+      expect(c.shift, isNull);
+      expect(c.endedElsewhere, isNull);
+      expect(api.ended, isEmpty);
+      expect((await c.outbox.items()).single.userId, 'u1');
+    });
+  }
 }

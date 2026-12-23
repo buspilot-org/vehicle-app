@@ -5,6 +5,7 @@ import '../check/system_check.dart';
 import '../car/car_screen.dart';
 import '../car/car_tracking.dart';
 import '../l10n/l10n.dart';
+import '../road/on_road_screen.dart' show positionsKeptText;
 import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -63,6 +64,26 @@ class ShiftScreen extends StatelessWidget {
   Future<void> _fixTracking(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PermissionScreen(permissions: permissions)));
     await controller.retryTracking();
+  }
+
+  /// The sign-in during the shift. Without a session the screen cannot tell
+  /// whether the bus drives, so the driver is asked first (ながら運転).
+  Future<void> _signIn(BuildContext context) async {
+    if (controller.crewRole == CrewRole.driver && road?.trip?.active == true) {
+      final stopped = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(c.l10n.signInStoppedTitle),
+          content: Text(c.l10n.signInStoppedBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.signInBackToDrive)),
+            FilledButton(key: const Key('sign-in-stopped'), onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.signInButton)),
+          ],
+        ),
+      );
+      if (stopped != true) return;
+    }
+    controller.openSignIn();
   }
 
   void _showJoinCode(BuildContext context, Shift shift) => showDialog<void>(
@@ -183,7 +204,18 @@ class ShiftScreen extends StatelessWidget {
               ),
               // Started without connection from the shift kept on the phone
               // (vehicle-app#187): calm, nothing to do.
-              if (c.shiftKept) Notice(key: const Key('shift-kept'), text: l.shiftKeptOffline, icon: Icons.cloud_off),
+              if (c.shiftKept && !c.signInNeeded) Notice(key: const Key('shift-kept'), text: l.shiftKeptOffline, icon: Icons.cloud_off),
+              // The session is gone, the shift is not (vehicle-app#186): the
+              // sign-in waits until after the drive. A bus screen has none.
+              if (c.signInNeeded)
+                Notice(
+                  key: const Key('sign-in-later'),
+                  text: c.busScreen ? l.shiftBusScreenLater : l.shiftSignInLater,
+                  icon: Icons.login,
+                  action: c.busScreen || road?.moving == true ? null : l.signInButton,
+                  onAction: c.busy ? null : () => _signIn(context),
+                ),
+              if (positionsKeptText(l, road) case final kept?) Notice(key: const Key('positions-kept'), text: kept, icon: Icons.save_outlined),
               Notice(
                 text: trackingText,
                 tone: trackingTone,

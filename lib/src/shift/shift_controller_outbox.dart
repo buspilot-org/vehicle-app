@@ -13,7 +13,12 @@ extension ShiftControllerOutbox on ShiftController {
       _sender.retryLater();
       return;
     }
-    await _sendWaiting();
+    if (await _sendWaiting()) return;
+    // The session was refused at the end of the drive and works again.
+    if (phase == ShiftPhase.signedOut && shift == null && api.userId != null && !_sender.waiting) {
+      endWaitsForSignIn = false;
+      await _load();
+    }
   }
 
   /// [sendWaiting]; true when it signed out.
@@ -66,7 +71,7 @@ extension ShiftControllerOutbox on ShiftController {
   /// null when none were kept.
   Future<List<Checklist>?> keptEndChecklists() async {
     final s = shift;
-    final uid = api.userId;
+    final uid = _person;
     return s == null || uid == null ? null : _endLists.load(uid, s);
   }
 
@@ -83,7 +88,7 @@ extension ShiftControllerOutbox on ShiftController {
     list,
     OutboxItem(
       kind: OutboxKind.checklist,
-      userId: api.userId ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
+      userId: _person ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
       shiftId: shiftId,
       clientId: newClientId(),
       at: _clock(),

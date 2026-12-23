@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../check/system_check_api.dart' show EngineTokens;
 import 'shift_models.dart';
 
 /// Why a server call failed, for the message the person sees.
@@ -32,6 +34,10 @@ enum ShiftApiError {
 
   /// Signed out or the session expired.
   signedOut,
+
+  /// Someone else's drive goes on on this phone (vehicle-app#186): made by
+  /// the app, not an answer of the server.
+  otherPersonsShift,
 
   /// Not allowed (not a driver of this vehicle, not staff, …).
   notAllowed,
@@ -69,6 +75,11 @@ class ShiftApiException implements Exception {
   /// The server could not be reached or could not answer now: a write
   /// waiting to be sent is kept (vehicle-app#189).
   bool get unreachable => error == ShiftApiError.network || error == ShiftApiError.serverBusy;
+
+  /// Not refused for good: a shift end or its checklist waits on the phone
+  /// and goes out later, with a connection or after the next sign-in
+  /// (vehicle-app#186).
+  bool get mayWait => unreachable || error == ShiftApiError.signedOut;
 
   @override
   String toString() => 'ShiftApiException($error${detail == null ? '' : ': $detail'})';
@@ -212,9 +223,15 @@ abstract class ShiftApi {
 }
 
 class SupabaseShiftApi implements ShiftApi {
-  SupabaseShiftApi(this._client);
+  /// [tokens]: shared with the engine calls, so that their refreshes wait
+  /// for each other.
+  SupabaseShiftApi(this._client, {EngineTokens? tokens}) : _tokens = tokens ?? EngineTokens.of(_client);
 
   final SupabaseClient _client;
+  final EngineTokens _tokens;
+
+  /// A call with the person's session; see [guard].
+  Future<T> _call<T>(Future<T> Function() f) => guard(_tokens, f, user: () => userId);
 
   static const _vehicleCols = 'id,name,sign_in_required,active';
 
@@ -228,15 +245,15 @@ class SupabaseShiftApi implements ShiftApi {
 
   @override
   Future<void> sendCode(String email, {String? captchaToken}) =>
-      _call(() => _client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: false, captchaToken: captchaToken));
+      _answered(() => _client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: false, captchaToken: captchaToken));
 
   @override
   Future<void> verifyCode(String email, String code) =>
-      _call(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
+      _answered(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
 
   @override
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) =>
-      _call(() => _client.auth.signInWithPassword(email: email.trim(), password: password, captchaToken: captchaToken));
+      _answered(() => _client.auth.signInWithPassword(email: email.trim(), password: password, captchaToken: captchaToken));
 
   @override
   Future<void> signOut() async {
@@ -598,7 +615,8 @@ class SupabaseShiftApi implements ShiftApi {
   /// trips come from the engine, which is not limited); `54000` is mapped
   /// so a later server change reads as a limit, not as a failure.
   @visibleForTesting
-  static ShiftApiException postgrestError(PostgrestException e) {
+  static ShiftApiException postgrestError(PostgrestException error) {
+    final e = _unwrapped(error);
     final hint = e.hint ?? '';
     return switch (e.code) {
       '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),
@@ -608,7 +626,7 @@ class SupabaseShiftApi implements ShiftApi {
       '22023' when hint.startsWith('limit:checklist_answer:') => ShiftApiException(ShiftApiError.answerTooLong, e.message),
       // submit_checklist: the items changed since the checklist was loaded.
       _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
-      'PGRST301' || 'PGRST303' => const ShiftApiException(ShiftApiError.signedOut),
+      'PGRST301' || 'PGRST303' || '401' => const ShiftApiException(ShiftApiError.signedOut),
       // The server is there but cannot answer now: so that a write waiting
       // to be sent (vehicle-app#189) is tried again, never dropped.
       final String c when transient(c) => ShiftApiException(ShiftApiError.serverBusy, e.message),
@@ -616,6 +634,20 @@ class SupabaseShiftApi implements ShiftApi {
     };
   }
 
+  /// For a call with `maybeSingle` the library gives the HTTP status as the
+  /// code and the whole answer as the message: the server's own error.
+  static PostgrestException _unwrapped(PostgrestException e) {
+    if (!_httpStatus.hasMatch(e.code ?? '')) return e;
+    try {
+      final j = jsonDecode(e.message);
+      if (j is! Map<String, dynamic> || j['code'] is! String) return e;
+      return PostgrestException(message: '${j['message'] ?? ''}', code: j['code'] as String, details: j['details'], hint: j['hint']?.toString());
+    } on FormatException {
+      return e;
+    }
+  }
+
+  static final _httpStatus = RegExp(r'^[45]\d\d$');
   static final _http5xx = RegExp(r'^5\d\d$');
 
   /// A Data API error code that says "not now", not "no": HTTP 5xx
@@ -629,11 +661,47 @@ class SupabaseShiftApi implements ShiftApi {
       const {'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '40001', '40P01', '57014', '57P01', '57P02', '57P03'}.contains(code) ||
       (code.length == 5 && (code.startsWith('08') || code.startsWith('53')));
 
-  /// Maps client errors to [ShiftApiException] (also for the bus screen's
-  /// calls).
-  static Future<T> guard<T>(Future<T> Function() f) => _call(f);
+  /// Runs [f], a call with the session, and turns its errors into
+  /// [ShiftApiException] (the bus screen's calls too). A session the server
+  /// refuses is renewed once, quietly, and the call sent again: a phone
+  /// whose clock is slow takes an expired token for a good one
+  /// (vehicle-app#186). The server refuses a token before it does anything,
+  /// so nothing runs twice.
+  static Future<T> guard<T>(EngineTokens tokens, Future<T> Function() f, {required String? Function() user}) async {
+    // Never as nobody: the server would answer "not allowed" or "no such
+    // shift", which reads like an ended shift.
+    // Asked again afterwards: when the session ends during a read, the
+    // library repeats the read as nobody.
+    const signedOut = ShiftApiException(ShiftApiError.signedOut);
+    final me = user();
+    if (me == null) throw signedOut;
+    Future<T> once() async {
+      try {
+        final answer = await _answered(f, session: true);
+        return user() == me ? answer : throw signedOut;
+      } on ShiftApiException {
+        if (user() != me) throw signedOut;
+        rethrow;
+      }
+    }
 
-  static Future<T> _call<T>(Future<T> Function() f) async {
+    try {
+      return await once();
+    } on ShiftApiException catch (e) {
+      if (e.error != ShiftApiError.signedOut || user() != me) rethrow;
+      final renewed = await tokens.token(refresh: true);
+      if (user() != me) throw signedOut;
+      // Not renewed, but not refused either (no signal, the auth server
+      // busy): the session is still there, so not "signed out".
+      if (renewed == null) throw const ShiftApiException(ShiftApiError.network);
+      return once();
+    }
+  }
+
+  /// Runs [f] and turns its errors into [ShiftApiException]. [session]: a
+  /// call with the session, where an error of the auth server means that the
+  /// session could not be renewed (else it is about the sign-in itself).
+  static Future<T> _answered<T>(Future<T> Function() f, {bool session = false}) async {
     try {
       return await f().timeout(const Duration(seconds: 20));
     } on ShiftApiException {
@@ -641,6 +709,7 @@ class SupabaseShiftApi implements ShiftApi {
     } on AuthRetryableFetchException {
       throw const ShiftApiException(ShiftApiError.network);
     } on AuthException catch (e) {
+      if (session) throw ShiftApiException(ShiftApiError.signedOut, e.message);
       throw authError(e);
     } on PostgrestException catch (e) {
       throw postgrestError(e);

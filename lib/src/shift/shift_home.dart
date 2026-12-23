@@ -49,6 +49,7 @@ class ShiftHome extends StatefulWidget {
     this.keptTrips,
     this.carRoute,
     this.keepScreenOn,
+    this.countPositions,
     this.dimScreen,
     this.charging,
     this.roadMap,
@@ -77,6 +78,9 @@ class ShiftHome extends StatefulWidget {
 
   /// Keeps the phone's screen on from the on-the-road screen ([OnRoadScreen.keepsAwake]).
   final Future<void> Function(bool on)? keepScreenOn;
+
+  /// See [RoadController.countPositions].
+  final Future<int?> Function()? countPositions;
 
   /// See [OnRoadScreen.dimScreen].
   final Future<void> Function(bool dim)? dimScreen;
@@ -155,7 +159,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _detailsFor = null;
     _roadOpened = false;
     if (api != null && vehicleId != null) {
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId)
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, signInNeeded: () => _c.signInNeeded)
         ..addListener(_roadChanged);
       if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).
@@ -289,6 +293,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   List<Widget> _menu(BuildContext context) {
     final l = context.l10n;
     final phase = _c.phase;
+    // Also at a sign-in during the shift (vehicle-app#186).
+    final onShift = phase == ShiftPhase.inShift || _c.shift != null;
     // The dot only below the newest build and with no shift running
     // (UpdateAvailable says so only then; vehicle-app#104).
     final newer = !shiftMayBeRunning(_c) && (UpdateAvailable.maybeOf(context)?.available ?? false);
@@ -355,12 +361,12 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
           ],
           [
             // Not during a shift: the settings hold the phone's tracking ID.
-            if (widget.onSettings != null && phase != ShiftPhase.inShift)
+            if (widget.onSettings != null && !onShift)
               CrewMenuEntry(value: _Menu.settings, icon: Icons.settings, label: l.settingsTitle),
             if (widget.onDeviceStatus != null)
               CrewMenuEntry(value: _Menu.deviceStatus, icon: Icons.battery_std, label: l.deviceStatusTitle),
             // An on/off entry lined up with the others (vehicle-app#80).
-            if (widget.onPhoneKind != null && phase != ShiftPhase.inShift)
+            if (widget.onPhoneKind != null && !onShift)
               CrewMenuEntry(
                 value: _Menu.shelf,
                 icon: Icons.people,
@@ -377,7 +383,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               CrewMenuEntry(value: _Menu.appReview, icon: Icons.login, label: l.appReviewMenu),
             if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)
               CrewMenuEntry(value: _Menu.signOut, icon: Icons.logout, label: _c.busScreen ? l.busScreenOtherPerson : l.signOutMenu),
-            if (widget.onSetUpAgain != null && phase != ShiftPhase.inShift)
+            if (widget.onSetUpAgain != null && !onShift)
               CrewMenuEntry(value: _Menu.setUpAgain, icon: Icons.restart_alt, label: l.setUpAgainMenu),
           ],
         ]),

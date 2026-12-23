@@ -23,6 +23,7 @@ import 'setup/fixed_phone_payload.dart';
 import 'setup/fixed_phone_screen.dart';
 import 'setup/review_setup.dart';
 import 'setup/service_config.dart';
+import 'setup/session_client.dart';
 import 'setup/session_storage.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
@@ -36,6 +37,7 @@ import 'shift/shift_home.dart';
 import 'shift/shift_models.dart' show StaffOperator;
 import 'shift/shift_stream.dart';
 import 'shift/shift_tracking.dart';
+import 'tracking/shift_watch.dart';
 import 'tracking/tracking_controller.dart';
 import 'tracking/tracking_permissions.dart';
 import 'tracking/tracking_screen.dart';
@@ -207,6 +209,7 @@ class _AppHomeState extends State<AppHome> {
       await Supabase.initialize(
         url: url,
         publishableKey: publishableKey,
+        httpClient: SessionKeepingClient(),
         // No sign-in links to catch on a car screen (no app links there).
         authOptions: FlutterAuthClientOptions(
           localStorage: sessionInCrewStore
@@ -231,10 +234,11 @@ class _AppHomeState extends State<AppHome> {
     _busApi = null;
     final tokens = EngineTokens.of(Supabase.instance.client);
     _shift = ShiftController(
-      api: SupabaseShiftApi(Supabase.instance.client),
+      api: SupabaseShiftApi(Supabase.instance.client, tokens: tokens),
       store: _store,
       setup: setup,
       tracking: _tracking,
+      askShiftOpen: ShiftWatch(setup: _store, config: widget.trackingController.store).check,
       stream: _shiftStream(setup, tokens),
     );
     _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
@@ -259,14 +263,14 @@ class _AppHomeState extends State<AppHome> {
     _checkVersionAt(setup.supabaseUrl, setup.supabaseKey);
     await _supabase(setup.supabaseUrl, setup.supabaseKey);
     _shift?.dispose();
-    final api = BusScreenShiftApi(Supabase.instance.client);
+    final tokens = EngineTokens.of(Supabase.instance.client);
+    final api = BusScreenShiftApi(Supabase.instance.client, tokens: tokens);
     _busApi = api;
     _busVehicleName = vehicleName;
     // After a restart during a shift: its person, from the phone's store,
     // so the usual restore (also offline, with its retry) runs for them.
     final owner = await _store.currentShiftUser();
     if (owner != null && await _store.currentShiftId() != null) api.pick(owner);
-    final tokens = EngineTokens.of(Supabase.instance.client);
     _shift = ShiftController(
       api: api,
       store: _store,
@@ -560,6 +564,7 @@ class _AppHomeState extends State<AppHome> {
       // The on-the-road screen reads the trip from the engine as well.
       roadApi: _roadApi,
       keptTrips: KeptTrips(),
+      countPositions: carScreen ? null : DeviceChannel().waitingPositions,
       keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
       dimScreen: carScreen ? null : DeviceChannel().dimScreen,
       charging: carScreen ? null : () async => (await DeviceChannel().readBattery())?.isPlugged ?? false,

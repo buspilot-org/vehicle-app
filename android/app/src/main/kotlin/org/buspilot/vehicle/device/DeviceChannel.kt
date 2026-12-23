@@ -4,9 +4,14 @@ import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.database.DatabaseErrorHandler
+import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteDatabase
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
@@ -48,6 +53,15 @@ object DeviceChannel {
                     activity.window.attributes = attributes
                     result.success(null)
                 }
+                "waitingPositions" -> {
+                    // Off the main thread: the Traccar SDK may be writing.
+                    val main = Handler(Looper.getMainLooper())
+                    val app = activity.applicationContext
+                    Thread {
+                        val n = waitingPositions(app)
+                        main.post { result.success(n) }
+                    }.start()
+                }
                 "openBatteryOptimizationSettings" -> {
                     // Lock task mode silently blocks other apps' activities.
                     if (KioskController.lockTaskState(activity) != "none") {
@@ -84,6 +98,26 @@ object DeviceChannel {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /**
+     * Rows in the Traccar SDK's queue (its file and table names, SDK 1.1.4):
+     * positions not sent yet. Only read; null when that is not possible, for
+     * example after an SDK update that names them differently.
+     */
+    private fun waitingPositions(context: Context): Int? {
+        val file = context.getDatabasePath("tracker.db")
+        if (!file.exists()) return 0
+        return try {
+            // Android's own handler deletes a database it finds broken: not
+            // from here.
+            val keepFile = DatabaseErrorHandler { }
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, keepFile).use {
+                DatabaseUtils.queryNumEntries(it, "Position").toInt()
+            }
+        } catch (e: RuntimeException) {
+            null
         }
     }
 

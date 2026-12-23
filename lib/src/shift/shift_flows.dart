@@ -433,14 +433,14 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
   }
 }
 
-/// The shift-end checklists of [vehicleId]; without signal the ones kept on
+/// The shift-end checklists of [vehicleId]; without signal or session the ones kept on
 /// the phone for this shift. None kept: the error stands (the end-of-shift
 /// alcohol check is never skipped unasked).
 Future<List<Checklist>> _endChecklists(ShiftController controller, String vehicleId) async {
   try {
     return await controller.api.checklistsFor(controller.setup.operatorId, vehicleId, ChecklistMoment.shiftEnd);
   } on ShiftApiException catch (e) {
-    if (!e.unreachable) rethrow;
+    if (!e.mayWait) rethrow;
     return await controller.keptEndChecklists() ?? (throw e);
   }
 }

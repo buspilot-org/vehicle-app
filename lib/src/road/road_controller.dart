@@ -29,6 +29,8 @@ class RoadController extends ChangeNotifier {
     this.checkOnStartAfter = const Duration(seconds: 30),
     this.kept,
     this.shiftId,
+    this.countPositions,
+    this.signInNeeded,
   }) : _clock = clock ?? DateTime.now;
 
   final RoadApi api;
@@ -38,6 +40,35 @@ class RoadController extends ChangeNotifier {
   /// (vehicle-app#187), for the shift [shiftId]; null: nothing kept.
   final KeptTrips? kept;
   final String? shiftId;
+
+  /// How many positions the phone keeps because they could not be sent yet
+  /// (vehicle-app#186); null: not known (a car screen, tests).
+  final Future<int?> Function()? countPositions;
+
+  /// That number, counted after each failed call; null while calls go
+  /// through.
+  int? keptPositions;
+
+  /// Whether the shift has lost its session (`ShiftController.signInNeeded`).
+  final bool Function()? signInNeeded;
+
+  /// The last call was refused, and the session is lost: the connection
+  /// works, but the trip is not updated. A refusal alone does not say so (a
+  /// token that could not be renewed just now).
+  bool get signedOut => _refused && (signInNeeded?.call() ?? false);
+  bool _refused = false;
+
+  Future<void> _countPositions() async {
+    int? n;
+    try {
+      n = await countPositions?.call();
+    } on Object {
+      n = null;
+    }
+    if (!offline || _disposed || n == keptPositions) return;
+    keptPositions = n;
+    _notify();
+  }
 
   /// A kept trip is shown only this long after the engine sent it (an app
   /// kill or a phone restart on the road), and only until an hour after its
@@ -231,6 +262,7 @@ class RoadController extends ChangeNotifier {
     keptAt = k.keptAt;
     offline = true;
     _notify();
+    unawaited(_countPositions());
   }
 
   /// What is kept on the phone now (by identity: a 304 gives the same trip).
@@ -332,9 +364,13 @@ class RoadController extends ChangeNotifier {
       offline = false;
       _failures = 0;
     } on EngineCheckException catch (e) {
-      // Signed out or not allowed: nothing to show. Anything else (no
-      // connection, the engine busy, restarting or down): keep the last trip.
-      if (e.status == 401 || e.status == 403 || e.status == 404) {
+      // Not allowed or gone: nothing to show. Anything else (no connection,
+      // the engine busy, restarting or down) keeps the last trip, and so
+      // does a session the engine refuses: the driver is still on the road
+      // (vehicle-app#186).
+      _refused = e.status == 401;
+      if (_refused) checkRefusals++;
+      if (e.status == 403 || e.status == 404) {
         trip = null;
         _checkedAt = null;
         offline = false;
@@ -350,8 +386,15 @@ class RoadController extends ChangeNotifier {
       // An answer the app cannot read: as if offline, keep the last trip.
       _failures++;
       offline = true;
+      _refused = false;
     } finally {
       _refreshing = false;
+      if (offline) {
+        unawaited(_countPositions());
+      } else {
+        _refused = false;
+        keptPositions = null;
+      }
       // An answer (a trip, none, or a refusal): no longer the kept copy.
       if (!offline && !_disposed) {
         _answered = true;
