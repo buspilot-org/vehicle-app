@@ -4,8 +4,8 @@ import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.database.DatabaseErrorHandler
 import android.database.DatabaseUtils
-import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -110,10 +110,13 @@ object DeviceChannel {
         val file = context.getDatabasePath("tracker.db")
         if (!file.exists()) return 0
         return try {
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use {
+            // Android's own handler deletes a database it finds broken: not
+            // from here.
+            val keepFile = DatabaseErrorHandler { }
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, keepFile).use {
                 DatabaseUtils.queryNumEntries(it, "Position").toInt()
             }
-        } catch (e: SQLException) {
+        } catch (e: RuntimeException) {
             null
         }
     }

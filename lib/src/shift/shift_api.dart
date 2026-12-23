@@ -35,6 +35,10 @@ enum ShiftApiError {
   /// Signed out or the session expired.
   signedOut,
 
+  /// Someone else's drive goes on on this phone (vehicle-app#186): made by
+  /// the app, not an answer of the server.
+  otherPersonsShift,
+
   /// Not allowed (not a driver of this vehicle, not staff, …).
   notAllowed,
 
@@ -227,7 +231,7 @@ class SupabaseShiftApi implements ShiftApi {
   final EngineTokens _tokens;
 
   /// A call with the person's session; see [guard].
-  Future<T> _call<T>(Future<T> Function() f) => guard(_tokens, f, signedIn: () => userId != null);
+  Future<T> _call<T>(Future<T> Function() f) => guard(_tokens, f, user: () => userId);
 
   static const _vehicleCols = 'id,name,sign_in_required,active';
 
@@ -663,19 +667,20 @@ class SupabaseShiftApi implements ShiftApi {
   /// whose clock is slow takes an expired token for a good one
   /// (vehicle-app#186). The server refuses a token before it does anything,
   /// so nothing runs twice.
-  static Future<T> guard<T>(EngineTokens tokens, Future<T> Function() f, {required bool Function() signedIn}) async {
+  static Future<T> guard<T>(EngineTokens tokens, Future<T> Function() f, {required String? Function() user}) async {
     // Never as nobody: the server would answer "not allowed" or "no such
     // shift", which reads like an ended shift.
     // Asked again afterwards: when the session ends during a read, the
     // library repeats the read as nobody.
     const signedOut = ShiftApiException(ShiftApiError.signedOut);
-    if (!signedIn()) throw signedOut;
+    final me = user();
+    if (me == null) throw signedOut;
     Future<T> once() async {
       try {
         final answer = await _answered(f, session: true);
-        return signedIn() ? answer : throw signedOut;
+        return user() == me ? answer : throw signedOut;
       } on ShiftApiException {
-        if (!signedIn()) throw signedOut;
+        if (user() != me) throw signedOut;
         rethrow;
       }
     }
@@ -683,7 +688,12 @@ class SupabaseShiftApi implements ShiftApi {
     try {
       return await once();
     } on ShiftApiException catch (e) {
-      if (e.error != ShiftApiError.signedOut || await tokens.token(refresh: true) == null) rethrow;
+      if (e.error != ShiftApiError.signedOut || user() != me) rethrow;
+      final renewed = await tokens.token(refresh: true);
+      if (user() != me) throw signedOut;
+      // Not renewed, but not refused either (no signal, the auth server
+      // busy): the session is still there, so not "signed out".
+      if (renewed == null) throw const ShiftApiException(ShiftApiError.network);
       return once();
     }
   }

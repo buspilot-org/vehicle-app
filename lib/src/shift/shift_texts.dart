@@ -15,6 +15,7 @@ String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error)
   // No captcha on a car screen (vehicle-app#150): no update helps there.
   ShiftApiError.captchaNotSetUp => carScreen ? l.errCarScreenSignIn : l.errCaptchaNotSetUp,
   ShiftApiError.signedOut => l.errSignedOut,
+  ShiftApiError.otherPersonsShift => l.errOtherPersonsShift,
   ShiftApiError.notAllowed => l.errNotAllowed,
   ShiftApiError.refused => e.detail == 'vehicle is not active' ? l.errVehicleInactive : l.errDeviceRefused,
   ShiftApiError.checklistChanged => l.checklistChanged,

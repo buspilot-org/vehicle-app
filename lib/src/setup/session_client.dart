@@ -32,15 +32,15 @@ class SessionKeepingClient extends http.BaseClient {
       r.url.path.endsWith('/auth/v1/token') && r.url.queryParameters['grant_type'] == 'refresh_token';
 
   /// Whether [status] and [body] are the auth server's own no: a client
-  /// error with its error code (`error_code`, or `code` as text; `error` in
-  /// older versions).
+  /// error with its error code (`error_code`, or `code` as text;
+  /// `error: invalid_grant` in older versions).
   static bool isRefusal(int status, String body) {
     if (!const {400, 401, 403, 404, 422}.contains(status)) return false;
     try {
       final j = jsonDecode(body);
       if (j is! Map) return false;
-      final code = j['error_code'] ?? j['code'] ?? j['error'];
-      return code is String && code.isNotEmpty;
+      final code = j['error_code'] ?? j['code'];
+      return (code is String && code.isNotEmpty) || j['error'] == 'invalid_grant';
     } on FormatException {
       return false;
     }

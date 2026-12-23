@@ -209,7 +209,10 @@ class FakeShiftApi implements ShiftApi {
   }
 
   @override
-  Future<List<Vehicle>> vehicles(String operatorId, StaffRole role) async => vehicleList;
+  Future<List<Vehicle>> vehicles(String operatorId, StaffRole role) async {
+    if (sessionRefused) _needSession();
+    return vehicleList;
+  }
 
   @override
   Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now) async => plans;

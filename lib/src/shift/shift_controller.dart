@@ -551,6 +551,7 @@ class ShiftController extends ChangeNotifier {
 
   void _onError(ShiftApiException e) {
     if (e.error == ShiftApiError.signedOut) {
+      if (_sender.waiting) endWaitsForSignIn = true;
       phase = ShiftPhase.signedOut;
     } else {
       loadError = e;
@@ -576,12 +577,14 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> verifyCode(String email, String code) async {
     await api.verifyCode(email, code);
+    await _onlyShiftPerson();
     await _signedIn();
   }
 
   /// The app review sign-in (server#64); see [ShiftApi.signInWithPassword].
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) async {
     await api.signInWithPassword(email, password, captchaToken: captchaToken);
+    await _onlyShiftPerson();
     await _signedIn();
   }
 

@@ -98,7 +98,7 @@ class BusScreenShiftApi implements ShiftApi {
   final EngineTokens _tokens;
 
   /// A call with the bus's session; see [SupabaseShiftApi.guard].
-  Future<T> _call<T>(Future<T> Function() f) => SupabaseShiftApi.guard(_tokens, f, signedIn: () => busSignedIn);
+  Future<T> _call<T>(Future<T> Function() f) => SupabaseShiftApi.guard(_tokens, f, user: () => _client.auth.currentUser?.id);
 
   String? _picked;
 

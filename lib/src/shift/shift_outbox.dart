@@ -169,6 +169,12 @@ class ShiftOutbox {
   /// trusts the phone's clock.
   static bool _tooOld(OutboxItem i, DateTime now) => now.difference(i.at).abs() > maxAge;
 
+  /// Whether anyone's shift end waits that is not too old to be sent.
+  Future<bool> anyEndWaits() async {
+    final now = _clock();
+    return (await items()).any((i) => i.kind == OutboxKind.end && !_tooOld(i, now));
+  }
+
   /// Drops the items of everyone that are more than [maxAge] from now, past
   /// or future, except the one being sent ([_sending]). Only in [_flush],
   /// once the server has answered in it: this trusts the phone's clock, and

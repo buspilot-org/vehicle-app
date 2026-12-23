@@ -98,6 +98,10 @@ class EngineTokens {
   static const minGap = Duration(minutes: 1);
   static const maxGap = Duration(minutes: 15);
 
+  /// A refresh without an answer for this long counts as failed: nothing
+  /// that waits for it hangs when the signal goes.
+  static const refreshTimeout = Duration(seconds: 20);
+
   /// The session's access token; null when signed out.
   final String? Function() current;
 
@@ -146,7 +150,7 @@ class EngineTokens {
   Future<String?> _refreshNow() async {
     _refreshedAt = _clock();
     try {
-      final t = await refresh();
+      final t = await refresh().timeout(refreshTimeout);
       _failures = t == null ? _failures + 1 : 0;
       _refreshed = t;
       return t;

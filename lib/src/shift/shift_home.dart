@@ -159,7 +159,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _detailsFor = null;
     _roadOpened = false;
     if (api != null && vehicleId != null) {
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions)
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, signInNeeded: () => _c.signInNeeded)
         ..addListener(_roadChanged);
       if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).

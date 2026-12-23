@@ -1686,6 +1686,15 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get shiftBusScreenLater => _p(super.shiftBusScreenLater);
 
   @override
+  String get signInStoppedTitle => _p(super.signInStoppedTitle);
+
+  @override
+  String get signInStoppedBody => _p(super.signInStoppedBody);
+
+  @override
+  String get errOtherPersonsShift => _p(super.errOtherPersonsShift);
+
+  @override
   String get signInBackToDrive => _p(super.signInBackToDrive);
 
   @override

@@ -25,6 +25,8 @@ extension ShiftControllerSession on ShiftController {
   Future<bool> _enterKeptShift(String? userId, {bool noSession = false}) async {
     final kept = userId == null ? null : await _keptOpenShift(userId);
     if (kept == null) return false;
+    // For the record of an end-of-drive check.
+    if (staff == null) _keptOwnName = await store.ownName(userId!);
     await _enterShift(kept.$1, kept.$2, resume: true);
     shiftKept = true;
     signInNeeded = noSession;
@@ -36,7 +38,7 @@ extension ShiftControllerSession on ShiftController {
   /// on a shared phone, where it may be anyone's.
   Future<void> _noteEndForSignIn() async {
     if (setup.phone == PhoneKind.shelf) return;
-    endWaitsForSignIn = (await outbox.items()).any((i) => i.kind == OutboxKind.end);
+    endWaitsForSignIn = await outbox.anyEndWaits();
   }
 
   /// The driver wants to sign in now, during the shift ([signInNeeded]). The
@@ -45,6 +47,15 @@ extension ShiftControllerSession on ShiftController {
     if (shift == null) return;
     phase = ShiftPhase.signedOut;
     _changed();
+  }
+
+  /// A sign-in during the shift is for its person only: another one's would
+  /// stop the positions of a drive that goes on. They end the drive first.
+  Future<void> _onlyShiftPerson() async {
+    final owner = _shiftUser;
+    if (shift == null || owner == null || api.userId == owner) return;
+    await api.signOut();
+    throw const ShiftApiException(ShiftApiError.otherPersonsShift);
   }
 
   /// Back from [openSignIn] without signing in.

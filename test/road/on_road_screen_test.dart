@@ -105,13 +105,16 @@ void main() {
 
     test('a refused session keeps the trip and its copy (vehicle-app#186)', () async {
       final api = FakeRoadApi(tripNow: demoTrip());
-      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
+      var lost = false;
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0, signInNeeded: () => lost);
       addTearDown(c.dispose);
       await c.refresh();
       api.fail = const EngineCheckException(401);
       await c.refresh();
       expect(c.trip, isNotNull);
       expect(c.checkRefusals, 1);
+      expect(c.signedOut, isFalse, reason: 'maybe only not renewed just now');
+      lost = true;
       expect(c.signedOut, isTrue);
       api.fail = const EngineCheckException(null);
       await c.refresh();
@@ -181,7 +184,7 @@ void main() {
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
-      road = RoadController(api: api, vehicleId: 'v2', clock: () => now, countPositions: countPositions);
+      road = RoadController(api: api, vehicleId: 'v2', clock: () => now, countPositions: countPositions, signInNeeded: () => true);
       addTearDown(road.dispose);
       await road.refresh();
       tester.view.physicalSize = size != null ? size * 2.75 : (landscape ? const Size(2400, 1080) : const Size(1080, 2400));
@@ -230,12 +233,12 @@ void main() {
         expect(find.textContaining('kept', findRichText: true), findsNothing);
       });
 
-      testWidgets('signed out: says so, not "no connection"', (tester) async {
+      testWidgets('lost session: says so, not "no connection"', (tester) async {
         await pumpRoad(tester, demoTrip(), countPositions: () async => 3);
         api.fail = const EngineCheckException(401);
         await road.refresh();
         await tester.pump();
-        expect(find.textContaining('this screen is not updating', findRichText: true), findsOneWidget);
+        expect(find.textContaining('This screen is not updating', findRichText: true), findsOneWidget);
         expect(find.textContaining('No connection.', findRichText: true), findsNothing);
         expect(find.textContaining('kept', findRichText: true), findsNothing);
       });

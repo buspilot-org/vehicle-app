@@ -66,6 +66,26 @@ class ShiftScreen extends StatelessWidget {
     await controller.retryTracking();
   }
 
+  /// The sign-in during the shift. Without a session the screen cannot tell
+  /// whether the bus drives, so the driver is asked first (ながら運転).
+  Future<void> _signIn(BuildContext context) async {
+    if (controller.crewRole == CrewRole.driver && road?.trip?.active == true) {
+      final stopped = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(c.l10n.signInStoppedTitle),
+          content: Text(c.l10n.signInStoppedBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.signInBackToDrive)),
+            FilledButton(key: const Key('sign-in-stopped'), onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.signInButton)),
+          ],
+        ),
+      );
+      if (stopped != true) return;
+    }
+    controller.openSignIn();
+  }
+
   void _showJoinCode(BuildContext context, Shift shift) => showDialog<void>(
     context: context,
     builder: (c) => AlertDialog(
@@ -193,7 +213,7 @@ class ShiftScreen extends StatelessWidget {
                   text: c.busScreen ? l.shiftBusScreenLater : l.shiftSignInLater,
                   icon: Icons.login,
                   action: c.busScreen || road?.moving == true ? null : l.signInButton,
-                  onAction: c.busy ? null : c.openSignIn,
+                  onAction: c.busy ? null : () => _signIn(context),
                 ),
               if (positionsKeptText(l, road) case final kept?) Notice(key: const Key('positions-kept'), text: kept, icon: Icons.save_outlined),
               Notice(

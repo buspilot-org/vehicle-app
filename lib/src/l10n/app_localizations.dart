@@ -3431,7 +3431,7 @@ abstract class AppLocalizations {
   /// No description provided for @roadSignedOut.
   ///
   /// In en, this message translates to:
-  /// **'You were signed out, so this screen is not updating. The drive and the bus location go on as usual.'**
+  /// **'This screen is not updating right now. The drive and the bus location go on as usual.'**
   String get roadSignedOut;
 
   /// No description provided for @shiftSignInLater.
@@ -3445,6 +3445,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This screen lost its link to the office. The drive and the bus location go on as usual. Please tell the office after your drive.'**
   String get shiftBusScreenLater;
+
+  /// No description provided for @signInStoppedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the bus stopped?'**
+  String get signInStoppedTitle;
+
+  /// No description provided for @signInStoppedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in only while the bus is stopped. After your drive is fine too.'**
+  String get signInStoppedBody;
+
+  /// No description provided for @errOtherPersonsShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else\'s drive is still open on this phone. Go back to the drive and end it, then you can sign in.'**
+  String get errOtherPersonsShift;
 
   /// No description provided for @signInBackToDrive.
   ///
@@ -3461,7 +3479,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInEndWaits.
   ///
   /// In en, this message translates to:
-  /// **'The end of your drive is saved on this phone. It goes to the office when you sign in.'**
+  /// **'The end of a drive is saved on this phone. It goes to the office when the same person signs in.'**
   String get signInEndWaits;
 
   /// No description provided for @roadOfflineKept.

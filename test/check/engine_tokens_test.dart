@@ -25,6 +25,14 @@ void main() {
     );
   });
 
+  testWidgets('a refresh without an answer counts as failed after a while', (tester) async {
+    final stuck = EngineTokens(current: () => 'old', expired: () => false, refresh: () => Completer<String?>().future);
+    var done = false;
+    unawaited(stuck.token(refresh: true).then((t) => done = t == null));
+    await tester.pump(EngineTokens.refreshTimeout + const Duration(seconds: 1));
+    expect(done, isTrue);
+  });
+
   test('a valid token: no refresh', () async {
     expect(await tokens.token(refresh: false), 'old');
     expect(refreshes, 0);

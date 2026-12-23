@@ -1,5 +1,6 @@
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:buspilot_vehicle/src/shift/shift_outbox.dart';
@@ -171,6 +172,61 @@ void main() {
     final shared = make(setup: testSetup.copyWith(phone: PhoneKind.shelf));
     await shared.init();
     expect(shared.endWaitsForSignIn, isFalse);
+  });
+
+  test('ending with a refused session: the sign-in says the end waits; when it works again, all goes on', () async {
+    final c = await inShift();
+    api.sessionRefused = true;
+    await c.checkShift();
+    await c.endShift();
+    expect(c.phase, ShiftPhase.signedOut);
+    expect(c.endWaitsForSignIn, isTrue);
+    expect(tracking.running, isFalse);
+    api.sessionRefused = false;
+    await c.sendWaiting();
+    expect(api.ended, [shiftId]);
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(c.endWaitsForSignIn, isFalse);
+  });
+
+  test('another person cannot sign in over an open drive; after its end they can', () async {
+    final c = await inShift();
+    api.user = null;
+    await c.checkShift();
+    c.openSignIn();
+    api.signInUser = 'u2';
+    await expectLater(
+      c.verifyCode('b@example.org', '123456'),
+      throwsA(isA<ShiftApiException>().having((e) => e.error, 'error', ShiftApiError.otherPersonsShift)),
+    );
+    expect(api.user, isNull);
+    expect(c.shift?.id, shiftId);
+    expect(tracking.running, isTrue);
+    c.backToShift();
+    await c.endShift();
+    await c.verifyCode('b@example.org', '123456');
+    expect(c.phase, ShiftPhase.checkIn);
+    expect(api.ended, isEmpty, reason: 'the first driver\'s end is not sent as someone else');
+    expect(await c.outbox.items(), hasLength(1));
+  });
+
+  test('an old end that waits is no longer mentioned', () async {
+    final c = await inShift();
+    api.user = null;
+    await c.checkShift();
+    await c.endShift();
+    now = now.add(const Duration(days: 8));
+    final later = make();
+    await later.init();
+    expect(later.endWaitsForSignIn, isFalse);
+  });
+
+  test('restart without a session: the name for the end-of-drive check is there', () async {
+    await inShift();
+    api.user = null;
+    final c = make();
+    await c.init();
+    expect(c.ownName, 'Aoki');
   });
 
   test('a checklist at the end, without a session: it waits with the end', () async {

@@ -21,7 +21,9 @@ const stationaryRadiusMeters = 100;
 ///   (a full day offline is a few thousand rows), and a position leaves it
 ///   only once the engine has answered 2xx. `stop()` keeps it: what is left
 ///   goes out when Android reports a working connection and the app runs
-///   (or runs again; checked with version 1.1.4, vehicle-app#186). `DeviceChannel.kt` counts its rows.
+///   (or runs again; checked with version 1.1.4, vehicle-app#186).
+///   `DeviceChannel.kt` counts its rows. They hold no device ID: they go
+///   out under the ID set at that time.
 /// - `wakeLock: true`: the SDK holds a partial wake lock only while tracking
 ///   and moving (released while stop detection has paused GPS). It keeps the
 ///   CPU awake for our background service too, so tag and health events are

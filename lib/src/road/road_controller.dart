@@ -30,6 +30,7 @@ class RoadController extends ChangeNotifier {
     this.kept,
     this.shiftId,
     this.countPositions,
+    this.signInNeeded,
   }) : _clock = clock ?? DateTime.now;
 
   final RoadApi api;
@@ -48,9 +49,14 @@ class RoadController extends ChangeNotifier {
   /// through.
   int? keptPositions;
 
-  /// The last call was refused because nobody is signed in any more: the
-  /// connection works, but the trip is not updated.
-  bool signedOut = false;
+  /// Whether the shift has lost its session (`ShiftController.signInNeeded`).
+  final bool Function()? signInNeeded;
+
+  /// The last call was refused, and the session is lost: the connection
+  /// works, but the trip is not updated. A refusal alone does not say so (a
+  /// token that could not be renewed just now).
+  bool get signedOut => _refused && (signInNeeded?.call() ?? false);
+  bool _refused = false;
 
   Future<void> _countPositions() async {
     int? n;
@@ -362,8 +368,8 @@ class RoadController extends ChangeNotifier {
       // the engine busy, restarting or down) keeps the last trip, and so
       // does a session the engine refuses: the driver is still on the road
       // (vehicle-app#186).
-      signedOut = e.status == 401;
-      if (signedOut) checkRefusals++;
+      _refused = e.status == 401;
+      if (_refused) checkRefusals++;
       if (e.status == 403 || e.status == 404) {
         trip = null;
         _checkedAt = null;
@@ -380,13 +386,13 @@ class RoadController extends ChangeNotifier {
       // An answer the app cannot read: as if offline, keep the last trip.
       _failures++;
       offline = true;
-      signedOut = false;
+      _refused = false;
     } finally {
       _refreshing = false;
       if (offline) {
         unawaited(_countPositions());
       } else {
-        signedOut = false;
+        _refused = false;
         keptPositions = null;
       }
       // An answer (a trip, none, or a refusal): no longer the kept copy.

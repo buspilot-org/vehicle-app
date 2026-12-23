@@ -1866,7 +1866,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get roadSignedOut => 'ログインが切れたため、この画面は更新されません。\n運行と位置情報はそのまま続きます。';
+  String get roadSignedOut => 'この画面は、今は更新されません。\n運行と位置情報はそのまま続きます。';
 
   @override
   String get shiftSignInLater =>
@@ -1877,13 +1877,23 @@ class AppLocalizationsJa extends AppLocalizations {
       'この画面と事務所の接続が切れました。運行と位置情報はそのまま続きます。\n運行が終わったら、事務所に伝えてください。';
 
   @override
+  String get signInStoppedTitle => '車両は止まっていますか？';
+
+  @override
+  String get signInStoppedBody => '止まっているときに、ログインしてください。運行が終わってからでも大丈夫です。';
+
+  @override
+  String get errOtherPersonsShift =>
+      'この端末では、別の人の運行が続いています。「運行に戻る」からその運行を終えると、ログインできます。';
+
+  @override
   String get signInBackToDrive => '運行に戻る';
 
   @override
   String get signInDriveGoesOn => 'ログインの手続き中も、運行と位置情報はそのまま続きます。';
 
   @override
-  String get signInEndWaits => '終了の記録はこの端末に保存しています。ログインすると事務所に送られます。';
+  String get signInEndWaits => '運行の終了の記録をこの端末に保存しています。同じ人がログインすると、事務所に送られます。';
 
   @override
   String roadOfflineKept(String time) {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:buspilot_vehicle/src/check/system_check_api.dart' show EngineTokens;
 import 'package:buspilot_vehicle/src/setup/session_client.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +108,19 @@ void main() {
     await expectLater(api.shift('s1'), error(ShiftApiError.signedOut));
     await expectLater(api.shift('s1'), error(ShiftApiError.signedOut));
     expect(calls.where((x) => x == 'refresh'), hasLength(1));
+  });
+
+  test('refused, and no renewal just now: "no connection", the session is still there', () async {
+    final c = await client(expired: false);
+    onData = (r) => json('{"code":"PGRST303","message":"JWT expired"}', 401, r);
+    final tokens = EngineTokens(current: () => 'old', expired: () => false, refresh: () async => null);
+    await expectLater(SupabaseShiftApi(c, tokens: tokens).shift('s1'), error(ShiftApiError.network));
+    expect(c.auth.currentUser?.id, 'u1');
+  });
+
+  test('a proxy\'s own JSON error is no verdict', () {
+    expect(SessionKeepingClient.isRefusal(403, '{"error":"Forbidden"}'), isFalse);
+    expect(SessionKeepingClient.isRefusal(400, '{"error":"invalid_grant"}'), isTrue);
   });
 
   test('a wrong code at the sign-in is still a wrong code', () async {

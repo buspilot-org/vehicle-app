@@ -13,7 +13,12 @@ extension ShiftControllerOutbox on ShiftController {
       _sender.retryLater();
       return;
     }
-    await _sendWaiting();
+    if (await _sendWaiting()) return;
+    // The session was refused at the end of the drive and works again.
+    if (phase == ShiftPhase.signedOut && shift == null && api.userId != null && !_sender.waiting) {
+      endWaitsForSignIn = false;
+      await _load();
+    }
   }
 
   /// [sendWaiting]; true when it signed out.
