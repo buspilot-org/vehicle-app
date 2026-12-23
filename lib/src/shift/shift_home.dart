@@ -74,7 +74,7 @@ class ShiftHome extends StatefulWidget {
   /// give a fake one (vehicle-app#152).
   final CarRouteHandover Function(RoadController road)? carRoute;
 
-  /// Keeps the screen on while the on-the-road screen is shown.
+  /// Keeps the phone's screen on from the on-the-road screen ([OnRoadScreen.keepsAwake]).
   final Future<void> Function(bool on)? keepScreenOn;
 
   /// See [OnRoadScreen.charging].
@@ -93,7 +93,6 @@ class ShiftHome extends StatefulWidget {
   /// this phone: greeting, missing permissions, a normal morning. Off in
   /// tests of the other screens.
   final bool intro;
-
 
   /// The phone is set up with the app review setup (server#64): the sign-in
   /// screen's menu offers "Sign in for app review".

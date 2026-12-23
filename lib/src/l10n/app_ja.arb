@@ -228,7 +228,7 @@
   "introAllowed": "許可されました。ありがとうございます。",
   "introPracticeTitle": "一度ためしてみましょう",
   "introPracticeBody": "運行の前に、アプリがスマホの準備を確認します。こんな画面です。今は何も事務所に送りません。",
-  "introPracticeLater": "運行を始めると、バスの位置が届くかと、利用者からバスが見えるかも確認します。",
+  "introPracticeLater": "運行を始めると、バスの位置が届いているか、利用者からバスが見えるかも確認します。",
   "introMorningTitle": "運行の流れ",
   "introMorningBody": "4つのステップです。毎回アプリが案内します。",
   "introMorningOpen": "Buspilot Crewを開きます。",

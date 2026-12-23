@@ -82,8 +82,11 @@ class OnRoadScreen extends StatefulWidget {
   static bool keepsAwake(RoadView? view, {required bool charging, required DateTime now}) {
     if (charging) return true;
     if (view == null || view.trip.over) return false;
+    // Only a bus standing at a stop before its departure waits; on the way
+    // to the first stop it drives.
     final departsAt = view.departsAt;
-    return departsAt == null || !now.isBefore(departsAt.subtract(awakeBeforeDeparture));
+    if (view.ring != RingMode.wait || departsAt == null) return true;
+    return !now.isBefore(departsAt.subtract(awakeBeforeDeparture));
   }
 
   /// How long the stop list stays without being scrolled.

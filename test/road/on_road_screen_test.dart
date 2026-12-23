@@ -842,6 +842,12 @@ void main() {
         expect(awake, [true]);
       });
 
+      test('on the way to the first stop: on, however early', () {
+        final view = RoadView.of(demoTrip(reached: 0, status: 'planned'), DateTime(2026, 11, 30, 7));
+        expect(view.ring, RingMode.toFirstStop);
+        expect(OnRoadScreen.keepsAwake(view, charging: false, now: DateTime(2026, 11, 30, 7)), isTrue);
+      });
+
       test('no trip or an ended one: only on external power', () {
         expect(OnRoadScreen.keepsAwake(null, charging: false, now: t0), isFalse);
         expect(OnRoadScreen.keepsAwake(null, charging: true, now: t0), isTrue);
