@@ -35,6 +35,8 @@ class OnRoadScreen extends StatefulWidget {
     this.onShiftDetails,
     this.onPhoneCheck,
     this.keepScreenOn,
+    this.dimScreen,
+    this.charging,
     this.holdWhileMoving = true,
     this.map,
     this.openMaps,
@@ -61,8 +63,45 @@ class OnRoadScreen extends StatefulWidget {
   /// null: the dash only shows.
   final Future<void> Function()? onPhoneCheck;
 
-  /// Keeps the screen on while this screen is shown; null in tests.
+  /// Keeps the screen on while this screen is shown and [keepsAwake] says
+  /// so; null in tests.
   final Future<void> Function(bool on)? keepScreenOn;
+
+  /// Whether the phone is on external power; null: treated as not charging.
+  final Future<bool> Function()? charging;
+
+  /// Dims the phone's screen (true) or gives it its own brightness back;
+  /// null: never dimmed (a car screen, tests).
+  final Future<void> Function(bool dim)? dimScreen;
+
+  /// While the bus waits, the screen is dim until this long before the
+  /// planned departure (vehicle-app#133).
+  static const brightBeforeDeparture = Duration(minutes: 5);
+
+  /// The screen stays bright this long after a touch, and after the person
+  /// opens this screen or comes back to it.
+  static const brightAfterTouch = Duration(seconds: 30);
+
+  /// How often the screen redraws, so that the ring moves with the time.
+  static const redrawEvery = Duration(seconds: 15);
+
+  /// Whether the screen stays on: while there is a trip, and on external
+  /// power. During a wait it dims instead of turning off: Android would not
+  /// light it again before the departure, and the driver would leave with a
+  /// locked phone.
+  static bool keepsAwake(RoadView? view, {required bool charging}) => charging || (view != null && !view.trip.over);
+
+  /// Whether the bus waits at a stop for a later departure: the screen is
+  /// dim then, unless on external power. It uses the most battery of all.
+  static bool dims(RoadView? view, {required bool charging, required DateTime now}) {
+    final departsAt = view?.departsAt;
+    return !charging &&
+        view != null &&
+        !view.trip.over &&
+        view.ring == RingMode.wait &&
+        departsAt != null &&
+        now.isBefore(departsAt.subtract(brightBeforeDeparture));
+  }
 
   /// How long the stop list stays without being scrolled.
   static const listShownFor = Duration(seconds: 20);
@@ -74,8 +113,8 @@ class OnRoadScreen extends StatefulWidget {
   State<OnRoadScreen> createState() => _OnRoadScreenState();
 }
 
-class _OnRoadScreenState extends State<OnRoadScreen> {
-  /// Redraws every few seconds so that the ring moves with the time; only
+class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver {
+  /// Redraws now and then so that the ring moves with the time; only
   /// while this screen is shown.
   Timer? _tick;
 
@@ -98,13 +137,94 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   @override
   void initState() {
     super.initState();
-    widget.keepScreenOn?.call(true).catchError((_) {});
-    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
+    WidgetsBinding.instance.addObserver(this);
+    _touchedAt = widget.controller.now;
+    _tick = Timer.periodic(OnRoadScreen.redrawEvery, (_) {
       _checkCue();
+      _readCharging();
       setState(() {});
     });
     widget.controller.addListener(_checkCue);
     _checkCue();
+    _readCharging();
+  }
+
+  /// Whether this screen keeps the phone's screen on now.
+  bool _awake = false;
+
+  /// Null until the battery was read: not dimmed before that.
+  bool? _charging;
+
+  /// Something is open above this screen (the phone check, a note).
+  bool _covered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = ModalRoute.of(context)?.isCurrent == false;
+    if (_covered && !covered) _touchedAt = widget.controller.now;
+    _covered = covered;
+    // A screen reader's taps do not count as touches: never dim then.
+    _screenReader = MediaQuery.accessibleNavigationOf(context);
+    _updateAwake();
+  }
+
+  bool _screenReader = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from another app or the lock screen.
+    if (state == AppLifecycleState.resumed) _onTouch();
+  }
+
+  void _setAwake(bool on) {
+    if (on == _awake) return;
+    _awake = on;
+    widget.keepScreenOn?.call(on).catchError((_) {});
+  }
+
+  bool _dim = false;
+  DateTime? _touchedAt;
+
+  void _setDim(bool dim) {
+    if (dim == _dim) return;
+    setState(() => _dim = dim);
+    widget.dimScreen?.call(dim).catchError((_) {});
+  }
+
+  void _updateAwake() {
+    final view = widget.controller.view;
+    final now = widget.controller.now;
+    final charging = _charging ?? widget.charging != null;
+    _setAwake(OnRoadScreen.keepsAwake(view, charging: _charging ?? false));
+    final touched = _touchedAt;
+    _setDim(
+      !_covered &&
+          !_screenReader &&
+          // Without connection the bus may have left already.
+          !widget.controller.offline &&
+          (touched == null || now.difference(touched) >= OnRoadScreen.brightAfterTouch) &&
+          OnRoadScreen.dims(view, charging: charging, now: now),
+    );
+  }
+
+  void _onTouch() {
+    _touchedAt = widget.controller.now;
+    _setDim(false);
+  }
+
+  Future<void> _readCharging() async {
+    final read = widget.charging;
+    if (read == null) return;
+    bool charging;
+    try {
+      charging = await read();
+    } on Object {
+      charging = false;
+    }
+    if (!mounted) return;
+    _charging = charging;
+    _updateAwake();
   }
 
   @override
@@ -124,7 +244,9 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
     _back?.cancel();
     widget.controller.removeListener(_checkCue);
     _pages.dispose();
-    widget.keepScreenOn?.call(false).catchError((_) {});
+    WidgetsBinding.instance.removeObserver(this);
+    _setAwake(false);
+    if (_dim) widget.dimScreen?.call(false).catchError((_) {});
     super.dispose();
   }
 
@@ -140,6 +262,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
   static bool _nearOf(RoadView? v) => v != null && v.ring == RingMode.driving && (v.ringStop?.state == StopState.approaching || v.fill >= 0.85);
 
   void _checkCue() {
+    _updateAwake();
     _closeMapsWhenMoving();
     final view = widget.controller.view;
     if (view == null) {
@@ -267,78 +390,87 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
     final l = context.l10n;
     return ListenableBuilder(
       listenable: widget.controller,
-      builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          title: BrandTitle(l.roadTitle),
-          actions: [
-            // A dashboard clock, 24 h: the time of day only, nothing counted.
-            // At most twice the size, so that it leaves room for the title
-            // at the largest text sizes (vehicle-app#142).
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 2,
-                  child: Text(
-                    planTime(widget.controller.now),
-                    key: const Key('road-clock'),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: context.brand.textMuted),
+      builder: (context, _) => Listener(
+        onPointerDown: (_) => _onTouch(),
+        child: Stack(
+          children: [
+            Scaffold(
+              appBar: AppBar(
+                title: BrandTitle(l.roadTitle),
+                actions: [
+                  // A dashboard clock, 24 h: the time of day only, nothing counted.
+                  // At most twice the size, so that it leaves room for the title
+                  // at the largest text sizes (vehicle-app#142).
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 2,
+                        child: Text(
+                          planTime(widget.controller.now),
+                          key: const Key('road-clock'),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: context.brand.textMuted),
+                        ),
+                      ),
+                    ),
                   ),
+                  ?_mapsButton(context),
+                  if (widget.onShiftDetails != null)
+                    IconButton(
+                      key: const Key('road-shift-details'),
+                      tooltip: l.roadShiftDetails,
+                      icon: const Icon(Icons.badge_outlined),
+                      onPressed: _onDetails,
+                    ),
+                ],
+              ),
+              body: SafeArea(
+                child: Builder(
+                  builder: (context) {
+                    final view = widget.controller.view;
+                    if (view == null) return const Center(child: CircularProgressIndicator());
+                    final columns = roadColumns(MediaQuery.sizeOf(context), map: widget.map != null);
+                    if (columns > 1) return _side(view, columns);
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: PageView(
+                            key: const Key('road-pages'),
+                            controller: _pages,
+                            onPageChanged: _onPage,
+                            // Each page keeps its own screen reader items, as
+                            // before the swipe (a page would merge them into one).
+                            children: [
+                              Semantics(
+                                explicitChildNodes: true,
+                                child: _RoadBody(view: view, controller: widget.controller, onDash: _onDash),
+                              ),
+                              Semantics(
+                                explicitChildNodes: true,
+                                child: StopListView(view: view, onDetails: _onDetails, onScroll: _stillLooking),
+                              ),
+                              if (widget.map != null)
+                                Semantics(
+                                  explicitChildNodes: true,
+                                  child: RoadMapView(view: view, controller: widget.controller, map: widget.map!),
+                                ),
+                            ],
+                          ),
+                        ),
+                        PageDots(
+                          page: _page,
+                          labels: [context.l10n.roadViewDriving, context.l10n.roadViewStops, if (widget.map != null) context.l10n.roadViewMap],
+                          onTap: _showPage,
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
-            ?_mapsButton(context),
-            if (widget.onShiftDetails != null)
-              IconButton(
-                key: const Key('road-shift-details'),
-                tooltip: l.roadShiftDetails,
-                icon: const Icon(Icons.badge_outlined),
-                onPressed: _onDetails,
-              ),
+            // The touch that wakes a dim screen presses nothing below it.
+            if (_dim) const Positioned.fill(child: Listener(key: Key('road-dim'), behavior: HitTestBehavior.opaque)),
           ],
-        ),
-        body: SafeArea(
-          child: Builder(
-            builder: (context) {
-              final view = widget.controller.view;
-              if (view == null) return const Center(child: CircularProgressIndicator());
-              final columns = roadColumns(MediaQuery.sizeOf(context), map: widget.map != null);
-              if (columns > 1) return _side(view, columns);
-              return Column(
-                children: [
-                  Expanded(
-                    child: PageView(
-                      key: const Key('road-pages'),
-                      controller: _pages,
-                      onPageChanged: _onPage,
-                      // Each page keeps its own screen reader items, as
-                      // before the swipe (a page would merge them into one).
-                      children: [
-                        Semantics(
-                          explicitChildNodes: true,
-                          child: _RoadBody(view: view, controller: widget.controller, onDash: _onDash),
-                        ),
-                        Semantics(
-                          explicitChildNodes: true,
-                          child: StopListView(view: view, onDetails: _onDetails, onScroll: _stillLooking),
-                        ),
-                        if (widget.map != null)
-                          Semantics(
-                            explicitChildNodes: true,
-                            child: RoadMapView(view: view, controller: widget.controller, map: widget.map!),
-                          ),
-                      ],
-                    ),
-                  ),
-                  PageDots(
-                    page: _page,
-                    labels: [context.l10n.roadViewDriving, context.l10n.roadViewStops, if (widget.map != null) context.l10n.roadViewMap],
-                    onTap: _showPage,
-                  ),
-                ],
-              );
-            },
-          ),
         ),
       ),
     );

@@ -446,4 +446,14 @@ void main() {
       expect(saved, isEmpty);
     });
   });
+
+  testWidgets('two night shifts in a row: the date tells them apart (vehicle-app#195)', (tester) async {
+    PlannedShift night(String id, DateTime day) =>
+        PlannedShift(id: id, startsAt: day.add(const Duration(minutes: 30)), endsAt: day.add(const Duration(hours: 4)), vehicle: bus2);
+    api.plans = [night('p1', DateTime(2026, 11, 30)), night('p2', DateTime(2026, 12, 1))];
+    await pumpHome(tester);
+    expect(find.textContaining('Dec 1 ', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Nov 30 ', findRichText: true), findsNothing);
+    expect(findText('Today'), findsOneWidget);
+  });
 }

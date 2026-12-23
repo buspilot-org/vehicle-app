@@ -126,8 +126,10 @@ abstract class ShiftApi {
   /// owners and editors, the driver's vehicles for drivers.
   Future<List<Vehicle>> vehicles(String operatorId, StaffRole role);
 
-  /// The user's planned shifts for [day] (local date), earliest first.
-  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime day);
+  /// The user's planned shifts at [now] (local time), earliest first: all of
+  /// today's, and yesterday's that are not over yet (a shift planned past
+  /// midnight belongs to the day before, vehicle-app#195).
+  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now);
 
   Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false});
 
@@ -306,20 +308,27 @@ class SupabaseShiftApi implements ShiftApi {
   });
 
   @override
-  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime day) => _call(() async {
-    final date = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now) => _call(() async {
     final rows = await _client
         .from('planned_shift')
         .select('id,starts_at,ends_at,note,vehicle($_vehicleCols)')
         .eq('operator_id', operatorId)
         .eq('user_id', _uid)
-        .eq('service_date', date)
+        .or(plannedNow(now))
         .order('starts_at');
     return [
       for (final r in rows)
         PlannedShift.fromJson({...r, if (r['vehicle'] is Map && (r['vehicle'] as Map)['active'] != true) 'vehicle': null}),
     ];
   });
+
+  /// The `or` filter of [plannedShifts].
+  @visibleForTesting
+  static String plannedNow(DateTime now) {
+    String date(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    return 'service_date.eq.${date(now)},and(service_date.eq.${date(yesterday)},ends_at.gt."${now.toUtc().toIso8601String()}")';
+  }
 
   @override
   Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false}) =>

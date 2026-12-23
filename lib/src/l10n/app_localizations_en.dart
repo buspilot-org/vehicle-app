@@ -749,6 +749,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get introAllowed => 'Allowed. Thank you.';
 
   @override
+  String get introPracticeTitle => 'Try it once';
+
+  @override
+  String get introPracticeBody =>
+      'Before a drive, the app checks that your phone is ready. It looks like this. Nothing goes to the office now.';
+
+  @override
+  String get introPracticeLater =>
+      'When you start a drive, it also checks that the bus position arrives and that riders can see the bus.';
+
+  @override
   String get introMorningTitle => 'How a drive goes';
 
   @override

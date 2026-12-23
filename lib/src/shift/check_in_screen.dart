@@ -143,7 +143,7 @@ class CheckInScreen extends StatelessWidget {
                     action: l.retryButton,
                     onAction: c.retry,
                   ),
-                for (final p in plans) _PlanCard(plan: p, busy: busy, onStart: (v) => _start(context, v, plannedShiftId: p.id)),
+                for (final p in plans) _PlanCard(plan: p, now: c.now, busy: busy, onStart: (v) => _start(context, v, plannedShiftId: p.id)),
                 for (final b in bookings)
                   _BookingCard(
                     booking: b,
@@ -231,9 +231,10 @@ class CheckInScreen extends StatelessWidget {
 
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, required this.busy, required this.onStart});
+  const _PlanCard({required this.plan, required this.now, required this.busy, required this.onStart});
 
   final PlannedShift plan;
+  final DateTime now;
   final bool busy;
   final void Function(Vehicle v) onStart;
 
@@ -242,7 +243,11 @@ class _PlanCard extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final v = plan.vehicle;
-    final time = '${clockTime(context, plan.startsAt)}–${clockTime(context, plan.endsAt)}';
+    // With the date when it starts on another day: two night shifts in a
+    // row have the same times (vehicle-app#195).
+    final today = DateUtils.isSameDay(plan.startsAt, now);
+    final date = today ? '' : '${MaterialLocalizations.of(context).formatShortMonthDay(plan.startsAt)} ';
+    final time = '$date${clockTime(context, plan.startsAt)}–${clockTime(context, plan.endsAt)}';
     return Card(
       // Today's plan is the main thing on this screen: outlined in asagi.
       shape: RoundedRectangleBorder(
@@ -254,8 +259,7 @@ class _PlanCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Tag(l.todayPlan),
-            const SizedBox(height: 8),
+            if (today) ...[Tag(l.todayPlan), const SizedBox(height: 8)],
             if (v != null) Text(v.name, style: theme.textTheme.displaySmall),
             Text(time, style: theme.textTheme.titleMedium),
             if (plan.note != null && plan.note!.trim().isNotEmpty)

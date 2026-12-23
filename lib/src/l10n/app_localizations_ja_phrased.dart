@@ -654,6 +654,15 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get introAllowed => _p(super.introAllowed);
 
   @override
+  String get introPracticeTitle => _p(super.introPracticeTitle);
+
+  @override
+  String get introPracticeBody => _p(super.introPracticeBody);
+
+  @override
+  String get introPracticeLater => _p(super.introPracticeLater);
+
+  @override
   String get introMorningTitle => _p(super.introMorningTitle);
 
   @override

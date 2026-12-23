@@ -49,7 +49,9 @@ class TrackingConfig {
   static const defaultAccuracy = TrackingAccuracy.high;
 
   /// Longer than a stop at a bus stop or a red light, so GPS only pauses
-  /// when the bus is really parked.
+  /// when the bus is really parked. Not shorter to save requests
+  /// (vehicle-app#134): 2 minutes after the last position the engine takes
+  /// the bus as silent, and riders lose its live times during a layover.
   static const defaultStopTimeoutSeconds = 300;
 
   /// One position every 15 minutes while parked, so Buspilot still sees the

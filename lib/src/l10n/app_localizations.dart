@@ -1382,6 +1382,24 @@ abstract class AppLocalizations {
   /// **'Allowed. Thank you.'**
   String get introAllowed;
 
+  /// No description provided for @introPracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it once'**
+  String get introPracticeTitle;
+
+  /// No description provided for @introPracticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Before a drive, the app checks that your phone is ready. It looks like this. Nothing goes to the office now.'**
+  String get introPracticeBody;
+
+  /// No description provided for @introPracticeLater.
+  ///
+  /// In en, this message translates to:
+  /// **'When you start a drive, it also checks that the bus position arrives and that riders can see the bus.'**
+  String get introPracticeLater;
+
   /// No description provided for @introMorningTitle.
   ///
   /// In en, this message translates to:

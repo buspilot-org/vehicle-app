@@ -184,6 +184,19 @@ void main() {
     expect(findText('How a drive goes'), findsOneWidget);
   });
 
+  testWidgets('a practice step that comes later does not change the pages', (tester) async {
+    Widget intro(PracticeStep? practice) => localizedApp(
+      AfterSignInIntro(name: null, showPrivacy: false, permissions: _StepPermissions(all: true), onDone: () {}, practice: practice),
+      branded: true,
+    );
+    await tester.pumpWidget(intro(null));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(intro((context, {required step, required steps, required next, required back}) => const Text('practice')));
+    await tester.pumpAndSettle();
+    expect(find.text('practice'), findsNothing);
+    expect(findText('How a drive goes'), findsOneWidget);
+  });
+
   testWidgets('How it works shows the pages again and closes', (tester) async {
     await tester.pumpWidget(
       localizedApp(

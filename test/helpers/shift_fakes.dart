@@ -200,7 +200,7 @@ class FakeShiftApi implements ShiftApi {
   Future<List<Vehicle>> vehicles(String operatorId, StaffRole role) async => vehicleList;
 
   @override
-  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime day) async => plans;
+  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now) async => plans;
 
   /// The person's bookings (`vehicle_booking`); [bookingsError] fails the
   /// read.

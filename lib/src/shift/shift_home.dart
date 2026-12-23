@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../car/car_route.dart';
 import '../car/car_screen.dart';
+import '../check/practice_check_page.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
@@ -48,9 +49,10 @@ class ShiftHome extends StatefulWidget {
     this.keptTrips,
     this.carRoute,
     this.keepScreenOn,
+    this.dimScreen,
+    this.charging,
     this.roadMap,
     this.intro = false,
-    this.practice,
     this.reviewSignIn = false,
     this.onReady,
     this.openPage = openWebPage,
@@ -73,8 +75,14 @@ class ShiftHome extends StatefulWidget {
   /// give a fake one (vehicle-app#152).
   final CarRouteHandover Function(RoadController road)? carRoute;
 
-  /// Keeps the screen on while the on-the-road screen is shown.
+  /// Keeps the phone's screen on from the on-the-road screen ([OnRoadScreen.keepsAwake]).
   final Future<void> Function(bool on)? keepScreenOn;
+
+  /// See [OnRoadScreen.dimScreen].
+  final Future<void> Function(bool dim)? dimScreen;
+
+  /// See [OnRoadScreen.charging].
+  final Future<bool> Function()? charging;
 
   /// Draws the on-the-road map view (vehicle-app#127); null: none.
   final RoadMapBuilder? roadMap;
@@ -89,9 +97,6 @@ class ShiftHome extends StatefulWidget {
   /// this phone: greeting, missing permissions, a normal morning. Off in
   /// tests of the other screens.
   final bool intro;
-
-  /// "Try it once" in the intro; see [AfterSignInIntro.practice].
-  final PracticeStep? practice;
 
   /// The phone is set up with the app review setup (server#64): the sign-in
   /// screen's menu offers "Sign in for app review".
@@ -406,9 +411,29 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       key: ValueKey('intro-$userId'),
       name: _c.staffName,
       permissions: widget.permissions,
-      practice: widget.practice,
+      practice: _practice,
       showPrivacy: _introPrivacy,
       onDone: () => _introDone(userId),
+    );
+  }
+
+  /// "Try it once" in the intro (vehicle-app#40): the phone check without a
+  /// drive. Null (left out) where the phone check does not exist, or
+  /// without a bus the person may drive to ask Buspilot about.
+  PracticeStep? get _practice {
+    final api = widget.checkApi;
+    final phone = widget.phoneChecks;
+    final vehicle = _c.vehicles.firstOrNull;
+    if (api == null || phone == null || vehicle == null) return null;
+    return (context, {required step, required steps, required next, required back}) => PracticeCheckPage(
+      api: api,
+      phone: phone,
+      vehicleId: vehicle.id,
+      permissions: widget.permissions,
+      step: step,
+      steps: steps,
+      next: next,
+      back: back,
     );
   }
 
@@ -455,6 +480,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             key: const Key('on-road'),
             controller: _road!,
             keepScreenOn: widget.keepScreenOn,
+            dimScreen: widget.dimScreen,
+            charging: widget.charging,
             map: widget.roadMap,
             // Directions for a trip where only the destination matters
             // (vehicle-app#182); Crew keeps sending positions meanwhile.

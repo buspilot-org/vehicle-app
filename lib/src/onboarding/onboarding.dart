@@ -182,8 +182,8 @@ class AfterSignInIntro extends StatefulWidget {
   final VoidCallback onDone;
   final TrackingPermissions permissions;
 
-  /// Step 6, "Try it once": the system check (vehicle-app#18) in practice
-  /// mode, once it exists; null leaves the step out.
+  /// "Try it once": the phone check (vehicle-app#18) in practice mode
+  /// (`PracticeCheckPage`); null leaves the step out.
   final PracticeStep? practice;
 
   /// False for the first sign-in shortly after the privacy page was shown
@@ -197,6 +197,10 @@ class AfterSignInIntro extends StatefulWidget {
 class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBindingObserver {
   PermissionState? _state;
 
+  /// As it was when the intro started: no page appears or goes away while
+  /// the person is reading.
+  late final PracticeStep? _practice;
+
   /// The permissions this phone was missing when the intro started: their
   /// pages stay in the flow (showing "Done") once granted.
   List<_Need>? _needs;
@@ -206,6 +210,7 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
   @override
   void initState() {
     super.initState();
+    _practice = widget.practice;
     WidgetsBinding.instance.addObserver(this);
     _refresh();
   }
@@ -305,7 +310,7 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
           steps: steps,
         ),
       for (final n in needs) (step, steps) => _permissionPage(l, n, step, steps),
-      if (widget.practice != null) (step, steps) => widget.practice!(context, step: step, steps: steps, next: _next, back: _back),
+      if (_practice != null) (step, steps) => _practice(context, step: step, steps: steps, next: _next, back: _back),
       (step, steps) => morningPage(l, action: l.introGo, onAction: widget.onDone, step: step, steps: steps, onBack: step == 0 ? null : _back),
     ];
     final page = _page.clamp(0, pages.length - 1);

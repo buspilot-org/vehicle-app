@@ -193,7 +193,7 @@ class BusScreenShiftApi implements ShiftApi {
   }
 
   @override
-  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime day) async {
+  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now) async {
     final s = await _status();
     final m = s.member(_uid);
     final id = m?.plannedShiftId;
