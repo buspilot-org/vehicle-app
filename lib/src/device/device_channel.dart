@@ -85,6 +85,19 @@ class DeviceChannel {
   /// Dims this app's screen, or gives it the phone's own brightness back.
   Future<void> dimScreen(bool dim) => _channel.invokeMethod<void>('dimScreen', {'dim': dim});
 
+  /// How many positions the Traccar SDK keeps on the phone because they are
+  /// not sent yet (vehicle-app#186); null where that is not known (no
+  /// Android, the background service).
+  Future<int?> waitingPositions() async {
+    try {
+      return await _channel.invokeMethod<int>('waitingPositions');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// Opens the system list of battery optimisation exceptions. Returns false
   /// if it could not be opened (for example while in kiosk mode).
   Future<bool> openBatteryOptimizationSettings() async =>

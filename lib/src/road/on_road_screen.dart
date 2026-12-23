@@ -588,13 +588,18 @@ class _RoadBodyState extends State<_RoadBody> {
     final heading = lastName.isNotEmpty ? l.roadTo(lastName) : i18nText(trip.name, lang);
 
     // One calm notice at a time, the most useful first.
-    final String? notice = trip.stale
+    final String? said = trip.stale
         ? l.roadPositionMissing
         : trip.offRoute
         ? l.roadOffRoute
+        : controller.signedOut
+        ? l.roadSignedOut
         : controller.offline
         ? (controller.keptAt != null ? l.roadOfflineKept(planTime(controller.keptAt!)) : l.roadOffline)
         : null;
+    // With it, how many positions wait on the phone (vehicle-app#186).
+    final kept = positionsKeptText(l, controller);
+    final notice = kept == null ? said : [?said, kept].join('\n');
 
     final top = <Widget>[
       if (heading.isNotEmpty)
@@ -738,6 +743,13 @@ class PageDots extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "124 positions kept, sent when there is signal" while the last call
+/// failed (vehicle-app#186); null: nothing to say.
+String? positionsKeptText(AppLocalizations l, RoadController? road) {
+  final n = road?.keptPositions ?? 0;
+  return road != null && road.offline && !road.signedOut && n > 0 ? l.positionsKept(n) : null;
 }
 
 /// A time of day as on a dashboard clock or a timetable: 24 h, `08:35`.

@@ -3422,6 +3422,48 @@ abstract class AppLocalizations {
   /// **'Saved on this phone. Some answers need a look from the office; they will see them once there is signal.'**
   String get checklistFailedQueuedNote;
 
+  /// No description provided for @positionsKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 position kept, sent when there is signal.} other{{n} positions kept, sent when there is signal.}}'**
+  String positionsKept(int n);
+
+  /// No description provided for @roadSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out, so this screen is not updating. The drive and the bus location go on as usual.'**
+  String get roadSignedOut;
+
+  /// No description provided for @shiftSignInLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. The drive and the bus location go on as usual. Please sign in after your drive.'**
+  String get shiftSignInLater;
+
+  /// No description provided for @shiftBusScreenLater.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen lost its link to the office. The drive and the bus location go on as usual. Please tell the office after your drive.'**
+  String get shiftBusScreenLater;
+
+  /// No description provided for @signInBackToDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the drive'**
+  String get signInBackToDrive;
+
+  /// No description provided for @signInDriveGoesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The drive and the bus location go on while you sign in.'**
+  String get signInDriveGoesOn;
+
+  /// No description provided for @signInEndWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of your drive is saved on this phone. It goes to the office when you sign in.'**
+  String get signInEndWaits;
+
   /// No description provided for @roadOfflineKept.
   ///
   /// In en, this message translates to:

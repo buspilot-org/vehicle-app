@@ -5,6 +5,7 @@ import '../check/system_check.dart';
 import '../car/car_screen.dart';
 import '../car/car_tracking.dart';
 import '../l10n/l10n.dart';
+import '../road/on_road_screen.dart' show positionsKeptText;
 import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -183,7 +184,18 @@ class ShiftScreen extends StatelessWidget {
               ),
               // Started without connection from the shift kept on the phone
               // (vehicle-app#187): calm, nothing to do.
-              if (c.shiftKept) Notice(key: const Key('shift-kept'), text: l.shiftKeptOffline, icon: Icons.cloud_off),
+              if (c.shiftKept && !c.signInNeeded) Notice(key: const Key('shift-kept'), text: l.shiftKeptOffline, icon: Icons.cloud_off),
+              // The session is gone, the shift is not (vehicle-app#186): the
+              // sign-in waits until after the drive. A bus screen has none.
+              if (c.signInNeeded)
+                Notice(
+                  key: const Key('sign-in-later'),
+                  text: c.busScreen ? l.shiftBusScreenLater : l.shiftSignInLater,
+                  icon: Icons.login,
+                  action: c.busScreen || road?.moving == true ? null : l.signInButton,
+                  onAction: c.busy ? null : c.openSignIn,
+                ),
+              if (positionsKeptText(l, road) case final kept?) Notice(key: const Key('positions-kept'), text: kept, icon: Icons.save_outlined),
               Notice(
                 text: trackingText,
                 tone: trackingTone,

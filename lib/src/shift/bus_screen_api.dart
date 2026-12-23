@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../check/system_check_api.dart' show EngineTokens;
 import 'shift_api.dart';
 import 'shift_models.dart';
 
@@ -91,9 +92,14 @@ class BusScreenStatus {
 }
 
 class BusScreenShiftApi implements ShiftApi {
-  BusScreenShiftApi(this._client);
+  BusScreenShiftApi(this._client, {EngineTokens? tokens}) : _tokens = tokens ?? EngineTokens.of(_client);
 
   final SupabaseClient _client;
+  final EngineTokens _tokens;
+
+  /// A call with the bus's session; see [SupabaseShiftApi.guard].
+  Future<T> _call<T>(Future<T> Function() f) => SupabaseShiftApi.guard(_tokens, f, signedIn: () => busSignedIn);
+
   String? _picked;
 
   /// The last status read, or null before the first.
@@ -110,7 +116,7 @@ class BusScreenShiftApi implements ShiftApi {
   void pick(String? userId) => _picked = userId;
 
   /// The bus, today's crew and the open shift, read again.
-  Future<BusScreenStatus> loadStatus() => SupabaseShiftApi.guard(() async {
+  Future<BusScreenStatus> loadStatus() => _call(() async {
     final r = await _client.rpc<dynamic>('bus_screen_status');
     final s = BusScreenStatus.fromJson(Map<String, dynamic>.from(r as Map));
     status = s;
@@ -203,7 +209,7 @@ class BusScreenShiftApi implements ShiftApi {
 
   @override
   Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false}) =>
-      SupabaseShiftApi.guard(() async {
+      _call(() async {
         final r = await _client.rpc<dynamic>(
           'bus_start_shift',
           params: {'p_user_id': _uid, 'p_planned_shift_id': plannedShiftId, 'p_takeover': takeover},
@@ -219,7 +225,7 @@ class BusScreenShiftApi implements ShiftApi {
   Future<void> logBooking({required String bookingId, double? km, double? fuelLitres, String? notes}) => Future.error(_notHere);
 
   @override
-  Future<TripsToday> tripsToday(String operatorId) => SupabaseShiftApi.guard(() async {
+  Future<TripsToday> tripsToday(String operatorId) => _call(() async {
     final r = await _client.rpc<dynamic>('bus_trips_today', params: {'p_user_id': _uid});
     return TripsToday.fromJson(Map<String, dynamic>.from(r as Map));
   });
@@ -230,13 +236,13 @@ class BusScreenShiftApi implements ShiftApi {
       Future.error(_notHere);
 
   @override
-  Future<String> endShift(String shiftId, {DateTime? endedAt}) => SupabaseShiftApi.guard(() async {
+  Future<String> endShift(String shiftId, {DateTime? endedAt}) => _call(() async {
     final r = await _client.rpc<dynamic>('bus_end_shift', params: {'p_shift_id': shiftId, ...SupabaseShiftApi.endedAtParam(endedAt)});
     return (r as Map)['status'] as String;
   });
 
   @override
-  Future<String> endTripEarly(String tripInstanceId, {String? reason}) => SupabaseShiftApi.guard(() async {
+  Future<String> endTripEarly(String tripInstanceId, {String? reason}) => _call(() async {
     final r = await _client.rpc<dynamic>('bus_end_trip_early', params: {'p_trip_instance_id': tripInstanceId, 'p_reason': reason});
     return (r as Map)['status'] as String;
   });
@@ -246,7 +252,7 @@ class BusScreenShiftApi implements ShiftApi {
   Future<Shift> joinShift(String shiftId) => Future.error(_notHere);
 
   /// One shift of this bus with its current crew (`bus_shift`), or null.
-  Future<(Shift, List<({String userId, CrewRole role})>)?> _shift(String shiftId) => SupabaseShiftApi.guard(() async {
+  Future<(Shift, List<({String userId, CrewRole role})>)?> _shift(String shiftId) => _call(() async {
     final r = await _client.rpc<dynamic>('bus_shift', params: {'p_shift_id': shiftId});
     if (r is! Map) return null;
     final j = Map<String, dynamic>.from(r);
@@ -308,7 +314,7 @@ class BusScreenShiftApi implements ShiftApi {
 
   /// The bus's checklists (`bus_checklists()`: the screen cannot read the
   /// table), the same rows as on a phone.
-  Future<List<Map<String, dynamic>>> _checklists() => SupabaseShiftApi.guard(() async {
+  Future<List<Map<String, dynamic>>> _checklists() => _call(() async {
     final r = await _client.rpc<dynamic>('bus_checklists');
     return [
       for (final c in (r as List? ?? const []))
@@ -354,7 +360,7 @@ class BusScreenShiftApi implements ShiftApi {
     String? deviceId,
     String? clientId,
     DateTime? checkedAt,
-  }) => SupabaseShiftApi.guard(() async {
+  }) => _call(() async {
     final r = await _client.rpc<dynamic>(
       'bus_submit_checklist',
       params: {

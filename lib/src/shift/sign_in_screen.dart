@@ -39,6 +39,16 @@ class _SignInScreenState extends State<SignInScreen> {
             EndedNotice(shift: ended, onDismiss: c.dismissEndedNotice, margin: EdgeInsets.zero),
             const SizedBox(height: 16),
           ],
+          // Opened during the shift (vehicle-app#186): the way back first.
+          if (c.shift != null) ...[
+            Notice(text: l.signInDriveGoesOn, margin: EdgeInsets.zero),
+            const SizedBox(height: 12),
+            OutlinedButton(key: const Key('back-to-drive'), onPressed: c.backToShift, child: Text(l.signInBackToDrive)),
+            const SizedBox(height: 20),
+          ] else if (c.endWaitsForSignIn) ...[
+            Notice(key: const Key('end-waits'), text: l.signInEndWaits, margin: EdgeInsets.zero),
+            const SizedBox(height: 16),
+          ],
           // No operator name before sign-in (vehicle-app#108): the operator's
           // record is not readable yet, and a name kept from the setup may be
           // out of date.

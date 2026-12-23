@@ -1674,6 +1674,27 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get checklistFailedQueuedNote => _p(super.checklistFailedQueuedNote);
 
   @override
+  String positionsKept(int n) => _p(super.positionsKept(n));
+
+  @override
+  String get roadSignedOut => _p(super.roadSignedOut);
+
+  @override
+  String get shiftSignInLater => _p(super.shiftSignInLater);
+
+  @override
+  String get shiftBusScreenLater => _p(super.shiftBusScreenLater);
+
+  @override
+  String get signInBackToDrive => _p(super.signInBackToDrive);
+
+  @override
+  String get signInDriveGoesOn => _p(super.signInDriveGoesOn);
+
+  @override
+  String get signInEndWaits => _p(super.signInEndWaits);
+
+  @override
   String roadOfflineKept(String time) => _p(super.roadOfflineKept(time));
 
   @override

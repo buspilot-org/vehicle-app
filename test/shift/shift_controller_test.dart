@@ -214,7 +214,8 @@ void main() {
       tracking.appWatches = 0;
       api.failNext = const ShiftApiException(ShiftApiError.signedOut);
       await tick(ShiftController.pollInterval);
-      expect(c.phase, ShiftPhase.signedOut);
+      expect(c.phase, ShiftPhase.inShift);
+      expect(c.signInNeeded, isTrue);
       c.engineSawShift(shiftId);
       await tick(ShiftController.pollInterval);
       expect(tracking.appWatches, 0);

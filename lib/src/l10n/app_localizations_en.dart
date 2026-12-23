@@ -1984,6 +1984,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saved on this phone. Some answers need a look from the office; they will see them once there is signal.';
 
   @override
+  String positionsKept(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n positions kept, sent when there is signal.',
+      one: '1 position kept, sent when there is signal.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get roadSignedOut =>
+      'You were signed out, so this screen is not updating. The drive and the bus location go on as usual.';
+
+  @override
+  String get shiftSignInLater =>
+      'You were signed out. The drive and the bus location go on as usual. Please sign in after your drive.';
+
+  @override
+  String get shiftBusScreenLater =>
+      'This screen lost its link to the office. The drive and the bus location go on as usual. Please tell the office after your drive.';
+
+  @override
+  String get signInBackToDrive => 'Back to the drive';
+
+  @override
+  String get signInDriveGoesOn =>
+      'The drive and the bus location go on while you sign in.';
+
+  @override
+  String get signInEndWaits =>
+      'The end of your drive is saved on this phone. It goes to the office when you sign in.';
+
+  @override
   String roadOfflineKept(String time) {
     return 'No connection. Shown as of $time. The screen updates by itself.';
   }

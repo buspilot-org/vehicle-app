@@ -86,6 +86,16 @@ class FakeShiftApi implements ShiftApi {
   /// No connection: every call fails until cleared.
   bool offline = false;
 
+  /// The server refuses the session (expired, revoked) although the phone
+  /// still has one.
+  bool sessionRefused = false;
+
+  /// As the real calls: nothing without a session the server takes.
+  void _needSession() {
+    if (offline && user != null) throw const ShiftApiException(ShiftApiError.network);
+    if (user == null || sessionRefused) throw const ShiftApiException(ShiftApiError.signedOut);
+  }
+
   void _maybeFail() {
     if (offline) throw const ShiftApiException(ShiftApiError.network);
     final f = failNext;
@@ -127,6 +137,7 @@ class FakeShiftApi implements ShiftApi {
   Future<void> verifyCode(String email, String code) async {
     calls.add('verify $email $code');
     user = signInUser;
+    sessionRefused = false;
   }
 
   /// Holds [signInWithPassword] until completed (tests of a slow sign-in).
@@ -173,6 +184,7 @@ class FakeShiftApi implements ShiftApi {
     // Answers for the person signed in when the request was sent.
     final u = user;
     await staffSelfGate?.future;
+    if (sessionRefused) _needSession();
     _maybeFail();
     final r = role;
     if (u == null || r == null) return null;
@@ -301,6 +313,7 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<String> endShift(String id, {DateTime? endedAt}) async {
     endShiftTries++;
+    _needSession();
     _maybeFail();
     await endGate?.future;
     if (endShiftFailures > 0) {
@@ -343,6 +356,7 @@ class FakeShiftApi implements ShiftApi {
 
   @override
   Future<Shift?> shift(String id) async {
+    _needSession();
     _maybeFail();
     final hook = duringShiftCall;
     duringShiftCall = null;
@@ -375,6 +389,7 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment) async {
     checklistsForCalls++;
+    _needSession();
     if (offline) throw const ShiftApiException(ShiftApiError.network);
     return checklists.where((c) => c.moment == moment).toList();
   }
@@ -408,6 +423,7 @@ class FakeShiftApi implements ShiftApi {
     String? clientId,
     DateTime? checkedAt,
   }) async {
+    _needSession();
     _maybeFail();
     calls.add('submitChecklist $checklistId');
     final first = clientId == null ? null : _runs[clientId];

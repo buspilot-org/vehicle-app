@@ -66,7 +66,7 @@ extension ShiftControllerOutbox on ShiftController {
   /// null when none were kept.
   Future<List<Checklist>?> keptEndChecklists() async {
     final s = shift;
-    final uid = api.userId;
+    final uid = _person;
     return s == null || uid == null ? null : _endLists.load(uid, s);
   }
 
@@ -83,7 +83,7 @@ extension ShiftControllerOutbox on ShiftController {
     list,
     OutboxItem(
       kind: OutboxKind.checklist,
-      userId: api.userId ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
+      userId: _person ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
       shiftId: shiftId,
       clientId: newClientId(),
       at: _clock(),

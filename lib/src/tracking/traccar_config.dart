@@ -17,7 +17,11 @@ const stationaryRadiusMeters = 100;
 ///
 /// Fixed choices (not in the settings):
 /// - `buffer: true`: positions are stored in the SDK's SQLite queue and
-///   retried, so nothing is lost while offline.
+///   retried, so nothing is lost while offline. The queue has no size limit
+///   (a full day offline is a few thousand rows), and a position leaves it
+///   only once the engine has answered 2xx. `stop()` keeps it: what is left
+///   goes out when Android reports a working connection and the app runs
+///   (or runs again; checked with version 1.1.4, vehicle-app#186). `DeviceChannel.kt` counts its rows.
 /// - `wakeLock: true`: the SDK holds a partial wake lock only while tracking
 ///   and moving (released while stop detection has paused GPS). It keeps the
 ///   CPU awake for our background service too, so tag and health events are

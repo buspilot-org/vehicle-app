@@ -1861,6 +1861,31 @@ class AppLocalizationsJa extends AppLocalizations {
       'この端末に保存しました。事務所で確認が必要な回答があります。電波が戻ると事務所に届きます。';
 
   @override
+  String positionsKept(int n) {
+    return '位置情報$n件を保存しています。電波が戻ったら自動で送ります。';
+  }
+
+  @override
+  String get roadSignedOut => 'ログインが切れたため、この画面は更新されません。\n運行と位置情報はそのまま続きます。';
+
+  @override
+  String get shiftSignInLater =>
+      'ログインが切れました。運行と位置情報はそのまま続きます。\n運行が終わったら、ログインしてください。';
+
+  @override
+  String get shiftBusScreenLater =>
+      'この画面と事務所の接続が切れました。運行と位置情報はそのまま続きます。\n運行が終わったら、事務所に伝えてください。';
+
+  @override
+  String get signInBackToDrive => '運行に戻る';
+
+  @override
+  String get signInDriveGoesOn => 'ログインの手続き中も、運行と位置情報はそのまま続きます。';
+
+  @override
+  String get signInEndWaits => '終了の記録はこの端末に保存しています。ログインすると事務所に送られます。';
+
+  @override
   String roadOfflineKept(String time) {
     return '通信できません。$time時点の表示です。\nつながると自動で更新されます。';
   }

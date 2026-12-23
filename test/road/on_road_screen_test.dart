@@ -103,14 +103,43 @@ void main() {
       expect(c.trip, isNull);
     });
 
-    test('signed out clears the trip', () async {
+    test('a refused session keeps the trip and its copy (vehicle-app#186)', () async {
       final api = FakeRoadApi(tripNow: demoTrip());
       final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0);
       addTearDown(c.dispose);
       await c.refresh();
       api.fail = const EngineCheckException(401);
       await c.refresh();
-      expect(c.trip, isNull);
+      expect(c.trip, isNotNull);
+      expect(c.checkRefusals, 1);
+      expect(c.signedOut, isTrue);
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      expect(c.signedOut, isFalse, reason: 'now simply offline');
+    });
+
+    test('counts the positions on the phone while offline only', () async {
+      final api = FakeRoadApi(tripNow: demoTrip());
+      var counts = 0;
+      final c = RoadController(
+        api: api,
+        vehicleId: 'v2',
+        clock: () => t0,
+        countPositions: () async => ++counts * 100,
+      );
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(counts, 0);
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.keptPositions, 100);
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.keptPositions, 200);
+      api.fail = null;
+      await c.refresh();
+      expect(c.keptPositions, isNull);
     });
 
     test('start polls once at a time; pause stops it', () async {
@@ -148,10 +177,11 @@ void main() {
       Size? size,
       RoadMapBuilder? map,
       Future<bool> Function(Uri uri)? openMaps,
+      Future<int?> Function()? countPositions,
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
-      road = RoadController(api: api, vehicleId: 'v2', clock: () => now);
+      road = RoadController(api: api, vehicleId: 'v2', clock: () => now, countPositions: countPositions);
       addTearDown(road.dispose);
       await road.refresh();
       tester.view.physicalSize = size != null ? size * 2.75 : (landscape ? const Size(2400, 1080) : const Size(1080, 2400));
@@ -175,6 +205,41 @@ void main() {
       );
       await tester.pump();
     }
+
+    group('without signal or session (vehicle-app#186)', () {
+      testWidgets('says how many positions the phone keeps', (tester) async {
+        await pumpRoad(tester, demoTrip(), countPositions: () async => 124);
+        expect(find.textContaining('124', findRichText: true), findsNothing);
+        api.fail = const EngineCheckException(null);
+        await road.refresh();
+        await tester.pump();
+        expect(find.textContaining('No connection.', findRichText: true), findsOneWidget);
+        expect(find.textContaining('124 positions kept, sent when there is signal.', findRichText: true), findsOneWidget);
+        api.fail = null;
+        await road.refresh();
+        await tester.pump();
+        expect(find.textContaining('124', findRichText: true), findsNothing);
+      });
+
+      testWidgets('nothing kept: only the connection', (tester) async {
+        await pumpRoad(tester, demoTrip(), countPositions: () async => 0);
+        api.fail = const EngineCheckException(null);
+        await road.refresh();
+        await tester.pump();
+        expect(find.textContaining('No connection.', findRichText: true), findsOneWidget);
+        expect(find.textContaining('kept', findRichText: true), findsNothing);
+      });
+
+      testWidgets('signed out: says so, not "no connection"', (tester) async {
+        await pumpRoad(tester, demoTrip(), countPositions: () async => 3);
+        api.fail = const EngineCheckException(401);
+        await road.refresh();
+        await tester.pump();
+        expect(find.textContaining('this screen is not updating', findRichText: true), findsOneWidget);
+        expect(find.textContaining('No connection.', findRichText: true), findsNothing);
+        expect(find.textContaining('kept', findRichText: true), findsNothing);
+      });
+    });
 
     group('Google Maps (vehicle-app#182)', () {
       testWidgets('no button without a place for the destination, or without a way to open links', (tester) async {

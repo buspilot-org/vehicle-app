@@ -256,7 +256,7 @@ class ShiftOutbox {
         try {
           await api.shift(mine.first.shiftId);
         } on ShiftApiException catch (e) {
-          if (e.unreachable || e.error == ShiftApiError.signedOut) return false;
+          if (e.mayWait) return false;
         }
         reached = true;
         continue;
@@ -265,7 +265,7 @@ class ShiftOutbox {
       try {
         await _send(api, item);
       } on ShiftApiException catch (e) {
-        if (e.unreachable || e.error == ShiftApiError.signedOut) return false;
+        if (e.mayWait) return false;
         debugPrint('Shift outbox: the server refused the ${item.kind.name} ${item.clientId} of shift ${item.shiftId} for good, dropped: $e');
         if (item.kind == OutboxKind.checklist) await _noteUndelivered(userId);
       } finally {
@@ -379,14 +379,15 @@ class OutboxSender {
   }
 
   /// Sends the checklist run [item] of [list] at once with its run ID and
-  /// time, so a lost reply can be sent again safely. Without signal it waits
+  /// time, so a lost reply can be sent again safely. Without signal, or
+  /// without a session (vehicle-app#186), it waits
   /// (sent before the end that follows) and the result is worked out here
   /// ([localChecklistResult]).
   Future<ChecklistResult> submitChecklist(Checklist list, OutboxItem item) async {
     try {
       return await _sendChecklist(api, item);
     } on ShiftApiException catch (e) {
-      if (!e.unreachable) rethrow;
+      if (!e.mayWait) rethrow;
       await add(item);
       return localChecklistResult(list, item.answers!, item.clientId);
     }

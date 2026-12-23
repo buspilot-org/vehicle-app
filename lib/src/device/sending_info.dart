@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../tracking/tracking_controller.dart';
+import 'device_channel.dart';
 
 /// What the device status screen shows about sending the bus location.
 @immutable
@@ -16,7 +17,7 @@ class SendingInfo {
   /// Whether the newest send attempt did not get through.
   final bool lastFailed;
 
-  /// Reports (tags, phone health) waiting to be sent; null if unknown.
+  /// Positions and reports (tags, phone health) waiting to be sent; null if unknown.
   final int? waiting;
 
   /// The ID the office sees for this phone.
@@ -34,9 +35,11 @@ abstract class SendingSource implements Listenable {
 /// [SendingSource] of the app: the Traccar Client SDK's log and the
 /// background service's status, through [TrackingController].
 class TrackingSendingSource implements SendingSource {
-  TrackingSendingSource(this.controller);
+  TrackingSendingSource(this.controller, {DeviceChannel? device}) : _device = device ?? DeviceChannel();
 
   final TrackingController controller;
+  final DeviceChannel _device;
+  int? _positions;
 
   @override
   void addListener(VoidCallback listener) => controller.addListener(listener);
@@ -45,17 +48,22 @@ class TrackingSendingSource implements SendingSource {
   void removeListener(VoidCallback listener) => controller.removeListener(listener);
 
   @override
-  Future<void> refresh() => controller.refreshLogs();
+  Future<void> refresh() async {
+    _positions = await _device.waitingPositions();
+    await controller.refreshLogs();
+  }
 
   @override
   SendingInfo get info {
     final c = controller;
+    final events = c.companionRunning ? c.companion.eventQueueLength : null;
+    final positions = _positions;
     final (lastSent, lastFailed) = lastUpload([for (final e in c.logs) (DateTime.fromMillisecondsSinceEpoch(e.time), e.message)]);
     return SendingInfo(
       sharing: c.running,
       lastSent: lastSent,
       lastFailed: c.running && lastFailed,
-      waiting: c.companionRunning ? c.companion.eventQueueLength : null,
+      waiting: events == null && positions == null ? null : (events ?? 0) + (positions ?? 0),
       phoneCode: c.config?.deviceId,
     );
   }
