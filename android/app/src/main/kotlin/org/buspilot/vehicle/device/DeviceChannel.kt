@@ -43,7 +43,7 @@ object DeviceChannel {
                     // Only this window; the phone's own brightness setting stays.
                     val attributes = activity.window.attributes
                     attributes.screenBrightness =
-                        if (call.argument<Boolean>("dim") == true) 0.01f
+                        if (call.argument<Boolean>("dim") == true) 0.05f
                         else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                     activity.window.attributes = attributes
                     result.success(null)

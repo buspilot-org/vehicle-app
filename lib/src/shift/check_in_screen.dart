@@ -245,7 +245,8 @@ class _PlanCard extends StatelessWidget {
     final v = plan.vehicle;
     // With the date when it starts on another day: two night shifts in a
     // row have the same times (vehicle-app#195).
-    final date = DateUtils.isSameDay(plan.startsAt, now) ? '' : '${MaterialLocalizations.of(context).formatShortMonthDay(plan.startsAt)} ';
+    final today = DateUtils.isSameDay(plan.startsAt, now);
+    final date = today ? '' : '${MaterialLocalizations.of(context).formatShortMonthDay(plan.startsAt)} ';
     final time = '$date${clockTime(context, plan.startsAt)}–${clockTime(context, plan.endsAt)}';
     return Card(
       // Today's plan is the main thing on this screen: outlined in asagi.
@@ -258,8 +259,7 @@ class _PlanCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Tag(l.todayPlan),
-            const SizedBox(height: 8),
+            if (today) ...[Tag(l.todayPlan), const SizedBox(height: 8)],
             if (v != null) Text(v.name, style: theme.textTheme.displaySmall),
             Text(time, style: theme.textTheme.titleMedium),
             if (plan.note != null && plan.note!.trim().isNotEmpty)

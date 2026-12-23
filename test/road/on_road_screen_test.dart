@@ -819,54 +819,91 @@ void main() {
 
       final early = DateTime(2026, 11, 30, 7, 20);
 
+      /// Time passes, and the screen redraws.
+      Future<void> later(WidgetTester tester, Duration d) async {
+        now = now.add(d);
+        await tester.pump(OnRoadScreen.redrawEvery);
+        await tester.pump();
+      }
+
       testWidgets('waiting: on but dim, bright from 5 minutes before the departure', (tester) async {
         final awake = <bool>[], dim = <bool>[];
         await pumpRoad(tester, waiting(), at: early, awake: awake, dim: dim);
         expect(awake, [true]);
+        expect(dim, isEmpty, reason: 'just opened');
+        await later(tester, const Duration(seconds: 30));
         expect(dim, [true]);
-        now = DateTime(2026, 11, 30, 7, 35, 30);
-        await tester.pump(OnRoadScreen.redrawEvery);
+        await later(tester, const Duration(minutes: 15));
         expect(dim, [true, false]);
         expect(awake, [true]);
       });
 
-      testWidgets('a touch brightens it for a while', (tester) async {
+      testWidgets('a touch brightens it for a while and presses nothing', (tester) async {
         final dim = <bool>[];
-        await pumpRoad(tester, waiting(), at: early, dim: dim);
-        await tester.tapAt(const Offset(200, 400));
+        var opened = 0;
+        await pumpRoad(tester, waiting(), at: early, dim: dim, onDetails: () => opened++);
+        await later(tester, const Duration(seconds: 30));
+        final details = tester.getCenter(find.byKey(const Key('road-shift-details')));
+        await tester.tapAt(details);
+        await tester.pump();
         expect(dim, [true, false]);
-        now = early.add(const Duration(seconds: 15));
-        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(opened, 0);
+        await tester.tapAt(details);
+        expect(opened, 1, reason: 'bright: the button works');
+        await later(tester, const Duration(seconds: 15));
         expect(dim, [true, false]);
-        now = early.add(const Duration(seconds: 30));
-        await tester.pump(OnRoadScreen.redrawEvery);
+        await later(tester, const Duration(seconds: 15));
         expect(dim, [true, false, true]);
       });
 
-      testWidgets('bright while something is open above it, and after leaving', (tester) async {
+      testWidgets('bright under another page, a while after it, and after leaving', (tester) async {
         final dim = <bool>[];
         await pumpRoad(tester, waiting(), at: early, dim: dim);
+        await later(tester, const Duration(seconds: 30));
         final nav = Navigator.of(tester.element(find.byType(OnRoadScreen)));
         nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
         await tester.pumpAndSettle();
-        await tester.pump(OnRoadScreen.redrawEvery);
+        await later(tester, const Duration(minutes: 1));
         expect(dim, [true, false]);
         nav.pop();
         await tester.pumpAndSettle();
-        await tester.pump(OnRoadScreen.redrawEvery);
+        await later(tester, const Duration(seconds: 15));
+        expect(dim, [true, false], reason: 'just came back');
+        await later(tester, const Duration(seconds: 15));
         expect(dim, [true, false, true]);
         await tester.pumpWidget(const SizedBox());
         expect(dim, [true, false, true, false]);
+      });
+
+      testWidgets('back from another app or the lock screen: bright', (tester) async {
+        final dim = <bool>[];
+        await pumpRoad(tester, waiting(), at: early, dim: dim);
+        await later(tester, const Duration(seconds: 30));
+        for (final s in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+        }
+        expect(dim, [true, false]);
+      });
+
+      testWidgets('without connection: bright (the bus may have left)', (tester) async {
+        final dim = <bool>[];
+        await pumpRoad(tester, waiting(), at: early, dim: dim);
+        await later(tester, const Duration(seconds: 30));
+        api.fail = const EngineCheckException(null);
+        await road.refresh();
+        await tester.pump();
+        expect(road.offline, isTrue);
+        expect(dim, [true, false]);
       });
 
       testWidgets('on external power: bright, and dim when unplugged', (tester) async {
         final awake = <bool>[], dim = <bool>[];
         var plugged = true;
         await pumpRoad(tester, waiting(), at: early, awake: awake, dim: dim, charging: () async => plugged);
+        await later(tester, const Duration(minutes: 1));
         expect(dim, isEmpty);
         plugged = false;
-        await tester.pump(OnRoadScreen.redrawEvery);
-        await tester.pump();
+        await later(tester, const Duration(seconds: 15));
         expect(dim, [true]);
         expect(awake, [true]);
       });
@@ -1015,7 +1052,7 @@ void main() {
       roadApi = FakeRoadApi();
     });
 
-    Future<void> startShift(WidgetTester tester, {SystemCheckApi? checkApi, PhoneChecks? phone, DateTime Function()? clock}) async {
+    Future<void> startShift(WidgetTester tester, {SystemCheckApi? checkApi, PhoneChecks? phone, DateTime Function()? clock, Future<void> Function(bool dim)? dimScreen}) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
@@ -1023,7 +1060,7 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         localizedApp(
-          ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi, checkApi: checkApi, phoneChecks: phone),
+          ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi, checkApi: checkApi, phoneChecks: phone, dimScreen: dimScreen),
           branded: true,
         ),
       );
@@ -1037,6 +1074,21 @@ void main() {
       expect(findText('This phone shares the bus location.'), findsOneWidget);
       expect(find.byKey(const Key('open-road')), findsNothing);
       expect(roadApi.calls, contains('check v2'));
+    });
+
+    testWidgets('a long wait at the first stop dims the phone; leaving gives it back', (tester) async {
+      final dim = <bool>[];
+      final early = t0.subtract(const Duration(minutes: 20));
+      roadApi.tripNow = demoTrip(reached: 0, status: 'planned', atStartStop: true);
+      var at = early;
+      await startShift(tester, clock: () => at, dimScreen: (on) async => dim.add(on));
+      expect(find.byKey(const Key('on-road')), findsOneWidget);
+      at = early.add(const Duration(seconds: 30));
+      await tester.pump(OnRoadScreen.redrawEvery);
+      await tester.pump();
+      expect(dim, [true]);
+      await tester.pumpWidget(const SizedBox());
+      expect(dim, [true, false]);
     });
 
     testWidgets('a running trip shows the on-the-road screen; shift details and back', (tester) async {

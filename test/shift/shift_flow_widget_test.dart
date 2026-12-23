@@ -454,5 +454,6 @@ void main() {
     await pumpHome(tester);
     expect(find.textContaining('Dec 1 ', findRichText: true), findsOneWidget);
     expect(find.textContaining('Nov 30 ', findRichText: true), findsNothing);
+    expect(findText('Today'), findsOneWidget);
   });
 }
