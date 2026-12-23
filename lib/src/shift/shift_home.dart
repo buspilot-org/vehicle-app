@@ -49,6 +49,7 @@ class ShiftHome extends StatefulWidget {
     this.keptTrips,
     this.carRoute,
     this.keepScreenOn,
+    this.dimScreen,
     this.charging,
     this.roadMap,
     this.intro = false,
@@ -76,6 +77,9 @@ class ShiftHome extends StatefulWidget {
 
   /// Keeps the phone's screen on from the on-the-road screen ([OnRoadScreen.keepsAwake]).
   final Future<void> Function(bool on)? keepScreenOn;
+
+  /// See [OnRoadScreen.dimScreen].
+  final Future<void> Function(bool dim)? dimScreen;
 
   /// See [OnRoadScreen.charging].
   final Future<bool> Function()? charging;
@@ -476,6 +480,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             key: const Key('on-road'),
             controller: _road!,
             keepScreenOn: widget.keepScreenOn,
+            dimScreen: widget.dimScreen,
             charging: widget.charging,
             map: widget.roadMap,
             // Directions for a trip where only the destination matters

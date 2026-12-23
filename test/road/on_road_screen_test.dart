@@ -137,6 +137,7 @@ void main() {
       RoadTrip trip, {
       DateTime? at,
       List<bool>? awake,
+      List<bool>? dim,
       Future<bool> Function()? charging,
       VoidCallback? onDetails,
       Future<void> Function()? onCheck,
@@ -164,6 +165,7 @@ void main() {
             onShiftDetails: onDetails,
             onPhoneCheck: onCheck,
             keepScreenOn: awake == null ? null : (on) async => awake.add(on),
+            dimScreen: dim == null ? null : (on) async => dim.add(on),
             charging: charging,
             holdWhileMoving: holdWhileMoving,
             openMaps: openMaps,
@@ -815,44 +817,78 @@ void main() {
       // Waiting at the first stop; planned departure 07:40:30.
       RoadTrip waiting() => demoTrip(reached: 0, status: 'planned', atStartStop: true);
 
-      testWidgets('waiting: only from 5 minutes before the departure', (tester) async {
-        final awake = <bool>[];
-        await pumpRoad(tester, waiting(), at: DateTime(2026, 11, 30, 7, 20), awake: awake);
-        expect(awake, isEmpty);
+      final early = DateTime(2026, 11, 30, 7, 20);
+
+      testWidgets('waiting: on but dim, bright from 5 minutes before the departure', (tester) async {
+        final awake = <bool>[], dim = <bool>[];
+        await pumpRoad(tester, waiting(), at: early, awake: awake, dim: dim);
+        expect(awake, [true]);
+        expect(dim, [true]);
         now = DateTime(2026, 11, 30, 7, 35, 30);
         await tester.pump(OnRoadScreen.redrawEvery);
+        expect(dim, [true, false]);
         expect(awake, [true]);
       });
 
-      testWidgets('waiting on external power: on, and off again when unplugged', (tester) async {
-        final awake = <bool>[];
+      testWidgets('a touch brightens it for a while', (tester) async {
+        final dim = <bool>[];
+        await pumpRoad(tester, waiting(), at: early, dim: dim);
+        await tester.tapAt(const Offset(200, 400));
+        expect(dim, [true, false]);
+        now = early.add(const Duration(seconds: 15));
+        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(dim, [true, false]);
+        now = early.add(const Duration(seconds: 30));
+        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(dim, [true, false, true]);
+      });
+
+      testWidgets('bright while something is open above it, and after leaving', (tester) async {
+        final dim = <bool>[];
+        await pumpRoad(tester, waiting(), at: early, dim: dim);
+        final nav = Navigator.of(tester.element(find.byType(OnRoadScreen)));
+        nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+        await tester.pumpAndSettle();
+        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(dim, [true, false]);
+        nav.pop();
+        await tester.pumpAndSettle();
+        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(dim, [true, false, true]);
+        await tester.pumpWidget(const SizedBox());
+        expect(dim, [true, false, true, false]);
+      });
+
+      testWidgets('on external power: bright, and dim when unplugged', (tester) async {
+        final awake = <bool>[], dim = <bool>[];
         var plugged = true;
-        await pumpRoad(tester, waiting(), at: DateTime(2026, 11, 30, 7, 20), awake: awake, charging: () async => plugged);
-        expect(awake, [true]);
+        await pumpRoad(tester, waiting(), at: early, awake: awake, dim: dim, charging: () async => plugged);
+        expect(dim, isEmpty);
         plugged = false;
         await tester.pump(OnRoadScreen.redrawEvery);
         await tester.pump();
-        expect(awake, [true, false]);
-      });
-
-      testWidgets('driving: on without power, also when the battery cannot be read', (tester) async {
-        final awake = <bool>[];
-        await pumpRoad(tester, demoTrip(), awake: awake, charging: () async => throw Exception('no battery'));
-        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(dim, [true]);
         expect(awake, [true]);
       });
 
-      test('on the way to the first stop: on, however early', () {
-        final view = RoadView.of(demoTrip(reached: 0, status: 'planned'), DateTime(2026, 11, 30, 7));
-        expect(view.ring, RingMode.toFirstStop);
-        expect(OnRoadScreen.keepsAwake(view, charging: false, now: DateTime(2026, 11, 30, 7)), isTrue);
+      testWidgets('driving: on and bright, also when the battery cannot be read', (tester) async {
+        final awake = <bool>[], dim = <bool>[];
+        await pumpRoad(tester, demoTrip(), awake: awake, dim: dim, charging: () async => throw Exception('no battery'));
+        await tester.pump(OnRoadScreen.redrawEvery);
+        expect(awake, [true]);
+        expect(dim, isEmpty);
       });
 
-      test('no trip or an ended one: only on external power', () {
-        expect(OnRoadScreen.keepsAwake(null, charging: false, now: t0), isFalse);
-        expect(OnRoadScreen.keepsAwake(null, charging: true, now: t0), isTrue);
-        final over = RoadView.of(demoTrip(status: 'completed'), t0);
-        expect(OnRoadScreen.keepsAwake(over, charging: false, now: t0), isFalse);
+      test('on the way to the first stop: bright, however early', () {
+        final view = RoadView.of(demoTrip(reached: 0, status: 'planned'), early);
+        expect(view.ring, RingMode.toFirstStop);
+        expect(OnRoadScreen.dims(view, charging: false, now: early), isFalse);
+      });
+
+      test('no trip or an ended one: on only with external power', () {
+        expect(OnRoadScreen.keepsAwake(null, charging: false), isFalse);
+        expect(OnRoadScreen.keepsAwake(null, charging: true), isTrue);
+        expect(OnRoadScreen.keepsAwake(RoadView.of(demoTrip(status: 'completed'), t0), charging: false), isFalse);
       });
     });
 

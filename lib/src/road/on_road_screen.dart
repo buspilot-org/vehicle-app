@@ -35,6 +35,7 @@ class OnRoadScreen extends StatefulWidget {
     this.onShiftDetails,
     this.onPhoneCheck,
     this.keepScreenOn,
+    this.dimScreen,
     this.charging,
     this.holdWhileMoving = true,
     this.map,
@@ -69,24 +70,36 @@ class OnRoadScreen extends StatefulWidget {
   /// Whether the phone is on external power; null: treated as not charging.
   final Future<bool> Function()? charging;
 
-  /// While the bus waits, the screen stays on only from this long before the
+  /// Dims the phone's screen (true) or gives it its own brightness back;
+  /// null in tests.
+  final Future<void> Function(bool dim)? dimScreen;
+
+  /// While the bus waits, the screen is dim until this long before the
   /// planned departure (vehicle-app#133).
-  static const awakeBeforeDeparture = Duration(minutes: 5);
+  static const brightBeforeDeparture = Duration(minutes: 5);
+
+  /// A touch brightens a dim screen for this long.
+  static const brightAfterTouch = Duration(seconds: 30);
 
   /// How often the screen redraws, so that the ring moves with the time.
   static const redrawEvery = Duration(seconds: 15);
 
-  /// Whether the screen stays on: always while [charging] and while the bus
-  /// drives. A bus that waits for a later departure lets the phone's own
-  /// timeout turn the screen off: it uses the most battery of all.
-  static bool keepsAwake(RoadView? view, {required bool charging, required DateTime now}) {
-    if (charging) return true;
-    if (view == null || view.trip.over) return false;
-    // Only a bus standing at a stop before its departure waits; on the way
-    // to the first stop it drives.
-    final departsAt = view.departsAt;
-    if (view.ring != RingMode.wait || departsAt == null) return true;
-    return !now.isBefore(departsAt.subtract(awakeBeforeDeparture));
+  /// Whether the screen stays on: while there is a trip, and on external
+  /// power. It never goes dark during a wait: Android would not light it
+  /// again before the departure, and the driver would leave with a locked
+  /// phone.
+  static bool keepsAwake(RoadView? view, {required bool charging}) => charging || (view != null && !view.trip.over);
+
+  /// Whether the bus waits at a stop for a later departure: the screen is
+  /// dim then, unless on external power. It uses the most battery of all.
+  static bool dims(RoadView? view, {required bool charging, required DateTime now}) {
+    final departsAt = view?.departsAt;
+    return !charging &&
+        view != null &&
+        !view.trip.over &&
+        view.ring == RingMode.wait &&
+        departsAt != null &&
+        now.isBefore(departsAt.subtract(brightBeforeDeparture));
   }
 
   /// How long the stop list stays without being scrolled.
@@ -135,7 +148,19 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
 
   /// Whether this screen keeps the phone's screen on now.
   bool _awake = false;
-  bool _charging = false;
+
+  /// Null until the battery was read: not dimmed before that.
+  bool? _charging;
+
+  /// Something is open above this screen (the phone check, a note).
+  bool _covered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _covered = ModalRoute.of(context)?.isCurrent == false;
+    _updateAwake();
+  }
 
   void _setAwake(bool on) {
     if (on == _awake) return;
@@ -143,7 +168,32 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
     widget.keepScreenOn?.call(on).catchError((_) {});
   }
 
-  void _updateAwake() => _setAwake(OnRoadScreen.keepsAwake(widget.controller.view, charging: _charging, now: widget.controller.now));
+  bool _dim = false;
+  DateTime? _touchedAt;
+
+  void _setDim(bool dim) {
+    if (dim == _dim) return;
+    _dim = dim;
+    widget.dimScreen?.call(dim).catchError((_) {});
+  }
+
+  void _updateAwake() {
+    final view = widget.controller.view;
+    final now = widget.controller.now;
+    final charging = _charging ?? widget.charging != null;
+    _setAwake(OnRoadScreen.keepsAwake(view, charging: _charging ?? false));
+    final touched = _touchedAt;
+    _setDim(
+      !_covered &&
+          (touched == null || now.difference(touched) >= OnRoadScreen.brightAfterTouch) &&
+          OnRoadScreen.dims(view, charging: charging, now: now),
+    );
+  }
+
+  void _onTouch(PointerDownEvent _) {
+    _touchedAt = widget.controller.now;
+    _setDim(false);
+  }
 
   Future<void> _readCharging() async {
     final read = widget.charging;
@@ -177,6 +227,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
     widget.controller.removeListener(_checkCue);
     _pages.dispose();
     _setAwake(false);
+    _setDim(false);
     super.dispose();
   }
 
@@ -320,7 +371,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
     final l = context.l10n;
     return ListenableBuilder(
       listenable: widget.controller,
-      builder: (context, _) => Scaffold(
+      builder: (context, _) => Listener(onPointerDown: _onTouch, child: Scaffold(
         appBar: AppBar(
           title: BrandTitle(l.roadTitle),
           actions: [
@@ -393,7 +444,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> {
             },
           ),
         ),
-      ),
+      )),
     );
   }
 

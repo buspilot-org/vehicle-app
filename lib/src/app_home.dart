@@ -561,6 +561,7 @@ class _AppHomeState extends State<AppHome> {
       roadApi: _roadApi,
       keptTrips: KeptTrips(),
       keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
+      dimScreen: carScreen ? null : DeviceChannel().dimScreen,
       charging: carScreen ? null : () async => (await DeviceChannel().readBattery())?.isPlugged ?? false,
       // MapLibre on phones and tablets; the car screen brings its own
       // map later (vehicle-app#137).
