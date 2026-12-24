@@ -125,7 +125,9 @@ class Backoff {
 /// pauses sending for [unauthorizedPause] (fixing the token in the settings
 /// restarts the service, which retries at once).
 ///
-/// Without a [sender] (no engine URL configured) events are only queued.
+/// Without a [sender] (no engine URL configured, as in shift mode) new events
+/// are not kept: they would only pile up, and might later go out for another
+/// vehicle (vehicle-app#186).
 class EventUploader {
   EventUploader({
     required this.queue,
@@ -182,8 +184,10 @@ class EventUploader {
   /// Completes when no flush is running.
   Future<void> get idle => _running ?? Future.value();
 
-  /// Queues [event] and sends it right away unless waiting for a backoff.
+  /// Queues [event] and sends it right away unless waiting for a backoff;
+  /// nothing without a [sender].
   Future<void> record(VehicleEvent event) async {
+    if (!configured) return;
     await queue.add(event);
     unawaited(flushIfDue());
   }

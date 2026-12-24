@@ -47,7 +47,7 @@ class _RoadMapViewState extends State<RoadMapView> {
     final bp = context.brand;
     final theme = Theme.of(context);
     final view = widget.view;
-    final data = RoadMapData.of(view, widget.controller.tripLine);
+    final data = RoadMapData.of(view, widget.controller.tripLine, offline: widget.controller.offline);
     final stops = view.trip.stops;
     final next = view.ringStop;
     final from = next == null ? stops.indexWhere((s) => !s.reached) : stops.indexOf(next);

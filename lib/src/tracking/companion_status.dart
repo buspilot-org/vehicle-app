@@ -17,7 +17,7 @@ class CompanionStatus {
     this.error,
   });
 
-  /// Whether an engine URL is set (otherwise events are only queued).
+  /// Whether an engine URL is set (otherwise no events are kept).
   final bool engineConfigured;
   final int eventQueueLength;
 

@@ -24,7 +24,7 @@ class MapStop {
 /// What the map view draws (vehicle-app#127). Plain data, so that the
 /// phone's map and the car screen's map (vehicle-app#137) draw the same.
 class RoadMapData {
-  const RoadMapData({required this.line, required this.stops, this.lineFromStops = false, this.bus, this.heading});
+  const RoadMapData({required this.line, required this.stops, this.lineFromStops = false, this.bus, this.heading, this.offline = false});
 
   /// The route line; at least two points, or empty.
   final List<GeoPoint> line;
@@ -42,12 +42,16 @@ class RoadMapData {
   /// Degrees from north, clockwise; null when unknown.
   final double? heading;
 
+  /// The last call to the engine failed: probably no signal, so no map
+  /// background either.
+  final bool offline;
+
   /// Something to draw.
   bool get drawable => line.length >= 2 || stops.isNotEmpty || bus != null;
 
   /// From the screen's view and the line the engine has for the trip
   /// (null: not loaded yet or none; the stops then stand in).
-  static RoadMapData of(RoadView view, List<GeoPoint>? line) {
+  static RoadMapData of(RoadView view, List<GeoPoint>? line, {bool offline = false}) {
     final trip = view.trip;
     final next = view.ringStop?.sequence;
     final nextIndex = next == null ? -1 : trip.stops.indexWhere((s) => s.sequence == next);
@@ -73,6 +77,7 @@ class RoadMapData {
       stops: stops,
       bus: trip.bus,
       heading: trip.heading,
+      offline: offline,
     );
   }
 }

@@ -129,7 +129,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get eventsNoEngine => 'No engine URL set: events stay on the phone.';
+  String get eventsNoEngine => 'No engine URL set: events are not recorded.';
 
   @override
   String eventsRetry(String time) {

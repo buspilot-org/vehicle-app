@@ -213,6 +213,14 @@ void main() {
       expect(api.calls.where((c) => c.startsWith('line')), hasLength(1));
       expect(drawn.last.line, line, reason: "the engine's line once loaded");
       expect(drawn.last.bus, isNotNull);
+      expect(drawn.last.offline, isFalse);
+      // No signal: the map is told, the stops and the line stay.
+      api.fail = const EngineCheckException(null);
+      await road.refresh();
+      await tester.pump();
+      expect(drawn.last.offline, isTrue);
+      expect(drawn.last.line, line);
+      expect(drawn.last.stops, hasLength(5));
     });
 
     testWidgets('a tap on the third dot shows the map', (tester) async {

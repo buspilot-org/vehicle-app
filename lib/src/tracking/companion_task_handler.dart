@@ -137,9 +137,8 @@ class CompanionTaskHandler extends TaskHandler {
   void _onHealth() {
     final health = _health;
     if (health == null) return;
-    // Without the engine (shift mode), health events would only pile up in
-    // the queue, never sent (vehicle-app#135); the UI still shows the
-    // battery and warnings.
+    // Without the engine (shift mode), nothing is kept (EventUploader.record);
+    // the UI still shows the battery and warnings.
     if (_uploader?.configured ?? false) _record(_healthEvents.onReading(health.snapshot, health.warnings));
     _publish();
   }
@@ -261,7 +260,7 @@ class CompanionTaskHandler extends TaskHandler {
         _presence = null;
         await scan.stop();
         try {
-          await uploader.queue.add(event);
+          await uploader.record(event);
         } on Exception catch (e) {
           _error = _l10n.errEventStore('$e');
         }
