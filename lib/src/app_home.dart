@@ -28,6 +28,7 @@ import 'setup/session_storage.dart';
 import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
 import 'setup/setup_store.dart';
+import 'setup/shared_phone.dart';
 import 'shift/bus_screen.dart';
 import 'shift/bus_screen_api.dart';
 import 'shift/shift_api.dart';
@@ -47,7 +48,7 @@ import 'update/update_gate.dart';
 
 /// Picks the app's mode: setup, shifts (sign-in), or a dedicated phone.
 class AppHome extends StatefulWidget {
-  const AppHome({super.key, required this.trackingController, this.store, this.onLoaded, this.updateCheck});
+  const AppHome({super.key, required this.trackingController, this.store, this.onLoaded, this.updateCheck, this.registerPhone = registerSharedPhone, this.scan});
 
   final TrackingController trackingController;
   final SetupStore? store;
@@ -55,6 +56,12 @@ class AppHome extends StatefulWidget {
   /// The minimum version check for a Supabase project (vehicle-app#101);
   /// tests give a fake.
   final UpdateCheck Function(String supabaseUrl, String publishableKey)? updateCheck;
+
+  /// Registers a shared phone with its one-time code; tests give a fake.
+  final RegisterSharedPhone registerPhone;
+
+  /// Opens the scanner; replaced in tests.
+  final ScanCode? scan;
 
   /// Called when the first screen after loading shows (the splash may end);
   /// with shifts, once the shift screen has loaded. Again after setting up
@@ -149,6 +156,7 @@ class _AppHomeState extends State<AppHome> {
         // started (no sign-in there, no positions), the phone asks for a
         // code of this build's service. Its host is not contacted.
         await _store.setCurrentShiftId(null);
+        await _store.forgetPhoneSecret();
         await _store.setMode(AppMode.none);
         mode = AppMode.none;
       } else {
@@ -173,6 +181,8 @@ class _AppHomeState extends State<AppHome> {
       }
     }
     if (mode == AppMode.none) {
+      // Killed in the middle of a setup: the next one starts clean.
+      await _store.forgetPhoneSecret();
       _welcomeSeen = await _store.welcomeSeen();
       _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
     }
@@ -314,8 +324,8 @@ class _AppHomeState extends State<AppHome> {
     if (ok == true && mounted) setState(() => _mode = AppMode.busScreen);
   });
 
-  Future<void> _setUp(SetupPayload setup) async {
-    await _store.save(setup);
+  Future<void> _setUp(SetupPayload setup, {String? phoneSecret}) async {
+    await _store.save(setup, phoneSecret: phoneSecret);
     // Nobody has signed in yet: everyone gets the intro.
     await _store.startIntroList();
     await _startShifts(setup);
@@ -356,9 +366,32 @@ class _AppHomeState extends State<AppHome> {
   /// The setup code (or the same values by hand): as before sign-in first.
   /// Nobody is signed in afterwards, even if a person left the email
   /// sign-in before choosing an operator (their session stays stored).
+  ///
+  /// A shared phone's code also registers this phone with the operator
+  /// (vehicle-app#203). When that does not work, nothing is set up: the
+  /// office shows a new code, or the same one is tried again with signal.
   Future<void> _setUpFromCode(SetupPayload setup) => _once(() async {
     await _supabase(setup.supabaseUrl, setup.supabaseKey, signedOut: true);
-    await _setUp(setup);
+    final code = setup.phoneCode;
+    if (code == null) {
+      await _setUp(setup);
+      return;
+    }
+    if (!mounted) return;
+    final phone = await showPhoneRegistration(
+      context,
+      register: () => widget.registerPhone(
+        supabaseUrl: setup.supabaseUrl,
+        publishableKey: setup.supabaseKey,
+        code: code,
+        operatorId: setup.operatorId,
+      ),
+    );
+    if (phone == null) return;
+    // Without the code: it is used up.
+    await _setUp(setup.withoutPhoneCode(), phoneSecret: phone.secret);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.sharedPhoneRegistered(phone.name))));
   });
 
   /// The review link at the bottom of the first screen (vehicle-app#81): the review account's
@@ -426,11 +459,13 @@ class _AppHomeState extends State<AppHome> {
   /// hidden during a shift, but a lost session or an offline start can
   /// still leave positions running).
   Future<void> _setUpAgain() async {
+    final registered = await _store.phoneSecret() != null;
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(c.l10n.setUpAgainConfirmTitle),
-        content: Text(c.l10n.setUpAgainConfirmBody),
+        content: Text([c.l10n.setUpAgainConfirmBody, if (registered) c.l10n.sharedPhoneNewCodeNeeded].join('\n\n')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancelButton)),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.setUpAgainMenu)),
@@ -440,6 +475,7 @@ class _AppHomeState extends State<AppHome> {
     if (ok != true || !mounted) return;
     // The loading screen while tearing down: no screen of the old setup stays usable.
     setState(() => _mode = null);
+    await _store.forgetPhoneSecret();
     final c = _shift;
     if (c != null) {
       c.stopPolling();
@@ -467,7 +503,13 @@ class _AppHomeState extends State<AppHome> {
     if (mounted) setState(() => _mode = AppMode.none);
   }
 
+  /// Personal or shared, changed on the phone. A registered shared phone
+  /// that becomes personal forgets its secret ([SetupStore.save]), so this
+  /// asks first: only a new code from the office brings it back.
   Future<void> _phoneKind(PhoneKind kind) async {
+    if (kind == PhoneKind.personal && await _store.phoneSecret() != null) {
+      if (!mounted || !await confirmPersonalPhone(context)) return;
+    }
     final c = _shift;
     if (c == null) return;
     c.setup = c.setup.copyWith(phone: kind);
@@ -524,6 +566,7 @@ class _AppHomeState extends State<AppHome> {
           service: _service,
           onSetUp: _setUpFromCode,
           busy: _starting,
+          scan: widget.scan,
           // A phone that stays in one bus runs the Traccar SDK; a car
           // screen is set up as a bus screen instead (vehicle-app#154).
           onFixed: carScreen ? null : _fixed,

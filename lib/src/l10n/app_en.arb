@@ -832,5 +832,12 @@
   "settingsUnlockHint": "Press and hold to show them.",
   "settingsUnlockTitle": "Show the ID and the token?",
   "settingsUnlockBody": "With them, positions can be sent for this bus. Show them only when the office asks you to. After a change, positions may stop arriving.",
-  "settingsUnlockButton": "Show"
+  "settingsUnlockButton": "Show",
+  "sharedPhoneRegistering": "Registering this phone…",
+  "sharedPhoneRegistered": "This phone is registered as “{name}”.",
+  "@sharedPhoneRegistered": {"placeholders": {"name": {"type": "String"}}},
+  "sharedPhoneCodeEnded": "This code no longer works. Please ask your office to show a new code, then scan it.",
+  "sharedPhoneNewCodeNeeded": "To use staff cards on this phone after that, you need a new QR code from your office.",
+  "personalPhoneConfirmTitle": "Change to a personal phone?",
+  "personalPhoneConfirmButton": "Change"
 }

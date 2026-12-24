@@ -34,6 +34,28 @@ extension ShiftControllerSession on ShiftController {
     return true;
   }
 
+  /// Tells the server that the person opened this operator themself
+  /// (vehicle-app#203), so that the office can make them a staff card: once
+  /// after each sign-in, and once per app start for people who stay signed
+  /// in. Never in the way: without signal it is tried at the next load or
+  /// refresh, any other answer is the server's last word.
+  Future<void> _markOwnSignIn(String userId) async {
+    if (busScreen || _ownSignInMarkedFor == userId) return;
+    _ownSignInMarkedFor = userId;
+    try {
+      await api.markOwnSignIn(setup.operatorId);
+    } on ShiftApiException catch (e) {
+      if (e.unreachable && _ownSignInMarkedFor == userId) _ownSignInMarkedFor = null;
+    }
+  }
+
+  /// [_markOwnSignIn] after a later read that worked; nothing when it was
+  /// told already.
+  void _markAgain() {
+    final uid = api.userId;
+    if (uid != null && staff != null) unawaited(_markOwnSignIn(uid));
+  }
+
   /// After a restart: someone's shift end still waits for their sign-in. Not
   /// on a shared phone, where it may be anyone's.
   Future<void> _noteEndForSignIn() async {

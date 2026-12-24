@@ -49,7 +49,7 @@ accept `http://`.
 | `lib/src/ble/` | Bluetooth tag scanning |
 | `lib/src/device/` | Battery and device health, start on boot, kiosk mode |
 | `lib/src/config/` | Settings (Buspilot address, positions, engine, tag IDs) |
-| `lib/src/setup/` | Phone setup: sign in first (the build's service, the person's operators), QR code from Office or by hand, the app mode, the phone's tracking ID |
+| `lib/src/setup/` | Phone setup: sign in first (the build's service, the person's operators), QR code from Office or by hand, registering a shared phone, the app mode, the phone's tracking ID |
 | `lib/src/shift/` | Staff sign-in, check-in, takeover, checklists, crew mode, end of shift (Supabase RPCs) |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
@@ -98,8 +98,9 @@ the first screen offers, in this order:
    and the chosen operator. The person is already signed in, so the
    check-in screen follows.
 2. **A phone for several drivers** (何人かで使う端末): the setup QR code from
-   Office ([below](#phone-setup-qr-code)), unchanged: confirm, choose
-   personal or shared, then sign in on the sign-in screen. It is also the way
+   Office ([below](#phone-setup-qr-code)): confirm, choose
+   personal or shared (a shared phone's code also [registers
+   it](#registered-shared-phones)), then sign in on the sign-in screen. It is also the way
    to set up a phone for another Buspilot service than the build's.
    "I don't have a code" and "Enter by hand" stay here.
 3. **A phone that stays in one bus** (no sign-in), unchanged.
@@ -114,7 +115,7 @@ After setup, nothing differs from a phone set up by QR code: signing out
 returns to the sign-in screen of that operator (a different person who is not
 staff there sees the "not set up for …" screen and can sign out). **Set up
 again** (設定をやり直す, in the menu outside a shift) signs out, stops
-tracking, forgets the operator and returns to the first screen, for both
+tracking, forgets the operator (and a shared phone's secret) and returns to the first screen, for both
 kinds of setup; a person with several operators uses it to switch.
 
 ### Phone setup QR code
@@ -130,7 +131,8 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
   "traccarUrl": "https://engine.buspilot.org/v1/positions",
   "operatorId": "<operator.id>",
   "operatorName": "みなと交通",
-  "phone": "personal"
+  "phone": "shelf",
+  "phoneCode": "ABCD-EF23-4567"
 }
 ```
 
@@ -144,8 +146,33 @@ Office shows this QR code (format v1). The payload is a UTF-8 JSON object:
 | `operatorId` | yes | `operator.id`. After sign-in the app checks the person's `staff_role` there. |
 | `operatorName` | no | Shown only when confirming the setup (at most 100 characters); not kept on the phone. After sign-in the app shows the operator's current name from the server, in the app's language, and greets the person with their own name (`staff_profile`), else the one the operator gave (`staff_role.display_name`), never a name from the setup or from the account's metadata (vehicle-app#108). |
 | `phone` | no | `personal` (default) or `shelf` (signs out after each shift). Can be changed on the phone. |
+| `phoneCode` | no | Only for `shelf`: a one-time code that registers this one phone with the operator ([below](#registered-shared-phones)). Works once, for 30 minutes. Ignored for a personal phone. |
 
-Unknown keys are ignored. The code holds no secrets. The same values can be typed in by hand ("Enter by hand").
+Unknown keys are ignored. The code holds no secrets, apart from `phoneCode`: a code with it is for one phone only, not for a wall. The same values, without `phoneCode`, can be typed in by hand ("Enter by hand").
+
+#### Registered shared phones
+
+Staff cards work only on phones the operator registered as shared
+(vehicle-app#203, server#390). Office asks for a name for the phone and shows
+a setup code with a `phoneCode`. After the confirmation the app sends it once
+to the service's `register-shared-phone` function and gets the phone's own
+secret (`lib/src/setup/shared_phone.dart`), kept in app storage like the
+tracking ID. Neither is ever shown or logged, and the secret opens nothing by
+itself.
+
+- **Not registered** (code used, too old, or no signal): nothing is set up.
+  The app says to get a new code, or offers to try the same one again. When
+  only the answer got lost, the code is used up: a new one is needed.
+- **Set up again**, or changing the phone to *personal*, deletes the secret on
+  the phone; both say first that a new code is needed. Office lists the phone
+  until someone removes it there.
+- **Phones set up as shared before**, or switched to *shared* in the menu, have
+  no secret and keep the sign-in by email. To register one: set it up again
+  with a new code.
+
+After a sign-in by email the app also tells the server that the person opened
+this operator themself (`mark_own_sign_in`), once per sign-in and app start.
+The office can make a staff card for a driver only after that.
 
 **Where a code may point** (vehicle-app#161). A code decides where the person
 signs in and where the phone sends positions and, with the person's access
@@ -219,8 +246,8 @@ SDK holds a wake lock only while the bus moves; the app's service holds none,
 so the phone can sleep while parked.
 
 **No backups.** The app's storage holds the session, the tracking ID, a
-vehicle's device ID and token, the setup, the SDK's position buffer and the
-event queue. None of it goes into Android's backup or to a new phone in a
+vehicle's device ID and token, the setup, a shared phone's secret, the SDK's
+position buffer and the event queue. None of it goes into Android's backup or to a new phone in a
 device transfer (`android:allowBackup="false"` and
 `android/app/src/main/res/xml/data_extraction_rules.xml`), because a copy
 would work on another phone. A restored or new phone starts at the first

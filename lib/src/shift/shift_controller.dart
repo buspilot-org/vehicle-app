@@ -247,6 +247,9 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> retry() => _load();
 
+  /// Whose own sign-in the server was told about ([ShiftControllerSession]).
+  String? _ownSignInMarkedFor;
+
   bool _loading = false;
 
   Future<void> _load() async {
@@ -288,6 +291,7 @@ class ShiftController extends ChangeNotifier {
       }
       // A sign-out while this load waited: nothing kept for them.
       if (api.userId == userId) await _keepOwnName(userId, staff!);
+      unawaited(_markOwnSignIn(userId));
       // A shift end that waits goes first (a shared phone signs out then).
       if (await _sendWaiting()) return;
       if (!await _restoreShift()) {
@@ -542,6 +546,7 @@ class ShiftController extends ChangeNotifier {
     loadError = null;
     try {
       await _loadCheckIn();
+      _markAgain();
       if (await _sendWaiting()) return;
     } on ShiftApiException catch (e) {
       _onError(e);
@@ -593,6 +598,7 @@ class ShiftController extends ChangeNotifier {
   Future<void> personPicked() => _signedIn();
 
   Future<void> _signedIn() async {
+    _ownSignInMarkedFor = null;
     // A new sign-in is never signed out for an earlier shift end.
     await store.setSessionKeptFor(null);
     endWaitsForSignIn = false;
@@ -1040,6 +1046,7 @@ class ShiftController extends ChangeNotifier {
     if (role == null) await _loadStaff();
     try {
       await _loadCheckIn();
+      _markAgain();
       // Connected again: what waits goes out now.
       if (_sender.waiting && await _sendWaiting()) return;
     } on ShiftApiException catch (e) {

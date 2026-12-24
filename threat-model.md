@@ -19,7 +19,9 @@
   against the build's service), and on the same day by the pull request
   that closes buspilot-org/vehicle-app#169 (addresses on the settings screen
   checked against the build's service): the parts they changed describe the
-  code as of those pull requests.
+  code as of those pull requests. Amended on 2026-12-24 by the pull request
+  that closes buspilot-org/vehicle-app#203 (a shared phone registers with a
+  one-time code and keeps a secret of its own).
 - **Date / author**: 2026-12-16, written for the maintainer. Tracking:
   buspilot-org/vehicle-app#76, part of buspilot-org/internal#29.
 - **Generation metadata**: produced with AI assistance. Model/agent: Claude
@@ -76,8 +78,8 @@
   (`threat-model.md`, accepted 2026-12-02 in buspilot-org/server#83; its
   bus-screen revision merged in buspilot-org/server#275) covers everything
   Crew reaches on the server: row-level security, the shift and checklist
-  functions, the `bus_*` functions and the `bus-screen-sign-in` Edge
-  Function, the Engine's position route and its staff endpoints. The Office
+  functions, the `bus_*` functions and the `bus-screen-sign-in` and
+  `register-shared-phone` Edge Functions, the Engine's position route and its staff endpoints. The Office
   model in buspilot-org/office (`threat-model.md`, accepted 2026-12-02 in
   buspilot-org/office#63; its bus-screen revision merged in
   buspilot-org/office#135) describes the QR codes Crew scans from Office's
@@ -142,7 +144,8 @@ person's session or a bus's credential and nothing more.
 
 Crew is the staff client of the one hosted Buspilot service. It keeps no
 data of its own on a server: it talks to the Supabase project of its setup
-(Auth, the Data API and RPCs, the `bus-screen-sign-in` Edge Function), to the
+(Auth, the Data API and RPCs, the `bus-screen-sign-in` and
+`register-shared-phone` Edge Functions), to the
 Engine (positions through the Traccar Client SDK, the trip and system-check
 reads with the person's access token), and to the map style and tile hosts
 *(documented, README "Code layout", "Positions", "Shifts")*. On the phone it
@@ -203,7 +206,7 @@ Roles, as this model uses them *(maintainer, 2026-12)*:
 | --- | --- | --- | --- |
 | `staff-sign-in` | `lib/src/shift/sign_in_screen.dart` (email code), `lib/src/setup/account_sign_in_screen.dart` (sign in first), `lib/src/shift/review_sign_in_screen.dart`, the captcha web view (`lib/src/ui/captcha_view.dart`); the session kept by `supabase_flutter` | Supabase Auth; the captcha page and Cloudflare's challenge frames | yes |
 | `shift-app` | `lib/src/shift/` (check-in, takeover, checklists with the alcohol check, assistants joining, end of shift), `lib/src/road/` and `lib/src/check/` (the Engine's trip and system-check reads), `lib/src/update/` (the minimum build) | the Supabase project (Data API, RPCs), the Engine's `/v1/live/…` and `/v1/staff/…` routes, the map hosts | yes |
-| `phone-setup` | `lib/src/setup/` (the setup code, the build's service, the bus phone code, typing by hand), `lib/src/config/` (the settings), the QR scanner | none at setup; the values decide every later connection | yes |
+| `phone-setup` | `lib/src/setup/` (the setup code, the build's service, the bus phone code, typing by hand), `lib/src/config/` (the settings), the QR scanner | the setup's Supabase project, only to register a shared phone (`register-shared-phone`); else none at setup; the values decide every later connection | yes |
 | `position-sending` | `lib/src/tracking/` (the Traccar Client SDK, the app's own background service, the shift watch, the permission screen) | the Engine's `/v1/positions`; Supabase `tracking_shift_open` | yes |
 | `bus-screen` | `lib/src/shift/bus_screen.dart`, `lib/src/shift/bus_screen_api.dart`: the code from Office, today's crew list, the `bus_*` functions | the build's Supabase project (`bus-screen-sign-in`, `bus_*` RPCs) | yes |
 | `dedicated-phone` | `lib/src/device/` and `android/app/src/main/kotlin/…/device/` (kiosk mode, device owner, start on boot, battery health), `lib/src/ble/` and `lib/src/events/` (tag scanning, the vehicle event queue and upload) | the Engine's `/v1/vehicle-events`, when an engine URL is set | yes |
@@ -214,8 +217,8 @@ Roles, as this model uses them *(maintainer, 2026-12)*:
 ## 1.3 Out of scope (explicit non-goals)
 
 - **The server.** Row-level security, the shift, checklist and trip
-  functions, the `bus_*` functions and the `bus-screen-sign-in` Edge
-  Function, Supabase Auth settings and the Engine are covered by the server
+  functions, the `bus_*` functions and the `bus-screen-sign-in` and
+  `register-shared-phone` Edge Functions, Supabase Auth settings and the Engine are covered by the server
   model (§1.1). A report that Crew lets a person do something the server
   should refuse is a server report *(documented, server model §1.3, "The
   client apps")*.
@@ -262,7 +265,7 @@ flowchart LR
   subgraph Supabase["Supabase project"]
     AU[Auth]
     PR[Data API + RPCs\nRLS, bus_*]
-    EF[bus-screen-sign-in]
+    EF[bus-screen-sign-in,\nregister-shared-phone]
   end
   EN[Engine\n/v1/positions, /v1/live, /v1/staff]
   CAP[captcha page\n+ challenges]
@@ -270,7 +273,7 @@ flowchart LR
   KU[KUKSA Databroker\non the car]
   APP -- email, code, captcha token --> AU
   APP -- publishable key + access token --> PR
-  APP -- bus screen code --> EF
+  APP -- bus screen code,\nshared phone's one-time code --> EF
   APP -- access token --> EN
   BG -- device ID + fix --> EN
   APP --- CAP
@@ -336,7 +339,7 @@ Reachability preconditions:
   build *(documented, README "Buspilot vehicle app": "Android only")*.
 - **Transport**: HTTPS to Supabase and the Engine in release builds; debug
   builds accept `http` *(documented, `android/app/src/debug/AndroidManifest.xml`
-  comment: "Release builds require HTTPS."; `lib/src/setup/setup_payload.dart:188`)*.
+  comment: "Release builds require HTTPS."; `lib/src/setup/setup_payload.dart` `_checkUrl`)*.
   TLS is the platform's, with no pinning *(maintainer, 2026-12)*.
 - **Storage**: the setup, the shift state and the settings are in
   `shared_preferences`, which is app-private storage *(documented,
@@ -363,7 +366,8 @@ Negative claims are tagged by how good the scan was. Commands run in the
 modeled tree.
 
 - **Outbound network**: the Supabase project of the setup (Auth, Data API,
-  RPCs, the `bus-screen-sign-in` Edge Function, the `app_version_policy`
+  RPCs, the `bus-screen-sign-in` and, when a shared phone is set up,
+  `register-shared-phone` Edge Functions, the `app_version_policy`
   read, `tracking_shift_open`); the Engine (`/v1/positions` through the
   SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`,
   and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the
@@ -424,7 +428,7 @@ configuration is in-model even when the configuration is not the default.
 
 ### Per-input-operand trust table
 
-Coverage: 26 rows. They cover the sign-in flow, the setup code and the
+Coverage: 27 rows. They cover the sign-in flow, the setup code and the
 other QR codes, the settings, the build config, the answers of Supabase and
 the Engine, the person on a shared phone or bus screen, the checklist
 answers, the car's broker, app storage and the release inputs. The server's
@@ -439,6 +443,7 @@ own inputs are in the server model.
 | setup code (scan or typed) | `supabaseUrl`, `traccarUrl` | yes: whoever puts a code in front of the camera at setup | data | none — with a service in the build, `P-SETUP-FOR-BUILD-SERVICE` (both must be the service's origins); without one, `D-SETUP-IS-TRUSTED-CONFIG` (the form only, HTTPS and a host; the hosts are shown before use) | *(documented, `lib/src/setup/service_config.dart` comment: "must be for that service, its project and its engine")*; the trust without a service *(maintainer, 2026-12)* |
 | setup code | `supabaseKey` | yes | data | none — `P-NO-SECRET-KEY-ON-PHONE` | *(documented, `lib/src/setup/setup_payload.dart` comment: "so the app never stores one, even if a wrong code was printed")* |
 | setup code | `operatorId`, `operatorName`, `phone`, `v`, `t` | yes | data | none — UUID checked; the name shown only when confirming, cut to 100 characters, not kept; the operator's staff role checked after sign-in | *(documented, README "Phone setup QR code")* |
+| setup code | `phoneCode` (one-time, for one shared phone) | yes: whoever sees the code within its 30 minutes can register another phone with it | data | none — `P-SHARED-PHONE-SECRET`; the server takes it once, and Office shows which phones are registered | *(documented, README "Registered shared phones")* |
 | build service | `BUSPILOT_SERVICE` values | no: the build's operator | data | trusted (`R-BUILD-CONFIG`) | *(documented, `lib/src/setup/service_config.dart` header: "Like the setup code, it holds no secrets.")* |
 | bus phone code | `positionsUrl`, `deviceId`, `vehicleName` | yes: whoever puts a code in front of the camera | data | none — with a service in the build, `P-SETUP-FOR-BUILD-SERVICE` (`positionsUrl` must be the service's engine); without one, `D-SETUP-IS-TRUSTED-CONFIG`; the ID must be 16–64 characters | *(documented, README "Code for a phone that stays in one bus")* |
 | bus screen code | the 12-character code | yes: whoever types it | data | none — server `P-BUS-SCREEN-CODE`; sent only to the build's service | *(documented, `lib/src/shift/bus_screen_api.dart` comment: "The function waits at least a second per answer.")* |
@@ -453,7 +458,7 @@ own inputs are in the server model.
 | checklists | answers, the alcohol detector reading, who confirmed | yes: the person answering | data | none — the server checks each item and blocks a failed blocking item (server model) | *(documented, `lib/src/shift/checklist_screen.dart` header: "the person enters the result, the reading and who confirmed")* |
 | shared phone | the signed-in session | yes: whoever picks the phone up while signed in | serialized-state | none — `D-SHARED-PHONE-HOLDER` | *(maintainer, 2026-12)* |
 | car screen | latitude, longitude, heading, speed from KUKSA | no: the car, trusted | collaborator-implementation | trusted — `D-CAR-BROKER-TRUSTED` | *(maintainer, 2026-12)* |
-| app storage | setup, shift state, session, IDs | only by code running as the app or by the device's owner | serialized-state | none — `D-CREDENTIALS-IN-APP-STORAGE` | *(maintainer, 2026-12)* |
+| app storage | setup, shift state, session, IDs, a shared phone's secret | only by code running as the app or by the device's owner | serialized-state | none — `D-CREDENTIALS-IN-APP-STORAGE` | *(maintainer, 2026-12)* |
 | map style at run time | style JSON, sprites, glyphs, tiles | no: the style host is trusted | collaborator-implementation | trusted | *(documented, `docs/car-screen.md`, "The map")* |
 | release: dependencies | packages from pub.dev and two git dependencies pinned to a commit | no: trusted collaborators | collaborator-implementation | trusted (§1.9) | the pin *(documented, `pubspec.yaml` comment on `maplibre_ivi_vehicle`: "both pinned to the same commit")*; the trust *(maintainer, 2026-12)* |
 | release: source | the commit on `main` the maintainer builds | push to `main`: no (trusted) | data | trusted (`D-MAIN-IS-RELEASE`) | *(documented, README "Release (Android)", **Version**)* |
@@ -622,6 +627,7 @@ first": "these are the same for every operator of one service")*.
 | **Person who replaces or shows a QR code** (a forged setup code pinned in the depot, a forged bus phone code) | yes | a code with URLs of their choice in front of the camera at setup | the real operator's Supabase key; a staff mailbox | receive positions, the device ID and the access token on their own host; have a phone sign in to another project | *(maintainer, 2026-12)* |
 | **Holder of a device ID** (from a phone, a QR code, the settings) | yes | send positions for that vehicle while it may send | another vehicle's ID | fake a bus's position (server `D-POSITION-ID-IS-CREDENTIAL`) | *(documented, README "Positions", **No token**)* |
 | **Person who sees a bus screen code** | yes | redeem it once within 30 minutes | used or expired codes | take over the bus screen (server `P-BUS-SCREEN-CODE`) | *(documented, `lib/src/l10n/app_en.arb` `busScreenSetupBody`: "The code works once, for 30 minutes.")* |
+| **Person who sees a shared phone's setup code** | yes | register another phone with its one-time code within 30 minutes | a used or expired code; a staff card and its PIN | make their own phone a shared phone of the operator, which opens nothing by itself (server) | *(documented, README "Registered shared phones")* |
 | **Thief of a phone** | no — theft and loss are out of layer (§1.3); §1.12 says what the phone still holds | everything on the phone | — | — | *(maintainer, 2026-12)* |
 | **Network attacker between the phone and Supabase or the Engine** | no, for release builds — HTTPS with the platform's trust store; a debug build's `http` is dev-only | read and change plain-HTTP traffic | breaking TLS; a certificate the phone trusts | read positions, codes or tokens | *(documented, `android/app/src/debug/AndroidManifest.xml` comment)*; no pinning *(maintainer, 2026-12)* |
 | **Another app on the same phone** | no — Android keeps app storage private; the exported receivers act only on system actions | send intents to exported components | read app storage; hold a device-admin role | start or stop tracking; read the session | *(maintainer, 2026-12)* |
@@ -638,17 +644,18 @@ what voids it. The tier says whether a violation is a vulnerability
 (security-critical) or a bug (correctness-only). Symptoms outside the
 plugin's closed set use an `x-` value.
 
-- **`P-SESSION-OWN-RIGHTS`** — every request Crew sends to Supabase carries only the publishable key and the signed-in person's own session (on a bus screen, the bus account's), so Crew can never read or change more than the server allows that user; Crew holds no secret or service-role key and never creates accounts; shift starts, takeovers, checks and ends are single server calls. Symptom: `integrity-bypass`, `info-leak`. Tier: security-critical. *(documented, `lib/src/shift/sign_in_screen.dart` header: "nobody can sign up here"; README "First start: sign in first": "allowed by row-level security")*. Voided by: nothing a user can switch: a secret key in a setup code or in `config/service.json` is refused by the same parser (`lib/src/setup/setup_payload.dart:196`, `P-NO-SECRET-KEY-ON-PHONE`). Search: `grep -rn "service_role\|sb_secret" lib` — only the refusal and its comment in `lib/src/setup/setup_payload.dart`.
-- **`P-NO-SECRET-KEY-ON-PHONE`** — the app refuses a setup code, a typed setup or a build service whose key is a secret key (`sb_secret_…`) or a JWT whose role is not `anon`, and in release builds any URL that is not `https`, so it never stores a key that would give the phone full database access. Symptom: `info-leak`. Tier: security-critical. *(documented, `lib/src/setup/setup_payload.dart` comment: "so the app never stores one, even if a wrong code was printed")*. Voided by: a debug build, which accepts `http` (§1.6). Search: `grep -n "secretKey" lib/src/setup/setup_payload.dart` — the enum value and the checks at `lib/src/setup/setup_payload.dart:196` and `lib/src/setup/setup_payload.dart:201`.
+- **`P-SESSION-OWN-RIGHTS`** — every request Crew sends to Supabase carries only the publishable key and the signed-in person's own session (on a bus screen, the bus account's), so Crew can never read or change more than the server allows that user; Crew holds no secret or service-role key and never creates accounts; shift starts, takeovers, checks and ends are single server calls. Symptom: `integrity-bypass`, `info-leak`. Tier: security-critical. *(documented, `lib/src/shift/sign_in_screen.dart` header: "nobody can sign up here"; README "First start: sign in first": "allowed by row-level security")*. Voided by: nothing a user can switch: a secret key in a setup code or in `config/service.json` is refused by the same parser (`lib/src/setup/setup_payload.dart` `validateSupabaseKey`, `P-NO-SECRET-KEY-ON-PHONE`). Search: `grep -rn "service_role\|sb_secret" lib` — only the refusal and its comment in `lib/src/setup/setup_payload.dart`.
+- **`P-NO-SECRET-KEY-ON-PHONE`** — the app refuses a setup code, a typed setup or a build service whose key is a secret key (`sb_secret_…`) or a JWT whose role is not `anon`, and in release builds any URL that is not `https`, so it never stores a key that would give the phone full database access. Symptom: `info-leak`. Tier: security-critical. *(documented, `lib/src/setup/setup_payload.dart` comment: "so the app never stores one, even if a wrong code was printed")*. Voided by: a debug build, which accepts `http` (§1.6). Search: `grep -n "secretKey" lib/src/setup/setup_payload.dart` — the enum value and the two checks.
 - **`P-TOKEN-IN-HEADER-ONLY`** — the person's access token leaves the phone only in the `Authorization` header, to the Supabase project of the setup and to the Engine origin taken from the setup's positions URL (in a build with a service, only the service's engine, `P-SETUP-FOR-BUILD-SERVICE`), never in a URL, a QR code or a log. Symptom: `info-leak`. Tier: security-critical. *(documented, server model `R-CLIENT-TOKENS`; `lib/src/road/road_api.dart:119`; `lib/src/check/system_check_api.dart:59`)*. Voided by: in a build without a service, a setup whose positions URL names another host (`D-SETUP-IS-TRUSTED-CONFIG`). Search: `grep -rn "Authorization" lib` — the trip reads, the system check and the vehicle event upload.
 - **`P-SETUP-FOR-BUILD-SERVICE`** — in a build with a service (`config/service.json`, the Play build), the app takes a setup code, the same values typed by hand or a bus phone code only when its Supabase URL and positions URL have the same origin (scheme, host and port) as the service's; any other code is refused with a plain message before anything is saved. The person's access token goes to an Engine only when its origin is the service's engine: a setup that names another one gets no Engine call, and a setup for another service stored before this check is not started (the phone asks for a code again). Symptom: `info-leak`. Tier: security-critical. *(documented, `lib/src/setup/service_config.dart` comment: "must be for that service, its project and its engine"; `lib/src/check/system_check.dart:493`)*. The settings screen applies the same rule to a changed position address and a changed engine address (where the vehicle token goes), so it cannot send positions, the ID or the vehicle token to another host either (buspilot-org/vehicle-app#169) *(documented, `lib/src/config/settings_screen.dart` header: "a changed address must be that service's engine")*. Voided by: a build without a service (self-hosted, `D-SETUP-IS-TRUSTED-CONFIG`); an address stored before that check, which the settings keep unchanged on save so the other settings can still be saved. Search: `grep -rn "trustedEngineBase\|checkSetupForService\|checkPositionsForService\|_otherService" lib` — the engine guard at `lib/src/check/system_check.dart:493`, used by the trip reads and the system check, the code checks in the setup screens, and the address check in the settings screen.
 - **`P-DEVICE-ID-RANDOM`** — a phone's tracking ID, and a dedicated phone's new ID, is `bpv-` and 128 bits from a secure random source, never derived from the IMEI, the Android ID or another hardware identifier; it is sent in the form body, never in the URL; the settings refuse an ID under 16 characters with the engine address. Symptom: `integrity-bypass`. Tier: security-critical. *(documented, `lib/src/config/tracking_config.dart` header: "never derived from IMEI"; README "Positions", **No token**)*. Voided by: an ID typed by hand in the settings. Search: `grep -n "Random.secure" lib/src/config/tracking_config.dart` — at `lib/src/config/tracking_config.dart:424`.
 - **`P-POSITIONS-ONLY-IN-SHIFT`** — on a shift phone positions are sent only during a shift and only by the driver's phone (an assistant's phone never sends); a shift that the server ended stops tracking when the app comes to the front and, in the background, within 5 minutes; on a car screen the route handed to the driver's screen is cleared when the shift ends. Symptom: `x-tracking-outside-shift`. Tier: security-critical. *(documented, README "Shifts": "Positions are sent only during a shift, and only by the driver's phone."; `lib/src/tracking/shift_watch.dart` header)*. Voided by: a dedicated phone, which sends whenever tracking is on (by design, `docs/dedicated-phone.md`).
-- **`P-SHELF-PHONE-SIGNS-OUT`** — a phone set up as `shelf` signs out at the end of each shift, and a bus screen forgets the person picked at the end of each shift; "set up again" signs out, stops tracking and forgets the operator. Symptom: `x-session-left-behind`. Tier: security-critical. *(documented, README "Shifts", **Sign-in**; README "First start: sign in first", **Set up again**; `lib/src/shift/bus_screen_api.dart` header)*. Conditions: the sign-out runs when the app sees the shift end; a shelf phone where someone signed in without starting a shift, or whose shift was ended elsewhere while the app was closed, stays signed in until the app is next opened and checks. Voided by: a shared phone set up as `personal` (`R-SHARED-PHONE-AS-SHELF`), at `lib/src/setup/setup_payload.dart:99`.
+- **`P-SHELF-PHONE-SIGNS-OUT`** — a phone set up as `shelf` signs out at the end of each shift, and a bus screen forgets the person picked at the end of each shift; "set up again" signs out, stops tracking and forgets the operator and a shared phone's secret. Symptom: `x-session-left-behind`. Tier: security-critical. *(documented, README "Shifts", **Sign-in**; README "First start: sign in first", **Set up again**; `lib/src/shift/bus_screen_api.dart` header)*. Conditions: the sign-out runs when the app sees the shift end; a shelf phone where someone signed in without starting a shift, or whose shift was ended elsewhere while the app was closed, stays signed in until the app is next opened and checks. Voided by: a shared phone set up as `personal` (`R-SHARED-PHONE-AS-SHELF`), where `lib/src/setup/setup_payload.dart` reads `phone`.
+- **`P-SHARED-PHONE-SECRET`** — the one-time code in a shared phone's setup code goes once, on the person's confirmation, to the `register-shared-phone` function of the setup's own service (in a build with a service only the build's, `P-SETUP-FOR-BUILD-SERVICE`) and is never stored, shown or logged; the secret that comes back stays in app storage, is never shown or logged, goes to no other service, and is deleted by "set up again", by changing the phone to personal and by any new setup. A phone set up as shared without it only has the sign-in by email. Symptom: `info-leak`. Tier: security-critical. *(documented, `lib/src/setup/shared_phone.dart` header; README "Registered shared phones")*. Conditions: deleting it on the phone does not unregister the phone; the office removes it in Office. Voided by: nothing a user can switch. Search: `grep -rn "phoneSecret\|phoneCode" lib`.
 - **`P-CAPTCHA-VIEW-CONFINED`** — the captcha web view refuses every navigation other than the app's own captcha page, `about:` and `data:` URLs and Cloudflare's challenge host; the scripts and frames that Cloudflare's script loads are Cloudflare's (§1.9); a message on the `Captcha` channel other than a token or `interactive` fails the captcha. Symptom: `x-script-injection`. Tier: security-critical. *(documented, `lib/src/ui/captcha_view.dart` comment: "Only the captcha page and Cloudflare's challenge frames load here;")*. Voided by: nothing a user can switch. Search: `grep -n "challenges.cloudflare.com" lib/src/ui/captcha_view.dart` — the filter at `lib/src/ui/captcha_view.dart:109` and the script tag it loads.
-- **`P-BUS-SCREEN-BUILD-SERVICE-ONLY`** — a bus screen code is sent only to the `bus-screen-sign-in` function of the build's own service, never to a URL from a QR code; the screen keeps the bus account's session and the device ID the function returned, and a person who taps a name holds nothing. Symptom: `info-leak`. Tier: security-critical. *(documented, `lib/src/shift/bus_screen_api.dart` header; `lib/src/app_home.dart:262`)*. Voided by: nothing a user can switch.
+- **`P-BUS-SCREEN-BUILD-SERVICE-ONLY`** — a bus screen code is sent only to the `bus-screen-sign-in` function of the build's own service, never to a URL from a QR code; the screen keeps the bus account's session and the device ID the function returned, and a person who taps a name holds nothing. Symptom: `info-leak`. Tier: security-critical. *(documented, `lib/src/shift/bus_screen_api.dart` header; `lib/src/app_home.dart` `_connectBusScreen`)*. Voided by: nothing a user can switch.
 - **`P-EVENTS-NO-PERSONAL-DATA`** — vehicle events carry the phone's device ID, tag IDs with RSSI (pseudonymous IDs of tags that passengers carry) and battery and health values, never names, MAC addresses or positions; a shift phone sends none. Symptom: `info-leak`. Tier: security-critical. *(documented, `lib/src/events/vehicle_event.dart` comment: "never names, MAC"; `lib/src/shift/shift_tracking.dart` comment: "No vehicle events in shift mode")*. Voided by: nothing a user can switch. Search: `grep -n "engineUrl: ''" lib/src/shift/shift_tracking.dart` — at `lib/src/shift/shift_tracking.dart:56`.
-- **`P-NO-BACKUP`** — nothing the app stores (the session with its refresh token, the tracking ID, a vehicle's device ID and token, the setup, the SDK's position buffer, the event queue) goes into Android's cloud backup or to another phone in a device transfer through Android's backup service, since buspilot-org/vehicle-app#162: `android:allowBackup` is off, and the data extraction rules exclude every storage domain for both, so a restored or transferred phone starts signed out and not set up. Symptom: `info-leak`. Tier: security-critical. *(documented, `android/app/src/main/AndroidManifest.xml` comment: "No backups and no device transfer")*. Voided by: nothing a user can switch; a transfer tool that copies app data by other means (a rooted phone, a vendor tool with system rights) and reading the storage on the phone itself is §1.12 `D-CREDENTIALS-IN-APP-STORAGE`. Search: `grep -n "allowBackup\|dataExtractionRules" android/app/src/main/AndroidManifest.xml` — the attributes on `<application>`.
+- **`P-NO-BACKUP`** — nothing the app stores (the session with its refresh token, the tracking ID, a shared phone's secret, a vehicle's device ID and token, the setup, the SDK's position buffer, the event queue) goes into Android's cloud backup or to another phone in a device transfer through Android's backup service, since buspilot-org/vehicle-app#162: `android:allowBackup` is off, and the data extraction rules exclude every storage domain for both, so a restored or transferred phone starts signed out and not set up. Symptom: `info-leak`. Tier: security-critical. *(documented, `android/app/src/main/AndroidManifest.xml` comment: "No backups and no device transfer")*. Voided by: nothing a user can switch; a transfer tool that copies app data by other means (a rooted phone, a vendor tool with system rights) and reading the storage on the phone itself is §1.12 `D-CREDENTIALS-IN-APP-STORAGE`. Search: `grep -n "allowBackup\|dataExtractionRules" android/app/src/main/AndroidManifest.xml` — the attributes on `<application>`.
 - **`P-RELEASE-UPLOAD-KEY`** — the release script reads the upload key's secret from outside the repository at build time, fails unless the bundle is signed with the upload key, and the upload script checks the signature again, so another app's bundle cannot be sent to this app. Symptom: `integrity-bypass`. Tier: correctness-only. *(documented, README "Release (Android)", **Upload**: "The script checks the upload-key signature again")*. Voided by: an upload made by hand in the Play Console, which skips the signer check at `tool/play_upload.sh:86`.
 - **`P-UPDATE-NEVER-MID-SHIFT`** — the minimum-build screen never shows during a running shift, and a failed read of the policy never blocks the start. Symptom: `x-tracking-interrupted`. Tier: correctness-only. *(documented, README "Minimum supported build": "never blocks")*. Voided by: nothing a user can switch.
 
@@ -675,7 +682,7 @@ statement. A disclaimer on absence never closes a security-critical report.
 | `D-CLIENT-CHECKS-ADVISORY` | access control or validation in the app: which buttons a person sees, which vehicles are offered and the form checks help the person; the server decides | `shift-app`, `staff-sign-in`; server `P-TENANT-RLS`. Basis: stated, by maintainer ruling 2026-12 | security-critical | yes: a hidden button looks like a refused action | *(maintainer, 2026-12)* |
 | `D-SETUP-IS-TRUSTED-CONFIG` | a check of where a setup sends things in a build without a service (self-hosted): there the setup code, the bus phone code and the settings name the Supabase project, the positions URL and with it the Engine origin that gets the access token; the app checks their form (HTTPS, a host, a publishable key); it shows the hosts of the operator's setup code, scanned or typed, before it is used, while a bus phone code is taken in one step and the settings show none. In a build without a service the settings can also change where positions go and, through the engine URL, where the vehicle token goes; in a build with a service only to the service's engine (buspilot-org/vehicle-app#169). In no build can they change where the person's access token goes | `phone-setup`, `position-sending`, `shift-app`; a build with a service checks codes against it (`P-SETUP-FOR-BUILD-SERVICE`), and a phone set up by "sign in first" or as a bus screen uses the build's service. Basis: stated, by maintainer ruling 2026-12; narrowed to builds without a service by buspilot-org/vehicle-app#161 | security-critical | yes: a code from the depot wall looks like it came from the office | *(maintainer, 2026-12)*; the narrowing *(documented, README "Phone setup QR code")* |
 | `D-DEVICE-ID-IS-CREDENTIAL` | authentication of positions beyond the device ID: whoever reads a phone's tracking ID, a bus phone's ID or a bus screen's ID can send positions for its vehicle while it may send | `position-sending`, `dedicated-phone`, `bus-screen`, `car-screen`; server `D-POSITION-ID-IS-CREDENTIAL`. Basis: stated | security-critical | yes: the ID looks like a name | *(documented, README "Positions", **No token**: "the long random ID is the phone's credential.")* |
-| `D-CREDENTIALS-IN-APP-STORAGE` | protection of what the app stores beyond Android's app sandbox: the session with its refresh token, the tracking ID, a vehicle token and the setup are kept unencrypted in app storage on the phone | `staff-sign-in`, `position-sending`, `bus-screen`, `dedicated-phone`. Basis: stated, by maintainer ruling 2026-12. Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them (`P-NO-BACKUP`) | security-critical | no | *(maintainer, 2026-12)* |
+| `D-CREDENTIALS-IN-APP-STORAGE` | protection of what the app stores beyond Android's app sandbox: the session with its refresh token, the tracking ID, a shared phone's secret, a vehicle token and the setup are kept unencrypted in app storage on the phone | `staff-sign-in`, `position-sending`, `bus-screen`, `dedicated-phone`. Basis: stated, by maintainer ruling 2026-12. Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them (`P-NO-BACKUP`) | security-critical | no | *(maintainer, 2026-12)* |
 | `D-DEDICATED-PHONE-HOLDER` | protection of a phone's settings from whoever holds it: on a dedicated phone kiosk mode can be left with a long press and no PIN, and the settings (open in kiosk mode too) show and change the address, the device ID and the vehicle token after a press and hold and a confirmation, with no PIN; a shift phone's settings, also when signed out, do the same for its tracking ID | `dedicated-phone`, `position-sending`; whoever holds the phone and knows the step holds the bus's credential (a shift phone's ID works only while its shift is open). Since buspilot-org/vehicle-app#163 the settings show the ID only by its last four characters and the token hidden, and change none of the addresses, the ID or the token, until that step: this keeps them from a passing look, not from someone who knows the step. Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; a PIN for both is a later improvement | security-critical | no | *(documented, `docs/dedicated-phone.md`: "This is not protected by a PIN yet, so anyone in the bus who knows it can do it.")*; the settings *(maintainer, 2026-12)*; the lock *(documented, `lib/src/config/settings_screen.dart` header: "the ID shows only its end")* |
 | `D-SHARED-PHONE-HOLDER` | authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until the shift ends on a shelf phone and until "sign out" on a personal one; a checklist answer, the alcohol check included, names the signed-in person | `shift-app`, `staff-sign-in`. Basis: stated, by maintainer ruling 2026-12 | security-critical | yes: a record looks signed by the person it names | *(maintainer, 2026-12)* |
 | `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED` | authentication of the person on a bus screen: anyone at the screen can tap any name on today's crew and act for them, the alcohol check included; the records name the person picked | `bus-screen`; server `P-BUS-SCREEN-OWN-BUS` limits it to the screen's bus and today's crew. Basis: stated | security-critical | yes | *(documented, `lib/src/shift/bus_screen_api.dart` header; the ruling in buspilot-org/server#269, tap the name with no PIN; server model, buspilot-org/server#275)* |
@@ -706,13 +713,18 @@ operators must do for §1.5–§1.11 to hold.
 - **`R-SHARED-PHONE-AS-SHELF`** — set a phone that several drivers share
   as `shelf`, so it signs out after each shift *(documented, README "Phone
   setup QR code")*.
+- **`R-SHARED-PHONE-CODE`** — show a shared phone's setup code only to the
+  phone it is for, never print or send it; if another phone took it, remove
+  that phone in Office and make a new code *(documented, README "Registered
+  shared phones"; server README, "Shared phones")*.
 - **`R-DEDICATED-PHONE-SETUP`** — set dedicated phones up as the guide
   says: no accounts on the phone, the app as device owner, kiosk mode on
   *(documented, `docs/dedicated-phone.md`, sections 1 to 3)*.
 - **`R-LOST-DEVICE`** — when a phone or bus screen is lost: end its open
   shift and revoke the bus screen *(documented, server model,
   buspilot-org/server#275, `R-BUS-SCREEN-CODE`)*; replace a bus phone's code
-  *(documented, README "Code for a phone that stays in one bus")*; remove
+  *(documented, README "Code for a phone that stays in one bus")*; remove a
+  shared phone in Office *(documented, README "Registered shared phones")*; remove
   the person's staff role if their phone stays signed in *(maintainer, 2026-12)*.
 - **`R-BUILD-CONFIG`** — put only the publishable key and HTTPS URLs of the
   service in `config/service.json` and the review operator's setup code in
@@ -728,6 +740,8 @@ operators must do for §1.5–§1.11 to hold.
 - **Photographing a bus phone's code or a bus screen code** and sending it
   in a chat: whoever holds it sends positions for the bus or takes over its
   screen (`R-DEVICE-ID-SECRET`).
+- **Printing or photographing a shared phone's setup code**: whoever scans
+  it first registers their phone instead (`R-SHARED-PHONE-CODE`).
 - **Scanning a setup code that someone else pinned**: in a build without a
   service, the phone signs in and sends where the code says
   (`D-SETUP-IS-TRUSTED-CONFIG`); the Play build refuses a code for another
@@ -856,7 +870,7 @@ Not applicable — the repository had no `SECURITY.md` and no document titled th
 | Shared (shelf) phone | A phone that several drivers use; it signs out after each shift. |
 | Dedicated phone | A phone that stays in one bus and sends with the vehicle's own ID, without anyone signing in. |
 | Bus screen | A tablet or car screen signed in as its bus; the crew tap their name to start. |
-| Setup code | The QR code from Office that tells a phone which service and operator to use. It holds no secret. |
+| Setup code | The QR code from Office that tells a phone which service and operator to use. It holds no secret; the one for a single shared phone also has a one-time code. |
 | Device ID, tracking ID | The ID a phone sends with each position. On the Engine's position route it is the only credential. |
 | Triager | Whoever decides whether an incoming report is a real problem, citing the section that justifies the call. |
 | Disposition | The single bucket a report lands in after triage (§1.17). The set is closed. |

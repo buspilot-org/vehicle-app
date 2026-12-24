@@ -40,6 +40,7 @@ class SetupStore {
   // when read, so no name frozen at setup time is shown.
   static const _kOperatorName = 'setup.operatorName';
   static const _kPhone = 'setup.phone';
+  static const _kPhoneSecret = 'setup.phoneSecret';
   static const _kFixedVehicleName = 'setup.fixedVehicleName';
   static const _kFixedOperatorName = 'setup.fixedOperatorName';
   static const _kBusDeviceId = 'setup.busScreenDeviceId';
@@ -89,7 +90,12 @@ class SetupStore {
     );
   }
 
-  Future<void> save(SetupPayload p) async {
+  /// Saves the setup. [phoneSecret]: the shared phone's own secret when it
+  /// was just registered (vehicle-app#203). Any earlier one is forgotten: it
+  /// belongs to one registration, so a personal phone, or one set up again
+  /// without registering, never keeps it.
+  Future<void> save(SetupPayload p, {String? phoneSecret}) async {
+    await forgetPhoneSecret();
     await _prefs.setString(_kSupabaseUrl, p.supabaseUrl);
     await _prefs.setString(_kSupabaseKey, p.supabaseKey);
     await _prefs.setString(_kTraccarUrl, p.traccarUrl);
@@ -98,15 +104,25 @@ class SetupStore {
     // (vehicle-app#108).
     await _prefs.remove(_kOperatorName);
     await _prefs.setString(_kPhone, p.phone.name);
+    if (phoneSecret != null && p.phone == PhoneKind.shelf) await _prefs.setString(_kPhoneSecret, phoneSecret);
     await setMode(AppMode.shifts);
   }
+
+  /// The secret of a phone registered as shared (vehicle-app#203), or null:
+  /// a personal phone, or a shared one that no code from Office registered
+  /// yet (it keeps the sign-in by email). Never shown or logged.
+  Future<String?> phoneSecret() => _prefs.getString(_kPhoneSecret);
+
+  /// Forgets it, on this phone only: Office still lists the phone until
+  /// someone removes it there.
+  Future<void> forgetPhoneSecret() => _prefs.remove(_kPhoneSecret);
 
   /// Forgets the setup and the shift state (the phone ID stays: the server
   /// has bound it to the operator, and a new one would only add a binding).
   /// Not the shift ends still waiting to be sent (`shift.outbox`,
   /// vehicle-app#189): they are each person's and go out with their session.
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kSessionKeptFor, _kKeptTrip]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kPhoneSecret, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kSessionKeptFor, _kKeptTrip]) {
       await _prefs.remove(k);
     }
   }

@@ -2318,4 +2318,26 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsUnlockButton => '表示する';
+
+  @override
+  String get sharedPhoneRegistering => 'この端末を登録しています…';
+
+  @override
+  String sharedPhoneRegistered(String name) {
+    return 'この端末を「$name」として登録しました。';
+  }
+
+  @override
+  String get sharedPhoneCodeEnded =>
+      'このコードはもう使えません。事務所で新しいコードを表示してもらい、読み取ってください。';
+
+  @override
+  String get sharedPhoneNewCodeNeeded =>
+      'このあとこの端末でスタッフカードを使うには、事務所の新しい QR コードが必要です。';
+
+  @override
+  String get personalPhoneConfirmTitle => '個人の端末に変えますか？';
+
+  @override
+  String get personalPhoneConfirmButton => '変える';
 }

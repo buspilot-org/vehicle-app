@@ -196,6 +196,19 @@ class FakeShiftApi implements ShiftApi {
     );
   }
 
+  /// The operators of [markOwnSignIn], in order; [markOwnSignInError] fails
+  /// the next one.
+  final ownSignIns = <String>[];
+  ShiftApiException? markOwnSignInError;
+
+  @override
+  Future<void> markOwnSignIn(String operatorId) async {
+    ownSignIns.add('$user $operatorId');
+    final e = markOwnSignInError;
+    markOwnSignInError = null;
+    if (e != null) throw e;
+  }
+
   /// Names saved with [setOwnName], in order.
   final savedNames = <String?>[];
 

@@ -51,8 +51,10 @@ class SetupException implements Exception {
 /// The phone setup that Office shows as a QR code (format v1, documented in
 /// README.md, "Phone setup QR code", and on office#19).
 ///
-/// It holds no secrets: the publishable key is the same one Office uses in
-/// the browser, and the person signs in on the phone afterwards.
+/// The publishable key is no secret (Office uses the same one in the
+/// browser), and the person signs in on the phone afterwards. A code for one
+/// shared phone also has a one-time code ([phoneCode], vehicle-app#203): it
+/// is sent once to the service and never stored, shown or logged.
 class SetupPayload {
   const SetupPayload({
     required this.supabaseUrl,
@@ -61,6 +63,7 @@ class SetupPayload {
     required this.operatorId,
     this.operatorName,
     this.phone = PhoneKind.personal,
+    this.phoneCode,
   });
 
   static const type = 'buspilot-setup';
@@ -73,6 +76,11 @@ class SetupPayload {
   final String operatorId;
   final String? operatorName;
   final PhoneKind phone;
+
+  /// The one-time code that registers this one shared phone with the
+  /// operator (server#390); null for a personal phone and in codes from
+  /// before shared phones were registered.
+  final String? phoneCode;
 
   /// Parses the text of a scanned QR code. Throws [SetupException].
   factory SetupPayload.parse(String text, {required bool allowHttp}) {
@@ -97,6 +105,7 @@ class SetupPayload {
       operatorId: str('operatorId') ?? '',
       operatorName: str('operatorName'),
       phone: phone == 'shelf' ? PhoneKind.shelf : PhoneKind.personal,
+      phoneCode: str('phoneCode'),
       allowHttp: allowHttp,
     );
   }
@@ -109,6 +118,7 @@ class SetupPayload {
     required String operatorId,
     String? operatorName,
     PhoneKind phone = PhoneKind.personal,
+    String? phoneCode,
     required bool allowHttp,
   }) {
     final s = supabaseUrl.trim();
@@ -125,6 +135,8 @@ class SetupPayload {
     if (name != null && name.length > maxOperatorNameLength) {
       name = name.substring(0, maxOperatorNameLength);
     }
+    final code = phone == PhoneKind.shelf ? phoneCode : null;
+    if (code != null && !_phoneCode.hasMatch(code)) throw const SetupException(SetupError.invalidValue, 'phoneCode');
     return SetupPayload(
       supabaseUrl: _stripSlash(s),
       supabaseKey: k,
@@ -132,6 +144,7 @@ class SetupPayload {
       operatorId: o,
       operatorName: name,
       phone: phone,
+      phoneCode: code,
     );
   }
 
@@ -145,8 +158,10 @@ class SetupPayload {
     'operatorId': operatorId,
     'operatorName': ?operatorName,
     'phone': phone.name,
+    'phoneCode': ?phoneCode,
   });
 
+  /// With another kind of phone; the one-time code goes only with a shared one.
   SetupPayload copyWith({PhoneKind? phone}) => SetupPayload(
     supabaseUrl: supabaseUrl,
     supabaseKey: supabaseKey,
@@ -154,6 +169,17 @@ class SetupPayload {
     operatorId: operatorId,
     operatorName: operatorName,
     phone: phone ?? this.phone,
+    phoneCode: (phone ?? this.phone) == PhoneKind.shelf ? phoneCode : null,
+  );
+
+  /// The same setup once the one-time code is used up.
+  SetupPayload withoutPhoneCode() => SetupPayload(
+    supabaseUrl: supabaseUrl,
+    supabaseKey: supabaseKey,
+    traccarUrl: traccarUrl,
+    operatorId: operatorId,
+    operatorName: operatorName,
+    phone: phone,
   );
 
   @override
@@ -164,13 +190,17 @@ class SetupPayload {
       other.traccarUrl == traccarUrl &&
       other.operatorId == operatorId &&
       other.operatorName == operatorName &&
-      other.phone == phone;
+      other.phone == phone &&
+      other.phoneCode == phoneCode;
 
   @override
-  int get hashCode => Object.hash(supabaseUrl, supabaseKey, traccarUrl, operatorId, operatorName, phone);
+  int get hashCode => Object.hash(supabaseUrl, supabaseKey, traccarUrl, operatorId, operatorName, phone, phoneCode);
 }
 
 final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+
+/// As Office issues it (`ABCD-EF23-4567`), dashes and spaces optional.
+final _phoneCode = RegExp(r'^(?:[A-Za-z0-9][\s-]*){12}$');
 
 bool isUuid(String s) => _uuid.hasMatch(s.toLowerCase());
 
