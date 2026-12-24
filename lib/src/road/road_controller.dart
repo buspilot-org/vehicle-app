@@ -152,11 +152,20 @@ class RoadController extends ChangeNotifier {
   bool followsPhone = false;
   TripFollower? _follower;
 
+  /// [t] without the open stop the bus was on its way to (vehicle-app#201)
+  /// once the engine is away for more than one call: the bus may have turned
+  /// to another one.
+  RoadTrip? _asKnown(RoadTrip? t) => offline && (_headingLost || keptAt != null) ? t?.withoutHeading : t;
+
+  /// More than one call failed since the last answer. Not [_failures]: that
+  /// starts again when the app comes back to the front.
+  bool _headingLost = false;
+
   /// The engine's [t] is the trip now (null: none).
   void _show(RoadTrip? t) {
     if (t == null || !t.active || t.id != _sent?.id) _fixes.clear();
     _sent = t;
-    trip = t;
+    trip = _asKnown(t);
     followsPhone = false;
     if (t == null || !t.active || unsentFixes == null) {
       _follower = null;
@@ -173,7 +182,7 @@ class RoadController extends ChangeNotifier {
     if (!identical(_follower?.trip, t) || !identical(_follower?.line, l)) _follower = TripFollower.of(t, l);
     final f = _follower?.follow(_fixes, now);
     if (f == null) return;
-    trip = f.trip;
+    trip = _asKnown(f.trip);
     followsPhone = f.current;
   }
 
@@ -328,7 +337,7 @@ class RoadController extends ChangeNotifier {
   bool get moving {
     final v = view;
     if (v == null || offline || v.trip.stale || v.trip.offRoute) return false;
-    return v.ring == RingMode.driving && v.trip.active;
+    return v.onTheWay && v.trip.active;
   }
 
   /// Trips this phone ended (vehicle-app#125): not shown again, even when a
@@ -378,8 +387,7 @@ class RoadController extends ChangeNotifier {
     if (k == null || _disposed || _answered || trip != null) return;
     final age = now.difference(k.keptAt);
     if (k.shiftId != sid || k.vehicleId != vehicleId || k.trip.over || age.isNegative || age > keptFor) return;
-    final last = k.trip.stops.lastOrNull;
-    final end = last?.scheduledArrival ?? last?.scheduledDeparture;
+    final end = k.trip.plannedEnd;
     if (end != null && now.isAfter(end.add(keptAfterEnd))) return;
     _keptTrip = k.trip;
     _keptTripAt = k.keptAt;
@@ -388,9 +396,9 @@ class RoadController extends ChangeNotifier {
       line = k.line;
       lineFor = k.trip.id;
     }
-    _show(k.trip);
     keptAt = k.keptAt;
     offline = true;
+    _show(k.trip);
     _notify();
     unawaited(_countPositions());
     _followPhone();
@@ -485,9 +493,9 @@ class RoadController extends ChangeNotifier {
         // Still running: keep it. Otherwise (over, gone, or back to another
         // status) the check below says what runs now.
         if (t != null && t.active && !_endedHere.contains(t.id)) {
-          _show(t);
           offline = false;
           _failures = 0;
+          _show(t);
           return;
         }
       }
@@ -497,9 +505,9 @@ class RoadController extends ChangeNotifier {
       if (_disposed) return;
       check = c;
       _checkedAt = now;
-      _show(t == null || t.over || _endedHere.contains(t.id) ? null : t);
       offline = false;
       _failures = 0;
+      _show(t == null || t.over || _endedHere.contains(t.id) ? null : t);
     } on EngineCheckException catch (e) {
       // Not allowed or gone: nothing to show. Anything else (no connection,
       // the engine busy, restarting or down) keeps the last trip, and so
@@ -527,8 +535,11 @@ class RoadController extends ChangeNotifier {
     } finally {
       _refreshing = false;
       if (offline) {
+        if (_failures > 1) _headingLost = true;
+        trip = _asKnown(trip);
         unawaited(_countPositions());
       } else {
+        _headingLost = false;
         _refused = false;
         keptPositions = null;
       }

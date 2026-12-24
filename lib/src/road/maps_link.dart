@@ -16,11 +16,13 @@ import 'road_trip.dart';
 /// are at most [maxWaypoints]; with more, Google Maps would drop them or
 /// plan an odd order, so it gets the destination only. Null when the last
 /// stop has no place on the map.
+///
+/// While the order of the last stops is open (vehicle-app#201), the way goes
+/// only as far as it is clear ([mapsDestination]).
 Uri? googleMapsDirections(RoadTrip trip) {
-  final stops = trip.stops;
-  if (stops.isEmpty) return null;
-  final destination = stops.last.location;
+  final destination = mapsDestination(trip)?.location;
   if (destination == null) return null;
+  final stops = trip.settledStops;
   final reached = stops.lastIndexWhere((s) => s.reached);
   final last = stops.length - 1;
   final ahead = stops.sublist(math.min(reached + 1, last), last);
@@ -34,6 +36,14 @@ Uri? googleMapsDirections(RoadTrip trip) {
     'travelmode': 'driving',
     'dir_action': 'navigate',
   });
+}
+
+/// The stop the directions lead to: the last one; while the order of the last
+/// stops is open, the last one before them that is still ahead. Null then
+/// when none is: the app does not choose for the driver.
+RoadStop? mapsDestination(RoadTrip trip) {
+  final last = trip.settledStops.lastOrNull;
+  return trip.openFrom != null && (last?.reached ?? false) ? null : last;
 }
 
 /// Stops ahead that go along as waypoints, at most.

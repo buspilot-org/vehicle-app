@@ -31,6 +31,7 @@ class RoadStop {
     this.departedAt,
     this.passedAt,
     this.location,
+    this.anyOrder = false,
   });
 
   factory RoadStop.fromJson(Map<String, Object?> j) {
@@ -46,6 +47,7 @@ class RoadStop {
       arrivedAt: _time(j['arrivedAt']),
       departedAt: _time(j['departedAt']),
       passedAt: _time(j['passedAt']),
+      anyOrder: j['anyOrder'] == true,
     );
   }
 
@@ -64,10 +66,25 @@ class RoadStop {
   /// Where the stop is; null when the viewer may not see it on a map.
   final GeoPoint? location;
 
+  /// One of a live trip's last stops, which the bus serves in any order
+  /// (vehicle-app#201). [scheduledArrival] is then only where the stop
+  /// stands in the plan, and [eta] is null until the bus is on its way to it.
+  final bool anyOrder;
+
   /// The bus has been here (it may still stand here).
   bool get reached => state == StopState.arrived || state == StopState.departed || state == StopState.passed;
 
   String label(String lang) => i18nText(name, lang);
+
+  /// This stop with no sign that the bus is on its way to it.
+  RoadStop get _open => RoadStop(
+    sequence: sequence,
+    name: name,
+    scheduledArrival: scheduledArrival,
+    scheduledDeparture: scheduledDeparture,
+    location: location,
+    anyOrder: anyOrder,
+  );
 
   /// This stop in [state] since [time], as the phone's own positions say.
   RoadStop at(StopState state, DateTime time) => RoadStop(
@@ -81,7 +98,59 @@ class RoadStop {
     departedAt: state == StopState.departed ? time : departedAt,
     passedAt: state == StopState.passed ? time : passedAt,
     location: location,
+    anyOrder: anyOrder,
   );
+}
+
+/// Where the stops in any order begin in [stops] (in plan order), as the
+/// engine counts them: the marked ones at the end, two or more, never the
+/// first stop. Null: all in order.
+int? _anyOrderFrom(List<RoadStop> stops) {
+  var from = stops.length;
+  while (from > 1 && stops[from - 1].anyOrder) {
+    from--;
+  }
+  return stops.length - from >= 2 ? from : null;
+}
+
+/// [stops] in the order the bus takes them: the plan's, but the stops in any
+/// order (vehicle-app#201) as the bus came to them, then the one it is on
+/// its way to, then the open ones as planned. So "the next one" and "the
+/// ones after it" are the same for every trip. Without such stops: the plan.
+List<RoadStop> _asDriven(List<RoadStop> stops) {
+  final plan = [...stops]..sort((a, b) => a.sequence.compareTo(b.sequence));
+  final from = _anyOrderFrom(plan);
+  if (from == null) return plan;
+  final last = plan.sublist(from);
+  final open = [for (final s in last) if (!s.reached) s];
+  final heading = _headingTo(plan);
+  // The one the bus stands at comes last of those reached. The sort by
+  // sequence keeps two with the same times (served together) in plan order.
+  int byTime(RoadStop a, RoadStop b) {
+    final here = (a.state == StopState.arrived ? 1 : 0) - (b.state == StopState.arrived ? 1 : 0);
+    if (here != 0) return here;
+    final x = a.arrivedAt ?? a.passedAt ?? a.departedAt, y = b.arrivedAt ?? b.passedAt ?? b.departedAt;
+    final time = x == null || y == null ? 0 : x.compareTo(y);
+    return time != 0 ? time : a.sequence.compareTo(b.sequence);
+  }
+
+  return [
+    ...plan.take(from),
+    ...[for (final s in last) if (s.reached) s]..sort(byTime),
+    ?heading,
+    for (final s in open)
+      if (s != heading) s,
+  ];
+}
+
+/// The open one of [stops] in any order the bus is on its way to: the engine
+/// gives only that one an expected time. Null: not clear yet. While the bus
+/// stands at a stop it is on its way to none (others at the same place can
+/// have a time then).
+RoadStop? _headingTo(List<RoadStop> stops) {
+  if (stops.any((s) => s.state == StopState.arrived)) return null;
+  final timed = [for (final s in stops) if (s.anyOrder && !s.reached && s.eta != null) s];
+  return timed.length == 1 ? timed.single : null;
 }
 
 class RoadTrip {
@@ -108,10 +177,10 @@ class RoadTrip {
     final trip = t.cast<String, Object?>();
     final route = body['route'] is Map ? (body['route']! as Map).cast<String, Object?>() : const <String, Object?>{};
     final at = trip['atStartStop'];
-    final stops = [
+    final stops = _asDriven([
       for (final s in (trip['stops'] as List?) ?? const [])
         if (s is Map) RoadStop.fromJson(s.cast<String, Object?>()),
-    ]..sort((a, b) => a.sequence.compareTo(b.sequence));
+    ]);
     final short = route['shortName'];
     final vehicle = trip['vehicle'];
     final lon = vehicle is Map ? vehicle['lon'] : null;
@@ -143,6 +212,8 @@ class RoadTrip {
 
   /// planned | active | completed | cancelled
   final String status;
+
+  /// In the order the bus takes them ([_asDriven]).
   final List<RoadStop> stops;
   final Object? name;
 
@@ -180,6 +251,51 @@ class RoadTrip {
     source: source,
   );
 
+  /// The index of the first stop whose turn is open (vehicle-app#201): from
+  /// there to the end, the bus takes the stops in any order. The stop it is
+  /// on its way to comes before. Null: the order of all stops is clear, also
+  /// once only one of them is left.
+  int? get openFrom {
+    final first = stops.indexWhere((s) => s.anyOrder && !s.reached);
+    if (first < 0 || stops.length - first < 2 || stops.skip(first).any((s) => !s.anyOrder)) return null;
+    return _headingTo(stops) == null ? first : first + 1;
+  }
+
+  /// This trip without the stop the bus was last seen on its way to, for when
+  /// that can no longer be known (no signal): the bus may have turned to
+  /// another of the open stops since.
+  RoadTrip get withoutHeading {
+    final from = openFrom;
+    if (from == null || _headingTo(stops) == null) return this;
+    return followed(
+      stops: _asDriven([for (final s in stops) s.anyOrder && !s.reached ? s._open : s]),
+      bus: bus,
+      heading: heading,
+      stale: stale,
+    );
+  }
+
+  /// The stops whose order is clear: all, or those before [openFrom].
+  List<RoadStop> get settledStops => stops.sublist(0, openFrom ?? stops.length);
+
+  /// Whether the stop at [index] comes when the plan says. For a stop taken
+  /// earlier or later than planned, its planned times say nothing.
+  bool asPlanned(int index) =>
+      !stops[index].anyOrder || stops.where((s) => s.sequence < stops[index].sequence).length == index;
+
+  /// When the plan has the trip at its last stop. Of stops in any order the
+  /// latest time counts: which of them comes last is open.
+  DateTime? get plannedEnd {
+    final last = stops.lastOrNull;
+    if (last == null || !last.anyOrder) return last?.scheduledArrival ?? last?.scheduledDeparture;
+    DateTime? end;
+    for (final s in stops.where((s) => s.anyOrder)) {
+      final at = s.scheduledArrival ?? s.scheduledDeparture;
+      if (at != null && (end == null || at.isAfter(end))) end = at;
+    }
+    return end;
+  }
+
   bool get active => status == 'active';
   bool get over => status == 'completed' || status == 'cancelled';
 }
@@ -191,6 +307,10 @@ enum RingMode {
 
   /// Between stops: the ring fills on the way to the next stop.
   driving,
+
+  /// On the way, with the order of the stops left open and no sign yet which
+  /// one comes next (vehicle-app#201): the ring names none and stays empty.
+  anyOrder,
 
   /// At a stop before its departure time: the ring fills while the bus
   /// waits, so that it does not leave early. Never counts down against a
@@ -239,7 +359,8 @@ class RoadView {
       }
       final since = atIndex == 0 && !trip.active ? (trip.atStartStopSince ?? stop.arrivedAt) : stop.arrivedAt;
       // The plan only: shown as a time, never compared with the bus's own.
-      final departsAt = stop.scheduledDeparture ?? (atIndex == 0 ? trip.scheduledStart : null);
+      // Nor is there one to wait for at a stop taken out of the plan's order.
+      final departsAt = (trip.asPlanned(atIndex) ? stop.scheduledDeparture : null) ?? (atIndex == 0 ? trip.scheduledStart : null);
       // No planned departure: nothing to wait for ("Go when ready").
       final leaveAt = departsAt;
       final waiting = leaveAt != null && now.isBefore(leaveAt);
@@ -272,9 +393,12 @@ class RoadView {
     if (next > last) {
       return RoadView(trip: trip, ring: RingMode.lastStop, ringStop: stops[last], fill: 1, busAt: last.toDouble(), stopsLeft: 0);
     }
+    if (next == trip.openFrom) {
+      return RoadView(trip: trip, ring: RingMode.anyOrder, ringStop: null, fill: 0, busAt: reached + 0.5, stopsLeft: left(reached));
+    }
     final prev = reached >= 0 ? stops[reached] : null;
     final from = prev == null ? trip.startedAt : (prev.departedAt ?? prev.passedAt ?? prev.arrivedAt);
-    final to = stops[next].eta ?? stops[next].scheduledArrival;
+    final to = stops[next].eta ?? (trip.asPlanned(next) ? stops[next].scheduledArrival : null);
     var fill = to == null ? 0.0 : _share(from, now, to) * 0.95;
     if (stops[next].state == StopState.approaching && fill < 0.85) fill = 0.85;
     return RoadView(
@@ -292,7 +416,11 @@ class RoadView {
   final RingMode ring;
 
   /// The stop the ring is about: the next one, or the one the bus stands at.
+  /// Null while it is open which one is next ([RingMode.anyOrder]).
   final RoadStop? ringStop;
+
+  /// The bus is between two stops of its trip.
+  bool get onTheWay => ring == RingMode.driving || ring == RingMode.anyOrder;
 
   /// How full the ring is, 0…1.
   final double fill;
@@ -362,12 +490,13 @@ class StripLayout {
     final n = view.trip.stops.length;
     final found = view.ringStop == null ? -1 : view.trip.stops.indexOf(view.ringStop!);
     // The ring's stop; else the stop the bus is at or heads to.
+    final open = view.ring == RingMode.anyOrder;
     final current = found >= 0 ? found : view.busAt.ceil().clamp(0, math.max(0, n - 1)).toInt();
     if (n <= fullUpTo) {
       return StripLayout(
         slots: [for (var i = 0; i < n; i++) StripSlot(StripSlotKind.stop, index: i)],
         busSlot: view.busAt,
-        nextSlot: n == 0 ? -1 : current,
+        nextSlot: n == 0 || open ? -1 : current,
       );
     }
     // Every stop before the current one counts as done (a stop the engine
@@ -383,7 +512,7 @@ class StripLayout {
     final at = current > 0 ? 1 : 0;
     // On the way to the current stop the bus sits between the done segment
     // and its dot; at the stop on the dot.
-    return StripLayout(slots: slots, busSlot: math.max(0.0, at + (view.busAt - current)), nextSlot: at);
+    return StripLayout(slots: slots, busSlot: math.max(0.0, at + (view.busAt - current)), nextSlot: open ? -1 : at);
   }
 
   static const fullUpTo = 6;
@@ -395,7 +524,7 @@ class StripLayout {
   /// third slot).
   final double busSlot;
 
-  /// The slot of the stop the ring is about.
+  /// The slot of the stop the ring is about; -1: none.
   final int nextSlot;
 
   int get doneCount => slots.firstOrNull?.kind == StripSlotKind.done ? slots.first.count : 0;

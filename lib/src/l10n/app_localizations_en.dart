@@ -1916,6 +1916,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadNextStop => 'Next stop';
 
   @override
+  String get roadNextStops => 'Next stops';
+
+  @override
+  String get roadAnyOrder => 'In any order';
+
+  @override
+  String get roadAnyOrderAhead => 'In any order';
+
+  @override
   String get roadWait => 'Wait here';
 
   @override

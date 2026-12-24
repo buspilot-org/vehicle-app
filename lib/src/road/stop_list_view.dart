@@ -25,15 +25,30 @@ class StopListView extends StatefulWidget {
 }
 
 /// Where a stop stands in the plan, as the list shows it.
-enum StopRowState { done, passed, here, next, ahead }
+enum StopRowState {
+  done,
+  passed,
+  here,
+  next,
+  ahead,
+
+  /// No stop: the line above the stops the bus takes in any order
+  /// (vehicle-app#201).
+  anyOrder,
+}
 
 /// The rows of the list: the stops, and while the bus drives between two of
-/// them, a row for the bus in between.
+/// them, a row for the bus in between; above the stops whose order is open, a
+/// row that says so.
 List<({int? stop, StopRowState state})> stopRows(RoadView view) {
   final stops = view.trip.stops;
   final standing =
       view.ring == RingMode.wait || view.ring == RingMode.go || (view.ring == RingMode.lastStop && stops.isNotEmpty && stops.last.state == StopState.arrived);
   final current = view.ringStop == null ? -1 : stops.indexOf(view.ringStop!);
+  final openFrom = view.trip.openFrom;
+  final open = view.ring == RingMode.anyOrder;
+  // The first stop not behind the bus.
+  final front = open ? openFrom! : current;
   final rows = <({int? stop, StopRowState state})>[];
   for (var i = 0; i < stops.length; i++) {
     final StopRowState state;
@@ -41,7 +56,7 @@ List<({int? stop, StopRowState state})> stopRows(RoadView view) {
       state = StopRowState.here;
     } else if (stops[i].reached) {
       state = stops[i].state == StopState.passed ? StopRowState.passed : StopRowState.done;
-    } else if (current >= 0 && i < current) {
+    } else if (front >= 0 && i < front) {
       // Behind the bus but never reached: skipped (the engine leaves it
       // upcoming). Shown as passed, as the strip counts it done.
       state = StopRowState.passed;
@@ -54,10 +69,18 @@ List<({int? stop, StopRowState state})> stopRows(RoadView view) {
     if (state == StopRowState.next && view.ring == RingMode.driving && i > 0) {
       rows.add((stop: null, state: StopRowState.next));
     }
+    if (i == openFrom) {
+      if (open) rows.add((stop: null, state: StopRowState.next));
+      // One stop left after the next one has its place: no line needed.
+      if (stops.length - i >= 2) rows.add((stop: null, state: StopRowState.anyOrder));
+    }
     rows.add((stop: i, state: state));
   }
   return rows;
 }
+
+/// Whether this row is where the bus is.
+bool _hasBus(({int? stop, StopRowState state}) r) => r.state == StopRowState.here || r.state == StopRowState.next;
 
 class _StopListViewState extends State<StopListView> {
   final GlobalKey _current = GlobalKey();
@@ -89,7 +112,7 @@ class _StopListViewState extends State<StopListView> {
   /// Which row the bus is at, as far as the list's position cares.
   static String _busRowOf(RoadView view) {
     final rows = stopRows(view);
-    final i = rows.indexWhere((r) => r.stop == null || r.state == StopRowState.here || r.state == StopRowState.next);
+    final i = rows.indexWhere(_hasBus);
     // By position: the bus between two stops has no stop of its own.
     return i < 0 ? 'end' : '$i ${rows[i].state}';
   }
@@ -116,7 +139,7 @@ class _StopListViewState extends State<StopListView> {
     final rows = stopRows(view);
     // The bus's row: the bus between two stops, the stop it stands at, or
     // the next one.
-    var busRow = rows.indexWhere((r) => r.stop == null || r.state == StopRowState.here || r.state == StopRowState.next);
+    var busRow = rows.indexWhere(_hasBus);
     // After the last stop: the end of the list.
     if (busRow < 0) busRow = rows.length - 1;
     final next = view.ringStop;
@@ -142,12 +165,14 @@ class _StopListViewState extends State<StopListView> {
                   for (var i = 0; i < rows.length; i++)
                     KeyedSubtree(
                       key: i == busRow ? _current : null,
-                      child: rows[i].stop == null
-                          ? _BusRow(label: l.roadListOnTheWay, spoken: l.roadListOnTheWayTo(nextName))
+                      child: rows[i].state == StopRowState.anyOrder
+                          ? _AnyOrderRow(label: l.roadAnyOrderAhead)
+                          : rows[i].stop == null
+                          ? _BusRow(label: l.roadListOnTheWay, spoken: next == null ? l.roadListOnTheWay : l.roadListOnTheWayTo(nextName))
                           : _StopRow(
                               key: Key('stop-row-${rows[i].stop}'),
                               name: stopName(context, view.trip.stops[rows[i].stop!], rows[i].stop!),
-                              time: _time(view.trip.stops[rows[i].stop!], rows[i].stop!, view.trip.stops.length),
+                              time: _time(view.trip, rows[i].stop!),
                               state: rows[i].state,
                               first: rows[i].stop == 0,
                               last: rows[i].stop == view.trip.stops.length - 1,
@@ -174,9 +199,13 @@ class _StopListViewState extends State<StopListView> {
   }
 
   /// The planned time at a stop: the departure at the first stop, else the
-  /// arrival; null when the plan has none.
-  static DateTime? _time(RoadStop stop, int index, int count) =>
-      index == 0 ? (stop.scheduledDeparture ?? stop.scheduledArrival) : (stop.scheduledArrival ?? stop.scheduledDeparture);
+  /// arrival; null when the plan has none, or was for another order than the
+  /// bus takes (vehicle-app#201). A stop whose turn is open keeps it.
+  static DateTime? _time(RoadTrip trip, int index) {
+    final stop = trip.stops[index];
+    if (index < (trip.openFrom ?? trip.stops.length) && !trip.asPlanned(index)) return null;
+    return index == 0 ? (stop.scheduledDeparture ?? stop.scheduledArrival) : (stop.scheduledArrival ?? stop.scheduledDeparture);
+  }
 }
 
 /// One stop: its planned time, a dot on the line, its name and state.
@@ -205,7 +234,7 @@ class _StopRow extends StatelessWidget {
       StopRowState.passed => l.roadListPassed,
       StopRowState.here => l.roadListHere,
       StopRowState.next => l.roadNextStop,
-      StopRowState.ahead => null,
+      StopRowState.ahead || StopRowState.anyOrder => null,
     };
     // The dot sits at the middle of the name's first line.
     final nameLine = (TextPainter(
@@ -279,6 +308,34 @@ class _StopRow extends StatelessWidget {
 /// The time column: wide enough for "08:35" at the phone's text size.
 double _timeWidthOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(64).clamp(64.0, 160.0);
 const double _lineWidth = 40;
+
+/// Above the stops the bus takes in any order: says so, once for all.
+class _AnyOrderRow extends StatelessWidget {
+  const _AnyOrderRow({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final bp = context.brand;
+    return Stack(
+      children: [
+        Positioned(
+          left: _timeWidthOf(context),
+          width: _lineWidth,
+          top: 0,
+          bottom: 0,
+          child: CustomPaint(painter: _LinePainter(above: bp.border, below: bp.border, y: 0)),
+        ),
+        Padding(
+          key: const Key('stop-list-any-order'),
+          padding: EdgeInsets.only(left: _timeWidthOf(context) + _lineWidth + 8, top: 10, bottom: 2),
+          child: Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: bp.textMuted)),
+        ),
+      ],
+    );
+  }
+}
 
 /// The bus between two stops: on the line, with a word.
 class _BusRow extends StatelessWidget {

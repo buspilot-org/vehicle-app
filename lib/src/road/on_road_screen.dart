@@ -255,7 +255,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
   /// ready" count the same: the clock alone does not pull the list away.
   static String? _cueOf(RoadView? v) {
     if (v == null) return null;
-    final standing = v.ring != RingMode.driving && v.ring != RingMode.toFirstStop;
+    final standing = !v.onTheWay && v.ring != RingMode.toFirstStop;
     return '${v.ringStop?.sequence} $standing';
   }
 
@@ -317,7 +317,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
   ///
   /// The note closes by itself when the bus starts moving (nothing to read
   /// while driving), and nothing opens when the trip changed meanwhile.
-  VoidCallback? _onMaps(String tripId, String destination) {
+  VoidCallback? _onMaps(String tripId, int sequence, String destination) {
     final open = widget.openMaps;
     if (open == null) return null;
     if (!_stopped && widget.holdWhileMoving) return _whenStopped;
@@ -339,7 +339,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
       _mapsDialog = null;
       if (go != true || !mounted) return;
       final trip = widget.controller.trip;
-      final uri = trip?.id == tripId ? googleMapsDirections(trip!) : null;
+      final uri = trip?.id == tripId && mapsDestination(trip!)?.sequence == sequence ? googleMapsDirections(trip) : null;
       if (uri == null || (!_stopped && widget.holdWhileMoving)) return;
       final opened = await open(uri);
       if (opened || !mounted) return;
@@ -480,13 +480,17 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
     final trip = widget.controller.trip;
     if (widget.openMaps == null || trip == null) return null;
     if (googleMapsDirections(trip) == null) return null;
-    final name = trip.stops.last.label(Localizations.localeOf(context).languageCode);
-    final destination = name.trim().isEmpty ? context.l10n.roadMapsLastStop : name;
+    final name = mapsDestination(trip)!.label(Localizations.localeOf(context).languageCode);
+    final destination = name.trim().isNotEmpty
+        ? name
+        : trip.openFrom == null
+        ? context.l10n.roadMapsLastStop
+        : stopName(context, mapsDestination(trip)!, trip.openFrom! - 1);
     return IconButton(
       key: const Key('road-open-maps'),
       tooltip: context.l10n.roadOpenMaps,
       icon: const Icon(Icons.directions_outlined),
-      onPressed: _onMaps(trip.id, destination),
+      onPressed: _onMaps(trip.id, mapsDestination(trip)!.sequence, destination),
     );
   }
 
@@ -584,7 +588,8 @@ class _RoadBodyState extends State<_RoadBody> {
     final theme = Theme.of(context);
     final bp = context.brand;
     final trip = view.trip;
-    final lastName = trip.stops.isEmpty ? '' : stopName(context, trip.stops.last, trip.stops.length - 1);
+    // Which stop is the last one is open while their order is.
+    final lastName = trip.stops.isEmpty || trip.openFrom != null ? '' : stopName(context, trip.stops.last, trip.stops.length - 1);
     final heading = lastName.isNotEmpty ? l.roadTo(lastName) : i18nText(trip.name, lang);
 
     // One calm notice at a time, the most useful first.
@@ -761,6 +766,13 @@ String planTime(DateTime t) => DateFormat('HH:mm').format(t.toLocal());
 String stopName(BuildContext context, RoadStop stop, int index) {
   final name = stop.label(Localizations.localeOf(context).languageCode);
   return name.isNotEmpty ? name : context.l10n.roadStopNumber(index + 1);
+}
+
+/// The names of the stops whose order is open, in one line.
+String openStopNames(BuildContext context, RoadTrip trip) {
+  final from = trip.openFrom ?? trip.stops.length;
+  final names = [for (var i = from; i < trip.stops.length; i++) stopName(context, trip.stops[i], i)];
+  return names.join(Localizations.localeOf(context).languageCode == 'ja' ? '・' : ', ');
 }
 
 /// What the status dash shows, from what the screen already has (the last
@@ -959,9 +971,11 @@ class NextStopRing extends StatelessWidget {
     final name = stop == null ? '' : stopName(context, stop, index);
     // Planned times only, as the timetable says; never compared with now.
     final departs = view.departsAt == null ? null : l.roadDeparts(planTime(view.departsAt!));
-    final arrival = stop?.scheduledArrival ?? stop?.scheduledDeparture;
+    final arrival = stop == null || !view.trip.asPlanned(index) ? null : stop.scheduledArrival ?? stop.scheduledDeparture;
     final (String small, String big, String? below, Color color) = switch (view.ring) {
       RingMode.driving => (l.roadNextStop, name, arrival == null ? null : l.roadPlannedArrival(planTime(arrival)), bp.primary),
+      // Any of the open stops, none before the others.
+      RingMode.anyOrder => (l.roadNextStops, l.roadAnyOrder, openStopNames(context, view.trip), bp.primary),
       RingMode.toFirstStop => (l.roadToFirstStop, name, departs, bp.unknown),
       RingMode.wait => (name, l.roadWait, departs, bp.primary),
       RingMode.go => (name, l.roadGo, departs, bp.onTime),
@@ -1014,6 +1028,8 @@ class NextStopRing extends StatelessWidget {
                         child: Text(
                           below,
                           textAlign: TextAlign.center,
+                          maxLines: view.ring == RingMode.anyOrder ? 2 : null,
+                          overflow: view.ring == RingMode.anyOrder ? TextOverflow.ellipsis : null,
                           style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted),
                         ),
                       ),
@@ -1089,7 +1105,8 @@ class StopStrip extends StatelessWidget {
     final labelStyle = theme.textTheme.bodyMedium?.copyWith(color: bp.textMuted);
     final done = layout.doneCount;
     final left = done > 0 ? l.roadStopsDone(done) : (stops.isEmpty ? '' : stopName(context, stops.first, 0));
-    final right = stops.length < 2 ? '' : stopName(context, stops.last, stops.length - 1);
+    // One stop after the next one has its place.
+    final right = (view.trip.openFrom ?? stops.length) < stops.length - 1 ? l.roadAnyOrder : stops.length < 2 ? '' : stopName(context, stops.last, stops.length - 1);
     return Semantics(
       label: l.roadStripLabel(passed, stops.length),
       excludeSemantics: true,

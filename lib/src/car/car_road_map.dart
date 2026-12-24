@@ -379,7 +379,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
     }
     if (_framed && _cameraAt == null) return;
     _cameraAt = null;
-    final points = d.line.isNotEmpty ? d.line : [for (final s in d.stops) s.point];
+    final points = d.framed;
     if (points.isEmpty || _size.isEmpty) return;
     _framed = true;
     _c.jumpTo(fitCamera(points, _size, maxZoom: CarRoadMap.followZoom));
