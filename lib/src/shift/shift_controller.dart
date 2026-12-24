@@ -1211,6 +1211,10 @@ class ShiftController extends ChangeNotifier {
     phase = ShiftPhase.checkIn;
     // Started from the kept shift: the person's role was never read.
     if (role == null && !await _loadStaff() && await _useKeptCheckIn(api.userId!)) _watchKeptCheckIn();
+    // Ended without signal: the check-in as last loaded at once, not only
+    // after the read below gave up.
+    if (_sender.waiting && !checkInKept && await _useKeptCheckIn(api.userId!)) _watchKeptCheckIn();
+    if (checkInKept) notifyListeners();
     try {
       await _loadCheckIn();
       _markAgain();

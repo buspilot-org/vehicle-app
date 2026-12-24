@@ -69,6 +69,23 @@ void main() {
     expect(find.byIcon(Icons.qr_code), findsOneWidget);
   });
 
+  testWidgets('opened again in the shift: one line about the connection, also when refused', (tester) async {
+    await reopenOffline(tester);
+    await tap(tester, 'Start the drive on Bus 2');
+    await tap(tester, "Yes, that's right");
+    tracking.running = false;
+    final c = await pumpHome(tester);
+    expect(find.byKey(const Key('start-waiting')), findsOneWidget);
+    expect(find.byKey(const Key('shift-kept')), findsNothing);
+    api
+      ..offline = false
+      ..lateStartError = const ShiftApiException(ShiftApiError.notAllowed);
+    await c.sendWaiting();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('start-refused')), findsOneWidget);
+    expect(find.byKey(const Key('shift-kept')), findsNothing);
+  });
+
   testWidgets('Japanese', (tester) async {
     await reopenOffline(tester, locale: const Locale('ja'));
     expect(findTextContaining('いつもどおり運行を始められます'), findsOneWidget);

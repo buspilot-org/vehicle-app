@@ -153,6 +153,15 @@ void main() {
       expect(await load(), isNull, reason: 'forgotten at sign-out');
     });
 
+    test('a plan on a bus the person may not drive: no start, as the server would refuse it', () async {
+      api
+        ..vehicleList = [bus1]
+        ..plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 7, 30), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus2)];
+      final c = await loadedThenOffline();
+      expect(await c.keptStartChecklists(bus2), isNull);
+      expect(await c.keptStartChecklists(bus1), hasLength(1));
+    });
+
     test('a checklist for some vehicles counts for those only; a broken copy is none', () async {
       api.checklists = [
         startCheck,
