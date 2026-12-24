@@ -347,6 +347,20 @@ void main() {
     await end(tester);
   });
 
+  testWidgets('the keys stay where they are while the PIN is typed again', (tester) async {
+    cards.errors.add(const CardException(CardError.wrongPin));
+    await open(tester);
+    await scanCard(tester);
+    await type(tester, '4072');
+    final before = tester.getRect(find.byKey(const Key('card-key-5')));
+    await type(tester, '407');
+    expect(tester.getRect(find.byKey(const Key('card-key-5'))), before);
+    await type(tester, '1');
+    expect(cards.sent, ['4072', '4071']);
+    expect(c.phase, ShiftPhase.checkIn);
+    await end(tester);
+  });
+
   testWidgets('a note does not wait for the next driver', (tester) async {
     cards.errors.add(const CardException(CardError.locked));
     await open(tester);

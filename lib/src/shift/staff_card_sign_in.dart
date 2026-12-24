@@ -120,8 +120,9 @@ class StaffCardSignIn extends ChangeNotifier {
   /// A number key.
   Future<void> digit(int d) async {
     if (!typing || typed >= length) return;
+    // The note stays until all is typed: without it the keys would move under
+    // the driver's finger.
     _digits += '$d';
-    note = null;
     _keep();
     if (typed < length) {
       notifyListeners();
