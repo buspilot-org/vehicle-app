@@ -50,6 +50,15 @@ void main() {
     expect(api.ownSignIns, hasLength(2));
   });
 
+  test('without signal it is also tried again when the check-in is refreshed, and only until it worked', () async {
+    api.markOwnSignInError = const ShiftApiException(ShiftApiError.network);
+    final c = make();
+    await c.init();
+    await c.refreshCheckIn();
+    await c.refreshCheckIn();
+    expect(api.ownSignIns, hasLength(2));
+  });
+
   test('a server without it is not asked again and again', () async {
     api.markOwnSignInError = const ShiftApiException(ShiftApiError.other);
     final c = make();

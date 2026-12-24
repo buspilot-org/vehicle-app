@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/app_home.dart';
@@ -194,7 +195,7 @@ void main() {
             registerPhone: ({required supabaseUrl, required publishableKey, required code, required operatorId}) async {
               codes.add(code);
               final a = answers.removeAt(0);
-              return a is RegisteredPhone ? a : throw a;
+              return a is Future<RegisteredPhone> ? await a : a is RegisteredPhone ? a : throw a;
             },
           ),
           branded: true,
@@ -277,6 +278,34 @@ void main() {
       expect(codes, [_phoneCode, _phoneCode]);
       expect(await store.phoneSecret(), _secret);
       await close(tester);
+    });
+
+    testWidgets('two quick taps on "Try again" send the code once; the dialog cannot be left meanwhile', (tester) async {
+      final answer = Completer<RegisteredPhone>();
+      answers = [const SharedPhoneException(SharedPhoneError.network), answer.future];
+      await open(tester, scan: sharedCode);
+      await scanAndConfirm(tester);
+      final again = tester.widget<FilledButton>(find.byKey(const Key('register-again'))).onPressed!;
+      again();
+      again();
+      await _settle(tester);
+      expect(codes, hasLength(2));
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('Registering this phone…'), findsOneWidget);
+      answer.complete(RegisteredPhone(secret: _secret, name: 'Shelf 1'));
+      await _settle(tester);
+      expect(await store.phoneSecret(), _secret);
+      await close(tester);
+    });
+
+    testWidgets('killed in the middle of a setup: no secret stays', (tester) async {
+      await store.save(_parse({'phone': 'shelf'}), phoneSecret: _secret);
+      await store.setMode(AppMode.none);
+      await open(tester);
+      expect(find.text('Scan QR code'), findsOneWidget);
+      expect(await store.phoneSecret(), isNull);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('an older code without a one-time code: shared as before, email sign-in', (tester) async {

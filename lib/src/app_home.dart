@@ -181,6 +181,8 @@ class _AppHomeState extends State<AppHome> {
       }
     }
     if (mode == AppMode.none) {
+      // Killed in the middle of a setup: the next one starts clean.
+      await _store.forgetPhoneSecret();
       _welcomeSeen = await _store.welcomeSeen();
       _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
     }
@@ -386,7 +388,8 @@ class _AppHomeState extends State<AppHome> {
       ),
     );
     if (phone == null) return;
-    await _setUp(setup, phoneSecret: phone.secret);
+    // Without the code: it is used up.
+    await _setUp(setup.withoutPhoneCode(), phoneSecret: phone.secret);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.sharedPhoneRegistered(phone.name))));
   });

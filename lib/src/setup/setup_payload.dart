@@ -172,6 +172,16 @@ class SetupPayload {
     phoneCode: (phone ?? this.phone) == PhoneKind.shelf ? phoneCode : null,
   );
 
+  /// The same setup once the one-time code is used up.
+  SetupPayload withoutPhoneCode() => SetupPayload(
+    supabaseUrl: supabaseUrl,
+    supabaseKey: supabaseKey,
+    traccarUrl: traccarUrl,
+    operatorId: operatorId,
+    operatorName: operatorName,
+    phone: phone,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is SetupPayload &&

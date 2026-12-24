@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 235,
+    "documented": 236,
     "inferred": 0
   },
   "components": [
@@ -420,7 +420,7 @@
       "**Transport**: HTTPS to Supabase and the Engine in release builds; debug builds accept `http`. TLS is the platform's, with no pinning.",
       "**Storage**: the setup, the shift state and the settings are in `shared_preferences`, which is app-private storage; the Supabase session is in the same store under Supabase's own key. Nothing is encrypted by the app. Backups are off and the data extraction rules exclude every storage domain, so none of it goes into Android's cloud backup or to a new phone in a device transfer.",
       "**Dedicated phones**: no screen lock, ideally the app as device owner, kiosk mode on.",
-      "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` Edge Function, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker. No analytics or crash reporting: `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
+      "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` and, when a shared phone is set up, `register-shared-phone` Edge Functions, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker. No analytics or crash reporting: `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
       "**Device administration**: device owner only when set with `adb`; the app requests no device-admin policy.",
       "**Child processes, servers, scheduled jobs**: none in the app; timers only while a screen or the background service runs.",
       "**Logs**: `debugPrint` of errors only, no token or ID by the app's own code: `grep -rnE 'debugPrint|developer\\.log' lib` — error texts of the theme store, the Japanese phrase model, the captcha, the road map, the car map and car positions, and the car route (errors, and the name of a stop it left out). The SDK's log is shown on the tracking screen."
@@ -532,7 +532,8 @@
       "person-with-a-dedicated-phone",
       "person-who-replaces-or-shows-a-qr-code",
       "holder-of-a-device-id",
-      "person-who-sees-a-bus-screen-code"
+      "person-who-sees-a-bus-screen-code",
+      "person-who-sees-a-shared-phone-s-setup-code"
     ],
     "out_of_scope": [
       "thief-of-a-phone",
@@ -625,7 +626,7 @@
       "severity_tier": "security",
       "conditions": "bus screen codes go only to the build's own service; the screen keeps the bus account's session",
       "provenance": "documented",
-      "source": "lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:262"
+      "source": "lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart _connectBusScreen"
     },
     {
       "property": "P-EVENTS-NO-PERSONAL-DATA",

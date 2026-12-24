@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:04cad99b8aa5a7b5a64165df7bf6bdfe38174cb71fbc865dc981fa60a686ff1f
+prose_version: threat-model.md@sha256:d4c8c507e553f92ca8ec1e2996e014f9974794c997067ddbe2cef4b6e03b3470
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 183
+  documented: 184
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -1153,6 +1153,18 @@ adversaries:
   provenance:
     kind: documented
     source: 'lib/src/l10n/app_en.arb busScreenSetupBody: "The code works once, for 30 minutes."'
+- name: person-who-sees-a-shared-phone-s-setup-code
+  scope: in
+  capabilities:
+  - register another phone with its one-time code within 30 minutes
+  excluded_capabilities:
+  - a used or expired code
+  - a staff card and its PIN
+  goals:
+  - make their own phone a shared phone of the operator, which opens nothing by itself (server)
+  provenance:
+    kind: documented
+    source: README "Registered shared phones"
 - name: thief-of-a-phone
   scope: out
   capabilities:
@@ -1614,7 +1626,7 @@ properties_claimed:
   - info-leak
   provenance:
     kind: documented
-    source: lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart:262
+    source: lib/src/shift/bus_screen_api.dart header; lib/src/app_home.dart _connectBusScreen
 - id: P-EVENTS-NO-PERSONAL-DATA
   kind: confidentiality
   components:

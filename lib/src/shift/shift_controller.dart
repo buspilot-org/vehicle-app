@@ -546,6 +546,7 @@ class ShiftController extends ChangeNotifier {
     loadError = null;
     try {
       await _loadCheckIn();
+      _markAgain();
       if (await _sendWaiting()) return;
     } on ShiftApiException catch (e) {
       _onError(e);
@@ -1045,6 +1046,7 @@ class ShiftController extends ChangeNotifier {
     if (role == null) await _loadStaff();
     try {
       await _loadCheckIn();
+      _markAgain();
       // Connected again: what waits goes out now.
       if (_sender.waiting && await _sendWaiting()) return;
     } on ShiftApiException catch (e) {

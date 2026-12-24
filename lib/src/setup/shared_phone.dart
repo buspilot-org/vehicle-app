@@ -109,6 +109,7 @@ class _RegistrationDialog extends StatefulWidget {
 class _RegistrationDialogState extends State<_RegistrationDialog> {
   /// Null while the phone is being registered.
   SharedPhoneError? _error;
+  bool _running = false;
 
   @override
   void initState() {
@@ -117,11 +118,16 @@ class _RegistrationDialogState extends State<_RegistrationDialog> {
   }
 
   Future<void> _run() async {
+    // Two quick taps: the code works only once.
+    if (_running) return;
+    _running = true;
     try {
       final phone = await widget.register();
       if (mounted) Navigator.of(context).pop(phone);
     } on SharedPhoneException catch (e) {
       if (mounted) setState(() => _error = e.error);
+    } finally {
+      _running = false;
     }
   }
 

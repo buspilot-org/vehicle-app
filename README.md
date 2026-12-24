@@ -246,8 +246,8 @@ SDK holds a wake lock only while the bus moves; the app's service holds none,
 so the phone can sleep while parked.
 
 **No backups.** The app's storage holds the session, the tracking ID, a
-vehicle's device ID and token, the setup, the SDK's position buffer and the
-event queue. None of it goes into Android's backup or to a new phone in a
+vehicle's device ID and token, the setup, a shared phone's secret, the SDK's
+position buffer and the event queue. None of it goes into Android's backup or to a new phone in a
 device transfer (`android:allowBackup="false"` and
 `android/app/src/main/res/xml/data_extraction_rules.xml`), because a copy
 would work on another phone. A restored or new phone starts at the first
