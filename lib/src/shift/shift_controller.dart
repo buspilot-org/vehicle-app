@@ -12,9 +12,11 @@ import 'shift_models.dart';
 import 'shift_outbox.dart';
 import 'shift_stream.dart';
 import 'shift_tracking.dart';
+import 'staff_card.dart' show CardSession;
 
 part 'shift_controller_outbox.dart';
 part 'shift_controller_session.dart';
+part 'shift_controller_shared.dart';
 
 enum ShiftPhase {
   loading,
@@ -177,6 +179,22 @@ class ShiftController extends ChangeNotifier {
   /// person's next sign-in (a note on the sign-in screen).
   bool endWaitsForSignIn = false;
 
+  /// A shared phone signed out because no shift had started
+  /// ([ShiftControllerShared]); a note until the next sign-in.
+  bool signedOutIdle = false;
+
+  /// How often that happened: the screens opened by that person close then.
+  int idleSignOuts = 0;
+
+  /// A shared phone signs out when no shift starts this long after the
+  /// sign-in (vehicle-app#204).
+  static const startWithin = Duration(minutes: 15);
+
+  /// While a check-in is open (the checks before the drive), it may take
+  /// this long: nobody loses answers half way.
+  static const startWithinCheckIn = Duration(minutes: 30);
+  Timer? _idleTimer;
+
   /// A shift that ended without this phone ending it (automatically, taken
   /// over, or in Office). Shown once on the check-in screen.
   Shift? endedElsewhere;
@@ -259,6 +277,7 @@ class ShiftController extends ChangeNotifier {
       await _loadInner();
     } finally {
       _loading = false;
+      await _watchIdle();
     }
   }
 
@@ -280,6 +299,9 @@ class ShiftController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    // Back after a while on a shared phone, no shift started: not shown to
+    // whoever holds the phone now.
+    if (await _idleTooLong()) return _signOutIdle();
     try {
       staff = await api.staffSelf(setup.operatorId);
       role = staff?.operator.role;
@@ -558,6 +580,7 @@ class ShiftController extends ChangeNotifier {
     if (e.error == ShiftApiError.signedOut) {
       if (_sender.waiting) endWaitsForSignIn = true;
       phase = ShiftPhase.signedOut;
+      if (setup.phone == PhoneKind.shelf) unawaited(_noteEndForSignIn().then((_) => notifyListeners()));
     } else {
       loadError = e;
     }
@@ -586,6 +609,14 @@ class ShiftController extends ChangeNotifier {
     await _signedIn();
   }
 
+  /// The session a staff card opened (vehicle-app#204); as after the code
+  /// from the email.
+  Future<void> signInWithCard(CardSession session) async {
+    await api.openSession(accessToken: session.accessToken, refreshToken: session.refreshToken);
+    await _onlyShiftPerson();
+    await _signedIn();
+  }
+
   /// The app review sign-in (server#64); see [ShiftApi.signInWithPassword].
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) async {
     await api.signInWithPassword(email, password, captchaToken: captchaToken);
@@ -601,7 +632,9 @@ class ShiftController extends ChangeNotifier {
     _ownSignInMarkedFor = null;
     // A new sign-in is never signed out for an earlier shift end.
     await store.setSessionKeptFor(null);
+    await store.setSignedInAt(_clock());
     endWaitsForSignIn = false;
+    signedOutIdle = false;
     // A shared phone may still show the previous person's notice, and hold
     // their shift in memory (their session was lost mid-shift).
     endedElsewhere = null;
@@ -616,7 +649,11 @@ class ShiftController extends ChangeNotifier {
     await _load();
   }
 
-  Future<void> signOut() async {
+  /// Once at a time: a second one would end after the next person's sign-in.
+  Future<void> signOut() => _signingOut ??= _signOutNow().whenComplete(() => _signingOut = null);
+  Future<void>? _signingOut;
+
+  Future<void> _signOutNow() async {
     // A shift end that waits is sent first when it can be at once; else it
     // waits for this person's next sign-in on the phone.
     if (_sender.waiting) await _sender.flush().timeout(const Duration(seconds: 5), onTimeout: () => false);
@@ -629,6 +666,10 @@ class ShiftController extends ChangeNotifier {
     staff = null;
     vehicles = const [];
     plans = const [];
+    _stopIdleWatch();
+    await store.setSignedInAt(null);
+    // What could not be sent just now waits for its person.
+    await _noteEndForSignIn();
     phase = ShiftPhase.signedOut;
     notifyListeners();
   }
@@ -867,6 +908,7 @@ class ShiftController extends ChangeNotifier {
   void resume() {
     _inBackground = false;
     if (_sender.waiting) unawaited(sendWaiting());
+    if (shift == null) unawaited(_watchIdle());
     if (shift == null || phase != ShiftPhase.inShift) return;
     if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
     if (_poll == null) _startPolling();
@@ -1026,6 +1068,7 @@ class ShiftController extends ChangeNotifier {
     if (api.userId == null) {
       await _forgetKept();
       endWaitsForSignIn = byMe;
+      if (!byMe) await _noteEndForSignIn();
       staff = null;
       role = null;
       phase = ShiftPhase.signedOut;
@@ -1052,6 +1095,7 @@ class ShiftController extends ChangeNotifier {
     } on ShiftApiException catch (e) {
       _onError(e);
     }
+    await _watchIdle();
     notifyListeners();
   }
 
@@ -1098,6 +1142,7 @@ class ShiftController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     stopPolling();
+    _stopIdleWatch();
     _sender.dispose();
     super.dispose();
   }

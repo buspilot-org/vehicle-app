@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 236,
+    "documented": 241,
     "inferred": 0
   },
   "components": [
@@ -16,7 +16,9 @@
         "email code form",
         "review sign-in",
         "captcha web view",
-        "shared phone"
+        "shared phone",
+        "staff card (QR code)",
+        "card sign-in keys"
       ],
       "touches": [],
       "in_scope": true,
@@ -237,6 +239,24 @@
       "source": "README \"Registered shared phones\""
     },
     {
+      "entry_point": "staff card (QR code)",
+      "parameter": "the card's secret",
+      "attacker_controllable": "yes",
+      "component": "staff-sign-in",
+      "caller_must_enforce": "none — server (the card and the PIN are checked there); sent only to the setup's service, P-CARD-IN-MEMORY-ONLY",
+      "provenance": "documented",
+      "source": "README \"Staff card sign-in\""
+    },
+    {
+      "entry_point": "card sign-in keys",
+      "parameter": "the PIN, the start code, a new PIN",
+      "attacker_controllable": "yes",
+      "component": "staff-sign-in",
+      "caller_must_enforce": "none — server (wrong tries are counted there); digits only, P-CARD-IN-MEMORY-ONLY",
+      "provenance": "documented",
+      "source": "README \"Staff card sign-in\""
+    },
+    {
       "entry_point": "build service",
       "parameter": "BUSPILOT_SERVICE values",
       "attacker_controllable": "no",
@@ -420,7 +440,7 @@
       "**Transport**: HTTPS to Supabase and the Engine in release builds; debug builds accept `http`. TLS is the platform's, with no pinning.",
       "**Storage**: the setup, the shift state and the settings are in `shared_preferences`, which is app-private storage; the Supabase session is in the same store under Supabase's own key. Nothing is encrypted by the app. Backups are off and the data extraction rules exclude every storage domain, so none of it goes into Android's cloud backup or to a new phone in a device transfer.",
       "**Dedicated phones**: no screen lock, ideally the app as device owner, kiosk mode on.",
-      "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` and, when a shared phone is set up, `register-shared-phone` Edge Functions, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker. No analytics or crash reporting: `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
+      "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` Edge Function, `register-shared-phone` when a shared phone is set up and `card-sign-in` on such a phone, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker. No analytics or crash reporting: `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
       "**Device administration**: device owner only when set with `adb`; the app requests no device-admin policy.",
       "**Child processes, servers, scheduled jobs**: none in the app; timers only while a screen or the background service runs.",
       "**Logs**: `debugPrint` of errors only, no token or ID by the app's own code: `grep -rnE 'debugPrint|developer\\.log' lib` — error texts of the theme store, the Japanese phrase model, the captcha, the road map, the car map and car positions, and the car route (errors, and the name of a stop it left out). The SDK's log is shown on the tracking screen."
@@ -533,7 +553,8 @@
       "person-who-replaces-or-shows-a-qr-code",
       "holder-of-a-device-id",
       "person-who-sees-a-bus-screen-code",
-      "person-who-sees-a-shared-phone-s-setup-code"
+      "person-who-sees-a-shared-phone-s-setup-code",
+      "person-who-finds-or-copies-a-staff-card"
     ],
     "out_of_scope": [
       "thief-of-a-phone",
@@ -600,7 +621,7 @@
       "property": "P-SHELF-PHONE-SIGNS-OUT",
       "violation_symptom": "x-session-left-behind",
       "severity_tier": "security",
-      "conditions": "a shelf phone signs out after each shift; a bus screen forgets the person picked; set up again signs out and forgets a shared phone's secret",
+      "conditions": "a shelf phone signs out after each shift and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out and forgets a shared phone's secret",
       "provenance": "documented",
       "source": "README \"Shifts\", **Sign-in**; README \"First start: sign in first\", **Set up again**; lib/src/shift/bus_screen_api.dart header"
     },
@@ -611,6 +632,14 @@
       "conditions": "the one-time code goes once to register-shared-phone of the setup's service and is never stored, shown or logged; the secret it returns stays in app storage, goes only to that service, and is deleted by \"set up again\", by a change to a personal phone and by any new setup",
       "provenance": "documented",
       "source": "lib/src/setup/shared_phone.dart header; README \"Registered shared phones\""
+    },
+    {
+      "property": "P-CARD-IN-MEMORY-ONLY",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and 2 minutes after the scan or the last key press; a PIN is tried again by itself only when nothing was sent",
+      "provenance": "documented",
+      "source": "lib/src/shift/staff_card.dart header; lib/src/shift/staff_card_sign_in.dart header; README \"Staff card sign-in\""
     },
     {
       "property": "P-CAPTCHA-VIEW-CONFINED",
@@ -769,6 +798,7 @@
     "set phones up only with a code taken from Office (or \"sign in first\"), and replace a pinned setup code that may have been changed; in a build without a service, check the hosts the confirmation shows .",
     "set a phone that several drivers share as shelf, so it signs out after each shift .",
     "show a shared phone's setup code only to the phone it is for, never print or send it; if another phone took it, remove that phone in Office and make a new code .",
+    "a card and its PIN belong to one driver: do not photograph the card or write the PIN on it; when a card is lost, cancel it in Office.",
     "set dedicated phones up as the guide says: no accounts on the phone, the app as device owner, kiosk mode on .",
     "when a phone or bus screen is lost: end its open shift and revoke the bus screen ; replace a bus phone's code ; remove the person's staff role if their phone stays signed in .",
     "put only the publishable key and HTTPS URLs of the service in config/service.json and the review operator's setup code in config/review.json .",
@@ -816,13 +846,13 @@
     {
       "reported_as": "a scanner flags JavaScriptMode.unrestricted in the captcha view",
       "why_safe": "Covers staff-sign-in; symptom 'x-script-injection'. Exact-match conditions (§1.15): navigations other than the captcha page, `about:`, `data:` and Cloudflare's challenge host are refused.",
-      "cites": "properties_provided[8]",
+      "cites": "properties_provided[9]",
       "suppression": "navigations other than the captcha page, about:, data: and Cloudflare's challenge host are refused"
     },
     {
       "reported_as": "a contributor's release build is signed with the debug key",
       "why_safe": "Covers release; symptom 'integrity-bypass'. Exact-match conditions (§1.15): Play rejects such bundles; the release script refuses them.",
-      "cites": "properties_provided[12]",
+      "cites": "properties_provided[13]",
       "suppression": "Play rejects such bundles; the release script refuses them"
     }
   ],

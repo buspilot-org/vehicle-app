@@ -59,7 +59,7 @@ accept `http://`.
 Staff sign in on any phone and start a **shift** on a vehicle (concept: internal `concept/drivers-vehicles-shifts.md`; server: `start_shift`, `end_shift`, `join_shift`, `submit_checklist` in the server repository). Positions are sent only during a shift, and only by the driver's phone.
 
 - **Modes** (`lib/src/setup/setup_store.dart`): *shifts* (sign-in; set up by signing in or by QR code, see [First start](#first-start-sign-in-first)) or *dedicated* (a phone fixed in one vehicle without sign-in, with the vehicle's own device ID in the settings, as before; see [Positions](#positions)). Phones that were set up before this mode existed start as *dedicated*.
-- **Sign-in:** one-time code by email (Supabase Auth, the same accounts as Office; the app never creates accounts). A *shared* phone signs out at the end of each shift; a *personal* phone stays signed in.
+- **Sign-in:** one-time code by email (Supabase Auth, the same accounts as Office; the app never creates accounts). On a registered shared phone also with a [staff card and PIN](#staff-card-sign-in). A *shared* phone signs out at the end of each shift, and when no shift starts within 15 minutes after the sign-in; a *personal* phone stays signed in.
 - **Check-in:** today's planned shift first (also yesterday's while it is not over, for a shift past midnight; a bus screen shows only what the server gives it), else the driver's vehicles (the one driven last first; one big button when there is only one). If the vehicle or this phone is already in a shift, the app asks before taking it over. The shift-start checklists the server asks for run before the start; a failed blocking item (for example in the alcohol check) stops it until a manager confirms the record in Office.
 - **Tracking ID:** one per phone (`bpv-` and 32 hex digits), made on first use and bound to the operator by the server at the first `start_shift`. The engine takes positions from it only while it belongs to an open shift that tracks.
 - **Crew mode:** on a vehicle without sign-in (installed tracker or dedicated phone) the driver checks in without positions from the phone. An assistant joins the driver's shift by scanning the "code for assistants" on the driver's phone; the assistant's phone never sends positions.
@@ -173,6 +173,33 @@ itself.
 After a sign-in by email the app also tells the server that the person opened
 this operator themself (`mark_own_sign_in`), once per sign-in and app start.
 The office can make a staff card for a driver only after that.
+
+#### Staff card sign-in
+
+On a registered shared phone the start screen has one big button for the
+staff card, with the sign-in by email below it (vehicle-app#204, server#392).
+The driver scans the QR code on their card (`{"t":"buspilot-card","v":1,…}`)
+and types a 4-digit PIN. The first time, and after the office made a new start
+code, they type that code and choose a PIN, twice. The service's
+`card-sign-in` function checks all of it, counts wrong tries and opens the
+person's own session; the app decides nothing
+(`lib/src/shift/staff_card.dart`, `staff_card_sign_in.dart`).
+
+- **Only in memory:** the card, the PIN and the start code are never stored,
+  shown or logged. They are forgotten after the sign-in, on "Cancel", and
+  2 minutes after the scan or the last key press.
+- **Without signal** the app says so and waits, for at most 2 minutes. A PIN is
+  sent once, when the connection is back. When it was sent and the answer got
+  lost, the driver types it again, so no try counts twice.
+- **15 minutes:** a shared phone signs out when no shift starts within 15
+  minutes after a sign-in, by card or email, also when the app comes back or
+  starts again later than that. While the checks before a drive are open it
+  waits up to 30 minutes. Never during a shift, nor while a shift end waits to
+  be sent.
+- **The card and the PIN are the driver's own:** no photo of the card, no PIN
+  on it. A lost card is cancelled in Office.
+- **A shift end that waits** when nobody is signed in: the start screen says
+  so, without a name.
 
 **Where a code may point** (vehicle-app#161). A code decides where the person
 signs in and where the phone sends positions and, with the person's access

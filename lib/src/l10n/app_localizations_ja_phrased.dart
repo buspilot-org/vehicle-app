@@ -2079,6 +2079,90 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get settingsUnlockButton => _p(super.settingsUnlockButton);
 
   @override
+  String get cardSignIn => _p(super.cardSignIn);
+
+  @override
+  String get emailSignIn => _p(super.emailSignIn);
+
+  @override
+  String get cardScanHint => _p(super.cardScanHint);
+
+  @override
+  String get scanLightOn => _p(super.scanLightOn);
+
+  @override
+  String get scanLightOff => _p(super.scanLightOff);
+
+  @override
+  String get cardPin => _p(super.cardPin);
+
+  @override
+  String get cardStartCode => _p(super.cardStartCode);
+
+  @override
+  String get cardNewPin => _p(super.cardNewPin);
+
+  @override
+  String get cardNewPinAgain => _p(super.cardNewPinAgain);
+
+  @override
+  String get cardWorking => _p(super.cardWorking);
+
+  @override
+  String cardTyped(int typed, int length) => _p(super.cardTyped(typed, length));
+
+  @override
+  String get cardDeleteDigit => _p(super.cardDeleteDigit);
+
+  @override
+  String get cardNoSignal => _p(super.cardNoSignal);
+
+  @override
+  String get cardNoSignalEnded => _p(super.cardNoSignalEnded);
+
+  @override
+  String get cardNotACard => _p(super.cardNotACard);
+
+  @override
+  String get cardWrongPin => _p(super.cardWrongPin);
+
+  @override
+  String cardWait(int minutes) => _p(super.cardWait(minutes));
+
+  @override
+  String get cardLocked => _p(super.cardLocked);
+
+  @override
+  String get cardWrongStartCode => _p(super.cardWrongStartCode);
+
+  @override
+  String get cardStartCodeEnded => _p(super.cardStartCodeEnded);
+
+  @override
+  String get cardPinTooEasy => _p(super.cardPinTooEasy);
+
+  @override
+  String get cardPinsDiffer => _p(super.cardPinsDiffer);
+
+  @override
+  String get cardNotValid => _p(super.cardNotValid);
+
+  @override
+  String get cardUseEmail => _p(super.cardUseEmail);
+
+  @override
+  String get cardBusy => _p(super.cardBusy);
+
+  @override
+  String get cardOnceMore => _p(super.cardOnceMore);
+
+  @override
+  String get cardPhoneNotRegistered => _p(super.cardPhoneNotRegistered);
+
+  @override
+  String get signedOutIdle => _p(super.signedOutIdle);
+
+  @override
   String get sharedPhoneRegistering => _p(super.sharedPhoneRegistering);
 
   @override

@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../setup/qr_scan_screen.dart';
+import '../setup/setup_payload.dart' show PhoneKind;
 import '../ui/captcha_view.dart';
 import '../ui/widgets.dart';
 import 'captcha_host.dart';
@@ -9,26 +11,126 @@ import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_models.dart';
 import 'shift_texts.dart';
+import 'staff_card.dart' show StaffCardApi;
+import 'staff_card_sign_in.dart';
+import 'staff_card_view.dart';
 
 /// Staff sign-in with a one-time code by email (the same accounts as
-/// Office; nobody can sign up here).
+/// Office; nobody can sign up here). On a registered shared phone
+/// (vehicle-app#204) the staff card comes first, the email below it.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.controller, required this.menu});
+  const SignInScreen({super.key, required this.controller, required this.menu, this.cardApi, this.scanCard});
 
   final ShiftController controller;
 
   /// The app bar menu (set up again, settings, licences).
   final List<Widget> menu;
 
+  /// The staff card sign-in; null: the email alone.
+  final StaffCardApi? cardApi;
+
+  /// Scans a card; replaced in tests.
+  final Future<String?> Function(BuildContext context)? scanCard;
+
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
-class _SignInScreenState extends State<SignInScreen> {
+Future<String?> _scanCard(BuildContext context) => Navigator.of(context).push<String>(
+  MaterialPageRoute(builder: (c) => QrScanScreen(title: c.l10n.cardSignIn, hint: c.l10n.cardScanHint, light: true)),
+);
+
+class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver {
+  /// Whether this phone is registered for cards; null while that is read.
+  bool? _cards;
+  PhoneKind? _kind;
+  bool _scanning = false;
+
+  /// The email form was opened below the card button.
+  bool _email = false;
+
+  late final StaffCardSignIn? _card = switch (widget.cardApi) {
+    null => null,
+    final api => StaffCardSignIn(
+      api: api,
+      phoneSecret: widget.controller.store.phoneSecret,
+      open: widget.controller.signInWithCard,
+      giveUp: (s) => widget.controller.api.giveUpSession(s.refreshToken),
+      clock: () => widget.controller.now,
+    )..addListener(_changed),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _readRegistered();
+  }
+
+  @override
+  void didUpdateWidget(SignInScreen old) {
+    super.didUpdateWidget(old);
+    // Changed to personal in the menu: no cards from then on.
+    if (_kind != widget.controller.setup.phone) _readRegistered();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _card?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _card?.check();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _readRegistered() async {
+    final kind = _kind = widget.controller.setup.phone;
+    if (_card == null || kind != PhoneKind.shelf) {
+      _cards = false;
+      return;
+    }
+    final registered = await widget.controller.store.phoneSecret() != null;
+    if (mounted && _kind == kind) setState(() => _cards = registered);
+  }
+
+  Future<void> _scan() async {
+    final card = _card;
+    if (_scanning || card == null) return;
+    _scanning = true;
+    card.clearNote();
+    final String? text;
+    try {
+      text = await (widget.scanCard ?? _scanCard)(context);
+    } finally {
+      _scanning = false;
+    }
+    if (mounted && text != null) await card.scanned(text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final c = widget.controller;
+    final card = _card;
+    if (card != null && card.step != CardStep.start) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) card.cancel();
+        },
+        child: Scaffold(
+          appBar: AppBar(title: Text(l.cardSignIn)),
+          body: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [StaffCardSteps(signIn: card)]),
+        ),
+      );
+    }
     final ended = c.endedElsewhere;
     return Scaffold(
       appBar: AppBar(title: BrandTitle(l.signInTitle), actions: widget.menu),
@@ -49,11 +151,28 @@ class _SignInScreenState extends State<SignInScreen> {
             Notice(key: const Key('end-waits'), text: l.signInEndWaits, margin: EdgeInsets.zero),
             const SizedBox(height: 16),
           ],
+          if (c.signedOutIdle && card?.note == null) ...[
+            Notice(key: const Key('signed-out-idle'), text: l.signedOutIdle, margin: EdgeInsets.zero),
+            const SizedBox(height: 16),
+          ],
+          if (card != null && _cards == true) ...[
+            if (card.note != null) ...[CardNoteView(card), const SizedBox(height: 16)],
+            FilledButton.icon(
+              key: const Key('card-sign-in'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(96), textStyle: Theme.of(context).textTheme.titleLarge),
+              onPressed: _scan,
+              icon: const Icon(Icons.badge_outlined, size: 32),
+              label: Text(l.cardSignIn),
+            ),
+            const SizedBox(height: 24),
+            if (!_email) OutlinedButton(key: const Key('email-sign-in'), onPressed: () => setState(() => _email = true), child: Text(l.emailSignIn)),
+          ],
           // No operator name before sign-in (vehicle-app#108): the operator's
           // record is not readable yet, and a name kept from the setup may be
           // out of date.
           // Keyed: the notice above may go away while a code is on its way.
-          EmailCodeForm(key: const ValueKey('email-code'), sendCode: c.sendCode, verifyCode: c.verifyCode),
+          if (_cards == false || (_cards == true && _email))
+            EmailCodeForm(key: const ValueKey('email-code'), sendCode: c.sendCode, verifyCode: c.verifyCode),
         ],
       ),
     );

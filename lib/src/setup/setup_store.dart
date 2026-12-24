@@ -56,6 +56,7 @@ class SetupStore {
   static const _kKeptShift = 'shift.kept';
   static const _kEndChecklists = 'shift.endChecklists';
   static const _kSessionKeptFor = 'shift.sessionKeptForOutbox';
+  static const _kSignedInAt = 'shift.signedInAt';
 
   /// [KeptTrips]' key: forgotten with the shift.
   static const _kKeptTrip = 'road.keptTrip';
@@ -122,7 +123,7 @@ class SetupStore {
   /// Not the shift ends still waiting to be sent (`shift.outbox`,
   /// vehicle-app#189): they are each person's and go out with their session.
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kPhoneSecret, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kSessionKeptFor, _kKeptTrip]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kPhoneSecret, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kSessionKeptFor, _kSignedInAt, _kKeptTrip]) {
       await _prefs.remove(k);
     }
   }
@@ -283,6 +284,15 @@ class SetupStore {
 
   Future<void> setSessionKeptFor(String? userId) =>
       userId == null ? _prefs.remove(_kSessionKeptFor) : _prefs.setString(_kSessionKeptFor, userId);
+
+  /// When the person signed in: a shared phone signs out when no shift
+  /// starts for a while after it (vehicle-app#204). Null when signed out.
+  Future<DateTime?> signedInAt() async {
+    final ms = await _prefs.getInt(_kSignedInAt);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setSignedInAt(DateTime? at) => at == null ? _prefs.remove(_kSignedInAt) : _prefs.setInt(_kSignedInAt, at.millisecondsSinceEpoch);
 
   /// Forgets the trip kept by [KeptTrips] (sign-out).
   Future<void> forgetKeptTrip() => _prefs.remove(_kKeptTrip);

@@ -31,6 +31,7 @@ import 'shift_models.dart' show CrewRole;
 import 'shift_screen.dart';
 import 'review_sign_in_screen.dart';
 import 'sign_in_screen.dart';
+import 'staff_card.dart' show StaffCardApi;
 
 /// Shows the screen for the controller's phase and keeps the shift state
 /// fresh while the app is in front.
@@ -44,6 +45,8 @@ class ShiftHome extends StatefulWidget {
     this.onPhoneKind,
     this.permissions = const TrackingPermissions(),
     this.scan,
+    this.cardApi,
+    this.scanCard,
     this.checkApi,
     this.phoneChecks,
     this.roadApi,
@@ -103,6 +106,13 @@ class ShiftHome extends StatefulWidget {
   final TrackingPermissions permissions;
   final Future<String?> Function(BuildContext context)? scan;
 
+  /// The staff card sign-in on a registered shared phone (vehicle-app#204);
+  /// null: the email sign-in alone.
+  final StaffCardApi? cardApi;
+
+  /// Scans a staff card; replaced in tests.
+  final Future<String?> Function(BuildContext context)? scanCard;
+
   /// Shows the intro (vehicle-app#28) after a person's first sign-in on
   /// this phone: greeting, missing permissions, a normal morning. Off in
   /// tests of the other screens.
@@ -149,7 +159,22 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   /// show it by itself (due, the bus not at the first stop yet).
   bool _roadOpened = false;
 
-  void _syncRoad() => _sync(rebuild: true);
+  void _syncRoad() {
+    _closeAfterIdleSignOut();
+    _sync(rebuild: true);
+  }
+
+  /// A shared phone signed out by itself (vehicle-app#204): what that person
+  /// had open (a dialog, their settings) closes too.
+  void _closeAfterIdleSignOut() {
+    if (_idleSignOuts == _c.idleSignOuts) return;
+    _idleSignOuts = _c.idleSignOuts;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    });
+  }
+
+  late int _idleSignOuts = _c.idleSignOuts;
 
   void _sync({required bool rebuild}) {
     final api = widget.roadApi;
@@ -280,6 +305,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (old.controller != widget.controller) {
       old.controller.removeListener(_syncRoad);
       widget.controller.addListener(_syncRoad);
+      _idleSignOuts = widget.controller.idleSignOuts;
     }
     if (old.controller != widget.controller || old.roadApi != widget.roadApi) _syncRoad();
   }
@@ -482,7 +508,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
           ),
           ShiftPhase.signedOut when widget.busCrew != null => widget.busCrew!(context, menu, notOnList: false),
           ShiftPhase.notStaff when widget.busCrew != null => widget.busCrew!(context, menu, notOnList: true),
-          ShiftPhase.signedOut => SignInScreen(controller: _c, menu: menu),
+          ShiftPhase.signedOut => SignInScreen(controller: _c, menu: menu, cardApi: widget.cardApi, scanCard: widget.scanCard),
           ShiftPhase.notStaff => Scaffold(
             appBar: AppBar(title: BrandTitle(context.l10n.appTitle), actions: menu),
             body: ListView(

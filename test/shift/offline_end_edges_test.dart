@@ -353,6 +353,7 @@ void main() {
       // B ends a drive on the phone without signal a week later.
       now = DateTime(2026, 12, 7, 18);
       await store.setSessionKeptFor(null);
+      await store.setSignedInAt(now);
       api.user = 'u2';
       api.offline = false;
       final c = make(setup: shelf);

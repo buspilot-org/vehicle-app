@@ -9,10 +9,13 @@ import '../ui/theme.dart';
 /// with its text. A car screen has no camera (vehicle-app#150): the code's
 /// text is pasted or typed instead.
 class QrScanScreen extends StatefulWidget {
-  const QrScanScreen({super.key, required this.title, required this.hint});
+  const QrScanScreen({super.key, required this.title, required this.hint, this.light = false});
 
   final String title;
   final String hint;
+
+  /// Offers the phone's light (a dark depot), where the phone has one.
+  final bool light;
 
   @override
   State<QrScanScreen> createState() => _QrScanScreenState();
@@ -141,10 +144,41 @@ class _QrScanScreenState extends State<QrScanScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            padding: EdgeInsets.fromLTRB(20, 20, 20, widget.light ? 16 : 32),
             child: Text(widget.hint, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
           ),
+          if (widget.light)
+            ValueListenableBuilder(
+              valueListenable: _scanner,
+              builder: (context, state, _) => ScanLightButton(torch: state.torchState, onPressed: _scanner.toggleTorch),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// Switches the phone's light on and off; nothing where there is none.
+class ScanLightButton extends StatelessWidget {
+  const ScanLightButton({super.key, required this.torch, required this.onPressed});
+
+  final TorchState torch;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (torch == TorchState.unavailable) return const SizedBox(height: 16);
+    final on = torch == TorchState.on;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          key: const Key('scan-light'),
+          onPressed: onPressed,
+          icon: Icon(on ? Icons.flashlight_off : Icons.flashlight_on),
+          label: Text(on ? context.l10n.scanLightOff : context.l10n.scanLightOn),
+        ),
       ),
     );
   }

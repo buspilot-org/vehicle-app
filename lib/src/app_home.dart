@@ -38,6 +38,7 @@ import 'shift/shift_home.dart';
 import 'shift/shift_models.dart' show StaffOperator;
 import 'shift/shift_stream.dart';
 import 'shift/shift_tracking.dart';
+import 'shift/staff_card.dart';
 import 'tracking/shift_watch.dart';
 import 'tracking/tracking_controller.dart';
 import 'tracking/tracking_permissions.dart';
@@ -83,6 +84,9 @@ class _AppHomeState extends State<AppHome> {
 
   /// The on-the-road screen's engine calls, made once per setup (not per build).
   EngineRoadApi? _roadApi;
+
+  /// The staff card sign-in at the setup's service (vehicle-app#204).
+  StaffCardApi? _cardApi;
 
   /// The bus of a phone set up with the bus's code.
   String? _fixedVehicleName;
@@ -251,6 +255,7 @@ class _AppHomeState extends State<AppHome> {
       askShiftOpen: ShiftWatch(setup: _store, config: widget.trackingController.store).check,
       stream: _shiftStream(setup, tokens),
     );
+    _cardApi = HttpStaffCardApi(supabaseUrl: setup.supabaseUrl, publishableKey: setup.supabaseKey);
     _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty
         ? null
         : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, tokens: tokens);
@@ -514,6 +519,7 @@ class _AppHomeState extends State<AppHome> {
     if (c == null) return;
     c.setup = c.setup.copyWith(phone: kind);
     await _store.save(c.setup);
+    await c.phoneKindChanged();
   }
 
   Future<void> _openSettings() async {
@@ -597,6 +603,7 @@ class _AppHomeState extends State<AppHome> {
                 .push(MaterialPageRoute<void>(builder: (_) => DeviceStatusScreen(sending: TrackingSendingSource(widget.trackingController)))),
       onSetUpAgain: _setUpAgain,
       onPhoneKind: bus != null ? null : _phoneKind,
+      cardApi: bus != null ? null : _cardApi,
       // The phone check needs the engine's address (the setup's position URL).
       // The same API and connection as the on-the-road screen, made once
       // per setup (vehicle-app#131).
