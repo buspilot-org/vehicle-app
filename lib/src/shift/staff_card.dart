@@ -124,7 +124,13 @@ class HttpStaffCardApi implements StaffCardApi {
 
   @override
   Future<CardNext> next({required String phoneSecret, required String cardSecret}) async {
-    final j = await _post({'phone_secret': phoneSecret, 'card_secret': cardSecret}, () => true);
+    final Map<String, dynamic> j;
+    try {
+      j = await _post({'phone_secret': phoneSecret, 'card_secret': cardSecret}, () => true);
+    } on _GatewayAnswer {
+      // There is signal, and nothing was counted.
+      throw const CardException(CardError.busy);
+    }
     return switch (j['next']) {
       'pin' => CardNext.pin,
       'start_code' => CardNext.startCode,
@@ -199,7 +205,7 @@ class HttpStaffCardApi implements StaffCardApi {
       j = jsonDecode(text);
     } on FormatException {
       // A gateway's page, not the function's answer.
-      throw CardException(status == 429 ? CardError.busy : CardError.lost);
+      throw status == 429 ? const CardException(CardError.busy) : const _GatewayAnswer();
     }
     if (status == 200 && j is Map<String, dynamic>) return j;
     final retry = j is Map ? j['retry_after'] : null;
@@ -217,10 +223,16 @@ class HttpStaffCardApi implements StaffCardApi {
       'waiting' => CardException(CardError.waiting, Duration(seconds: retry is num ? retry.ceil() : 0)),
       'busy' => const CardException(CardError.busy),
       _ when status == 429 || status == 503 => const CardException(CardError.busy),
-      _ when status > 500 => const CardException(CardError.lost),
+      _ when status > 500 => const _GatewayAnswer(),
       _ => const CardException(CardError.failed),
     };
   }
+}
+
+/// Something before the function answered: whether the function got the
+/// request is not known.
+class _GatewayAnswer extends CardException {
+  const _GatewayAnswer() : super(CardError.lost);
 }
 
 /// Whether [pin] is one the server refuses as too easy (the same rule, said

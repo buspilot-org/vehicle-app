@@ -2546,7 +2546,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardPinTooEasy =>
-      'Please choose another one. Repeated digits, runs like 1234 and years can\'t be used.';
+      'Please choose another one. Numbers like 1111, 1234 or 4747 and years like 1985 can\'t be used.';
 
   @override
   String get cardPinsDiffer =>

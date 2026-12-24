@@ -126,6 +126,11 @@ void main() {
       expect(bodies, isEmpty);
     });
 
+    test('a page of a proxy while only asking: there is signal, so busy', () async {
+      answer = (r) => reply(r, 502, '<html>');
+      expect((await refused(api.next(phoneSecret: 'p', cardSecret: 'c'))).error, CardError.busy);
+    });
+
     test('sent, but the connection breaks, nothing comes, or a page of a proxy: lost', () async {
       answer = (r) async => (await r.response.detachSocket(writeHeaders: false)).destroy();
       expect((await refused(pin())).error, CardError.lost);

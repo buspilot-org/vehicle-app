@@ -45,13 +45,13 @@ enum CardNote {
 /// One card sign-in, from the scan to the session (vehicle-app#204).
 ///
 /// The card, the PIN and the start code are only in memory here, and gone
-/// after the sign-in, [cancel], or [keepFor] without signal or without a
-/// key press. Without signal they wait, and a PIN is sent once when the
+/// after the sign-in, [cancel], or [keepFor] after the scan or the last key
+/// press, also while the app rests in the background. Without signal they wait, and a PIN is sent once when the
 /// connection is back: tried again only while nothing was sent
 /// ([CardError.notSent]). When an answer got lost, the driver types it again,
 /// so that no try counts twice.
 class StaffCardSignIn extends ChangeNotifier {
-  StaffCardSignIn({required this.api, required this.phoneSecret, required this.open, DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  StaffCardSignIn({required this.api, required this.phoneSecret, required this.open, required this.giveUp, DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   final StaffCardApi api;
 
@@ -60,6 +60,10 @@ class StaffCardSignIn extends ChangeNotifier {
 
   /// Signs the app in with the session; throws [ShiftApiException].
   final Future<void> Function(CardSession session) open;
+
+  /// The session was not taken after all: a slow answer must not sign anyone
+  /// in with it later.
+  final void Function(CardSession session) giveUp;
   final DateTime Function() _clock;
 
   static const keepFor = Duration(minutes: 2);
@@ -105,12 +109,11 @@ class StaffCardSignIn extends ChangeNotifier {
     if (step != CardStep.start) return;
     final card = StaffCard.tryParse(text);
     if (card == null) {
-      note = CardNote.notACard;
-      notifyListeners();
-      return;
+      return _end(CardNote.notACard);
     }
     _forget();
     _card = card.secret;
+    _keep();
     await _ask(null);
   }
 
@@ -170,6 +173,14 @@ class StaffCardSignIn extends ChangeNotifier {
     if (canCancel) _end(null);
   }
 
+  /// The note was for the driver before.
+  void clearNote() {
+    if (step != CardStep.start || note == null) return;
+    note = null;
+    _stopLimit();
+    notifyListeners();
+  }
+
   /// The app came back to the front: timers may have rested meanwhile.
   void check() {
     final until = _until;
@@ -189,6 +200,8 @@ class StaffCardSignIn extends ChangeNotifier {
     _forget();
     step = CardStep.start;
     note = n;
+    // The note goes too: it is not for whoever takes the phone next.
+    if (n != null && !_disposed) _keep();
     notifyListeners();
   }
 
@@ -216,8 +229,10 @@ class StaffCardSignIn extends ChangeNotifier {
   }
 
   void _timeUp() {
-    if (step == CardStep.start || _sent) return;
-    _end(noSignal ? CardNote.noSignal : null);
+    if (step == CardStep.start) return clearNote();
+    // Finished in any case; if that fails, [check] is asked again.
+    if (_sent) return;
+    _end(step == CardStep.working ? CardNote.noSignal : null);
   }
 
   void _wake() {
@@ -240,15 +255,19 @@ class StaffCardSignIn extends ChangeNotifier {
         _sent = false;
         if (!again(e)) rethrow;
       }
+      // The limit goes on from the scan or the last key press: a try that
+      // failed does not make it longer, nor one that took very long because
+      // the app rested.
+      check();
+      if (run != _run) return null;
       if (!noSignal) {
-        // From the first failed try on; later ones do not make it longer.
         noSignal = true;
-        _keep();
         notifyListeners();
       }
       final p = _pause = Completer<void>();
       _retry = Timer(retryEvery, _wake);
       await p.future;
+      check();
       if (run != _run) return null;
     }
   }
@@ -257,8 +276,6 @@ class StaffCardSignIn extends ChangeNotifier {
     step = CardStep.working;
     note = n;
     noSignal = false;
-    // The request has its own limit; without signal, [_withSignal] sets one.
-    _stopLimit();
     notifyListeners();
   }
 
@@ -266,6 +283,8 @@ class StaffCardSignIn extends ChangeNotifier {
   Future<void> _ask(CardNote? n) async {
     final run = _run;
     _pin = _startCode = _newPin = null;
+    // Asked again after a try that was sent: from now.
+    if (_until == null) _keep();
     _working(n);
     final phone = await phoneSecret();
     final card = _card;
@@ -348,15 +367,19 @@ class StaffCardSignIn extends ChangeNotifier {
   }
 
   Future<void> _open(int run, CardSession session) async {
+    var opened = false;
+    _keep();
     try {
       await _withSignal<bool>(run, () async {
         _sent = true;
         await open(session);
-        return true;
+        return opened = true;
       }, (e) => e is ShiftApiException && e.unreachable);
       if (run == _run) _end(null);
     } on ShiftApiException catch (e) {
       _end(e.error == ShiftApiError.otherPersonsShift ? CardNote.otherPersonsShift : CardNote.failed);
+    } finally {
+      if (!opened) giveUp(session);
     }
   }
 

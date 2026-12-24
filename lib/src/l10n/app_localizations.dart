@@ -4355,7 +4355,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardPinTooEasy.
   ///
   /// In en, this message translates to:
-  /// **'Please choose another one. Repeated digits, runs like 1234 and years can\'t be used.'**
+  /// **'Please choose another one. Numbers like 1111, 1234 or 4747 and years like 1985 can\'t be used.'**
   String get cardPinTooEasy;
 
   /// No description provided for @cardPinsDiffer.

@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:3d6aae001e824cdebe35628d300b57485a62b30be2943408cc82904386f01aa5
+prose_version: threat-model.md@sha256:b39ce7c60477b1be00a716ea00c2315d17076269feae49c4417a85ffa5cc583d
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -1647,7 +1647,7 @@ properties_claimed:
   components:
   - staff-sign-in
   tier: security-critical
-  conditions: the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and after 2 minutes without signal or a key press; a PIN is tried again by itself only when nothing was sent
+  conditions: the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and 2 minutes after the scan or the last key press; a PIN is tried again by itself only when nothing was sent
   violation_symptoms:
   - info-leak
   provenance:

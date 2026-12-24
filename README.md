@@ -187,7 +187,7 @@ person's own session; the app decides nothing
 
 - **Only in memory:** the card, the PIN and the start code are never stored,
   shown or logged. They are forgotten after the sign-in, on "Cancel", and
-  after 2 minutes without a key press.
+  2 minutes after the scan or the last key press.
 - **Without signal** the app says so and waits, for at most 2 minutes. A PIN is
   sent once, when the connection is back. When it was sent and the answer got
   lost, the driver types it again, so no try counts twice.

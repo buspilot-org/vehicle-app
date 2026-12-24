@@ -637,7 +637,7 @@
       "property": "P-CARD-IN-MEMORY-ONLY",
       "violation_symptom": "info-leak",
       "severity_tier": "security",
-      "conditions": "the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and after 2 minutes without signal or a key press; a PIN is tried again by itself only when nothing was sent",
+      "conditions": "the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and 2 minutes after the scan or the last key press; a PIN is tried again by itself only when nothing was sent",
       "provenance": "documented",
       "source": "lib/src/shift/staff_card.dart header; lib/src/shift/staff_card_sign_in.dart header; README \"Staff card sign-in\""
     },

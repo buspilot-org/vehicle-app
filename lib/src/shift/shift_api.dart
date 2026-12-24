@@ -112,6 +112,10 @@ abstract class ShiftApi {
   /// Signs in with the tokens a staff card opened (vehicle-app#204).
   Future<void> openSession({required String accessToken, required String refreshToken});
 
+  /// That session is not wanted (any more): signs out of it, also when
+  /// [openSession] gets its answer only later.
+  Future<void> giveUpSession(String refreshToken);
+
   /// Password sign-in, only for app store reviewers (server#64): the server
   /// refuses it for every other account.
   Future<void> signInWithPassword(String email, String password, {String? captchaToken});
@@ -260,8 +264,24 @@ class SupabaseShiftApi implements ShiftApi {
       _answered(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
 
   @override
-  Future<void> openSession({required String accessToken, required String refreshToken}) =>
-      _answered(() => _client.auth.setSession(refreshToken, accessToken: accessToken));
+  Future<void> openSession({required String accessToken, required String refreshToken}) {
+    final opening = _client.auth.setSession(refreshToken, accessToken: accessToken);
+    // A wait that ran out does not stop the library: it may still sign in.
+    unawaited(
+      opening.then<void>((_) async {
+        if (_givenUp.remove(refreshToken)) await signOut();
+      }, onError: (_) {}),
+    );
+    return _answered(() => opening);
+  }
+
+  final Set<String> _givenUp = {};
+
+  @override
+  Future<void> giveUpSession(String refreshToken) async {
+    _givenUp.add(refreshToken);
+    if (_client.auth.currentSession?.refreshToken == refreshToken) await signOut();
+  }
 
   @override
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) =>
@@ -271,7 +291,8 @@ class SupabaseShiftApi implements ShiftApi {
   Future<void> signOut() async {
     try {
       // Local: also signs out offline; the refresh token is dropped.
-      await _client.auth.signOut(scope: SignOutScope.local);
+      // The server is told too, but nobody waits long for that.
+      await _client.auth.signOut(scope: SignOutScope.local).timeout(const Duration(seconds: 5));
     } on Exception {
       // The local session is gone either way.
     }

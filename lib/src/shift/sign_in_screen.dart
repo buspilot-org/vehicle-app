@@ -55,6 +55,7 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
       api: api,
       phoneSecret: widget.controller.store.phoneSecret,
       open: widget.controller.signInWithCard,
+      giveUp: (s) => widget.controller.api.giveUpSession(s.refreshToken),
       clock: () => widget.controller.now,
     )..addListener(_changed),
   };
@@ -103,12 +104,14 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     final card = _card;
     if (_scanning || card == null) return;
     _scanning = true;
+    card.clearNote();
+    final String? text;
     try {
-      final text = await (widget.scanCard ?? _scanCard)(context);
-      if (mounted && text != null) await card.scanned(text);
+      text = await (widget.scanCard ?? _scanCard)(context);
     } finally {
       _scanning = false;
     }
+    if (mounted && text != null) await card.scanned(text);
   }
 
   @override

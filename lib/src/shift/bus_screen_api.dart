@@ -170,6 +170,9 @@ class BusScreenShiftApi implements ShiftApi {
       throw const ShiftApiException(ShiftApiError.notAllowed);
 
   @override
+  Future<void> giveUpSession(String refreshToken) async {}
+
+  @override
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) => Future.error(_notHere);
 
   /// The person is done: the list shows again. The bus stays signed in.

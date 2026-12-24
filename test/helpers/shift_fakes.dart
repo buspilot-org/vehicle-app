@@ -45,6 +45,13 @@ class FakeShiftApi implements ShiftApi {
   List<StartShiftResult Function(StartCall call)> startAnswers = [];
   final List<StartCall> startCalls = [];
 
+  /// Holds the answers of [startShift] until completed.
+  Completer<void>? startGate;
+  final List<String> givenUpSessions = [];
+
+  @override
+  Future<void> giveUpSession(String refreshToken) async => givenUpSessions.add(refreshToken);
+
   final Map<String, Shift> shifts = {};
   final Map<String, CrewRole> crew = {};
   MyShift? open;
@@ -277,6 +284,7 @@ class FakeShiftApi implements ShiftApi {
     _maybeFail();
     final call = StartCall(vehicleId, deviceId, plannedShiftId, takeover);
     startCalls.add(call);
+    await startGate?.future;
     final i = startCalls.length - 1;
     final answer = startAnswers.isEmpty ? null : startAnswers[i < startAnswers.length ? i : startAnswers.length - 1];
     final name = vehicleList.where((v) => v.id == vehicleId).map((v) => v.name).firstOrNull ?? 'Bus 2';
@@ -662,9 +670,14 @@ class FakeCardApi implements StaffCardApi {
   /// Holds an answer until completed.
   Completer<void>? gate;
 
+  /// Hold the answer to [next], and the connecting of [signIn].
+  Completer<void>? nextGate;
+  Completer<void>? connectGate;
+
   @override
   Future<CardNext> next({required String phoneSecret, required String cardSecret}) async {
     asked++;
+    await nextGate?.future;
     if (offline) throw const CardException(CardError.notSent);
     if (nextErrors.isNotEmpty) throw CardException(nextErrors.removeAt(0));
     return nextStep;
@@ -679,6 +692,7 @@ class FakeCardApi implements StaffCardApi {
     String? newPin,
     required bool Function() mayGo,
   }) async {
+    await connectGate?.future;
     if (offline || !mayGo()) throw const CardException(CardError.notSent);
     sent.add(pin ?? '$startCode $newPin');
     await gate?.future;

@@ -107,6 +107,7 @@ void main() {
     await type(tester, '071');
     expect(cards.sent, ['4071']);
     expect(api.openedSessions, ['a r']);
+    expect(api.givenUpSessions, isEmpty);
     expect(c.phase, ShiftPhase.checkIn);
     await end(tester);
   });
@@ -275,6 +276,85 @@ void main() {
     await tester.pumpAndSettle();
     expect(cards.sent, isEmpty);
     expect(find.textContaining('There was no signal.'), findsOneWidget);
+    await end(tester);
+  });
+
+  testWidgets('the app rests while it connects: nothing is sent when that ends late', (tester) async {
+    await open(tester);
+    await scanCard(tester);
+    cards.connectGate = Completer();
+    await type(tester, '4071');
+    // The timers rested with the app.
+    now = now.add(const Duration(minutes: 10));
+    cards.connectGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('card-sign-in')), findsOneWidget);
+    await wait(tester, const Duration(seconds: 6));
+    expect(cards.sent, isEmpty);
+    await end(tester);
+  });
+
+  testWidgets('a try that fails late does not make the 2 minutes longer', (tester) async {
+    await open(tester);
+    await scanCard(tester);
+    cards
+      ..offline = true
+      ..connectGate = Completer();
+    await type(tester, '4071');
+    await wait(tester, const Duration(seconds: 90));
+    cards.connectGate!.complete();
+    await wait(tester, const Duration(seconds: 1));
+    expect(find.byKey(const Key('card-no-signal')), findsOneWidget);
+    await wait(tester, const Duration(seconds: 29));
+    expect(find.byKey(const Key('card-sign-in')), findsOneWidget);
+    expect(find.byKey(const Key('card-note')), findsOneWidget);
+    expect(cards.sent, isEmpty);
+    await end(tester);
+  });
+
+  testWidgets('back while the card is checked: it can be scanned again at once', (tester) async {
+    await open(tester);
+    final first = cards.nextGate = Completer();
+    await scanCard(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    cards.nextGate = null;
+    await scanCard(tester);
+    expect(cards.asked, 2);
+    expect(find.text('Type your 4-digit PIN.'), findsOneWidget);
+    await type(tester, '40');
+    // The first answer comes late and changes nothing.
+    first.complete();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('2 of 4 digits typed'), findsOneWidget);
+    await end(tester);
+  });
+
+  testWidgets('left while the session waits for signal: it is given up', (tester) async {
+    await open(tester);
+    await scanCard(tester);
+    api.offline = true;
+    await type(tester, '4071');
+    expect(find.byKey(const Key('card-no-signal')), findsOneWidget);
+    expect(api.givenUpSessions, isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('card-sign-in')), findsOneWidget);
+    expect(api.givenUpSessions, ['r']);
+    api.offline = false;
+    await wait(tester, const Duration(seconds: 6));
+    expect(api.user, isNull);
+    await end(tester);
+  });
+
+  testWidgets('a note does not wait for the next driver', (tester) async {
+    cards.errors.add(const CardException(CardError.locked));
+    await open(tester);
+    await scanCard(tester);
+    await type(tester, '4071');
+    expect(find.byKey(const Key('card-note')), findsOneWidget);
+    await wait(tester, const Duration(minutes: 2));
+    expect(find.byKey(const Key('card-note')), findsNothing);
     await end(tester);
   });
 

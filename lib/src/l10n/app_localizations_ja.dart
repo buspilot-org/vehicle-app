@@ -2384,7 +2384,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cardStartCodeEnded => 'この開始コードは使えなくなりました。事務所で新しいコードをもらってください。';
 
   @override
-  String get cardPinTooEasy => '別の番号にしてください。同じ数字や続き番号、年の番号は使えません。';
+  String get cardPinTooEasy =>
+      '別の番号にしてください。1111、1234、4747 のような番号や、1985 のような年は使えません。';
 
   @override
   String get cardPinsDiffer => '2 回の番号がちがうようです。もう一度決めてください。';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
@@ -68,6 +70,48 @@ void main() {
     final c = await signedIn(tester);
     await c.requestStart(bus1);
     await pass(tester, const Duration(hours: 1));
+    expect(c.phase, ShiftPhase.inShift);
+    c.dispose();
+  });
+
+  testWidgets('the session ended at the check-in (card cancelled): the start screen, nothing of the driver stays', (tester) async {
+    final c = await signedIn(tester);
+    api.user = null;
+    c
+      ..pause()
+      ..resume();
+    await pass(tester, Duration.zero);
+    expect(c.phase, ShiftPhase.signedOut);
+    expect(c.staff, isNull);
+    await c.verifyCode('a@example.org', '123456');
+    expect(c.phase, ShiftPhase.checkIn);
+    api.user = null;
+    await pass(tester, const Duration(minutes: 15));
+    expect(c.phase, ShiftPhase.signedOut);
+    c.dispose();
+  });
+
+  testWidgets('changed to a shared phone: counts from then', (tester) async {
+    final c = await signedIn(tester, phone: PhoneKind.personal);
+    await pass(tester, const Duration(hours: 1));
+    c.setup = c.setup.copyWith(phone: PhoneKind.shelf);
+    await c.phoneKindChanged();
+    expect(c.phase, ShiftPhase.checkIn);
+    await pass(tester, const Duration(minutes: 15));
+    expect(c.phase, ShiftPhase.signedOut);
+    c.dispose();
+  });
+
+  testWidgets('the 15 minutes end while a shift is being started: it starts', (tester) async {
+    final c = await signedIn(tester);
+    await pass(tester, const Duration(minutes: 14, seconds: 55));
+    api.startGate = Completer();
+    final start = c.requestStart(bus1);
+    await pass(tester, const Duration(seconds: 10));
+    expect(api.user, isNotNull);
+    api.startGate!.complete();
+    await start;
+    await pass(tester, const Duration(minutes: 1));
     expect(c.phase, ShiftPhase.inShift);
     c.dispose();
   });
