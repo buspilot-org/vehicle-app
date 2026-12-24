@@ -304,6 +304,27 @@ void main() {
       expect(c.view!.ringStop!.label('en'), 'Ground');
     });
 
+    test('stays open when the app comes back to the front without signal', () async {
+      final api = FakeRoadApi(tripNow: trip(eta: 2));
+      final c = RoadController(
+        api: api,
+        vehicleId: 'v2',
+        clock: () => min(10),
+        unsentFixes: (_) async => [PhoneFix(point: at(100), time: min(9), accuracy: 8)],
+      );
+      addTearDown(c.dispose);
+      await c.refresh();
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.view!.ring, RingMode.anyOrder);
+      c.pause();
+      c.start();
+      await pumpEventQueue();
+      expect(c.view!.ring, RingMode.anyOrder);
+    });
+
     test('the only one left stays the next stop', () async {
       final api = FakeRoadApi(tripNow: trip(done: {0: 0, 2: 20}, eta: 1));
       final c = RoadController(api: api, vehicleId: 'v2', clock: () => min(25));

@@ -155,7 +155,11 @@ class RoadController extends ChangeNotifier {
   /// [t] without the open stop the bus was on its way to (vehicle-app#201)
   /// once the engine is away for more than one call: the bus may have turned
   /// to another one.
-  RoadTrip? _asKnown(RoadTrip? t) => offline && (_failures > 1 || keptAt != null) ? t?.withoutHeading : t;
+  RoadTrip? _asKnown(RoadTrip? t) => offline && (_headingLost || keptAt != null) ? t?.withoutHeading : t;
+
+  /// More than one call failed since the last answer. Not [_failures]: that
+  /// starts again when the app comes back to the front.
+  bool _headingLost = false;
 
   /// The engine's [t] is the trip now (null: none).
   void _show(RoadTrip? t) {
@@ -531,9 +535,11 @@ class RoadController extends ChangeNotifier {
     } finally {
       _refreshing = false;
       if (offline) {
+        if (_failures > 1) _headingLost = true;
         trip = _asKnown(trip);
         unawaited(_countPositions());
       } else {
+        _headingLost = false;
         _refused = false;
         keptPositions = null;
       }
