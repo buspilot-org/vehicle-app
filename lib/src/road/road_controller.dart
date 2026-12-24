@@ -285,7 +285,7 @@ class RoadController extends ChangeNotifier {
       return;
     }
     _stuckSince = null;
-    if (since != null && now.difference(since).abs() >= followEvery * 2) _connectionIsBack();
+    if (since != null && now.difference(since).abs() >= followEvery * 2) _connectionIsBack(hint: true);
   }
 
   /// The engine's [t] says as much about the stops as the trip shown.
@@ -359,15 +359,18 @@ class RoadController extends ChangeNotifier {
   /// fail, as it began without one.
   bool _backMeanwhile = false;
 
-  /// Makes the next call now instead of after the long wait, once.
-  void _connectionIsBack() {
+  /// Makes the next call within [spreadOver] instead of after the long wait,
+  /// once. [hint]: only the positions say so. An engine that hangs (no answer
+  /// at all looks like no connection) may still take those now and then, so
+  /// the waits after this call stay long.
+  void _connectionIsBack({bool hint = false}) {
     if (!_polling || _disposed) return;
     if (_refreshing) {
       _backMeanwhile = true;
       return;
     }
     if (!offline || _engineTrouble || _soon) return;
-    _failures = 0;
+    if (!hint) _failures = 0;
     _soon = true;
     // Not between two calls (the running cycle schedules the next one).
     if (_poll?.isActive ?? false) _schedule(_run);
@@ -431,6 +434,8 @@ class RoadController extends ChangeNotifier {
     if (_polling || _disposed) return;
     _polling = true;
     _failures = 0;
+    // A call from before the pause: what came back meanwhile went unheard.
+    _backMeanwhile = _refreshing;
     final checkedAt = _checkedAt;
     if (checkedAt == null || now.difference(checkedAt) >= checkOnStartAfter) _checkedAt = null;
     if (!_restored) {
@@ -557,9 +562,10 @@ class RoadController extends ChangeNotifier {
   Future<void> refresh() async {
     if (_refreshing || _disposed) return;
     _refreshing = true;
+    final wasOffline = offline;
+    final justBack = _soon;
     _soon = false;
     _backMeanwhile = false;
-    final wasOffline = offline;
     try {
       final known = trip;
       final checkedAt = _checkedAt;
@@ -607,10 +613,12 @@ class RoadController extends ChangeNotifier {
       } else {
         offline = true;
         _engineTrouble = e.status != null && e.status != 401;
-        _failures++;
+        // The token ran out without signal: it is renewed any moment now, so
+        // the next call comes at the usual pace.
+        _failures = justBack && e.status == 401 ? 0 : _failures + 1;
       }
     } on Object {
-      // An answer the app cannot read: as if offline, keep the last trip.
+      // Anything unexpected: as if offline, keep the last trip.
       _failures++;
       offline = true;
       _engineTrouble = true;

@@ -35,7 +35,8 @@ class ConnectionBack private constructor(private val context: Context) : EventCh
 
     override fun onCancel(arguments: Any?) = stop()
 
-    private fun stop() {
+    /** Also when the engine goes without the Dart side cancelling. */
+    fun stop() {
         val old = callback ?: return
         callback = null
         try {
@@ -53,7 +54,7 @@ class ConnectionBack private constructor(private val context: Context) : EventCh
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
             // Also called for every change of signal strength.
             if (!caps.works()) {
-                if (network == working) working = null
+                working = null
             } else if (network != working) {
                 working = network
                 onBack(this)
@@ -61,21 +62,17 @@ class ConnectionBack private constructor(private val context: Context) : EventCh
         }
 
         override fun onLost(network: Network) {
-            if (network == working) working = null
+            working = null
         }
     }
 
     companion object {
         private const val NAME = "org.buspilot.vehicle/connectionBack"
 
-        /** The one for the activity's engine now; an engine that went without cancelling leaves no callback behind. */
-        private var current: ConnectionBack? = null
-
-        fun register(engine: FlutterEngine, context: Context) {
-            current?.stop()
+        fun register(engine: FlutterEngine, context: Context): ConnectionBack {
             val handler = ConnectionBack(context.applicationContext)
-            current = handler
             EventChannel(engine.dartExecutor.binaryMessenger, NAME).setStreamHandler(handler)
+            return handler
         }
 
         private fun NetworkCapabilities.works() =

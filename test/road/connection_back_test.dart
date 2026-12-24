@@ -160,11 +160,53 @@ void main() {
     c.pause();
   });
 
-  testWidgets('a refused token (not renewed without signal): one call', (tester) async {
+  testWidgets('the token ran out without signal: again at the usual pace once, until it is renewed', (tester) async {
     final c = await lost(tester, fail: const EngineCheckException(401));
     back.add(null);
     await wait(tester, 2);
     expect(api.calls, hasLength(1));
+    expect(c.nextInterval, const Duration(seconds: 15));
+    await wait(tester, 15);
+    expect(api.calls, hasLength(2));
+    expect(c.nextInterval, const Duration(seconds: 30), reason: 'still refused: longer again');
+    api.fail = null;
+    await wait(tester, 30);
+    expect(c.offline, isFalse);
+    c.pause();
+  });
+
+  testWidgets('back during a call from outside the poll: one call soon after it failed', (tester) async {
+    final slow = api = _SlowRoadApi(tripNow: demoTrip());
+    final c = await lost(tester);
+    slow.hold = Completer();
+    unawaited(c.refresh());
+    back.add(null);
+    api.fail = null;
+    slow.hold!.complete();
+    slow.hold = null;
+    await wait(tester, 2);
+    expect(api.calls, hasLength(2));
+    expect(c.offline, isFalse);
+    await wait(tester, 14);
+    expect(api.calls, hasLength(2));
+    c.pause();
+  });
+
+  testWidgets('back while paused, with a call from before still running: one call soon after it failed', (tester) async {
+    final slow = api = _SlowRoadApi(tripNow: demoTrip());
+    final c = await lost(tester);
+    slow.hold = Completer();
+    await wait(tester, 60);
+    c.pause();
+    back.add(null);
+    api.fail = null;
+    c.start();
+    await tester.pump();
+    slow.hold!.complete();
+    slow.hold = null;
+    await wait(tester, 2);
+    expect(c.offline, isFalse);
+    expect(api.calls.where((x) => x.startsWith('trip')), hasLength(2));
     c.pause();
   });
 
@@ -245,6 +287,17 @@ void main() {
       await wait(tester, 13);
       expect(api.calls, hasLength(1));
       expect(c.offline, isFalse);
+      c.pause();
+    });
+
+    testWidgets('the engine still does not answer then: the waits stay long', (tester) async {
+      final c = await lost(tester, fixes: true);
+      await drive(tester, 65);
+      api.calls.clear();
+      queue.clear();
+      await wait(tester, 13);
+      expect(api.calls, hasLength(1));
+      expect(c.nextInterval, const Duration(seconds: 60));
       c.pause();
     });
 
