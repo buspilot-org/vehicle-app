@@ -4675,6 +4675,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only the office writes to riders here. Please contact the office.'**
   String get lateSwitchedOff;
+
+  /// No description provided for @messagesStoppedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can\'t tell right now. Please read and write only while the bus is stopped.'**
+  String get messagesStoppedBody;
+
+  /// No description provided for @messagesStoppedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'It is stopped'**
+  String get messagesStoppedYes;
+
+  /// No description provided for @lateNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The message may not have gone out. You can send it again.'**
+  String get lateNoAnswer;
+
+  /// No description provided for @signInNoteWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days.'**
+  String get signInNoteWaits;
 }
 
 class _AppLocalizationsDelegate

@@ -83,6 +83,41 @@ void main() {
     expect(c.noteUndelivered, isFalse);
   });
 
+  test('the server is too busy for a note: the shift end goes out all the same', () async {
+    api.offline = true;
+    await c.sendNote(shiftId, 'x');
+    api
+      ..offline = false
+      ..noteError = const ShiftApiException(ShiftApiError.serverBusy);
+    await c.endShift();
+    await c.sendWaiting();
+    expect(c.endWaiting, isFalse);
+    expect(c.noteWaiting, isTrue);
+    api.noteError = null;
+    await c.sendWaiting();
+    expect(c.noteWaiting, isFalse);
+    expect(api.notes, hasLength(1));
+  });
+
+  test('a note of someone who never comes back goes after 7 days, whoever is signed in', () async {
+    final o = ShiftOutbox(null, () => now);
+    await o.add(OutboxItem(kind: OutboxKind.note, userId: 'gone', shiftId: 's', clientId: 'c', at: now, text: 'a secret'));
+    expect(await o.anyNoteWaits(), isTrue);
+    now = now.add(const Duration(days: 8));
+    expect(await o.anyNoteWaits(), isFalse);
+    await c.retry();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect((await SharedPreferencesAsync().getAll()).values.join(), isNot(contains('a secret')));
+  });
+
+  test('signed out with a note waiting: the sign-in screen says so, without a name', () async {
+    api.offline = true;
+    await c.sendNote(shiftId, 'x');
+    await c.signOut();
+    expect(c.noteWaitsForSignIn, isTrue);
+    expect(c.endWaitsForSignIn, isFalse);
+  });
+
   test('kept in the queue as JSON; one without a text is dropped', () {
     final item = OutboxItem(kind: OutboxKind.note, userId: 'u', shiftId: 's', clientId: 'c', at: now, text: 'x');
     expect(OutboxItem.fromJson(item.toJson())!.text, 'x');

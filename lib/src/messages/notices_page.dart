@@ -22,7 +22,7 @@ String messageTime(BuildContext context, DateTime at, DateTime now) {
 
 Future<void> openNotices(BuildContext context, ShiftController controller, {RoadController? road}) async {
   final messages = controller.messages;
-  if (messages == null || heldWhileDriving(controller, road)) return;
+  if (messages == null || !await standsStill(context, controller, road) || !context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: noticesRoute),
@@ -87,7 +87,10 @@ class _NoticesPageState extends State<NoticesPage> {
         child: ListView(
           padding: pagePadding,
           children: [
-            if (sorted.isEmpty) Notice(text: m.loaded ? l.noticesEmpty : l.noticesNotLoaded),
+            if (sorted.isEmpty && !m.loaded && !m.notLoaded)
+              const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
+            else if (sorted.isEmpty)
+              Notice(text: m.loaded ? l.noticesEmpty : l.noticesNotLoaded),
             for (final n in sorted)
               MessageCard(
                 key: Key('notice-${n.id}'),

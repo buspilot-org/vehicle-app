@@ -35,8 +35,8 @@ abstract class MessagesApi {
   /// `withdraw_late_message`: `not_sent`, `withdrawn` or `already_over`.
   Future<String> withdrawLate(String id);
 
-  /// The late message for the riders of [tripId], out or about to go out
-  /// (the newest), or null.
+  /// The newest late message for the riders of [tripId] that is out or about
+  /// to go out, else one that could not be sent; or null.
   Future<LateMessage?> lateMessage(String tripId);
 }
 
@@ -124,11 +124,11 @@ class SupabaseMessagesApi implements MessagesApi {
   Future<LateMessage?> lateMessage(String tripId) => _call(() async {
     final rows = await _client
         .from('late_message')
-        .select('id,trip_instance_id,minutes,goes_out_at,sent_at')
+        .select('id,trip_instance_id,minutes,goes_out_at,sent_at,ended_how')
         .eq('trip_instance_id', tripId)
-        .isFilter('ended_at', null)
+        .or('ended_at.is.null,ended_how.eq.not_sent')
         .order('created_at', ascending: false)
-        .limit(1);
-    return rows.isEmpty ? null : LateMessage.fromJson(rows.first);
+        .limit(5);
+    return LateMessage.shown(rows);
   });
 }

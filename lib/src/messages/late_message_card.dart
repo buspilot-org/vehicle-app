@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -30,12 +32,17 @@ class _LateMessageCardState extends State<LateMessageCard> {
     if (_takingBack) return;
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    // Not while the bus drives: the card shows what is true at the next stop.
+    void say(String text) {
+      if (!heldWhileDriving(widget.controller, widget.road)) messenger.showSnackBar(SnackBar(content: Text(text)));
+    }
+
     setState(() => _takingBack = true);
     try {
       final status = await widget.controller.messages!.withdrawLate(m);
-      messenger.showSnackBar(SnackBar(content: Text(status == 'not_sent' ? l.lateNotSent : l.lateWithdrawn)));
+      say(status == 'not_sent' ? l.lateNotSent : l.lateWithdrawn);
     } on ShiftApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l, e))));
+      say(apiErrorText(l, e));
     } finally {
       if (mounted) setState(() => _takingBack = false);
     }
@@ -51,8 +58,9 @@ class _LateMessageCardState extends State<LateMessageCard> {
         final l = context.l10n;
         final trip = widget.road.trip;
         final m = messages.late?.tripId == trip?.id ? messages.late : null;
-        if (trip == null || trip.over || (!messages.lateOn && m == null)) return const SizedBox.shrink();
         final held = heldWhileDriving(widget.controller, widget.road);
+        final problem = held ? null : messages.lateProblem;
+        if (trip == null || trip.over || (!messages.lateOn && m == null && problem == null)) return const SizedBox.shrink();
         final minutes = m?.minutes ?? 0;
         return Card(
           child: Column(
@@ -66,18 +74,51 @@ class _LateMessageCardState extends State<LateMessageCard> {
                   subtitle: Text(held ? l.roadMenuWhenStopped : l.lateHint),
                   trailing: const Icon(Icons.chevron_right),
                   enabled: !held,
-                  onTap: () => tellRidersFlow(context, widget.controller, widget.road),
+                  onTap: () => unawaited(tellRidersFlow(context, widget.controller, widget.road)),
                 ),
               if (m != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   child: Notice(
-                    key: Key(m.out ? 'late-out' : 'late-waits'),
+                    key: Key(switch (m.state) {
+                      LateState.waiting => 'late-waits',
+                      LateState.out => 'late-out',
+                      LateState.notSent => 'late-not-sent',
+                    }),
                     margin: EdgeInsets.zero,
-                    icon: m.out ? Icons.check_circle_outline : Icons.schedule_send_outlined,
-                    text: m.out ? l.lateOut(clockTime(context, m.at), minutes) : l.lateWaits(minutes),
-                    action: held ? null : (m.out ? l.lateWithdraw : l.lateUndo),
+                    icon: switch (m.state) {
+                      LateState.waiting => Icons.schedule_send_outlined,
+                      LateState.out => Icons.check_circle_outline,
+                      LateState.notSent => Icons.info_outline,
+                    },
+                    text: switch (m.state) {
+                      LateState.waiting => l.lateWaits(minutes),
+                      LateState.out => l.lateOut(clockTime(context, m.at), minutes),
+                      LateState.notSent => l.lateNotSent,
+                    },
+                    action: held
+                        ? null
+                        : switch (m.state) {
+                            LateState.waiting => l.lateUndo,
+                            LateState.out => l.lateWithdraw,
+                            LateState.notSent => null,
+                          },
                     onAction: _takingBack ? null : () => _takeBack(m),
+                  ),
+                ),
+              if (problem != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Notice(
+                    key: const Key('late-problem'),
+                    margin: EdgeInsets.zero,
+                    text: switch (problem) {
+                      LateProblem.noAnswer => l.lateNoAnswer,
+                      LateProblem.notSent => l.lateNotSent,
+                      LateProblem.switchedOff => l.lateSwitchedOff,
+                    },
+                    onDismiss: () => messages.sayLate(null),
+                    dismissTooltip: l.closeButton,
                   ),
                 ),
             ],
@@ -91,7 +132,7 @@ class _LateMessageCardState extends State<LateMessageCard> {
 /// Minutes, reason, what riders read, send.
 Future<void> tellRidersFlow(BuildContext context, ShiftController controller, RoadController road) async {
   final trip = road.trip;
-  if (trip == null || controller.messages == null || heldWhileDriving(controller, road)) return;
+  if (trip == null || controller.messages == null || !await standsStill(context, controller, road) || !context.mounted) return;
   await showDialog<void>(
     context: context,
     builder: (_) => WhileStanding(controller: controller, road: road, child: _LateDialog(controller: controller, road: road, tripId: trip.id)),
@@ -121,6 +162,10 @@ class _LateDialogState extends State<_LateDialog> {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final messages = widget.controller.messages!;
+    // The dialog may close before the answer (the bus drives): then the card
+    // says it at the next stop, and nothing pops up.
+    bool open() => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
     // Another trip meanwhile: what was chosen was about this one.
     if (widget.road.trip?.id != widget.tripId) {
       navigator.pop();
@@ -132,18 +177,31 @@ class _LateDialogState extends State<_LateDialog> {
       _error = null;
     });
     try {
-      final status = await widget.controller.messages!.sendLate(widget.tripId, _minutes!, _reason!);
+      final status = await messages.sendLate(widget.tripId, _minutes!, _reason!);
+      if (!open()) {
+        final problem = switch (status) {
+          LateStatus.takenBack || LateStatus.notSent => LateProblem.notSent,
+          LateStatus.switchedOff => LateProblem.switchedOff,
+          LateStatus.sent || LateStatus.alreadySent || LateStatus.tripOver => null,
+        };
+        if (problem != null) messages.sayLate(problem);
+        return;
+      }
       final said = switch (status) {
-        LateStatus.sent => null,
+        LateStatus.sent || LateStatus.alreadySent => null,
         LateStatus.takenBack || LateStatus.notSent => l.lateNotSent,
         LateStatus.switchedOff => l.lateSwitchedOff,
         LateStatus.tripOver => l.endTripAlreadyEnded,
       };
       if (said != null) messenger.showSnackBar(SnackBar(content: Text(said)));
-      if (mounted) navigator.pop();
+      navigator.pop();
     } on ShiftApiException catch (e) {
       // The choice stays: pressing Send again sends it once.
-      if (mounted) setState(() => _error = apiErrorText(l, e));
+      if (open()) {
+        setState(() => _error = apiErrorText(l, e));
+      } else {
+        messages.sayLate(LateProblem.noAnswer);
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -163,7 +221,7 @@ class _LateDialogState extends State<_LateDialog> {
     final minutes = _minutes;
     final reason = _reason;
     final preview = minutes == null || reason == null ? null : lateMessageText(minutes, reason);
-    return AlertDialog(
+    final dialog = AlertDialog(
       title: Text(l.lateButton),
       content: SingleChildScrollView(
         child: Column(
@@ -220,5 +278,7 @@ class _LateDialogState extends State<_LateDialog> {
         FilledButton(key: const Key('late-send'), onPressed: _sending || preview == null ? null : _send, child: Text(l.lateSend)),
       ],
     );
+    // Not closed by a tap beside it while the answer is on its way.
+    return PopScope(canPop: !_sending, child: dialog);
   }
 }

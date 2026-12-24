@@ -43,7 +43,8 @@ extension ShiftControllerOutbox on ShiftController {
   Future<void> _sendBeforeStart() async {
     final uid = api.userId;
     if (uid != null && await _keptOnlyToSend(uid)) {
-      if (!await _sender.flush()) throw const ShiftApiException(ShiftApiError.network);
+      // A note alone waits for its writer's next sign-in.
+      if (!await _sender.flush() && !_sender.onlyNotes) throw const ShiftApiException(ShiftApiError.network);
       await signOut();
       throw const ShiftApiException(ShiftApiError.signedOut);
     }

@@ -188,9 +188,15 @@ class ShiftController extends ChangeNotifier {
   /// The signed-in person, or during a shift without a session its person.
   String? get _person => api.userId ?? (shift == null ? null : _shiftUser);
 
+  /// Whose a note typed now is.
+  String? get person => _person;
+
   /// A shift was ended here without a session: its end goes out with this
   /// person's next sign-in (a note on the sign-in screen).
   bool endWaitsForSignIn = false;
+
+  /// The same for a note to the office.
+  bool noteWaitsForSignIn = false;
 
   /// A shared phone signed out because no shift had started
   /// ([ShiftControllerShared]); a note until the next sign-in.
@@ -319,6 +325,8 @@ class ShiftController extends ChangeNotifier {
       staff = await api.staffSelf(setup.operatorId);
       role = staff?.operator.role;
       if (role == null) {
+        // Their access was removed: no notice stays on the screen, no push.
+        unawaited(messages?.leaving());
         await _forgetKept();
         phase = ShiftPhase.notStaff;
         notifyListeners();
@@ -327,7 +335,9 @@ class ShiftController extends ChangeNotifier {
       // A sign-out while this load waited: nothing kept for them.
       if (api.userId == userId) await _keepOwnName(userId, staff!);
       unawaited(_markOwnSignIn(userId));
-      if (api.userId == userId) messages?.signedIn(userId);
+      if (api.userId == userId && !await _keptOnlyToSend(userId)) messages?.signedIn(userId);
+      // The server is there: what waited too long goes, whoever wrote it.
+      unawaited(outbox.dropOld());
       // A shift end that waits goes first (a shared phone signs out then).
       if (await _sendWaiting()) return;
       if (!await _restoreShift()) {
@@ -425,7 +435,7 @@ class ShiftController extends ChangeNotifier {
       staff = s;
       role = s?.operator.role;
       if (s != null) await _keepOwnName(uid, s);
-      if (s != null && api.userId == uid) messages?.signedIn(uid);
+      if (s != null && api.userId == uid && !await _keptOnlyToSend(uid)) messages?.signedIn(uid);
       return s != null;
     } on ShiftApiException {
       return false;
@@ -649,6 +659,7 @@ class ShiftController extends ChangeNotifier {
     await store.setSessionKeptFor(null);
     await store.setSignedInAt(_clock());
     endWaitsForSignIn = false;
+    noteWaitsForSignIn = false;
     signedOutIdle = false;
     // A shared phone may still show the previous person's notice, and hold
     // their shift in memory (their session was lost mid-shift).
@@ -1103,6 +1114,8 @@ class ShiftController extends ChangeNotifier {
         return;
       }
       await store.setSessionKeptFor(api.userId);
+      // Only the session stays: the next person may hold the phone now.
+      unawaited(messages?.leaving());
     }
     phase = ShiftPhase.checkIn;
     // Started from the kept shift: the person's role was never read.

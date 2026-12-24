@@ -168,16 +168,24 @@ class CrewPush {
     return r;
   }
 
-  /// Registers this phone with [tell] as long as [still] holds (the same
-  /// person is signed in). True once the server has it.
-  Future<bool> register(Future<void> Function(String token) tell, {required bool Function() still}) => _locked(() async {
+  /// What the server was told last: for whom, which target.
+  String? _told;
+
+  /// Registers this phone for [who] with [tell] as long as [still] holds
+  /// (the same person is signed in). True once the server has it. [token]:
+  /// the target the phone just named; without it, the phone is asked. The
+  /// phone names it after every such question too: a target the server has
+  /// for [who] is not told again, or the two would go on without end.
+  Future<bool> register(Future<void> Function(String token) tell, {required String who, required bool Function() still, String? token}) => _locked(() async {
     final s = await _service;
     if (!s.available || !still()) return false;
     await _prefs.setBool(key, true);
-    final token = await s.token();
-    if (token == null || !still()) return false;
+    final target = token ?? await s.token();
+    if (target == null || !still()) return false;
+    if (_told == '$who $target') return true;
     try {
-      await tell(token);
+      await tell(target);
+      _told = '$who $target';
       return true;
     } on ShiftApiException {
       return false;
@@ -186,6 +194,7 @@ class CrewPush {
 
   /// Right before a sign-out; [tell] takes the target off the server.
   Future<void> remove(Future<void> Function()? tell) => _locked(() async {
+    _told = null;
     if (await _prefs.getBool(key) != true) return;
     try {
       await tell?.call();

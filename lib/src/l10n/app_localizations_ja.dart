@@ -2451,7 +2451,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noticesNotLoaded => '今はお知らせを表示できません。電波が届くと表示されます。';
 
   @override
-  String get noticeNew => '新しい';
+  String get noticeNew => '新着';
 
   @override
   String get noticeForYou => 'あなたへ';
@@ -2544,7 +2544,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get lateUndo => 'やめる';
+  String get lateUndo => '送信をやめる';
 
   @override
   String get lateWithdraw => '取り消す';
@@ -2557,4 +2557,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get lateSwitchedOff => 'ここでは、乗客へのお知らせは事務所が送ります。事務所に連絡してください。';
+
+  @override
+  String get messagesStoppedBody =>
+      '今はアプリではわかりません。読んだり書いたりするのは、止まっているときにしてください。';
+
+  @override
+  String get messagesStoppedYes => '止まっています';
+
+  @override
+  String get lateNoAnswer => 'お知らせを送れなかったかもしれません。もう一度送ることができます。';
+
+  @override
+  String get signInNoteWaits =>
+      '事務所へのメモをこの端末に保存しています。同じ人が7日以内にログインすると、事務所に送られます。';
 }

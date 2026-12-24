@@ -18,6 +18,9 @@ class FakeMessagesApi implements MessagesApi {
 
   List<CrewNotice> noticeList = [];
   List<ShiftNote> noteList = [];
+
+  /// Notices the office took back after the last read.
+  Set<String> withdrawn = {};
   bool lateOn = true;
   LateMessage? lateNow;
 
@@ -28,6 +31,9 @@ class FakeMessagesApi implements MessagesApi {
 
   /// The next send arrives, its answer does not.
   bool loseReply = false;
+
+  /// Holds the answer of [sendLate] until completed.
+  Completer<void>? lateGate;
 
   /// Holds [notices] until completed.
   Completer<void>? noticesGate;
@@ -69,6 +75,10 @@ class FakeMessagesApi implements MessagesApi {
   Future<void> markRead(String operatorId, List<String> noticeIds) async {
     _need();
     calls.add('read ${noticeIds.join(',')}');
+    if (noticeIds.any(withdrawn.contains)) {
+      noticeList = [for (final n in noticeList) if (!withdrawn.contains(n.id)) n];
+      throw const ShiftApiException(ShiftApiError.notAllowed);
+    }
     noticeList = [for (final n in noticeList) noticeIds.contains(n.id) ? n.asRead() : n];
   }
 
@@ -87,6 +97,7 @@ class FakeMessagesApi implements MessagesApi {
   @override
   Future<LateStatus> sendLate({required String id, required String tripId, required int minutes, required LateReason reason}) async {
     _need();
+    await lateGate?.future;
     lateIds.add(id);
     calls.add('late $minutes ${reason.wire}');
     if (loseReply) {
@@ -115,6 +126,7 @@ class FakePush implements PushService {
   String? target = 't1';
   bool mayUnregister = true;
   int unregistered = 0;
+  int asked = 0;
   final List<String> channels = [];
   final arrivedNow = StreamController<void>.broadcast();
   final openedNow = StreamController<void>.broadcast();
@@ -123,7 +135,13 @@ class FakePush implements PushService {
   @override
   bool get available => true;
   @override
-  Future<String?> token() async => target;
+  Future<String?> token() async {
+    asked++;
+    // As firebase_messaging: every registration is told on the stream too.
+    if (target case final t?) Timer.run(() => refreshed.add(t));
+    return target;
+  }
+
   @override
   Stream<String> get tokenRefresh => refreshed.stream;
   @override

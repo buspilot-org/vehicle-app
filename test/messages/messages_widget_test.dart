@@ -1,5 +1,11 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/messages/crew_messages.dart';
 import 'package:buspilot_vehicle/src/messages/messages_models.dart';
+import 'package:buspilot_vehicle/src/road/followed_trip.dart' show PhoneFix, drivesByFixes;
+import 'package:buspilot_vehicle/src/map/geo_point.dart';
+import 'package:buspilot_vehicle/src/check/system_check.dart' show EngineCheckException;
+import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart' show MyShift;
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
@@ -38,7 +44,7 @@ void main() {
   Finder text(String s) => find.text(s, findRichText: true);
   Finder key(String k) => find.byKey(Key(k));
 
-  Future<void> pump(WidgetTester tester, {Locale locale = const Locale('en'), double textScale = 1}) async {
+  Future<void> pump(WidgetTester tester, {Locale locale = const Locale('en'), double textScale = 1, SetupPayload setup = testSetup}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -46,7 +52,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     messages = fakeMessages(api, push, clock: () => now);
     controller = ShiftController(
-      api: shiftApi, store: SetupStore(), setup: testSetup, tracking: FakeTracking(), clock: () => now, messages: messages,
+      api: shiftApi, store: SetupStore(), setup: setup, tracking: FakeTracking(), clock: () => now, messages: messages,
     );
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -151,7 +157,7 @@ void main() {
 
   testWidgets('one that is out can be taken back; the driver cannot while driving', (tester) async {
     api
-      ..lateNow = LateMessage(id: 'l1', tripId: roadTripId, minutes: 15, at: DateTime(2026, 11, 30, 7, 35), out: true)
+      ..lateNow = LateMessage(id: 'l1', tripId: roadTripId, minutes: 15, at: DateTime(2026, 11, 30, 7, 35), state: LateState.out)
       ..withdrawAnswer = 'withdrawn';
     await inShift(tester);
     expect(text('Riders were told at 7:35 AM: about 15 min late.'), findsOneWidget);
@@ -198,6 +204,95 @@ void main() {
     await tapOn(tester, key('note-send'));
     expect(shiftApi.notes.values.single.body, 'Picked up at school');
     expect(messages.noteDraft, isNull);
+  });
+
+  /// The dialog filled in and sent, the answer still on its way.
+  Future<void> sending(WidgetTester tester) async {
+    await inShift(tester);
+    await tapOn(tester, key('tell-riders'));
+    await tapOn(tester, key('late-minutes-10'));
+    await tapOn(tester, key('late-reason-traffic'));
+    api.lateGate = Completer<void>();
+    await tester.tap(key('late-send'));
+    await tester.pump();
+  }
+
+  testWidgets('while it is sent, a tap beside the dialog does not close it', (tester) async {
+    await sending(tester);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(milliseconds: 20));
+    api.lateGate!.complete();
+    await tester.pumpAndSettle();
+    expect(key('late-send'), findsNothing);
+    expect(key('late-waits'), findsOneWidget);
+  });
+
+  testWidgets('the answer comes while the bus drives: nothing pops up, said at the next stop', (tester) async {
+    await sending(tester);
+    api.lateAnswer = LateStatus.switchedOff;
+    await drives(tester);
+    expect(key('late-send'), findsNothing);
+    api.lateGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(key('late-problem'), findsNothing);
+    roadApi.tripNow = demoTrip(reached: 4, standing: true);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(key('late-problem'), findsOneWidget);
+  });
+
+  testWidgets('without signal: closes, asks before it opens again, then stays open', (tester) async {
+    await inShift(tester);
+    await tapOn(tester, key('open-notes'));
+    await tester.enterText(key('note-text'), 'Half');
+    roadApi.fail = const EngineCheckException(null);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(key('note-text'), findsNothing);
+    await tapOn(tester, key('open-notes'));
+    expect(text('Is the bus stopped?'), findsOneWidget);
+    await tester.tap(text('Back'));
+    await tester.pumpAndSettle();
+    expect(key('note-text'), findsNothing);
+    await tapOn(tester, key('open-notes'));
+    await tapOn(tester, key('bus-stands'));
+    expect(find.text('Half'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(key('note-text'), findsOneWidget);
+  });
+
+  testWidgets('shared phone kept only to send the end: no notice of the last person', (tester) async {
+    api.noticeList = [testNotice('n1', body: 'Private', forMe: true)];
+    await pump(tester, setup: testSetup.copyWith(phone: PhoneKind.shelf));
+    await tapOn(tester, text('Bus 2'));
+    shiftApi.offline = true;
+    await controller.endShift();
+    await tester.pumpAndSettle();
+    expect(controller.phase, ShiftPhase.checkIn);
+    expect(messages.user, isNull);
+    expect(key('notices-new'), findsNothing);
+    expect(push.unregistered, 1);
+  });
+
+  testWidgets('access removed: messages and push go', (tester) async {
+    api.noticeList = [testNotice('n1')];
+    await pump(tester);
+    shiftApi.role = null;
+    await controller.retry();
+    await tester.pumpAndSettle();
+    expect(controller.phase, ShiftPhase.notStaff);
+    expect(messages.notices, isEmpty);
+    expect(push.unregistered, 1);
+  });
+
+  test('the phone alone: driving, standing, too old', () {
+    PhoneFix fix(int s, double north) => PhoneFix(point: GeoPoint(35 + north / 111320, 135), time: now.add(Duration(seconds: s)), accuracy: 8);
+    expect(drivesByFixes([fix(-20, 0), fix(-10, 90), fix(0, 180)], now), isTrue);
+    expect(drivesByFixes([fix(-20, 0), fix(-10, 6), fix(0, 3)], now), isFalse);
+    expect(drivesByFixes([fix(-200, 0), fix(-190, 90)], now), isFalse);
+    expect(drivesByFixes(const [], now), isFalse);
   });
 
   testWidgets('a note without signal is listed as not sent yet', (tester) async {

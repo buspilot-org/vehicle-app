@@ -36,7 +36,7 @@ object DeviceChannel {
                     // renames it; the person's own settings stay.
                     val id = call.argument<String>("id")
                     val name = call.argument<String>("name")
-                    if (id != null && name != null) {
+                    if (id != null && name != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         activity.getSystemService(NotificationManager::class.java)
                             .createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW))
                     }

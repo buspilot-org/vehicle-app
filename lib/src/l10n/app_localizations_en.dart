@@ -2734,4 +2734,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lateSwitchedOff =>
       'Only the office writes to riders here. Please contact the office.';
+
+  @override
+  String get messagesStoppedBody =>
+      'The app can\'t tell right now. Please read and write only while the bus is stopped.';
+
+  @override
+  String get messagesStoppedYes => 'It is stopped';
+
+  @override
+  String get lateNoAnswer =>
+      'The message may not have gone out. You can send it again.';
+
+  @override
+  String get signInNoteWaits =>
+      'A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days.';
 }

@@ -47,6 +47,19 @@ void main() {
       expect(push.channels, ['Notices']);
     });
 
+    test('the phone names its target after every question: no endless round', () async {
+      m.signedIn('u1');
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(push.asked, 1);
+      expect(api.calls, hasLength(1));
+    });
+
+    test('not known yet who is signed in: the target is kept', () async {
+      m.resumed();
+      await settle();
+      expect(push.unregistered, 0);
+    });
+
     test('sign-out: off the server while still signed in, and given up on the phone', () async {
       m.signedIn('u1');
       await settle();
@@ -108,7 +121,7 @@ void main() {
     test('signed out while the target is read: not registered', () async {
       final p = CrewPush(Future.value(push));
       var told = 0;
-      expect(await p.register((_) async => told++, still: () => false), isFalse);
+      expect(await p.register((_) async => told++, who: 'u1 ja', still: () => false), isFalse);
       expect(told, 0);
     });
 
@@ -129,6 +142,34 @@ void main() {
   });
 
   group('notices', () {
+    test('a tap on the notification that started the app counts once the person is known', () async {
+      await settle();
+      push.openedNow.add(null);
+      await settle();
+      expect(m.takeOpen(), isFalse);
+      m.signedIn('u1');
+      expect(m.takeOpen(), isTrue);
+    });
+
+    test('one was taken back meanwhile: the others still count as read', () async {
+      api.noticeList = [testNotice('n1'), testNotice('n2')];
+      m.signedIn('u1');
+      await settle();
+      api.withdrawn = {'n1'};
+      await m.markRead();
+      expect(m.notices.single.id, 'n2');
+      expect(m.unread, 0);
+    });
+
+    test('a text typed before the person was known stays theirs only', () async {
+      m.noteDraft = (userId: 'u1', shiftId: shiftId, text: 'x');
+      m.signedIn('u1');
+      expect(m.noteDraft?.text, 'x');
+      shiftApi.user = 'u2';
+      m.signedIn('u2');
+      expect(m.noteDraft, isNull);
+    });
+
     test('a push while the app is open reads the list; nothing is asked to open', () async {
       m.signedIn('u1');
       await settle();
@@ -176,7 +217,7 @@ void main() {
       api.noticeList = [testNotice('n1')];
       m.signedIn('u1');
       await settle();
-      m.noteDraft = (shiftId: shiftId, text: 'x');
+      m.noteDraft = (userId: 'u1', shiftId: shiftId, text: 'x');
       await m.leaving();
       expect(m.notices, isEmpty);
       expect(m.noteDraft, isNull);
@@ -200,11 +241,15 @@ void main() {
         unawaited(late.sendLate('t', 10, LateReason.traffic));
         async.flushMicrotasks();
         expect(api.lateIds.toSet(), hasLength(1));
-        expect(late.late!.out, isFalse);
-        async.elapse(const Duration(seconds: 20));
-        expect(late.late!.out, isFalse);
-        async.elapse(const Duration(seconds: 2));
-        expect(late.late!.out, isTrue);
+        final id = late.late!.id;
+        LateMessage row(LateState state) => LateMessage(id: id, tripId: 't', minutes: 10, at: t, state: state);
+        // Never told as out before the server says so.
+        api.lateNow = row(LateState.waiting);
+        async.elapse(const Duration(minutes: 5));
+        expect(late.late!.state, LateState.waiting);
+        api.lateNow = row(LateState.out);
+        async.elapse(CrewMessages.askAgain);
+        expect(late.late!.state, LateState.out);
         unawaited(late.sendLate('t', 15, LateReason.traffic));
         async.flushMicrotasks();
         expect(api.lateIds.toSet(), hasLength(2));
@@ -221,11 +266,39 @@ void main() {
       final sent = m.late!;
       expect(await m.withdrawLate(sent), 'not_sent');
       expect(m.late, isNull);
-      api.lateNow = LateMessage(id: 'old', tripId: 't', minutes: 5, at: DateTime(2026), out: true);
+      api.lateNow = LateMessage(id: 'old', tripId: 't', minutes: 5, at: DateTime(2026), state: LateState.out);
       await m.refresh();
       expect(m.late!.minutes, 5);
       m.showTrip(null);
       expect(m.late, isNull);
+    });
+
+    test('it arrived with an earlier try: shown as the server has it', () async {
+      m.signedIn('u1');
+      m.showTrip('t');
+      await settle();
+      api.loseReply = true;
+      await m.sendLate('t', 10, LateReason.traffic).then<void>((_) {}, onError: (_) {});
+      api
+        ..lateNow = LateMessage(id: api.lateIds.first, tripId: 't', minutes: 10, at: DateTime(2026), state: LateState.out)
+        ..lateAnswer = LateStatus.alreadySent;
+      await m.sendLate('t', 10, LateReason.traffic);
+      expect(m.late!.state, LateState.out);
+      expect(m.late!.at, DateTime(2026));
+    });
+
+    test('taken back after a lost answer: the same choice is a new message', () async {
+      m.signedIn('u1');
+      m.showTrip('t');
+      await settle();
+      api
+        ..loseReply = true
+        ..lateNow = LateMessage(id: 'x', tripId: 't', minutes: 10, at: DateTime(2026), state: LateState.out);
+      await m.sendLate('t', 10, LateReason.traffic).then<void>((_) {}, onError: (_) {});
+      await settle();
+      await m.withdrawLate(m.late!);
+      await m.sendLate('t', 10, LateReason.traffic);
+      expect(api.lateIds.toSet(), hasLength(2));
     });
 
     test('switched off by the office', () async {
@@ -239,7 +312,7 @@ void main() {
   });
 
   test('server answers and texts', () {
-    expect(lateStatus('already_sent'), LateStatus.sent);
+    expect(lateStatus('already_sent'), LateStatus.alreadySent);
     expect(lateStatus('not_sent'), LateStatus.notSent);
     expect(() => lateStatus('?'), throwsFormatException);
     expect(lateMessageText(10, LateReason.traffic).ja, '道路の混雑のため、バスは約10分遅れています。ご迷惑をおかけします。');
@@ -249,8 +322,15 @@ void main() {
       'crew_notice_read': [{'user_id': 'u1'}],
     });
     expect((n.read, n.forMe), (true, false));
-    final l = LateMessage.fromJson({'id': 'l', 'trip_instance_id': 't', 'minutes': 5, 'goes_out_at': '2026-11-30T00:00:20Z', 'sent_at': null});
-    expect(l.out, isFalse);
+    Map<String, dynamic> row(String id, {String? sent, String? ended}) => {
+      'id': id, 'trip_instance_id': 't', 'minutes': 5, 'goes_out_at': '2026-11-30T00:00:20Z', 'sent_at': sent, 'ended_how': ended,
+    };
+    expect(LateMessage.fromJson(row('l')).state, LateState.waiting);
+    expect(LateMessage.fromJson(row('l', sent: '2026-11-30T00:00:21Z')).state, LateState.out);
+    // One riders have counts more than a newer one that never went out.
+    expect(LateMessage.shown([row('new', ended: 'not_sent'), row('old', sent: '2026-11-30T00:00:21Z')])!.id, 'old');
+    expect(LateMessage.shown([row('new', ended: 'not_sent')])!.state, LateState.notSent);
+    expect(LateMessage.shown([]), isNull);
     expect(cleanNote('  \n '), isNull);
     expect(cleanNote(' a\nb '), 'a\nb');
   });

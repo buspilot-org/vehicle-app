@@ -6,7 +6,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Push (README, "Notices from the office"): on when the build has the Firebase
+// Push (README, "Messages"): on when the build has the Firebase
 // config of this app. Without the file the app builds and runs without push.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")

@@ -16,10 +16,10 @@ import 'while_standing.dart';
 
 Future<void> openNotes(BuildContext context, ShiftController controller, {RoadController? road}) async {
   final shift = controller.shift;
-  if (controller.messages == null || shift == null || heldWhileDriving(controller, road)) return;
+  if (controller.messages == null || shift == null || !await standsStill(context, controller, road) || !context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => WhileStanding(controller: controller, road: road, child: NotesPage(controller: controller, shiftId: shift.id)),
+      builder: (_) => WhileStanding(controller: controller, road: road, child: NotesPage(controller: controller, road: road, shiftId: shift.id)),
     ),
   );
 }
@@ -27,9 +27,10 @@ Future<void> openNotes(BuildContext context, ShiftController controller, {RoadCo
 /// A note to the office, saved with the shift, and the shift's notes so far
 /// (vehicle-app#215). Without signal the note waits on the phone.
 class NotesPage extends StatefulWidget {
-  const NotesPage({super.key, required this.controller, required this.shiftId});
+  const NotesPage({super.key, required this.controller, this.road, required this.shiftId});
 
   final ShiftController controller;
+  final RoadController? road;
   final String shiftId;
 
   /// As the server allows.
@@ -43,7 +44,9 @@ class _NotesPageState extends State<NotesPage> {
   ShiftController get _c => widget.controller;
   late final _messages = _c.messages!;
   late final TextEditingController _text;
-  late final String? _user = _messages.user;
+
+  /// Whose text it is: known during a shift also without a session.
+  late final String? _user = _c.person;
   List<ShiftNote> _waiting = const [];
   bool _sending = false;
 
@@ -55,7 +58,7 @@ class _NotesPageState extends State<NotesPage> {
     super.initState();
     _user;
     final draft = _messages.noteDraft;
-    _text = TextEditingController(text: draft?.shiftId == widget.shiftId ? draft!.text : '');
+    _text = TextEditingController(text: draft?.shiftId == widget.shiftId && draft?.userId == _user ? draft!.text : '');
     // From now on it is in the field; kept again when the page closes.
     _messages.noteDraft = null;
     _c.addListener(_readWaiting);
@@ -69,11 +72,16 @@ class _NotesPageState extends State<NotesPage> {
     _messages.closeNotes();
     // Closed because the bus drives: the text is there again at the next
     // stop. Not for another person.
-    if (_messages.user == _user) {
-      _messages.noteDraft = cleanNote(_text.text) == null ? null : (shiftId: widget.shiftId, text: _text.text);
-    }
+    // Nor one on its way: it would be sent twice.
+    if (!_sending) _keepDraft(_text.text);
     _text.dispose();
     super.dispose();
+  }
+
+  void _keepDraft(String text) {
+    final user = _user;
+    if (user == null || _c.person != user) return;
+    _messages.noteDraft = cleanNote(text) == null ? null : (userId: user, shiftId: widget.shiftId, text: text);
   }
 
   Future<void> _load() async {
@@ -97,19 +105,20 @@ class _NotesPageState extends State<NotesPage> {
     setState(() => _sending = true);
     try {
       final there = await _c.sendNote(widget.shiftId, body);
-      // The page may have closed meanwhile (the bus drives): no draft then.
-      if (mounted) {
-        _text.clear();
-      } else if (_messages.user == _user) {
-        _messages.noteDraft = null;
-      }
-      messenger.showSnackBar(SnackBar(content: Text(there ? l.noteSent : l.noteWaits)));
+      if (mounted) _text.clear();
+      // Nothing pops up while the bus drives.
+      if (!heldWhileDriving(_c, widget.road)) messenger.showSnackBar(SnackBar(content: Text(there ? l.noteSent : l.noteWaits)));
       if (mounted) {
         unawaited(_readWaiting());
         unawaited(_load());
       }
     } on ShiftApiException catch (e) {
-      if (mounted) showError(context, apiErrorText(l, e));
+      if (mounted) {
+        showError(context, apiErrorText(l, e));
+      } else {
+        // Closed meanwhile (the bus drives): the text is there at the next stop.
+        _keepDraft(body);
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

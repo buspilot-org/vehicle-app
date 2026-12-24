@@ -420,6 +420,18 @@ class RoadController extends ChangeNotifier {
     return v.onTheWay && v.trip.active;
   }
 
+  /// During a running trip, the screen cannot tell whether the bus drives:
+  /// [moving] says no then, which is right for a screen with big buttons but
+  /// not for pages to read or type on (vehicle-app#21).
+  bool get movingUnknown {
+    final t = trip;
+    return t != null && t.active && (offline || t.stale || t.offRoute);
+  }
+
+  /// The phone's own positions, read while the engine cannot be reached, say
+  /// that the bus drives.
+  bool get movesByPhone => movingUnknown && drivesByFixes(_fixes, now);
+
   /// Trips this phone ended (vehicle-app#125): not shown again, even when a
   /// poll that started before the end still brings them.
   final Set<String> _endedHere = {};

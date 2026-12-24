@@ -2299,4 +2299,16 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get lateSwitchedOff => _p(super.lateSwitchedOff);
+
+  @override
+  String get messagesStoppedBody => _p(super.messagesStoppedBody);
+
+  @override
+  String get messagesStoppedYes => _p(super.messagesStoppedYes);
+
+  @override
+  String get lateNoAnswer => _p(super.lateNoAnswer);
+
+  @override
+  String get signInNoteWaits => _p(super.signInNoteWaits);
 }

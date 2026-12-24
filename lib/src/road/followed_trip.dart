@@ -78,6 +78,24 @@ const _piece = 25.0;
 
 /// Slower than this between two positions (m/s, 5 km/h) is standing.
 const _standingSpeed = 5 / 3.6;
+
+/// Positions older than this say nothing about now.
+const _drivesFor = Duration(minutes: 1);
+
+/// Whether the phone moved like a driving bus in the last minute before
+/// [now]: farther than GPS alone would show, and faster than walking.
+bool drivesByFixes(List<PhoneFix> fixes, DateTime now) {
+  final last = fixes.lastOrNull;
+  if (last == null || now.difference(last.time).abs() > _drivesFor) return false;
+  for (final f in fixes.reversed.skip(1)) {
+    final time = last.time.difference(f.time);
+    if (time > _drivesFor) break;
+    final (x, y) = _flat(f.point, last.point);
+    final way = _hypot(x, y);
+    if (way > math.max(_jitter, (last.accuracy ?? 0) + (f.accuracy ?? 0)) && way / math.max(1, time.inSeconds) >= _standingSpeed) return true;
+  }
+  return false;
+}
 const _longestGap = Duration(minutes: 1);
 
 /// Positions less accurate than this (m) are left out.

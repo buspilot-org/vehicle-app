@@ -106,8 +106,8 @@ class OutboxItem {
 }
 
 /// The writes of a shift end (vehicle-app#189) and the notes to the office
-/// (vehicle-app#215) made without signal, in order, in app-private storage (key `shift.outbox`). Kept over app
-/// restarts and sign-outs: each one is sent with its own person's session.
+/// (vehicle-app#215) made without signal, in order, in app-private storage
+/// (key `shift.outbox`). Kept over app restarts and sign-outs: each one is sent with its own person's session.
 class ShiftOutbox {
   ShiftOutbox([SharedPreferencesAsync? prefs, DateTime Function()? clock]) : _prefs = prefs ?? SharedPreferencesAsync(), _clock = clock ?? DateTime.now;
 
@@ -194,6 +194,13 @@ class ShiftOutbox {
   /// trusts the phone's clock.
   static bool _tooOld(OutboxItem i, DateTime now) => now.difference(i.at).abs() > maxAge;
 
+  /// Whether anyone's note to the office waits that is not too old to be
+  /// sent.
+  Future<bool> anyNoteWaits() async {
+    final now = _clock();
+    return (await items()).any((i) => i.kind == OutboxKind.note && !_tooOld(i, now));
+  }
+
   /// Whether anyone's shift end waits that is not too old to be sent.
   Future<bool> anyEndWaits() async {
     final now = _clock();
@@ -210,7 +217,12 @@ class ShiftOutbox {
   /// note for its person.
   /// A dropped end does not: after 7 days the engine (automatic end) or the
   /// office has ended that shift, so nothing restores it on this phone.
-  Future<void> _dropOld() => _locked(() async {
+  Future<void> _dropOld() => dropOld();
+
+  /// The same after another answer of the server, whoever is signed in: a
+  /// note may name children, and must not stay because its writer never
+  /// signs in here again.
+  Future<void> dropOld() => _locked(() async {
     final all = await items();
     final now = _clock();
     final old = all.where((i) => i.clientId != _sending && _tooOld(i, now)).toList();
@@ -250,7 +262,8 @@ class ShiftOutbox {
   /// Sends [userId]'s items in order with [api] (signed in as them), also
   /// ones added meanwhile. Stops at the first one that cannot be sent now
   /// (no connection, server busy, signed out) and keeps it and the ones
-  /// after it. One the server refuses for good is dropped, with a note in
+  /// after it; a note the server is too busy for does not hold up a shift
+  /// end after it. One the server refuses for good is dropped, with a note in
   /// the log (and for a checklist run, on the person's check-in). True when
   /// nothing of theirs waits any more. A send for the same person already
   /// under way answers for this one.
@@ -273,11 +286,15 @@ class ShiftOutbox {
   Future<bool> _flush(ShiftApi api, String userId) async {
     // Old items go only once the server has answered here (vehicle-app#192).
     var reached = false;
+    // Notes the server cannot take now: tried again at the next send.
+    final later = <String>{};
     while (true) {
       if (api.userId != userId) return false;
       if (reached) await _dropOld();
-      final mine = await itemsOf(userId);
-      if (mine.isEmpty) return true;
+      final all = await itemsOf(userId);
+      if (all.isEmpty) return true;
+      final mine = [...all.where((i) => !later.contains(i.clientId))];
+      if (mine.isEmpty) return false;
       final now = _clock();
       // The first one young enough to send; older ones before it are
       // dropped after this send anyway, so the order still holds.
@@ -297,6 +314,10 @@ class ShiftOutbox {
       try {
         await _send(api, item);
       } on ShiftApiException catch (e) {
+        if (item.kind == OutboxKind.note && e.error == ShiftApiError.serverBusy) {
+          later.add(item.clientId);
+          continue;
+        }
         if (e.mayWait) return false;
         debugPrint('Shift outbox: the server refused the ${item.kind.name} ${item.clientId} of shift ${item.shiftId} for good, dropped: $e');
         await _locked(() => _addUndelivered([item]));

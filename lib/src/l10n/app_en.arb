@@ -913,5 +913,9 @@
   "lateWithdraw": "Take back",
   "lateNotSent": "It was not sent to riders.",
   "lateWithdrawn": "Riders no longer see the message.",
-  "lateSwitchedOff": "Only the office writes to riders here. Please contact the office."
+  "lateSwitchedOff": "Only the office writes to riders here. Please contact the office.",
+  "messagesStoppedBody": "The app can't tell right now. Please read and write only while the bus is stopped.",
+  "messagesStoppedYes": "It is stopped",
+  "lateNoAnswer": "The message may not have gone out. You can send it again.",
+  "signInNoteWaits": "A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days."
 }

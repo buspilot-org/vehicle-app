@@ -166,7 +166,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   /// the next stop.
   void _messagesChanged() {
     if (_c.phase != ShiftPhase.checkIn && _c.phase != ShiftPhase.inShift) return;
-    if (_c.messages?.takeOpen() != true || heldWhileDriving(_c, _road)) return;
+    if (_c.messages?.takeOpen() != true || heldWhileDriving(_c, _road) || drivingUnknown(_c, _road)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       var open = false;

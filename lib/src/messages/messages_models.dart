@@ -81,10 +81,12 @@ enum LateReason {
 );
 
 /// The server's answer to `send_late_message`.
-enum LateStatus { sent, takenBack, notSent, switchedOff, tripOver }
+enum LateStatus { sent, alreadySent, takenBack, notSent, switchedOff, tripOver }
 
 LateStatus lateStatus(Object? status) => switch (status) {
-  'sent' || 'already_sent' => LateStatus.sent,
+  'sent' => LateStatus.sent,
+  // After a lost answer: maybe out for a while.
+  'already_sent' => LateStatus.alreadySent,
   'taken_back' => LateStatus.takenBack,
   'not_sent' => LateStatus.notSent,
   'switched_off' => LateStatus.switchedOff,
@@ -92,11 +94,26 @@ LateStatus lateStatus(Object? status) => switch (status) {
   _ => throw FormatException('unknown answer: $status'),
 };
 
+/// Where a late message is, as the server says.
+enum LateState {
+  /// Nobody has seen it, and it can be stopped.
+  waiting,
+
+  /// Riders can read it.
+  out,
+
+  /// It did not go out in time and never will.
+  notSent,
+}
+
+/// What to say later about a try to tell riders ([LateStatus], or no answer).
+enum LateProblem { noAnswer, notSent, switchedOff }
+
 /// A late message to the riders of a trip (vehicle-app#214).
 class LateMessage {
-  const LateMessage({required this.id, required this.tripId, required this.minutes, required this.at, required this.out});
+  const LateMessage({required this.id, required this.tripId, required this.minutes, required this.at, required this.state});
 
-  /// A `late_message` row that has not ended.
+  /// A `late_message` row that has not ended, or that ended as `not_sent`.
   factory LateMessage.fromJson(Map<String, dynamic> j) {
     final sent = j['sent_at'] as String?;
     return LateMessage(
@@ -104,7 +121,7 @@ class LateMessage {
       tripId: j['trip_instance_id'] as String,
       minutes: (j['minutes'] as num).toInt(),
       at: DateTime.parse(sent ?? j['goes_out_at'] as String).toLocal(),
-      out: sent != null,
+      state: j['ended_how'] == 'not_sent' ? LateState.notSent : (sent != null ? LateState.out : LateState.waiting),
     );
   }
 
@@ -115,11 +132,14 @@ class LateMessage {
   /// When it went out, or will.
   final DateTime at;
 
-  /// Riders can read it. Before that nobody has seen it, and it can be
-  /// stopped.
-  final bool out;
+  final LateState state;
 
-  LateMessage asOut() => LateMessage(id: id, tripId: tripId, minutes: minutes, at: at, out: true);
+  /// The one to show of [rows], newest first: one riders have or will get
+  /// counts more than a newer one that never went out. Null: none.
+  static LateMessage? shown(List<Map<String, dynamic>> rows) {
+    final all = rows.map(LateMessage.fromJson);
+    return all.where((m) => m.state != LateState.notSent).firstOrNull ?? all.firstOrNull;
+  }
 }
 
 /// The note as it is sent: no spaces around it; null when nothing is left.

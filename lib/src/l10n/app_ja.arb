@@ -749,7 +749,7 @@
   "noticesRead": "読む",
   "noticesEmpty": "今はお知らせがありません。",
   "noticesNotLoaded": "今はお知らせを表示できません。電波が届くと表示されます。",
-  "noticeNew": "新しい",
+  "noticeNew": "新着",
   "noticeForYou": "あなたへ",
   "noteTitle": "事務所へのメモ",
   "noteRowHint": "この運行であったことを書き残します",
@@ -778,9 +778,13 @@
   "lateSend": "送る",
   "lateWaits": "まもなく乗客にお知らせします：約{minutes}分の遅れ",
   "lateOut": "{time}に乗客にお知らせしました：約{minutes}分の遅れ",
-  "lateUndo": "やめる",
+  "lateUndo": "送信をやめる",
   "lateWithdraw": "取り消す",
   "lateNotSent": "乗客には送っていません。",
   "lateWithdrawn": "お知らせを取り消しました。乗客にはもう表示されません。",
-  "lateSwitchedOff": "ここでは、乗客へのお知らせは事務所が送ります。事務所に連絡してください。"
+  "lateSwitchedOff": "ここでは、乗客へのお知らせは事務所が送ります。事務所に連絡してください。",
+  "messagesStoppedBody": "今はアプリではわかりません。読んだり書いたりするのは、止まっているときにしてください。",
+  "messagesStoppedYes": "止まっています",
+  "lateNoAnswer": "お知らせを送れなかったかもしれません。もう一度送ることができます。",
+  "signInNoteWaits": "事務所へのメモをこの端末に保存しています。同じ人が7日以内にログインすると、事務所に送られます。"
 }

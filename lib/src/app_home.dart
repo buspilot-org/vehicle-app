@@ -100,7 +100,8 @@ class _AppHomeState extends State<AppHome> {
   String _busVehicleName = '';
 
   /// Push for notices from the office (vehicle-app#213), started once.
-  static final Future<PushService> _push = carScreen ? Future.value(const NoPushService()) : FcmPushService.create();
+  /// One for the process: a setup that goes and the next one take turns.
+  static final CrewPush _push = CrewPush(carScreen ? Future.value(const NoPushService()) : FcmPushService.create());
 
   /// The Supabase project the client was initialised for (one per process).
   static String? _supabaseFor;
@@ -198,7 +199,7 @@ class _AppHomeState extends State<AppHome> {
       _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
     }
     // The setup went without a sign-out: no push of the last person stays.
-    if (mode != AppMode.shifts) unawaited(CrewPush(_push).forget());
+    if (mode != AppMode.shifts) unawaited(_push.forget());
     if (!mounted) return;
     setState(() => _mode = mode);
     // With shifts, the splash goes on until the shift screen has loaded
@@ -264,7 +265,7 @@ class _AppHomeState extends State<AppHome> {
       messages: CrewMessages(
         api: SupabaseMessagesApi(Supabase.instance.client, tokens: tokens),
         operatorId: setup.operatorId,
-        push: CrewPush(_push),
+        push: _push,
       ),
       askShiftOpen: ShiftWatch(setup: _store, config: widget.trackingController.store).check,
       stream: _shiftStream(setup, tokens),

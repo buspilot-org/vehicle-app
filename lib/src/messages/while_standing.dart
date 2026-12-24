@@ -1,15 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../road/road_controller.dart';
 import '../shift/shift_controller.dart';
 import '../shift/shift_models.dart' show CrewRole;
 
 /// Whether the driver's bus drives now: nothing to read or type then
-/// (ながら運転). An assistant's phone does not drive.
-bool heldWhileDriving(ShiftController c, RoadController? road) => c.crewRole == CrewRole.driver && road?.moving == true;
+/// (ながら運転). Without signal the phone's own positions say so. An
+/// assistant's phone does not drive.
+bool heldWhileDriving(ShiftController c, RoadController? road) => c.crewRole == CrewRole.driver && road != null && (road.moving || road.movesByPhone);
+
+/// The app cannot tell whether the driver's bus drives its running trip.
+bool drivingUnknown(ShiftController c, RoadController? road) => c.crewRole == CrewRole.driver && road != null && road.movingUnknown;
+
+/// Whether a message page may open now. The driver is asked where the app
+/// cannot tell that the bus stands.
+Future<bool> standsStill(BuildContext context, ShiftController c, RoadController? road) async {
+  if (heldWhileDriving(c, road)) return false;
+  if (!drivingUnknown(c, road)) return true;
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (_) => WhileStanding(
+      controller: c,
+      road: road,
+      child: Builder(
+        builder: (d) => AlertDialog(
+          title: Text(d.l10n.signInStoppedTitle),
+          content: Text(d.l10n.messagesStoppedBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(d.l10n.endTripBack)),
+            FilledButton(key: const Key('bus-stands'), onPressed: () => Navigator.pop(d, true), child: Text(d.l10n.messagesStoppedYes)),
+          ],
+        ),
+      ),
+    ),
+  );
+  return yes == true && context.mounted && !heldWhileDriving(c, road);
+}
 
 /// A page or dialog of the messages. It closes by itself when the driver's
-/// bus starts moving, when the person signs out or another one signs in (a
+/// bus starts moving, when the app can no longer tell (opened again, it
+/// asks: [standsStill]), when the person signs out or another one signs in (a
 /// shared phone), and when the shift or its bus changes.
 class WhileStanding extends StatefulWidget {
   const WhileStanding({super.key, required this.controller, this.road, required this.child});
@@ -29,6 +60,10 @@ class _WhileStandingState extends State<WhileStanding> {
   late final Listenable _changes = Listenable.merge([_c, ?widget.road, ?_c.messages]);
   late final String? _user = _c.messages?.user;
   late final String? _shift = _key;
+
+  /// The driver said that the bus stands: only a sign that it moves closes
+  /// this.
+  late bool _asked = drivingUnknown(_c, widget.road);
   bool _closing = false;
 
   String? get _key {
@@ -42,6 +77,7 @@ class _WhileStandingState extends State<WhileStanding> {
     // Read once now: later is too late to compare with.
     _user;
     _shift;
+    _asked;
     _changes.addListener(_check);
   }
 
@@ -53,6 +89,10 @@ class _WhileStandingState extends State<WhileStanding> {
 
   bool get _mayStay {
     if (heldWhileDriving(_c, widget.road)) return false;
+    final unknown = drivingUnknown(_c, widget.road);
+    if (unknown && !_asked) return false;
+    // Seen again: the next time without a view is a new question.
+    if (!unknown) _asked = false;
     if (_user != null && _c.messages?.user != _user) return false;
     if (_c.phase == ShiftPhase.signedOut && _c.shift == null) return false;
     // A shift that ended may stay: a note can still be finished.
