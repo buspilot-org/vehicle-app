@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
 import '../check/system_check.dart';
+import '../device/connection_back.dart';
 import '../map/geo_point.dart';
 import 'followed_trip.dart';
 import 'kept_trip.dart';
@@ -17,7 +19,8 @@ import 'road_trip.dart';
 /// known, only the trip every [pollInterval] (the engine answers 304 while
 /// it is unchanged), and the engine's check every [checkEvery]; without a
 /// trip, the check every [idleInterval]. The check also runs at once when
-/// the trip ends or goes away, and on [start] unless it ran just now.
+/// the trip ends or goes away, and on [start] unless it ran just now. Failed
+/// calls wait longer, until the connection is back (vehicle-app#207).
 class RoadController extends ChangeNotifier {
   RoadController({
     required this.api,
@@ -34,7 +37,11 @@ class RoadController extends ChangeNotifier {
     this.unsentFixes,
     this.followEvery = const Duration(seconds: 10),
     this.signInNeeded,
-  }) : _clock = clock ?? DateTime.now;
+    Stream<void>? connectionBack,
+    double Function()? random,
+  }) : _clock = clock ?? DateTime.now,
+       _connectionBack = connectionBack ?? connectionBackEvents(),
+       _random = random ?? math.Random().nextDouble;
 
   final RoadApi api;
   final String vehicleId;
@@ -65,6 +72,18 @@ class RoadController extends ChangeNotifier {
   /// them in before its answer counts alone: the next stop shown does not
   /// jump back for a moment when the signal returns.
   static const catchUpFor = Duration(minutes: 1);
+
+  /// An event when a working connection comes up; null: not known here (iOS,
+  /// a car screen). Listened to only while polling.
+  final Stream<void>? _connectionBack;
+  StreamSubscription<void>? _backEvents;
+
+  /// 0 to 1: where in [spreadOver] the call falls.
+  final double Function() _random;
+
+  /// When the connection is back, the next call comes within this time, at
+  /// random: many phones coming back together do not all call at once.
+  static const spreadOver = Duration(seconds: 3);
 
   /// Whether the shift has lost its session (`ShiftController.signInNeeded`).
   final bool Function()? signInNeeded;
@@ -144,6 +163,10 @@ class RoadController extends ChangeNotifier {
   Timer? _follow;
   bool _reading = false;
 
+  /// Since when the last of [_fixes] was still waiting to be sent each time
+  /// it was read again; null: they go out.
+  DateTime? _stuckSince;
+
   /// Since when none of [_fixes] waits to be sent any more.
   DateTime? _allSentAt;
 
@@ -163,7 +186,10 @@ class RoadController extends ChangeNotifier {
 
   /// The engine's [t] is the trip now (null: none).
   void _show(RoadTrip? t) {
-    if (t == null || !t.active || t.id != _sent?.id) _fixes.clear();
+    if (t == null || !t.active || t.id != _sent?.id) {
+      _fixes.clear();
+      _stuckSince = null;
+    }
     _sent = t;
     trip = _asKnown(t);
     followsPhone = false;
@@ -215,6 +241,7 @@ class RoadController extends ChangeNotifier {
       final now = _sent;
       // Another trip, or none, meanwhile.
       if (_disposed || now == null || now.id != t.id || !now.active) return;
+      if (read != null && _fixes.isNotEmpty) _noteSending(read);
       final last = _fixes.lastOrNull?.time ?? from;
       // One dated ahead (a wrong clock) would hide all that follow.
       final latest = this.now.add(const Duration(minutes: 1));
@@ -244,6 +271,21 @@ class RoadController extends ChangeNotifier {
     } finally {
       _reading = false;
     }
+  }
+
+  /// [read] starts with the last of [_fixes] while that is not sent yet. Gone
+  /// after they were stuck for a while: they go out, so the connection works,
+  /// also where Android did not say so (a weak signal it never gave up on).
+  /// Not after one that only took a moment, as with a slow engine.
+  void _noteSending(List<PhoneFix> read) {
+    final waits = read.any((f) => f.time.isAtSameMomentAs(_fixes.last.time));
+    final since = _stuckSince;
+    if (waits) {
+      _stuckSince ??= now;
+      return;
+    }
+    _stuckSince = null;
+    if (since != null && now.difference(since).abs() >= followEvery * 2) _connectionIsBack();
   }
 
   /// The engine's [t] says as much about the stops as the trip shown.
@@ -304,6 +346,32 @@ class RoadController extends ChangeNotifier {
   /// The last call failed (no connection, engine busy): the screen keeps the
   /// last trip and says once that it updates by itself.
   bool offline = false;
+
+  /// The last call failed because the engine answered with an error (busy,
+  /// restarting): a connection that comes back changes nothing about that. A
+  /// 401 is not one: the token may not have been renewed without signal.
+  bool _engineTrouble = false;
+
+  /// The next call is due within [spreadOver].
+  bool _soon = false;
+
+  /// The connection came back while a call was running: that call may still
+  /// fail, as it began without one.
+  bool _backMeanwhile = false;
+
+  /// Makes the next call now instead of after the long wait, once.
+  void _connectionIsBack() {
+    if (!_polling || _disposed) return;
+    if (_refreshing) {
+      _backMeanwhile = true;
+      return;
+    }
+    if (!offline || _engineTrouble || _soon) return;
+    _failures = 0;
+    _soon = true;
+    // Not between two calls (the running cycle schedules the next one).
+    if (_poll?.isActive ?? false) _schedule(_run);
+  }
 
   Timer? _poll;
   bool _refreshing = false;
@@ -369,6 +437,7 @@ class RoadController extends ChangeNotifier {
       _restored = true;
       unawaited(_restore());
     }
+    _backEvents = _connectionBack?.listen((_) => _connectionIsBack(), onError: (Object _) {});
     _cycle(++_run);
   }
 
@@ -455,12 +524,17 @@ class RoadController extends ChangeNotifier {
   Future<void> _cycle(int run) async {
     await refresh();
     if (run != _run || !_polling || _disposed) return;
-    _poll = Timer(nextInterval, () => _cycle(run));
+    _schedule(run);
+  }
+
+  void _schedule(int run) {
+    _poll?.cancel();
+    _poll = Timer(_soon ? spreadOver * _random() : nextInterval, () => _cycle(run));
   }
 
   /// Calls that failed in a row (no connection, the engine busy or down;
   /// not a refusal): the poll waits twice, then four times as long
-  /// (vehicle-app#135), until a call goes through.
+  /// (vehicle-app#135), until a call goes through or the connection is back.
   int _failures = 0;
 
   /// The wait before the next call.
@@ -474,11 +548,18 @@ class RoadController extends ChangeNotifier {
     _poll = null;
     _follow?.cancel();
     _follow = null;
+    _backEvents?.cancel();
+    _backEvents = null;
+    _soon = false;
+    _backMeanwhile = false;
   }
 
   Future<void> refresh() async {
     if (_refreshing || _disposed) return;
     _refreshing = true;
+    _soon = false;
+    _backMeanwhile = false;
+    final wasOffline = offline;
     try {
       final known = trip;
       final checkedAt = _checkedAt;
@@ -525,17 +606,19 @@ class RoadController extends ChangeNotifier {
         _failures = 0;
       } else {
         offline = true;
+        _engineTrouble = e.status != null && e.status != 401;
         _failures++;
       }
     } on Object {
       // An answer the app cannot read: as if offline, keep the last trip.
       _failures++;
       offline = true;
+      _engineTrouble = true;
       _refused = false;
     } finally {
       _refreshing = false;
       if (offline) {
-        if (_failures > 1) _headingLost = true;
+        if (wasOffline) _headingLost = true;
         trip = _asKnown(trip);
         unawaited(_countPositions());
       } else {
@@ -548,6 +631,10 @@ class RoadController extends ChangeNotifier {
         _answered = true;
         keptAt = null;
         unawaited(_keep());
+      }
+      if (_backMeanwhile) {
+        _backMeanwhile = false;
+        _connectionIsBack();
       }
       _notify();
       _followPhone();
