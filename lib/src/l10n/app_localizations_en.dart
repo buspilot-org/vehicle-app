@@ -2571,6 +2571,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cards don\'t work on this phone. Please sign in with email.';
 
   @override
+  String get changePinMenu => 'Change your PIN';
+
+  @override
+  String get pinChangeIntro =>
+      'First scan your staff card. Then type the PIN you use now, and choose a new one.';
+
+  @override
+  String get pinChangeScan => 'Scan your card';
+
+  @override
+  String get pinChangeOld => 'Type the 4-digit PIN you use now.';
+
+  @override
+  String get pinChangeDone =>
+      'Your PIN is changed. From now on, sign in with the new one. If you were signed in with your card on another phone, you are signed out there.';
+
+  @override
+  String get pinChangeNoSignal =>
+      'Your PIN can be changed once there is signal. Please wait a moment.';
+
+  @override
+  String get pinChangeUnknown =>
+      'We can\'t tell whether your PIN was changed. Next time, type the new PIN first. If it doesn\'t match, type the old one.';
+
+  @override
+  String get pinChangeNoPinYet =>
+      'This card has no PIN yet. Sign in with the card and the start code from your office first; you choose a PIN then.';
+
+  @override
+  String get pinChangePhoneNotRegistered =>
+      'Cards don\'t work on this phone. Please ask your office.';
+
+  @override
   String get signedOutIdle => 'Signed out, because no drive had started.';
 
   @override

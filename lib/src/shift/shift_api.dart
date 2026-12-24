@@ -116,6 +116,10 @@ abstract class ShiftApi {
   /// [openSession] gets its answer only later.
   Future<void> giveUpSession(String refreshToken);
 
+  /// A new access token of the session, whatever the phone's clock says; null
+  /// when nobody is signed in, or the server has ended the session.
+  Future<String?> renewedToken();
+
   /// Password sign-in, only for app store reviewers (server#64): the server
   /// refuses it for every other account.
   Future<void> signInWithPassword(String email, String password, {String? captchaToken});
@@ -310,6 +314,19 @@ class SupabaseShiftApi implements ShiftApi {
     _opening++;
     final o = _opened;
     if (o != null && o.from == refreshToken && o.accessToken != null && _client.auth.currentSession?.accessToken == o.accessToken) await signOut();
+  }
+
+  @override
+  Future<String?> renewedToken() async {
+    if (userId == null) return null;
+    try {
+      await _answered(() => _client.auth.refreshSession(), session: true);
+    } on ShiftApiException catch (e) {
+      if (userId == null) return null;
+      // Refused for now (too many at once), but the session is still there.
+      throw e.unreachable ? e : const ShiftApiException(ShiftApiError.serverBusy);
+    }
+    return _client.auth.currentSession?.accessToken;
   }
 
   @override

@@ -4394,6 +4394,60 @@ abstract class AppLocalizations {
   /// **'Cards don\'t work on this phone. Please sign in with email.'**
   String get cardPhoneNotRegistered;
 
+  /// No description provided for @changePinMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your PIN'**
+  String get changePinMenu;
+
+  /// No description provided for @pinChangeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'First scan your staff card. Then type the PIN you use now, and choose a new one.'**
+  String get pinChangeIntro;
+
+  /// No description provided for @pinChangeScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan your card'**
+  String get pinChangeScan;
+
+  /// No description provided for @pinChangeOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the 4-digit PIN you use now.'**
+  String get pinChangeOld;
+
+  /// No description provided for @pinChangeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your PIN is changed. From now on, sign in with the new one. If you were signed in with your card on another phone, you are signed out there.'**
+  String get pinChangeDone;
+
+  /// No description provided for @pinChangeNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Your PIN can be changed once there is signal. Please wait a moment.'**
+  String get pinChangeNoSignal;
+
+  /// No description provided for @pinChangeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t tell whether your PIN was changed. Next time, type the new PIN first. If it doesn\'t match, type the old one.'**
+  String get pinChangeUnknown;
+
+  /// No description provided for @pinChangeNoPinYet.
+  ///
+  /// In en, this message translates to:
+  /// **'This card has no PIN yet. Sign in with the card and the start code from your office first; you choose a PIN then.'**
+  String get pinChangeNoPinYet;
+
+  /// No description provided for @pinChangePhoneNotRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards don\'t work on this phone. Please ask your office.'**
+  String get pinChangePhoneNotRegistered;
+
   /// No description provided for @signedOutIdle.
   ///
   /// In en, this message translates to:

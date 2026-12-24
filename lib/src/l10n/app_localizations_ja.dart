@@ -2406,6 +2406,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cardPhoneNotRegistered => 'この端末ではカードを使えません。メールでログインしてください。';
 
   @override
+  String get changePinMenu => '暗証番号を変更';
+
+  @override
+  String get pinChangeIntro => 'はじめにスタッフカードを写します。次に、今の暗証番号を入力してから、新しい番号を決めます。';
+
+  @override
+  String get pinChangeScan => 'カードを写す';
+
+  @override
+  String get pinChangeOld => '今の暗証番号（4 けた）を入力してください。';
+
+  @override
+  String get pinChangeDone =>
+      '暗証番号を変えました。これからは新しい番号でログインしてください。ほかの端末にカードでログインしていた場合、そちらはログアウトされます。';
+
+  @override
+  String get pinChangeNoSignal => '電波がつながると変更できます。このまま少しお待ちください。';
+
+  @override
+  String get pinChangeUnknown =>
+      '暗証番号が変わったか確認できませんでした。次にログインするときは、先に新しい番号を入力し、ちがうようなら前の番号を入力してください。';
+
+  @override
+  String get pinChangeNoPinYet =>
+      'このカードには、まだ暗証番号がありません。先にカードと事務所でもらった開始コードでログインすると、番号を決められます。';
+
+  @override
+  String get pinChangePhoneNotRegistered => 'この端末ではカードを使えません。事務所に確認してください。';
+
+  @override
   String get signedOutIdle => '運行が始まらなかったので、ログアウトしました。';
 
   @override

@@ -35,6 +35,9 @@ void main() {
     late List<Map<String, dynamic>> bodies;
     late Future<void> Function(HttpRequest req) answer;
 
+    /// Only a PIN change sends the person's session.
+    late String? authorization;
+
     Future<void> reply(HttpRequest r, int status, Object body) async {
       r.response.statusCode = status;
       r.response.write(body is String ? body : jsonEncode(body));
@@ -45,11 +48,12 @@ void main() {
       // Not the test framework's stand-in client.
       HttpOverrides.global = null;
       bodies = [];
+      authorization = null;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((r) async {
         expect(r.uri.path, '/functions/v1/card-sign-in');
         expect(r.headers.value('apikey'), 'sb_publishable_test');
-        expect(r.headers.value('authorization'), isNull);
+        expect(r.headers.value('authorization'), authorization);
         bodies.add(jsonDecode(await utf8.decodeStream(r)) as Map<String, dynamic>);
         await answer(r);
       });
@@ -87,6 +91,19 @@ void main() {
       expect(bodies.last, {'phone_secret': _phone, 'card_secret': _card, 'pin': '4071'});
       await api.signIn(phoneSecret: _phone, cardSecret: _card, startCode: '123456', newPin: '4071', mayGo: () => true);
       expect(bodies.last, {'phone_secret': _phone, 'card_secret': _card, 'start_code': '123456', 'new_pin': '4071'});
+    });
+
+    test('changes the PIN with the session of the person signed in', () async {
+      Future<void> change(String token) => api.changePin(phoneSecret: _phone, cardSecret: _card, pin: '4071', newPin: '8260', sessionToken: token, mayGo: () => true);
+      answer = (r) => reply(r, 200, {'changed': true});
+      authorization = 'Bearer x.y.z';
+      await change('x.y.z');
+      expect(bodies.last, {'phone_secret': _phone, 'card_secret': _card, 'pin': '4071', 'new_pin': '8260'});
+      answer = (r) => reply(r, 403, {'error': 'wrong_pin'});
+      expect((await refused(change('x.y.z'))).error, CardError.wrongPin);
+      // An answer that does not say so: it is not known.
+      answer = (r) => reply(r, 200, {});
+      expect((await refused(change('x.y.z'))).error, CardError.lost);
     });
 
     test('every answer of the server', () async {

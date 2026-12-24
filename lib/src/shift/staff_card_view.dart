@@ -6,7 +6,7 @@ import '../ui/widgets.dart';
 import 'staff_card_sign_in.dart';
 
 /// The line for a [CardNote].
-String cardNoteText(AppLocalizations l, StaffCardSignIn s) => switch (s.note!) {
+String cardNoteText(AppLocalizations l, StaffCardFlow s) => switch (s.note!) {
   CardNote.notACard => l.cardNotACard,
   CardNote.wrongPin => l.cardWrongPin,
   CardNote.wait => l.cardWait(s.waitMinutes),
@@ -16,11 +16,13 @@ String cardNoteText(AppLocalizations l, StaffCardSignIn s) => switch (s.note!) {
   CardNote.pinTooEasy => l.cardPinTooEasy,
   CardNote.pinsDiffer => l.cardPinsDiffer,
   CardNote.cardNotValid => l.cardNotValid,
-  CardNote.phoneNotRegistered => l.cardPhoneNotRegistered,
+  CardNote.phoneNotRegistered => s is StaffCardPinChange ? l.pinChangePhoneNotRegistered : l.cardPhoneNotRegistered,
   CardNote.useEmail => l.cardUseEmail,
   CardNote.otherPersonsShift => l.errOtherPersonsShift,
   CardNote.busy => l.cardBusy,
   CardNote.onceMore => l.cardOnceMore,
+  CardNote.noPinYet => l.pinChangeNoPinYet,
+  CardNote.changeUnknown => l.pinChangeUnknown,
   CardNote.failed => l.errServer,
   CardNote.noSignal => l.cardNoSignalEnded,
 };
@@ -29,7 +31,7 @@ String cardNoteText(AppLocalizations l, StaffCardSignIn s) => switch (s.note!) {
 class CardNoteView extends StatelessWidget {
   const CardNoteView(this.signIn, {super.key});
 
-  final StaffCardSignIn signIn;
+  final StaffCardFlow signIn;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -39,16 +41,17 @@ class CardNoteView extends StatelessWidget {
 }
 
 /// After the scan: the PIN (or on the first use the start code and a new
-/// PIN) on large keys.
+/// PIN; to change it, the old and a new one) on large keys.
 class StaffCardSteps extends StatelessWidget {
   const StaffCardSteps({super.key, required this.signIn});
 
-  final StaffCardSignIn signIn;
+  final StaffCardFlow signIn;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final s = signIn;
+    final change = s is StaffCardPinChange;
     final style = Theme.of(context).textTheme.titleLarge;
     return Center(
       child: ConstrainedBox(
@@ -60,9 +63,9 @@ class StaffCardSteps extends StatelessWidget {
             Semantics(
               liveRegion: true,
               child: s.noSignal
-                  ? Notice(key: const Key('card-no-signal'), text: l.cardNoSignal, margin: EdgeInsets.zero)
+                  ? Notice(key: const Key('card-no-signal'), text: change ? l.pinChangeNoSignal : l.cardNoSignal, margin: EdgeInsets.zero)
                   : Text(switch (s.step) {
-                      CardStep.pin => l.cardPin,
+                      CardStep.pin => change ? l.pinChangeOld : l.cardPin,
                       CardStep.startCode => l.cardStartCode,
                       CardStep.newPin => l.cardNewPin,
                       CardStep.newPinAgain => l.cardNewPinAgain,
@@ -117,7 +120,7 @@ class _Dots extends StatelessWidget {
 class _Keys extends StatelessWidget {
   const _Keys({required this.signIn});
 
-  final StaffCardSignIn signIn;
+  final StaffCardFlow signIn;
 
   /// At least 64 dp (concept: large keys, for gloves and early mornings).
   static const height = 72.0;

@@ -5,7 +5,8 @@ import 'dart:io';
 /// The staff card (vehicle-app#204): on a registered shared phone a driver
 /// signs in with the QR code of their printed card and a 4-digit PIN. The
 /// `card-sign-in` Edge Function (buspilot-org/server#392) checks both and
-/// opens the person's session.
+/// opens the person's session. The same function changes the PIN
+/// (vehicle-app#205).
 ///
 /// The card's content, the PIN, the start code, the phone's secret and the
 /// session's tokens are in no error, no `toString` and no log.
@@ -99,6 +100,17 @@ abstract class StaffCardApi {
     String? newPin,
     required bool Function() mayGo,
   });
+
+  /// Changes [pin] to [newPin]. The server ends the card's sessions but the
+  /// one of [sessionToken], a valid access token. [mayGo]: as in [signIn].
+  Future<void> changePin({
+    required String phoneSecret,
+    required String cardSecret,
+    required String pin,
+    required String newPin,
+    required String sessionToken,
+    required bool Function() mayGo,
+  });
 }
 
 /// The `card-sign-in` Edge Function of the service at [supabaseUrl].
@@ -161,7 +173,20 @@ class HttpStaffCardApi implements StaffCardApi {
     return CardSession(accessToken: access, refreshToken: refresh);
   }
 
-  Future<Map<String, dynamic>> _post(Map<String, String> body, bool Function() mayGo) async {
+  @override
+  Future<void> changePin({
+    required String phoneSecret,
+    required String cardSecret,
+    required String pin,
+    required String newPin,
+    required String sessionToken,
+    required bool Function() mayGo,
+  }) async {
+    final j = await _post({'phone_secret': phoneSecret, 'card_secret': cardSecret, 'pin': pin, 'new_pin': newPin}, mayGo, sessionToken: sessionToken);
+    if (j['changed'] != true) throw const CardException(CardError.lost);
+  }
+
+  Future<Map<String, dynamic>> _post(Map<String, String> body, bool Function() mayGo, {String? sessionToken}) async {
     // A new connection each time: one kept open may be dead by now, and
     // that would show only after sending.
     final client = HttpClient()..connectionTimeout = connectTimeout;
@@ -185,6 +210,7 @@ class HttpStaffCardApi implements StaffCardApi {
           ..set('apikey', publishableKey)
           ..contentType = ContentType.json
           ..contentLength = bytes.length;
+        if (sessionToken != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $sessionToken');
         req.add(bytes);
         (status, text) = await () async {
           final res = await req.close();

@@ -203,6 +203,16 @@ person's own session; the app decides nothing
 - **Without signal** the app says so and waits, for at most 2 minutes. A PIN is
   sent once, when the connection is back. When it was sent and the answer got
   lost, the driver types it again, so no try counts twice.
+- **Changing the PIN** (vehicle-app#205): "Change your PIN" in the menu, for
+  someone signed in on a registered shared phone, before a drive. The driver
+  scans the card, types the PIN used so far, then the new one twice; all goes
+  to `card-sign-in` in one request, so a wrong old PIN is said only at the end
+  and counts there like one at sign-in. The change ends the person's other
+  card sessions. The app renews its session right before and sends the access
+  token along, so this phone stays signed in; if it can't renew it, or the
+  session has ended, nothing is sent. The page closes when the person is
+  signed out or a shift starts elsewhere. When the answer gets lost, the app says to try the new PIN first next
+  time (`staff_card_pin_change.dart`, `change_pin_screen.dart`).
 - **15 minutes:** a shared phone signs out when no shift starts within 15
   minutes after a sign-in, by card or email, also when the app comes back or
   starts again later than that. While the checks before a drive are open it
