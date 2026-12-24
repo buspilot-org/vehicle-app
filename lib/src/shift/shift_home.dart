@@ -23,6 +23,7 @@ import '../ui/theme.dart' show BuspilotTheme;
 import '../ui/widgets.dart';
 import '../update/update_gate.dart';
 import '../update/whats_new.dart';
+import 'change_pin_screen.dart';
 import 'check_in_screen.dart';
 import 'name_dialog.dart';
 import 'shift_api.dart';
@@ -140,12 +141,20 @@ class ShiftHome extends StatefulWidget {
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { notices, howItWorks, whatsNew, settings, deviceStatus, shelf, myName, setUpAgain, signOut, appReview, licences }
+enum _Menu { notices, howItWorks, whatsNew, settings, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
   bool _signingOut = false;
   bool _readyTold = false;
+
+  /// Whether this phone is registered for staff cards (vehicle-app#203).
+  bool _registered = false;
+
+  Future<void> _readRegistered() async {
+    final registered = await _c.store.phoneSecret() != null;
+    if (mounted && registered != _registered) setState(() => _registered = registered);
+  }
 
   /// Follows the trip of the shift's vehicle while a shift is shown.
   RoadController? _road;
@@ -319,6 +328,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _c.addListener(_syncRoad);
     _c.messages?.addListener(_messagesChanged);
     _sync(rebuild: false);
+    _readRegistered();
     _c.init();
   }
 
@@ -331,6 +341,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       old.controller.messages?.removeListener(_messagesChanged);
       widget.controller.messages?.addListener(_messagesChanged);
       _idleSignOuts = widget.controller.idleSignOuts;
+      _readRegistered();
     }
     if (old.controller != widget.controller || old.roadApi != widget.roadApi) _syncRoad();
   }
@@ -398,11 +409,18 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               widget.onDeviceStatus?.call();
             case _Menu.shelf:
               await widget.onPhoneKind?.call(_c.setup.phone == PhoneKind.shelf ? PhoneKind.personal : PhoneKind.shelf);
+              await _readRegistered();
               if (mounted) setState(() {});
             case _Menu.myName:
               // A shift may have started while the menu was open.
               if (shiftMayBeRunning(_c)) return;
               await showNameDialog(context, controller: _c, ask: false);
+            case _Menu.changePin:
+              // A shift may have started while the menu was open.
+              if (shiftMayBeRunning(_c)) return;
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => ChangePinScreen(controller: _c, cardApi: widget.cardApi!, scanCard: widget.scanCard)),
+              );
             case _Menu.setUpAgain:
               widget.onSetUpAgain?.call();
             case _Menu.signOut:
@@ -454,6 +472,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             // during a shift (no typing while driving).
             if (_c.staff != null && phase == ShiftPhase.checkIn && !_c.busScreen)
               CrewMenuEntry(value: _Menu.myName, icon: Icons.badge_outlined, label: l.myNameMenu),
+            // The PIN of a staff card (vehicle-app#205), where cards work.
+            if (_registered && _c.setup.phone == PhoneKind.shelf && widget.cardApi != null && phase == ShiftPhase.checkIn && !_c.busScreen)
+              CrewMenuEntry(value: _Menu.changePin, icon: Icons.password, label: l.changePinMenu),
             if (widget.reviewSignIn && phase == ShiftPhase.signedOut)
               CrewMenuEntry(value: _Menu.appReview, icon: Icons.login, label: l.appReviewMenu),
             if (phase == ShiftPhase.checkIn || phase == ShiftPhase.notStaff)

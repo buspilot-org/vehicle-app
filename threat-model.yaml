@@ -246,7 +246,7 @@ entry_points:
       kind: documented
       source: README "Staff card sign-in"
     obligation_id: ob-none-server-the-card-and-the-pin-are-checked-the
-- id: card sign-in keys
+- id: card sign-in and PIN change keys
   component: staff-sign-in
   parameters:
   - name: the PIN, the start code, a new PIN
@@ -1647,7 +1647,7 @@ properties_claimed:
   components:
   - staff-sign-in
   tier: security-critical
-  conditions: the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and 2 minutes after the scan or the last key press; a PIN is tried again by itself only when nothing was sent
+  conditions: the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in or the PIN change, on cancel and 2 minutes after the scan or the last key press; a PIN is tried again by itself only when nothing was sent; a PIN change whose answer got lost is not sent again
   violation_symptoms:
   - info-leak
   provenance:

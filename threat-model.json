@@ -18,7 +18,7 @@
         "captcha web view",
         "shared phone",
         "staff card (QR code)",
-        "card sign-in keys"
+        "card sign-in and PIN change keys"
       ],
       "touches": [],
       "in_scope": true,
@@ -248,7 +248,7 @@
       "source": "README \"Staff card sign-in\""
     },
     {
-      "entry_point": "card sign-in keys",
+      "entry_point": "card sign-in and PIN change keys",
       "parameter": "the PIN, the start code, a new PIN",
       "attacker_controllable": "yes",
       "component": "staff-sign-in",
@@ -637,7 +637,7 @@
       "property": "P-CARD-IN-MEMORY-ONLY",
       "violation_symptom": "info-leak",
       "severity_tier": "security",
-      "conditions": "the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and 2 minutes after the scan or the last key press; a PIN is tried again by itself only when nothing was sent",
+      "conditions": "the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in or the PIN change, on cancel and 2 minutes after the scan or the last key press; a PIN is tried again by itself only when nothing was sent; a PIN change whose answer got lost is not sent again",
       "provenance": "documented",
       "source": "lib/src/shift/staff_card.dart header; lib/src/shift/staff_card_sign_in.dart header; README \"Staff card sign-in\""
     },

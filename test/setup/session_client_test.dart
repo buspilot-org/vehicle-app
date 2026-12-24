@@ -118,6 +118,30 @@ void main() {
     expect(c.auth.currentUser?.id, 'u1');
   });
 
+  group('renewedToken (for a PIN change)', () {
+    test('asks the server, also while the token looks valid', () async {
+      final c = await client(expired: false);
+      onRefresh = (r) => json(session('r2', expired: false), 200, r);
+      expect(await SupabaseShiftApi(c).renewedToken(), c.auth.currentSession?.accessToken);
+      expect(calls, ['refresh']);
+      expect(c.auth.currentSession?.refreshToken, 'r2');
+    });
+
+    test('null when the server has ended the session', () async {
+      final c = await client(expired: false);
+      onRefresh = (r) => json('{"code":"refresh_token_not_found","message":"Invalid Refresh Token"}', 400, r);
+      expect(await SupabaseShiftApi(c).renewedToken(), isNull);
+      expect(c.auth.currentUser, isNull);
+    });
+
+    test('no answer: throws, and the session is kept', () async {
+      final c = await client(expired: false);
+      onRefresh = (r) => json('<html>Please sign in to the Wi-Fi</html>', 403, r);
+      await expectLater(SupabaseShiftApi(c).renewedToken(), throwsA(isA<ShiftApiException>()));
+      expect(c.auth.currentUser?.id, 'u1');
+    }, timeout: const Timeout(Duration(seconds: 40)));
+  });
+
   test('a proxy\'s own JSON error is no verdict', () {
     expect(SessionKeepingClient.isRefusal(403, '{"error":"Forbidden"}'), isFalse);
     expect(SessionKeepingClient.isRefusal(400, '{"error":"invalid_grant"}'), isTrue);

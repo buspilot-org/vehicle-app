@@ -2160,6 +2160,33 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get cardPhoneNotRegistered => _p(super.cardPhoneNotRegistered);
 
   @override
+  String get changePinMenu => _p(super.changePinMenu);
+
+  @override
+  String get pinChangeIntro => _p(super.pinChangeIntro);
+
+  @override
+  String get pinChangeScan => _p(super.pinChangeScan);
+
+  @override
+  String get pinChangeOld => _p(super.pinChangeOld);
+
+  @override
+  String get pinChangeDone => _p(super.pinChangeDone);
+
+  @override
+  String get pinChangeNoSignal => _p(super.pinChangeNoSignal);
+
+  @override
+  String get pinChangeUnknown => _p(super.pinChangeUnknown);
+
+  @override
+  String get pinChangeNoPinYet => _p(super.pinChangeNoPinYet);
+
+  @override
+  String get pinChangePhoneNotRegistered => _p(super.pinChangePhoneNotRegistered);
+
+  @override
   String get signedOutIdle => _p(super.signedOutIdle);
 
   @override
