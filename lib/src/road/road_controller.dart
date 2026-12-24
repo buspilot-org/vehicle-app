@@ -165,10 +165,13 @@ class RoadController extends ChangeNotifier {
     // The line is needed once the signal is gone: loaded while it is there
     // (once per trip).
     _lineWantedFor = t.id;
-    if (_fixes.isEmpty) return;
+    if (_fixes.isEmpty) {
+      _follower = null;
+      return;
+    }
     final l = lineFor == t.id ? line : null;
     if (!identical(_follower?.trip, t) || !identical(_follower?.line, l)) _follower = TripFollower.of(t, l);
-    final f = _follower?.after(_fixes, now);
+    final f = _follower?.follow(_fixes, now);
     if (f == null) return;
     trip = f.trip;
     followsPhone = f.current;

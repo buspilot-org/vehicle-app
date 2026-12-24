@@ -57,7 +57,7 @@ const up = StopState.upcoming, arr = StopState.arrived, dep = StopState.departed
 
 /// [t] after [fixes] on the line through [way].
 ({RoadTrip trip, bool current}) follow(RoadTrip t, List<GeoPoint> way, List<PhoneFix> fixes, {DateTime? now}) =>
-    TripFollower.of(t, way)!.after(fixes, now ?? fixes.last.time);
+    TripFollower.of(t, way)!.follow(fixes, now ?? fixes.last.time);
 
 void main() {
   group('TripFollower', () {
@@ -165,6 +165,55 @@ void main() {
       expect(TripFollower.of(trip(line), null), isNull);
       expect(TripFollower.of(trip(line), const []), isNull);
       expect(TripFollower.of(trip(line, reached: 0, status: 'planned'), line), isNull);
+    });
+
+    test('waiting near the start of a loop: not at its end, however long', () {
+      // Out at y = 0, back at y = 90; the bus waits at y = 70.
+      final way = [at(0), at(2000), at(2000, 90), at(0, 90)];
+      final t = trip([at(0), at(1000), at(1500, 90), at(0, 90)]);
+      final waiting = [for (var i = 0; i < 60; i++) at(i.isEven ? 3 : 0, 70)];
+      expect(after(waiting, t: t, way: way), [dep, up, up, up]);
+      final parked = [
+        for (var i = 1; i < 4; i++) PhoneFix(point: at(0, 70), time: t0.add(Duration(minutes: 15 * i))),
+      ];
+      expect(states(follow(t, way, parked).trip), [dep, up, up, up]);
+      expect(after([...waiting, at(80), ...east(170, 1200)], t: t, way: way), [dep, pas, up, up]);
+    });
+
+    test('a detour on the road back, against its direction: no stop skipped', () {
+      final way = [at(0), at(2000), at(2000, 90), at(0, 90)];
+      final t = trip([at(0), at(700), at(1200), at(2000), at(0, 90)]);
+      for (final step in [12.0, 25.0, 90.0]) {
+        expect(after([at(100), at(200), for (var x = 300.0; x < 1400; x += step) at(x, 90)], t: t, way: way), [dep, up, up, up, up], reason: '$step m');
+      }
+    });
+
+    test('a stop the line comes by twice: the way back, and not said to be followed', () {
+      final way = [at(0), at(2000), at(2000, 20), at(0, 20)];
+      final t = trip([at(0), at(1000, 2), at(0, 20)]);
+      final f = follow(t, way, drive(east(100, 1500)));
+      expect(states(f.trip), [dep, up, up]);
+      expect(f.current, isFalse);
+    });
+
+    test('out and back on the same road, the end of it a stop', () {
+      final way = [at(0), at(2000), at(0)];
+      final t = trip([at(0), at(1000), at(2000), at(1000), at(0)]);
+      final out = [...east(100, 1900), at(2000), at(2000), at(2000)];
+      expect(after(out, t: t, way: way), [dep, pas, arr, up, up]);
+      expect(after([...out, for (var x = 1910.0; x > 800; x -= 90) at(x)], t: t, way: way), [dep, pas, dep, pas, up]);
+    });
+
+    test('stops that do not fit the line, or the next one away from it: not said to be followed', () {
+      expect(TripFollower.of(trip([at(0), at(2000), at(1000)]), line), isNull);
+      expect(TripFollower.of(trip([at(0, 500), at(2000, 500)]), line), isNull);
+      expect(follow(trip([at(0), at(1000, 60), at(2000)]), line, drive(east(100, 700))).current, isFalse);
+    });
+
+    test('parked: a position every 15 min still says where the bus is', () {
+      final standing = drive([...east(100, 910), at(1000), at(1000)]);
+      final beat = PhoneFix(point: at(1004), time: standing.last.time.add(const Duration(minutes: 15)));
+      expect(follow(trip(line), line, [...standing, beat], now: beat.time.add(const Duration(minutes: 5))).current, isTrue);
     });
 
     test('a long trip with many positions is quick', () {
