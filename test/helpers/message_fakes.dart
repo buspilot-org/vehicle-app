@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:buspilot_vehicle/src/messages/crew_messages.dart';
 import 'package:buspilot_vehicle/src/messages/messages_api.dart';
 import 'package:buspilot_vehicle/src/messages/messages_models.dart';
+import 'package:buspilot_vehicle/src/messages/my_shifts.dart';
 import 'package:buspilot_vehicle/src/messages/push_service.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 
@@ -40,6 +41,12 @@ class FakeMessagesApi implements MessagesApi {
 
   /// Holds [notices] until completed.
   Completer<void>? noticesGate;
+
+  List<UpcomingShift> shiftList = [];
+  PushKinds kinds = (shiftReminder: true, planChanges: true);
+
+  /// Holds [myShifts] until completed.
+  Completer<void>? shiftsGate;
 
   /// Push targets by person.
   final Map<String, String> targets = {};
@@ -84,6 +91,37 @@ class FakeMessagesApi implements MessagesApi {
       throw const ShiftApiException(ShiftApiError.notAllowed);
     }
     noticeList = [for (final n in noticeList) noticeIds.contains(n.id) ? n.asRead() : n];
+  }
+
+  @override
+  Future<List<UpcomingShift>> myShifts(String operatorId) async {
+    _need();
+    final answer = shiftList;
+    await shiftsGate?.future;
+    return answer;
+  }
+
+  @override
+  Future<void> markPlanSeen(String operatorId, List<String> changeIds) async {
+    _need();
+    calls.add('seen ${changeIds.join(',')}');
+    shiftList = [
+      for (final s in shiftList)
+        if (!changeIds.contains(s.change?.id)) s else if (!s.cancelled) s.withChange(null),
+    ];
+  }
+
+  @override
+  Future<PushKinds> pushKinds(String operatorId) async {
+    _need();
+    return kinds;
+  }
+
+  @override
+  Future<void> setPushKinds(String operatorId, {bool? shiftReminder, bool? planChanges}) async {
+    _need();
+    calls.add('kinds $shiftReminder $planChanges');
+    kinds = (shiftReminder: shiftReminder ?? kinds.shiftReminder, planChanges: planChanges ?? kinds.planChanges);
   }
 
   @override
@@ -132,8 +170,8 @@ class FakePush implements PushService {
   int unregistered = 0;
   int asked = 0;
   final List<String> channels = [];
-  final arrivedNow = StreamController<void>.broadcast();
-  final openedNow = StreamController<void>.broadcast();
+  final arrivedNow = StreamController<PushNews>.broadcast();
+  final openedNow = StreamController<PushNews>.broadcast();
   final refreshed = StreamController<String>.broadcast();
 
   @override
@@ -157,9 +195,9 @@ class FakePush implements PushService {
   @override
   Future<void> nameChannel(String name) async => channels.add(name);
   @override
-  Stream<void> get arrived => arrivedNow.stream;
+  Stream<PushNews> get arrived => arrivedNow.stream;
   @override
-  Stream<void> get opened => openedNow.stream;
+  Stream<PushNews> get opened => openedNow.stream;
 }
 
 CrewMessages fakeMessages(FakeMessagesApi api, FakePush push, {DateTime Function()? clock}) =>
@@ -167,3 +205,15 @@ CrewMessages fakeMessages(FakeMessagesApi api, FakePush push, {DateTime Function
 
 CrewNotice testNotice(String id, {String body = 'Road works on route A', bool forMe = false, bool read = false}) =>
     CrewNotice(id: id, body: body, at: DateTime(2026, 11, 30, 7), forMe: forMe, read: read);
+
+/// 1 December, 7:00 to 12:00 on Bus 1; [change] with the hours from before
+/// (6:00) on Bus 2, its ID 'c-' and the shift's.
+UpcomingShift testUpcoming(String id, {int day = 1, PlanChangeKind? change, String? vehicleName = 'Bus 1'}) => UpcomingShift(
+  id: id,
+  startsAt: DateTime(2026, 12, day, 7),
+  endsAt: DateTime(2026, 12, day, 12),
+  vehicleName: vehicleName,
+  change: change == null
+      ? null
+      : PlanChange(id: 'c-$id', kind: change, startsAt: DateTime(2026, 12, day, 6), endsAt: DateTime(2026, 12, day, 12), vehicleName: 'Bus 2'),
+);

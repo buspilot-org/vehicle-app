@@ -5,11 +5,13 @@ import '../road/road_controller.dart';
 import '../shift/shift_controller.dart';
 import '../ui/crew_menu.dart' show MenuDot;
 import '../ui/widgets.dart';
+import 'my_shifts_page.dart';
 import 'notes_page.dart';
 import 'notices_page.dart';
 import 'while_standing.dart';
 
-/// Notices from the office and the note to it, on the shift screen.
+/// Notices from the office, the person's planned shifts and the note to the
+/// office, on the shift screen.
 class MessageRows extends StatelessWidget {
   const MessageRows({super.key, required this.controller, this.road});
 
@@ -21,6 +23,7 @@ class MessageRows extends StatelessWidget {
     final l = context.l10n;
     final held = heldWhileDriving(controller, road);
     final unread = controller.messages?.unread ?? 0;
+    final changes = controller.messages?.shifts.changes ?? 0;
     return Card(
       child: Column(
         children: [
@@ -38,6 +41,21 @@ class MessageRows extends StatelessWidget {
             ),
             enabled: !held,
             onTap: () => openNotices(context, controller, road: road),
+          ),
+          ListTile(
+            key: const Key('open-my-shifts'),
+            leading: const TintIcon(Icons.calendar_month),
+            title: Text(l.myShiftsTitle),
+            subtitle: Text(held ? l.roadMenuWhenStopped : (changes > 0 ? l.myShiftsChangedShort : l.myShiftsHint)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (changes > 0 && !held) ...[MenuDot(key: const Key('my-shifts-dot'), label: l.noticeNew), const SizedBox(width: 8)],
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+            enabled: !held,
+            onTap: () => openMyShifts(context, controller, road: road),
           ),
           ListTile(
             key: const Key('open-notes'),

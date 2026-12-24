@@ -2232,6 +2232,72 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get noticeForYou => _p(super.noticeForYou);
 
   @override
+  String get pushChannelName => _p(super.pushChannelName);
+
+  @override
+  String get myShiftsTitle => _p(super.myShiftsTitle);
+
+  @override
+  String get myShiftsHint => _p(super.myShiftsHint);
+
+  @override
+  String get myShiftsChanged => _p(super.myShiftsChanged);
+
+  @override
+  String get myShiftsChangedShort => _p(super.myShiftsChangedShort);
+
+  @override
+  String myShiftsCount(int n) => _p(super.myShiftsCount(n));
+
+  @override
+  String get myShiftsNotNow => _p(super.myShiftsNotNow);
+
+  @override
+  String get myShiftsShow => _p(super.myShiftsShow);
+
+  @override
+  String get myShiftsEmpty => _p(super.myShiftsEmpty);
+
+  @override
+  String get myShiftsNotLoaded => _p(super.myShiftsNotLoaded);
+
+  @override
+  String get myShiftsMayBeOld => _p(super.myShiftsMayBeOld);
+
+  @override
+  String get myShiftsNoBus => _p(super.myShiftsNoBus);
+
+  @override
+  String get myShiftNew => _p(super.myShiftNew);
+
+  @override
+  String get myShiftChanged => _p(super.myShiftChanged);
+
+  @override
+  String get myShiftCancelled => _p(super.myShiftCancelled);
+
+  @override
+  String myShiftBefore(String what) => _p(super.myShiftBefore(what));
+
+  @override
+  String get listComma => _p(super.listComma);
+
+  @override
+  String get myShiftCancelledHint => _p(super.myShiftCancelledHint);
+
+  @override
+  String get pushKindsTitle => _p(super.pushKindsTitle);
+
+  @override
+  String get pushKindReminder => _p(super.pushKindReminder);
+
+  @override
+  String get pushKindPlan => _p(super.pushKindPlan);
+
+  @override
+  String get pushKindsHint => _p(super.pushKindsHint);
+
+  @override
   String get noteTitle => _p(super.noteTitle);
 
   @override

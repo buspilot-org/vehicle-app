@@ -8,7 +8,9 @@ import '../check/practice_check_page.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
+import '../messages/my_shifts_page.dart';
 import '../messages/notices_page.dart';
+import '../messages/push_service.dart' show PushNews;
 import '../messages/while_standing.dart';
 import '../onboarding/onboarding.dart';
 import '../road/followed_trip.dart' show PhoneFix;
@@ -141,7 +143,7 @@ class ShiftHome extends StatefulWidget {
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { notices, howItWorks, whatsNew, settings, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
+enum _Menu { notices, myShifts, howItWorks, whatsNew, settings, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
@@ -170,20 +172,28 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   /// show it by itself (due, the bus not at the first stop yet).
   bool _roadOpened = false;
 
-  /// The person tapped the notification: the notices open, once it is known
-  /// who is signed in. Not while the bus drives: then the dot is there at
+  /// The person tapped the notification: what it is about opens, once it is
+  /// known who is signed in. Not while the bus drives: then the dot is there at
   /// the next stop.
   void _messagesChanged() {
     if (_c.phase != ShiftPhase.checkIn && _c.phase != ShiftPhase.inShift) return;
-    if (_c.messages?.takeOpen() != true || heldWhileDriving(_c, _road) || drivingUnknown(_c, _road)) return;
+    final news = _c.messages?.takeOpen();
+    if (news == null || heldWhileDriving(_c, _road) || drivingUnknown(_c, _road)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final (route, show) = news == PushNews.notice ? (noticesRoute, openNotices) : (myShiftsRoute, openMyShifts);
       var open = false;
       Navigator.of(context).popUntil((r) {
-        if (r.settings.name == noticesRoute) open = true;
+        if (r.settings.name == route) open = true;
         return true;
       });
-      if (!open) unawaited(openNotices(context, _c, road: _road));
+      // A shift that is still ahead today has its card, with the start
+      // button, on this screen.
+      if (news == PushNews.reminder && !open && _c.phase == ShiftPhase.checkIn && (ModalRoute.of(context)?.isCurrent ?? true) &&
+          _c.plans.any((p) => DateUtils.isSameDay(p.startsAt, _c.now) && p.endsAt.isAfter(_c.now))) {
+        return;
+      }
+      if (!open) unawaited(show(context, _c, road: _road));
     });
   }
 
@@ -396,6 +406,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
           switch (m) {
             case _Menu.notices:
               await openNotices(context, _c, road: _road);
+            case _Menu.myShifts:
+              await openMyShifts(context, _c, road: _road);
             case _Menu.howItWorks:
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowItWorksScreen()));
             case _Menu.whatsNew:
@@ -436,8 +448,10 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
         itemBuilder: (_) => crewMenuItems<_Menu>([
           [
             // During a shift they are on the shift screen.
-            if (_c.messages?.user != null && phase == ShiftPhase.checkIn)
+            if (_c.messages?.user != null && phase == ShiftPhase.checkIn) ...[
+              CrewMenuEntry(value: _Menu.myShifts, icon: Icons.calendar_month, label: l.myShiftsTitle),
               CrewMenuEntry(value: _Menu.notices, icon: Icons.mail_outline, label: l.noticesTitle),
+            ],
             CrewMenuEntry(value: _Menu.howItWorks, icon: Icons.help_outline, label: l.howItWorksMenu),
             // Only when no shift may be running (the rule of the update
             // screen): out of the way while driving (vehicle-app#104).
@@ -542,7 +556,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     _road?.language = Localizations.localeOf(context).languageCode;
-    _c.messages?.setLanguage(Localizations.localeOf(context).languageCode, context.l10n.noticesTitle);
+    _c.messages?.setLanguage(Localizations.localeOf(context).languageCode, context.l10n.pushChannelName);
     return ListenableBuilder(
       listenable: Listenable.merge([_c, ?_road, ?_c.messages]),
       builder: (context, _) {
@@ -591,7 +605,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             // Not on a car screen: no Google Maps there, and the route goes
             // to the car's own navigation (CarRouteHandover).
             openMaps: carScreen ? null : openWebPage,
-            newNotices: (_c.messages?.unread ?? 0) > 0,
+            newNotices: (_c.messages?.unread ?? 0) > 0 || (_c.messages?.shifts.changes ?? 0) > 0,
             // An assistant's phone does not drive: their menu opens while moving.
             holdWhileMoving: _c.crewRole != CrewRole.assistant,
             onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null

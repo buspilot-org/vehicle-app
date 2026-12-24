@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:buspilot_vehicle/src/messages/crew_messages.dart';
 import 'package:buspilot_vehicle/src/messages/messages_models.dart';
+import 'package:buspilot_vehicle/src/messages/my_shifts.dart';
 import 'package:buspilot_vehicle/src/messages/push_service.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:fake_async/fake_async.dart';
@@ -153,11 +154,11 @@ void main() {
   group('notices', () {
     test('a tap on the notification that started the app counts once the person is known', () async {
       await settle();
-      push.openedNow.add(null);
+      push.openedNow.add(PushNews.notice);
       await settle();
-      expect(m.takeOpen(), isFalse);
+      expect(m.takeOpen(), isNull);
       m.signedIn('u1');
-      expect(m.takeOpen(), isTrue);
+      expect(m.takeOpen(), PushNews.notice);
     });
 
     test('one was taken back meanwhile: the others still count as read', () async {
@@ -200,14 +201,14 @@ void main() {
       m.signedIn('u1');
       await settle();
       api.noticeList = [testNotice('n1'), testNotice('n2', read: true)];
-      push.arrivedNow.add(null);
+      push.arrivedNow.add(PushNews.notice);
       await settle();
       expect(m.unread, 1);
-      expect(m.takeOpen(), isFalse);
-      push.openedNow.add(null);
+      expect(m.takeOpen(), isNull);
+      push.openedNow.add(PushNews.notice);
       await settle();
-      expect(m.takeOpen(), isTrue);
-      expect(m.takeOpen(), isFalse);
+      expect(m.takeOpen(), PushNews.notice);
+      expect(m.takeOpen(), isNull);
       await m.markRead();
       expect(m.unread, 0);
     });
@@ -351,6 +352,128 @@ void main() {
       expect(await m.sendLate('t', 10, LateReason.other), LateStatus.switchedOff);
       expect(m.lateOn, isFalse);
       expect(m.late, isNull);
+    });
+  });
+
+  group('my shifts (vehicle-app#219)', () {
+    test('read with the notices; a change stays until it is seen', () async {
+      api.shiftList = [testUpcoming('a', change: PlanChangeKind.added), testUpcoming('b'), testUpcoming('c', change: PlanChangeKind.cancelled)];
+      m.signedIn('u1');
+      await settle();
+      expect(m.shifts.changes, 2);
+      await m.shifts.seen(['c-a', 'c-c']);
+      expect(api.calls, contains('seen c-a,c-c'));
+      expect(m.shifts.changes, 0);
+      expect([for (final s in m.shifts.shifts) s.id], ['a', 'b'], reason: 'the cancelled one is gone');
+    });
+
+    test('seen without signal: still marked', () async {
+      api.shiftList = [testUpcoming('a', change: PlanChangeKind.changed)];
+      m.signedIn('u1');
+      await settle();
+      api.offline = true;
+      await m.shifts.seen(['c-a']);
+      expect(m.shifts.changes, 1);
+      await m.refresh();
+      expect(m.shifts.shifts, hasLength(1), reason: 'no signal keeps what is shown');
+      expect(m.shifts.notLoaded, isTrue);
+    });
+
+    test('an answer from before the changes were seen does not bring them back', () async {
+      api.shiftList = [testUpcoming('a', change: PlanChangeKind.changed)];
+      m.signedIn('u1');
+      await settle();
+      // A newer shift is in that answer: it is shown.
+      api.shiftList = [testUpcoming('a', change: PlanChangeKind.changed), testUpcoming('b', change: PlanChangeKind.added), testUpcoming('c', change: PlanChangeKind.cancelled)];
+      final gate = api.shiftsGate = Completer<void>();
+      unawaited(m.refresh());
+      await settle();
+      await m.shifts.seen(['c-a', 'c-c']);
+      gate.complete();
+      await settle();
+      expect([for (final s in m.shifts.shifts) (s.id, s.change != null)], [('a', false), ('b', true)]);
+    });
+
+    test('a tap after the sign-out is not the next person\'s', () async {
+      m.signedIn('u1');
+      await settle();
+      await m.leaving();
+      push.openedNow.add(PushNews.plan);
+      await settle();
+      m.signedOut();
+      push.openedNow.add(PushNews.reminder);
+      await settle();
+      m.signedIn('u2');
+      await settle();
+      expect(m.takeOpen(), isNull);
+      push.openedNow.add(PushNews.plan);
+      await settle();
+      expect(m.takeOpen(), PushNews.plan);
+    });
+
+    test('never shown to the next person', () async {
+      api.shiftList = [testUpcoming('a')];
+      final gate = api.shiftsGate = Completer<void>();
+      m.signedIn('u1');
+      await settle();
+      await m.leaving();
+      gate.complete();
+      await settle();
+      expect(m.shifts.shifts, isEmpty);
+      expect(m.shifts.loaded, isFalse);
+    });
+
+    test('a push about the plan reads it, and today\'s plan too', () async {
+      m.signedIn('u1');
+      await settle();
+      var today = 0;
+      m.onPlanNews = () async => today++;
+      api.shiftList = [testUpcoming('a', change: PlanChangeKind.added)];
+      push.arrivedNow.add(PushNews.plan);
+      push.arrivedNow.add(PushNews.reminder);
+      await settle();
+      expect(m.shifts.changes, 1);
+      expect(today, 1);
+    });
+
+    test('a switch that did not work goes back', () async {
+      m.signedIn('u1');
+      await m.shifts.readKinds();
+      await m.shifts.setKind(planChanges: false);
+      expect(api.calls.last, 'kinds null false');
+      expect(m.shifts.kinds, (shiftReminder: true, planChanges: false));
+      api.offline = true;
+      await expectLater(m.shifts.setKind(shiftReminder: false), throwsA(isA<ShiftApiException>()));
+      expect(m.shifts.kinds, (shiftReminder: true, planChanges: false));
+      // Off and on again, both without signal: as the server has it.
+      final both = [m.shifts.setKind(shiftReminder: false), m.shifts.setKind(shiftReminder: true)];
+      for (final f in both) {
+        unawaited(f.then<void>((_) {}, onError: (_) {}));
+      }
+      await settle();
+      expect(m.shifts.kinds, (shiftReminder: true, planChanges: false));
+    });
+
+    test('switches read while a choice is on its way do not undo it', () async {
+      m.signedIn('u1');
+      await m.shifts.readKinds();
+      final saved = m.shifts.setKind(planChanges: false);
+      await m.shifts.readKinds();
+      expect(m.shifts.kinds?.planChanges, isFalse);
+      await saved;
+      expect(m.shifts.kinds?.planChanges, isFalse);
+    });
+
+    test('the server\'s answer', () {
+      final s = UpcomingShift.fromJson({
+        'id': 'x', 'starts_at': '2026-11-30T22:00:00+00:00', 'ends_at': '2026-12-01T03:00:00+00:00', 'vehicle_name': null, 'note': null,
+        'change': {'id': 'c', 'kind': 'changed', 'starts_at': '2026-11-30T21:00:00+00:00', 'ends_at': '2026-12-01T03:00:00+00:00', 'vehicle_name': 'Bus 1'},
+      });
+      expect(s.change?.kind, PlanChangeKind.changed);
+      expect(s.change?.startsAt, DateTime.utc(2026, 11, 30, 21).toLocal());
+      expect(PushNews.of('shift_reminder'), PushNews.reminder);
+      expect(PushNews.of('plan_change'), PushNews.plan);
+      expect(PushNews.of('something newer'), isNull);
     });
   });
 

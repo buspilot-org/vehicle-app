@@ -2487,6 +2487,77 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noticeForYou => 'あなたへ';
 
   @override
+  String get pushChannelName => 'お知らせと乗務の予定';
+
+  @override
+  String get myShiftsTitle => '自分の乗務予定';
+
+  @override
+  String get myShiftsHint => '2週間先までの乗務の予定です';
+
+  @override
+  String get myShiftsChanged => '乗務の予定が変わりました。';
+
+  @override
+  String get myShiftsChangedShort => '変わったところがあります';
+
+  @override
+  String myShiftsCount(int n) {
+    return '変わった予定が$n件あります。印のついた予定をご確認ください。';
+  }
+
+  @override
+  String get myShiftsNotNow => '今は予定を表示できません。あとでもう一度開いてください。';
+
+  @override
+  String get myShiftsShow => '見る';
+
+  @override
+  String get myShiftsEmpty => '2週間先まで、乗務の予定はありません。';
+
+  @override
+  String get myShiftsNotLoaded => '今は予定を表示できません。電波が届くと表示されます。';
+
+  @override
+  String get myShiftsMayBeOld => '今はつながりません。最後に読み込んだ予定を表示しています。';
+
+  @override
+  String get myShiftsNoBus => '車両はまだ決まっていません';
+
+  @override
+  String get myShiftNew => '新しい予定';
+
+  @override
+  String get myShiftChanged => '変更';
+
+  @override
+  String get myShiftCancelled => '取り消し';
+
+  @override
+  String myShiftBefore(String what) {
+    return '変更前：$what';
+  }
+
+  @override
+  String get listComma => '、';
+
+  @override
+  String get myShiftCancelledHint => 'この乗務はあなたの予定からなくなりました。';
+
+  @override
+  String get pushKindsTitle => 'スマートフォンへの通知';
+
+  @override
+  String get pushKindReminder => '乗務の前のお知らせ';
+
+  @override
+  String get pushKindPlan => '予定が変わったときのお知らせ';
+
+  @override
+  String get pushKindsHint =>
+      '事務所からのお知らせはいつも届きます。この設定は、どのスマートフォンでログインしても同じです。事務所には表示されません。';
+
+  @override
   String get noteTitle => '事務所へのメモ';
 
   @override

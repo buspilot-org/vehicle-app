@@ -52,7 +52,11 @@ class ShiftController extends ChangeNotifier {
   }) : _clock = clock ?? DateTime.now,
        _deviceId = busScreenDeviceId,
        busScreen = busScreenDeviceId != null,
-       outbox = outbox ?? ShiftOutbox(null, clock);
+       outbox = outbox ?? ShiftOutbox(null, clock) {
+    messages?.onPlanNews = () async {
+      if (phase == ShiftPhase.checkIn && !busy) await refreshCheckIn();
+    };
+  }
 
   final ShiftApi api;
   final SetupStore store;
@@ -526,26 +530,31 @@ class ShiftController extends ChangeNotifier {
     return false;
   }
 
-  Future<void> _loadCheckIn() async {
+  /// [refresh]: the start page is open and read again. False when the answer
+  /// came too late: a shift began meanwhile, or the person signed out.
+  Future<bool> _loadCheckIn({bool refresh = false}) async {
     final r = role;
-    if (r == null) return;
+    if (r == null) return false;
     final today = _clock();
     final userId = api.userId;
+    bool late() => api.userId != userId || (refresh && (phase != ShiftPhase.checkIn || shift != null));
     final List<Object?> results;
     try {
       results = await Future.wait([api.vehicles(setup.operatorId, r), api.plannedShifts(setup.operatorId, today), _loadBookings(today)]);
     } on ShiftApiException catch (e) {
       // No connection: the bookings from this person's last load.
-      if (e.error != ShiftApiError.signedOut && userId != null && api.userId == userId) {
+      if (late()) return false;
+      if (e.error != ShiftApiError.signedOut && userId != null) {
         _useKeptBookings(await _keptBookings(userId));
       }
       rethrow;
     }
+    // Nothing shown or kept for someone who signed out meanwhile.
+    if (late()) return false;
     vehicles = sortVehicles(results[0] as List<Vehicle>, lastVehicleId);
     plans = results[1] as List<PlannedShift>;
     final loaded = results[2] as List<VehicleBooking>?;
-    // A sign-out while this load waited: nothing shown or kept for them.
-    if (userId != null && api.userId == userId) {
+    if (userId != null) {
       if (loaded != null) {
         bookings = loaded;
         bookingsKept = false;
@@ -562,7 +571,9 @@ class ShiftController extends ChangeNotifier {
     }
     // Not after a sign-out meanwhile (a shared phone that sent its waiting
     // shift end, vehicle-app#189).
-    if (api.userId == userId) phase = ShiftPhase.checkIn;
+    if (late()) return false;
+    phase = ShiftPhase.checkIn;
+    return true;
   }
 
   /// Today's bookings, or null when they cannot be read: they are a help
@@ -588,11 +599,15 @@ class ShiftController extends ChangeNotifier {
     bookingsKept = kept.isNotEmpty;
   }
 
+  /// When the start page was last read again.
+  DateTime? _checkInAt;
+
   /// Reloads vehicles and plans.
   Future<void> refreshCheckIn() async {
     loadError = null;
+    _checkInAt = _clock();
     try {
-      await _loadCheckIn();
+      if (!await _loadCheckIn(refresh: true)) return;
       _markAgain();
       if (await _sendWaiting()) return;
     } on ShiftApiException catch (e) {
@@ -940,10 +955,17 @@ class ShiftController extends ChangeNotifier {
     _inBackground = false;
     messages?.resumed();
     if (_sender.waiting) unawaited(sendWaiting());
-    if (shift == null) unawaited(_watchIdle());
+    if (shift == null) unawaited(_watchIdle().then((_) => _checkInAgain()));
     if (shift == null || phase != ShiftPhase.inShift) return;
     if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
     if (_poll == null) _startPolling();
+  }
+
+  /// The app came back to the start page: the plan may be another one by
+  /// now, or another day's.
+  Future<void> _checkInAgain() async {
+    if (_disposed || phase != ShiftPhase.checkIn || busy) return;
+    if (_checkInAt == null || _clock().difference(_checkInAt!) >= checkOnResumeAfter) await refreshCheckIn();
   }
 
   /// Whether the shift poll runs (not in the background).

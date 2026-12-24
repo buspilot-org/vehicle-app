@@ -379,7 +379,8 @@ modeled tree.
   the "what's new" page, opened in the phone's browser; on a car screen the
   KUKSA Databroker *(maintainer, 2026-12)*; Firebase Cloud Messaging and
   Firebase Installations (Google), only after sign-in and only if
-  notifications are allowed, where the push never carries the notice's text
+  notifications are allowed, where the push says only what kind of news
+  there is, never a notice's text or anything about a shift
   *(documented, `README.md`, "Messages")*. No analytics or crash reporting:
   `grep -rniE 'sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts`
   — 0 hits.
