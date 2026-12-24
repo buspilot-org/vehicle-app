@@ -36,8 +36,9 @@ class SignInScreen extends StatefulWidget {
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
-Future<String?> _scanCard(BuildContext context) => Navigator.of(context).push<String>(
-  MaterialPageRoute(builder: (c) => QrScanScreen(title: c.l10n.cardSignIn, hint: c.l10n.cardScanHint, light: true)),
+/// Scans a staff card, below [title].
+Future<String?> scanStaffCard(BuildContext context, {required String title}) => Navigator.of(context).push<String>(
+  MaterialPageRoute(builder: (c) => QrScanScreen(title: title, hint: c.l10n.cardScanHint, light: true)),
 );
 
 class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver {
@@ -107,7 +108,8 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
     card.clearNote();
     final String? text;
     try {
-      text = await (widget.scanCard ?? _scanCard)(context);
+      final scan = widget.scanCard;
+      text = scan != null ? await scan(context) : await scanStaffCard(context, title: context.l10n.cardSignIn);
     } finally {
       _scanning = false;
     }

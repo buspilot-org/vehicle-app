@@ -52,6 +52,19 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<void> giveUpSession(String refreshToken) async => givenUpSessions.add(refreshToken);
 
+  /// How often the session was renewed for [renewedToken].
+  int renewed = 0;
+
+  /// Holds [renewedToken] until completed.
+  Completer<void>? renewGate;
+
+  @override
+  Future<String?> renewedToken() async {
+    await renewGate?.future;
+    if (offline) throw const ShiftApiException(ShiftApiError.network);
+    return user == null ? null : 'token ${++renewed}';
+  }
+
   final Map<String, Shift> shifts = {};
   final Map<String, CrewRole> crew = {};
   MyShift? open;
@@ -713,5 +726,21 @@ class FakeCardApi implements StaffCardApi {
     await gate?.future;
     if (errors.isNotEmpty) throw errors.removeAt(0);
     return const CardSession(accessToken: 'a', refreshToken: 'r');
+  }
+
+  @override
+  Future<void> changePin({
+    required String phoneSecret,
+    required String cardSecret,
+    required String pin,
+    required String newPin,
+    required String sessionToken,
+    required bool Function() mayGo,
+  }) async {
+    await connectGate?.future;
+    if (offline || !mayGo()) throw const CardException(CardError.notSent);
+    sent.add('$pin > $newPin ($sessionToken)');
+    await gate?.future;
+    if (errors.isNotEmpty) throw errors.removeAt(0);
   }
 }
