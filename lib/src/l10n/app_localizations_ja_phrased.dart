@@ -2179,4 +2179,136 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get personalPhoneConfirmButton => _p(super.personalPhoneConfirmButton);
+
+  @override
+  String get noticesTitle => _p(super.noticesTitle);
+
+  @override
+  String get noticesHint => _p(super.noticesHint);
+
+  @override
+  String noticesNew(int count) => _p(super.noticesNew(count));
+
+  @override
+  String get noticesRead => _p(super.noticesRead);
+
+  @override
+  String get noticesEmpty => _p(super.noticesEmpty);
+
+  @override
+  String get noticesNotLoaded => _p(super.noticesNotLoaded);
+
+  @override
+  String get noticeNew => _p(super.noticeNew);
+
+  @override
+  String get noticeForYou => _p(super.noticeForYou);
+
+  @override
+  String get noteTitle => _p(super.noteTitle);
+
+  @override
+  String get noteRowHint => _p(super.noteRowHint);
+
+  @override
+  String get noteWhoReads => _p(super.noteWhoReads);
+
+  @override
+  String get noteLabel => _p(super.noteLabel);
+
+  @override
+  String get noteHint => _p(super.noteHint);
+
+  @override
+  String get noteSend => _p(super.noteSend);
+
+  @override
+  String get noteSent => _p(super.noteSent);
+
+  @override
+  String get noteWaits => _p(super.noteWaits);
+
+  @override
+  String get noteWaitingTag => _p(super.noteWaitingTag);
+
+  @override
+  String get noteWaitingLater => _p(super.noteWaitingLater);
+
+  @override
+  String get noteUndelivered => _p(super.noteUndelivered);
+
+  @override
+  String get notesOfShift => _p(super.notesOfShift);
+
+  @override
+  String get notesNotLoaded => _p(super.notesNotLoaded);
+
+  @override
+  String get lateButton => _p(super.lateButton);
+
+  @override
+  String get lateHint => _p(super.lateHint);
+
+  @override
+  String get lateMinutes => _p(super.lateMinutes);
+
+  @override
+  String lateMinutesChoice(int minutes) => _p(super.lateMinutesChoice(minutes));
+
+  @override
+  String get lateReason => _p(super.lateReason);
+
+  @override
+  String get lateReasonTraffic => _p(super.lateReasonTraffic);
+
+  @override
+  String get lateReasonWeather => _p(super.lateReasonWeather);
+
+  @override
+  String get lateReasonManyRiders => _p(super.lateReasonManyRiders);
+
+  @override
+  String get lateReasonOther => _p(super.lateReasonOther);
+
+  @override
+  String get latePreview => _p(super.latePreview);
+
+  @override
+  String get lateUndoHint => _p(super.lateUndoHint);
+
+  @override
+  String get lateSend => _p(super.lateSend);
+
+  @override
+  String lateWaits(int minutes) => _p(super.lateWaits(minutes));
+
+  @override
+  String lateOut(String time, int minutes) => _p(super.lateOut(time, minutes));
+
+  @override
+  String get lateUndo => _p(super.lateUndo);
+
+  @override
+  String get lateWithdraw => _p(super.lateWithdraw);
+
+  @override
+  String get lateNotSent => _p(super.lateNotSent);
+
+  @override
+  String get lateWithdrawn => _p(super.lateWithdrawn);
+
+  @override
+  String get lateSwitchedOff => _p(super.lateSwitchedOff);
+
+  @override
+  String get messagesStoppedBody => _p(super.messagesStoppedBody);
+
+  @override
+  String get messagesStoppedYes => _p(super.messagesStoppedYes);
+
+  @override
+  String get lateNoAnswer => _p(super.lateNoAnswer);
+
+  @override
+  String get signInNoteWaits => _p(super.signInNoteWaits);
 }

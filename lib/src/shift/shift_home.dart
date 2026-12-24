@@ -8,6 +8,8 @@ import '../check/practice_check_page.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
+import '../messages/notices_page.dart';
+import '../messages/while_standing.dart';
 import '../onboarding/onboarding.dart';
 import '../road/followed_trip.dart' show PhoneFix;
 import '../road/kept_trip.dart';
@@ -138,7 +140,7 @@ class ShiftHome extends StatefulWidget {
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { howItWorks, whatsNew, settings, deviceStatus, shelf, myName, setUpAgain, signOut, appReview, licences }
+enum _Menu { notices, howItWorks, whatsNew, settings, deviceStatus, shelf, myName, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   ShiftController get _c => widget.controller;
@@ -159,7 +161,25 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   /// show it by itself (due, the bus not at the first stop yet).
   bool _roadOpened = false;
 
+  /// The person tapped the notification: the notices open, once it is known
+  /// who is signed in. Not while the bus drives: then the dot is there at
+  /// the next stop.
+  void _messagesChanged() {
+    if (_c.phase != ShiftPhase.checkIn && _c.phase != ShiftPhase.inShift) return;
+    if (_c.messages?.takeOpen() != true || heldWhileDriving(_c, _road) || drivingUnknown(_c, _road)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      var open = false;
+      Navigator.of(context).popUntil((r) {
+        if (r.settings.name == noticesRoute) open = true;
+        return true;
+      });
+      if (!open) unawaited(openNotices(context, _c, road: _road));
+    });
+  }
+
   void _syncRoad() {
+    _messagesChanged();
     _closeAfterIdleSignOut();
     _sync(rebuild: true);
   }
@@ -188,6 +208,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _road?.removeListener(_roadChanged);
     _road?.dispose();
     _road = null;
+    _c.messages?.showTrip(null);
     _toldRefusals = 0;
     _detailsFor = null;
     _roadOpened = false;
@@ -220,6 +241,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   void _roadChanged() {
     final road = _road;
+    _c.messages?.showTrip(road?.trip?.id);
     final check = road?.check;
     if (check != null && !identical(check, _toldCheck)) {
       _toldCheck = check;
@@ -295,6 +317,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_syncRoad);
+    _c.messages?.addListener(_messagesChanged);
     _sync(rebuild: false);
     _c.init();
   }
@@ -305,6 +328,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (old.controller != widget.controller) {
       old.controller.removeListener(_syncRoad);
       widget.controller.addListener(_syncRoad);
+      old.controller.messages?.removeListener(_messagesChanged);
+      widget.controller.messages?.addListener(_messagesChanged);
       _idleSignOuts = widget.controller.idleSignOuts;
     }
     if (old.controller != widget.controller || old.roadApi != widget.roadApi) _syncRoad();
@@ -314,6 +339,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _c.removeListener(_syncRoad);
+    _c.messages?.removeListener(_messagesChanged);
     unawaited(_carRoute?.dispose());
     _road?.removeListener(_roadChanged);
     _road?.dispose();
@@ -357,6 +383,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             : null,
         onSelected: (m) async {
           switch (m) {
+            case _Menu.notices:
+              await openNotices(context, _c, road: _road);
             case _Menu.howItWorks:
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowItWorksScreen()));
             case _Menu.whatsNew:
@@ -389,6 +417,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
         // something; setting up again (it asks first) is last (vehicle-app#86).
         itemBuilder: (_) => crewMenuItems<_Menu>([
           [
+            // During a shift they are on the shift screen.
+            if (_c.messages?.user != null && phase == ShiftPhase.checkIn)
+              CrewMenuEntry(value: _Menu.notices, icon: Icons.mail_outline, label: l.noticesTitle),
             CrewMenuEntry(value: _Menu.howItWorks, icon: Icons.help_outline, label: l.howItWorksMenu),
             // Only when no shift may be running (the rule of the update
             // screen): out of the way while driving (vehicle-app#104).
@@ -490,8 +521,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     _road?.language = Localizations.localeOf(context).languageCode;
+    _c.messages?.setLanguage(Localizations.localeOf(context).languageCode, context.l10n.noticesTitle);
     return ListenableBuilder(
-      listenable: Listenable.merge([_c, ?_road]),
+      listenable: Listenable.merge([_c, ?_road, ?_c.messages]),
       builder: (context, _) {
         final menu = _menu(context);
         final intro = _c.phase == ShiftPhase.checkIn ? _intro(context, menu) : null;
@@ -538,6 +570,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
             // Not on a car screen: no Google Maps there, and the route goes
             // to the car's own navigation (CarRouteHandover).
             openMaps: carScreen ? null : openWebPage,
+            newNotices: (_c.messages?.unread ?? 0) > 0,
             // An assistant's phone does not drive: their menu opens while moving.
             holdWhileMoving: _c.crewRole != CrewRole.assistant,
             onPhoneCheck: widget.checkApi == null || widget.phoneChecks == null || _c.shift?.vehicleId == null

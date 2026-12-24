@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,9 @@ import 'config/settings_screen.dart';
 import 'l10n/l10n.dart';
 import 'map/map_style.dart' show mapsAvailable;
 import 'map/maplibre_road_map.dart';
+import 'messages/crew_messages.dart';
+import 'messages/messages_api.dart';
+import 'messages/push_service.dart';
 import 'onboarding/onboarding.dart';
 import 'device/device_status_screen.dart';
 import 'check/system_check.dart';
@@ -94,6 +98,10 @@ class _AppHomeState extends State<AppHome> {
   /// A bus screen's calls and its bus's name (vehicle-app#154).
   BusScreenShiftApi? _busApi;
   String _busVehicleName = '';
+
+  /// Push for notices from the office (vehicle-app#213), started once.
+  /// One for the process: a setup that goes and the next one take turns.
+  static final CrewPush _push = CrewPush(carScreen ? Future.value(const NoPushService()) : FcmPushService.create());
 
   /// The Supabase project the client was initialised for (one per process).
   static String? _supabaseFor;
@@ -190,6 +198,8 @@ class _AppHomeState extends State<AppHome> {
       _welcomeSeen = await _store.welcomeSeen();
       _checkVersionAt(_service?.supabaseUrl, _service?.supabaseKey);
     }
+    // The setup went without a sign-out: no push of the last person stays.
+    if (mode != AppMode.shifts) unawaited(_push.forget());
     if (!mounted) return;
     setState(() => _mode = mode);
     // With shifts, the splash goes on until the shift screen has loaded
@@ -252,6 +262,11 @@ class _AppHomeState extends State<AppHome> {
       store: _store,
       setup: setup,
       tracking: _tracking,
+      messages: CrewMessages(
+        api: SupabaseMessagesApi(Supabase.instance.client, tokens: tokens),
+        operatorId: setup.operatorId,
+        push: _push,
+      ),
       askShiftOpen: ShiftWatch(setup: _store, config: widget.trackingController.store).check,
       stream: _shiftStream(setup, tokens),
     );
@@ -484,6 +499,7 @@ class _AppHomeState extends State<AppHome> {
     final c = _shift;
     if (c != null) {
       c.stopPolling();
+      await c.messages?.leaving();
       await c.api.signOut();
       c.dispose();
       _shift = null;

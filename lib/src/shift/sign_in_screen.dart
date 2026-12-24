@@ -150,6 +150,9 @@ class _SignInScreenState extends State<SignInScreen> with WidgetsBindingObserver
           ] else if (c.endWaitsForSignIn) ...[
             Notice(key: const Key('end-waits'), text: l.signInEndWaits, margin: EdgeInsets.zero),
             const SizedBox(height: 16),
+          ] else if (c.noteWaitsForSignIn) ...[
+            Notice(key: const Key('note-waits'), text: l.signInNoteWaits, margin: EdgeInsets.zero),
+            const SizedBox(height: 16),
           ],
           if (c.signedOutIdle && card?.note == null) ...[
             Notice(key: const Key('signed-out-idle'), text: l.signedOutIdle, margin: EdgeInsets.zero),

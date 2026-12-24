@@ -258,6 +258,9 @@ class BusScreenShiftApi implements ShiftApi {
     return (r as Map)['status'] as String;
   });
 
+  @override
+  Future<void> addShiftNote({required String id, required String shiftId, required String body, required DateTime writtenAt}) => Future.error(_notHere);
+
   /// Assistants join on their own phone.
   @override
   Future<Shift> joinShift(String shiftId) => Future.error(_notHere);

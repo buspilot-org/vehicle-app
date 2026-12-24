@@ -2594,4 +2594,159 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get personalPhoneConfirmButton => 'Change';
+
+  @override
+  String get noticesTitle => 'Notices from the office';
+
+  @override
+  String get noticesHint => 'Read what the office wrote';
+
+  @override
+  String noticesNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'There are $count new notices from the office.',
+      one: 'There is a new notice from the office.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noticesRead => 'Read';
+
+  @override
+  String get noticesEmpty => 'No notices right now.';
+
+  @override
+  String get noticesNotLoaded =>
+      'Notices can\'t be shown right now. They appear once there is signal.';
+
+  @override
+  String get noticeNew => 'New';
+
+  @override
+  String get noticeForYou => 'For you';
+
+  @override
+  String get noteTitle => 'Note to the office';
+
+  @override
+  String get noteRowHint => 'Write down what happened on this drive';
+
+  @override
+  String get noteWhoReads =>
+      'Only the office and the crew of this drive can read it.';
+
+  @override
+  String get noteLabel => 'Note';
+
+  @override
+  String get noteHint => 'For example: a child was picked up at school today';
+
+  @override
+  String get noteSend => 'Send to the office';
+
+  @override
+  String get noteSent => 'The note is with the office.';
+
+  @override
+  String get noteWaits =>
+      'Saved on this phone. It is sent once there is signal.';
+
+  @override
+  String get noteWaitingTag => 'Not sent yet';
+
+  @override
+  String get noteWaitingLater =>
+      'A note to the office is still on this phone. It is sent once there is signal; there is nothing to do.';
+
+  @override
+  String get noteUndelivered =>
+      'A note did not reach the office. If it matters, please contact the office.';
+
+  @override
+  String get notesOfShift => 'Notes of this drive';
+
+  @override
+  String get notesNotLoaded => 'Notes already sent can\'t be shown right now.';
+
+  @override
+  String get lateButton => 'Tell riders about a delay';
+
+  @override
+  String get lateHint => 'Riders who wait for this trip get a message';
+
+  @override
+  String get lateMinutes => 'About how late?';
+
+  @override
+  String lateMinutesChoice(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get lateReason => 'Reason';
+
+  @override
+  String get lateReasonTraffic => 'Heavy traffic';
+
+  @override
+  String get lateReasonWeather => 'Weather';
+
+  @override
+  String get lateReasonManyRiders => 'Many riders';
+
+  @override
+  String get lateReasonOther => 'Don\'t say';
+
+  @override
+  String get latePreview => 'Riders read this';
+
+  @override
+  String get lateUndoHint => 'You can stop it for 20 seconds after sending.';
+
+  @override
+  String get lateSend => 'Send';
+
+  @override
+  String lateWaits(int minutes) {
+    return 'Riders will be told in a moment: about $minutes min late.';
+  }
+
+  @override
+  String lateOut(String time, int minutes) {
+    return 'Riders were told at $time: about $minutes min late.';
+  }
+
+  @override
+  String get lateUndo => 'Don\'t send';
+
+  @override
+  String get lateWithdraw => 'Take back';
+
+  @override
+  String get lateNotSent => 'It was not sent to riders.';
+
+  @override
+  String get lateWithdrawn => 'Riders no longer see the message.';
+
+  @override
+  String get lateSwitchedOff =>
+      'Only the office writes to riders here. Please contact the office.';
+
+  @override
+  String get messagesStoppedBody =>
+      'The app can\'t tell right now. Please read and write only while the bus is stopped.';
+
+  @override
+  String get messagesStoppedYes => 'It is stopped';
+
+  @override
+  String get lateNoAnswer =>
+      'The message may not have gone out. You can send it again.';
+
+  @override
+  String get signInNoteWaits =>
+      'A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days.';
 }

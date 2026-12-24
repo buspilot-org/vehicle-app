@@ -57,6 +57,8 @@ version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
 [ -n "$version" ] || { echo "No version: line in pubspec.yaml." >&2; exit 1; }
 named="dist/buspilot-crew-${version}.aab"
 
+[ -f android/app/google-services.json ] || echo "Note: no android/app/google-services.json, so this build has no push for notices from the office (README, \"Build config\")." >&2
+
 [ -f config/service.json ] || {
   echo "Missing config/service.json (copy config/service.example.json; README, \"Build config\")." >&2; exit 1; }
 dart run tool/check_service.dart config/service.json

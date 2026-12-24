@@ -5,6 +5,8 @@ import '../check/system_check.dart';
 import '../car/car_screen.dart';
 import '../car/car_tracking.dart';
 import '../l10n/l10n.dart';
+import '../messages/late_message_card.dart';
+import '../messages/message_rows.dart';
 import '../road/on_road_screen.dart' show positionsKeptText;
 import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
@@ -116,7 +118,7 @@ class ShiftScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: BrandTitle(l.shiftTitle), actions: menu),
       body: ListenableBuilder(
-        listenable: Listenable.merge([controller, controller.tracking.changes, ?road]),
+        listenable: Listenable.merge([controller, controller.tracking.changes, ?road, ?controller.messages]),
         builder: (context, _) {
           final c = controller;
           final s = c.shift;
@@ -176,6 +178,7 @@ class ShiftScreen extends StatelessWidget {
                     onTap: onOpenRoad,
                   ),
                 ),
+              if (endTrip != null && c.messages != null) LateMessageCard(controller: c, road: road!),
               if (endTrip != null)
                 Card(
                   child: ListTile(
@@ -216,6 +219,7 @@ class ShiftScreen extends StatelessWidget {
                   onAction: c.busy ? null : () => _signIn(context),
                 ),
               if (positionsKeptText(l, road) case final kept?) Notice(key: const Key('positions-kept'), text: kept, icon: Icons.save_outlined),
+              ...noteNotices(l, c),
               Notice(
                 text: trackingText,
                 tone: trackingTone,
@@ -224,6 +228,7 @@ class ShiftScreen extends StatelessWidget {
                 onAction: c.busy ? null : () => _fixTracking(context),
               ),
               const SizedBox(height: 6),
+              if (c.messages != null) MessageRows(controller: c, road: road),
               Card(
                 child: Column(
                   children: [

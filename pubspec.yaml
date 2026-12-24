@@ -54,6 +54,9 @@ dependencies:
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
   maplibre_gl: ^0.28.1
+  # Push for notices from the office (vehicle-app#213), as in the rider app.
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
   # The car screen (vehicle-app#137), from dkastl/maplibre-ivi, BSD-2-Clause,
   # both pinned to the same commit: the car's position and the trip over
   # KUKSA (#151, #152), pure Dart; and the map (#153), Dart FFI to its

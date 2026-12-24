@@ -42,6 +42,21 @@
         <meta-data
             android:name="org.buspilot.vehicle.NOTIFICATION_ICON"
             android:resource="@drawable/ic_tracker_notification" />
+        <!-- Notices from the office (vehicle-app#213): the same small icon,
+             the quiet channel, and no registration (and no Firebase
+             Installation ID) before someone has signed in. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_tracker_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="office_notices" />
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

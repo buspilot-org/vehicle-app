@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../config/tracking_config.dart' show isEnginePositionsUrl;
 import '../car/car_screen.dart';
 import '../l10n/l10n.dart';
+import '../messages/message_rows.dart';
+import '../messages/notices_page.dart';
 import '../setup/qr_scan_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
@@ -76,9 +78,10 @@ class CheckInScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: BrandTitle(l.appTitle), actions: menu),
       body: ListenableBuilder(
-        listenable: controller,
+        listenable: Listenable.merge([controller, ?controller.messages]),
         builder: (context, _) {
           final c = controller;
+          final unread = c.messages?.unread ?? 0;
           final plans = c.plans;
           final vehicles = c.vehicles;
           final busy = c.busy;
@@ -126,6 +129,16 @@ class CheckInScreen extends StatelessWidget {
                     key: const Key('end-waiting'),
                     text: c.leaveWaiting ? l.shiftLeaveWaiting : l.shiftEndWaiting,
                     icon: Icons.cloud_upload_outlined,
+                  ),
+                ...noteNotices(l, c),
+                // From the office, said once and calmly; read in the menu later.
+                if (unread > 0)
+                  Notice(
+                    key: const Key('notices-new'),
+                    text: l.noticesNew(unread),
+                    icon: Icons.mail_outline,
+                    action: l.noticesRead,
+                    onAction: () => openNotices(context, c),
                   ),
                 // A queued end-of-drive check the server refused for good.
                 if (c.endCheckUndelivered)

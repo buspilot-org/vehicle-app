@@ -124,6 +124,11 @@ class DeviceChannel {
   Future<bool> openLocationSettings() async =>
       await _channel.invokeMethod<bool>('openLocationSettings') ?? false;
 
+  /// Makes (or renames) the quiet notification channel for notices from the
+  /// office; the engine sends to it by its ID.
+  Future<void> createNoticeChannel(String name) =>
+      _channel.invokeMethod<void>('createNoticeChannel', {'id': 'office_notices', 'name': name});
+
   /// Deletes one of the app's notification channels (cleanup after an
   /// update). Activity engine only.
   Future<void> deleteNotificationChannel(String id) =>

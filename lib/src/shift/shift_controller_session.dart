@@ -56,11 +56,12 @@ extension ShiftControllerSession on ShiftController {
     if (uid != null && staff != null) unawaited(_markOwnSignIn(uid));
   }
 
-  /// Nobody is signed in: whether someone's shift end still waits for their
-  /// sign-in. Also on a shared phone (vehicle-app#204): the note names nobody.
+  /// Nobody is signed in: whether someone's shift end or note still waits for
+  /// their sign-in. Also on a shared phone (vehicle-app#204): the note names nobody.
   Future<void> _noteEndForSignIn() async {
     if (busScreen) return;
     endWaitsForSignIn = await outbox.anyEndWaits();
+    noteWaitsForSignIn = await outbox.anyNoteWaits();
   }
 
   /// The driver wants to sign in now, during the shift ([signInNeeded]). The
