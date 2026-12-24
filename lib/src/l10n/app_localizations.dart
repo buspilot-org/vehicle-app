@@ -3326,6 +3326,24 @@ abstract class AppLocalizations {
   /// **'Next stop'**
   String get roadNextStop;
 
+  /// No description provided for @roadNextStops.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stops'**
+  String get roadNextStops;
+
+  /// No description provided for @roadAnyOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'In any order'**
+  String get roadAnyOrder;
+
+  /// No description provided for @roadAnyOrderFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From here, in any order'**
+  String get roadAnyOrderFrom;
+
   /// No description provided for @roadWait.
   ///
   /// In en, this message translates to:

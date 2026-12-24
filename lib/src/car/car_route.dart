@@ -174,12 +174,15 @@ const double stopsWithinMetres = 38;
 /// route line (the stops joined when the engine has none) and the stops in
 /// order as Points with `kind: "stop"`, `name` (ja) and `name_en`.
 ///
+/// Stops whose order is still open (vehicle-app#201) are left out until it is
+/// clear which one comes next: the driver's screen reads them as a sequence.
+///
 /// Stops without a place, or more than [stopsWithinMetres] from the line
 /// (the driver's screen refuses those), are left out and logged. Without a
 /// line of two points: an empty text (no route).
 String routeGeoJson(RoadTrip trip, List<GeoPoint> line) {
   final stops = [
-    for (final s in trip.stops)
+    for (final s in trip.settledStops)
       if (s.location != null) s,
   ];
   final points = line.length >= 2 ? line : [for (final s in stops) s.location!];

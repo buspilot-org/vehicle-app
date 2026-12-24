@@ -220,7 +220,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     // Without a bus: the whole line, once (again when the bus goes away).
     if (_framed && _cameraAt == null) return;
     _cameraAt = null;
-    final points = d.line.isNotEmpty ? d.line : [for (final s in d.stops) s.point];
+    final points = d.framed;
     if (points.isEmpty) return;
     _framed = true;
     if (points.length == 1) {

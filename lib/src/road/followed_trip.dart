@@ -109,6 +109,10 @@ DateTime? followFrom(RoadTrip t) {
 /// guessed. When in doubt the screen stays at the stop before: a stop shown
 /// too long is harmless, one left out is not.
 ///
+/// Stops in any order (vehicle-app#201) have no place along the line: the
+/// bus takes them as the day brings, so only the engine says which one it
+/// has been at. The trip moves on as far as the last stop before them.
+///
 /// Keeps its state: [follow] works through each position once.
 class TripFollower {
   TripFollower._(this.trip, this.line, this._xs, this._ys, this._m, this._stopM, this._unsure)
@@ -360,7 +364,7 @@ class TripFollower {
   static (List<double?>, Set<int>)? _placeStops(List<RoadStop> stops, GeoPoint start, List<double> xs, List<double> ys, List<double> m) {
     final places = [
       for (final s in stops)
-        if (s.location == null) const <double>[] else [for (final (x, _) in _places(_flat(start, s.location!), xs, ys, m)) x],
+        if (s.location == null || s.anyOrder) const <double>[] else [for (final (x, _) in _places(_flat(start, s.location!), xs, ys, m)) x],
     ];
     if (places.every((p) => p.isEmpty)) return null;
     final first = List<double?>.filled(stops.length, null);

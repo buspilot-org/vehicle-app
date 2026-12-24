@@ -328,7 +328,7 @@ class RoadController extends ChangeNotifier {
   bool get moving {
     final v = view;
     if (v == null || offline || v.trip.stale || v.trip.offRoute) return false;
-    return v.ring == RingMode.driving && v.trip.active;
+    return v.onTheWay && v.trip.active;
   }
 
   /// Trips this phone ended (vehicle-app#125): not shown again, even when a
@@ -378,8 +378,7 @@ class RoadController extends ChangeNotifier {
     if (k == null || _disposed || _answered || trip != null) return;
     final age = now.difference(k.keptAt);
     if (k.shiftId != sid || k.vehicleId != vehicleId || k.trip.over || age.isNegative || age > keptFor) return;
-    final last = k.trip.stops.lastOrNull;
-    final end = last?.scheduledArrival ?? last?.scheduledDeparture;
+    final end = k.trip.plannedEnd;
     if (end != null && now.isAfter(end.add(keptAfterEnd))) return;
     _keptTrip = k.trip;
     _keptTripAt = k.keptAt;

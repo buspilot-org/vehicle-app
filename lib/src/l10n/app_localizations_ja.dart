@@ -1799,6 +1799,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadNextStop => '次の停留所';
 
   @override
+  String get roadNextStops => 'この先の停留所';
+
+  @override
+  String get roadAnyOrder => '順番は自由';
+
+  @override
+  String get roadAnyOrderFrom => 'ここから先は順番が決まっていません';
+
+  @override
   String get roadWait => '発車まで待機';
 
   @override

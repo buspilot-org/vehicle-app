@@ -29,7 +29,8 @@ class RoadMapData {
   /// The route line; at least two points, or empty.
   final List<GeoPoint> line;
 
-  /// The engine has no line for the trip: straight lines between the stops.
+  /// The engine has no line for the trip: straight lines between the stops,
+  /// as far as their order is clear.
   final bool lineFromStops;
 
   /// The stops with a place, in order.
@@ -46,6 +47,10 @@ class RoadMapData {
   /// background either.
   final bool offline;
 
+  /// What the map frames while there is no bus: the engine's line, else all
+  /// the stops (also those the joined line leaves out).
+  List<GeoPoint> get framed => line.isNotEmpty && !lineFromStops ? line : [for (final s in stops) s.point];
+
   /// Something to draw.
   bool get drawable => line.length >= 2 || stops.isNotEmpty || bus != null;
 
@@ -54,7 +59,11 @@ class RoadMapData {
   static RoadMapData of(RoadView view, List<GeoPoint>? line, {bool offline = false}) {
     final trip = view.trip;
     final next = view.ringStop?.sequence;
-    final nextIndex = next == null ? -1 : trip.stops.indexWhere((s) => s.sequence == next);
+    final nextIndex = view.ring == RingMode.anyOrder
+        ? trip.openFrom ?? -1
+        : next == null
+        ? -1
+        : trip.stops.indexWhere((s) => s.sequence == next);
     final stops = [
       for (final (i, s) in trip.stops.indexed)
         if (s.location != null)
@@ -71,8 +80,11 @@ class RoadMapData {
           ),
     ];
     final own = line != null && line.length >= 2;
+    // Joined only as far as the order is clear (vehicle-app#201): a line
+    // through the stops after it would show one.
+    final joined = [for (final s in trip.settledStops) ?s.location];
     return RoadMapData(
-      line: own ? line : (stops.length >= 2 ? [for (final s in stops) s.point] : const []),
+      line: own ? line : (joined.length >= 2 ? joined : const []),
       lineFromStops: !own,
       stops: stops,
       bus: trip.bus,
