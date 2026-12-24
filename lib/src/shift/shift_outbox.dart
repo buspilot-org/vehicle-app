@@ -10,7 +10,12 @@ import 'shift_models.dart';
 
 /// What waits in the [ShiftOutbox].
 enum OutboxKind {
-  /// An end-of-shift checklist run (`submit_checklist`).
+  /// A shift started without signal (`start_shift`, vehicle-app#220). What
+  /// else belongs to that shift goes out after it.
+  start,
+
+  /// A checklist run at the start or the end of the shift
+  /// (`submit_checklist`).
   checklist,
 
   /// The end of the shift, or an assistant leaving it (`end_shift`).
@@ -35,20 +40,25 @@ class OutboxItem {
     this.deviceId,
     this.leave = false,
     this.text,
+    this.vehicleName,
+    this.plannedShiftId,
+    this.refused = false,
   });
 
   final OutboxKind kind;
 
   /// Whose write it is: sent only with this person's session.
   final String userId;
-  final String shiftId;
+
+  /// Null only for a failed check after which no shift started.
+  final String? shiftId;
 
   /// The ID made on the phone: the checklist run's `p_client_id` (sent again
   /// with the same ID, the server records nothing new), and the item's key
-  /// here.
+  /// here. For a start, the shift's ID.
   final String clientId;
 
-  /// When the driver answered the checklist or tapped End.
+  /// When the shift started, the driver answered the checklist or tapped End.
   final DateTime at;
 
   final String? checklistId;
@@ -62,10 +72,36 @@ class OutboxItem {
   /// The note.
   final String? text;
 
+  /// Of a start: the bus's name and the plan it follows.
+  final String? vehicleName;
+  final String? plannedShiftId;
+
+  /// A start the server refused at the last try (the driver's access to the
+  /// bus was removed, say): kept, never dropped for that; the office sorts
+  /// it out.
+  final bool refused;
+
+  OutboxItem _with({String? shiftId, bool? refused}) => OutboxItem(
+    kind: kind,
+    userId: userId,
+    shiftId: shiftId ?? this.shiftId,
+    clientId: clientId,
+    at: at,
+    checklistId: checklistId,
+    vehicleId: vehicleId,
+    answers: answers,
+    deviceId: deviceId,
+    leave: leave,
+    text: text,
+    vehicleName: vehicleName,
+    plannedShiftId: plannedShiftId,
+    refused: refused ?? this.refused,
+  );
+
   Map<String, Object?> toJson() => {
     'kind': kind.name,
     'user': userId,
-    'shift': shiftId,
+    'shift': ?shiftId,
     'client': clientId,
     'at': at.toUtc().toIso8601String(),
     if (checklistId != null) 'checklist': checklistId,
@@ -74,6 +110,9 @@ class OutboxItem {
     if (deviceId != null) 'device': deviceId,
     if (leave) 'leave': true,
     'text': ?text,
+    'name': ?vehicleName,
+    'plan': ?plannedShiftId,
+    if (refused) 'refused': true,
   };
 
   /// Null for an entry that cannot be read (broken, or from a newer app).
@@ -84,7 +123,8 @@ class OutboxItem {
     final user = j['user'];
     final shift = j['shift'];
     final client = j['client'];
-    if (kind == null || at == null || user is! String || shift is! String || client is! String) return null;
+    if (kind == null || at == null || user is! String || shift is! String? || client is! String) return null;
+    if (shift == null && kind != OutboxKind.checklist) return null;
     final answers = j['answers'];
     final item = OutboxItem(
       kind: kind,
@@ -98,15 +138,19 @@ class OutboxItem {
       deviceId: j['device'] as String?,
       leave: j['leave'] == true,
       text: j['text'] as String?,
+      vehicleName: j['name'] as String?,
+      plannedShiftId: j['plan'] as String?,
+      refused: j['refused'] == true,
     );
+    if (kind == OutboxKind.start && item.vehicleId == null) return null;
     if (kind == OutboxKind.note && item.text == null) return null;
     if (kind == OutboxKind.checklist && (item.checklistId == null || item.vehicleId == null || item.answers == null)) return null;
     return item;
   }
 }
 
-/// The writes of a shift end (vehicle-app#189) and the notes to the office
-/// (vehicle-app#215) made without signal, in order, in app-private storage
+/// The writes of a shift start (vehicle-app#220) and end (vehicle-app#189)
+/// and the notes to the office (vehicle-app#215) made without signal, in order, in app-private storage
 /// (key `shift.outbox`). Kept over app restarts and sign-outs: each one is sent with its own person's session.
 class ShiftOutbox {
   ShiftOutbox([SharedPreferencesAsync? prefs, DateTime Function()? clock]) : _prefs = prefs ?? SharedPreferencesAsync(), _clock = clock ?? DateTime.now;
@@ -164,6 +208,43 @@ class ShiftOutbox {
   /// Puts [item] at the end.
   Future<void> add(OutboxItem item) => _locked(() async => _write([...await items(), item]));
 
+  /// How long before a start its checks count (as on the server).
+  static const checksCountFor = Duration(hours: 1);
+
+  /// Puts [start] at the end, and after it its [checks]: in one write, so
+  /// that a kill leaves all or nothing. A failed check that waits without a
+  /// shift, answered on that bus in the hour before, becomes this shift's:
+  /// the server then keeps its time, and a passed one after it clears it.
+  Future<void> addStart(OutboxItem start, List<OutboxItem> checks) => _locked(() async {
+    final all = await items();
+    bool mine(OutboxItem i) {
+      final before = start.at.difference(i.at);
+      return i.kind == OutboxKind.checklist &&
+          i.shiftId == null &&
+          i.userId == start.userId &&
+          i.vehicleId == start.vehicleId &&
+          i.clientId != _sending &&
+          !before.isNegative &&
+          before < checksCountFor;
+    }
+
+    await _write([
+      ...all.where((i) => !mine(i)),
+      start,
+      for (final i in [...all.where(mine), ...checks]) i._with(shiftId: start.shiftId),
+    ]);
+  });
+
+  /// The start of [shiftId] that waits here, whoever's; null when none does.
+  Future<OutboxItem?> waitingStart(String shiftId) async =>
+      (await items()).where((i) => i.kind == OutboxKind.start && i.shiftId == shiftId).firstOrNull;
+
+  Future<void> _setRefused(String clientId) => _locked(() async {
+    final all = await items();
+    if (!all.any((i) => i.clientId == clientId && !i.refused)) return;
+    await _write([for (final i in all) i.clientId == clientId ? i._with(refused: true) : i]);
+  });
+
   Future<void> _remove(String clientId) => _locked(() async => _write([...(await items()).where((i) => i.clientId != clientId)]));
 
   /// Whether a checklist run of [userId] was refused for good.
@@ -172,9 +253,16 @@ class ShiftOutbox {
   /// Whether a note of [userId] was refused for good or got too old.
   Future<bool> undeliveredNote(String userId) async => (await _prefs.getStringList(undeliveredNoteKey) ?? const []).contains(userId);
 
+  /// The same for a shift start that got too old.
+  static const undeliveredStartKey = 'shift.outboxUndeliveredStart';
+
+  /// Whether a shift start of [userId] waited too long and was dropped.
+  Future<bool> undeliveredStart(String userId) async => (await _prefs.getStringList(undeliveredStartKey) ?? const []).contains(userId);
+
   /// The list of people a dropped [kind] is told to; null for an end (the
   /// shift has ended by then anyway).
   static String? _undeliveredList(OutboxKind kind) => switch (kind) {
+    OutboxKind.start => undeliveredStartKey,
     OutboxKind.checklist => undeliveredKey,
     OutboxKind.note => undeliveredNoteKey,
     OutboxKind.end => null,
@@ -270,7 +358,9 @@ class ShiftOutbox {
   /// (no connection, server busy, signed out) and keeps it and the ones
   /// after it; a note the server is too busy for does not hold up a shift
   /// end after it. One the server refuses for good is dropped, with a note in
-  /// the log (and for a checklist run, on the person's check-in). True when
+  /// the log (and for a checklist run, on the person's check-in); but a
+  /// refused start stays, marked [OutboxItem.refused], with what belongs to
+  /// its shift, and does not hold up the other items. True when
   /// nothing of theirs waits any more. A send for the same person already
   /// under way answers for this one.
   Future<bool> flush(ShiftApi api, String userId) async {
@@ -294,12 +384,14 @@ class ShiftOutbox {
     var reached = false;
     // Notes the server cannot take now: tried again at the next send.
     final later = <String>{};
+    // Shifts whose start the server refused in this send.
+    final refused = <String>{};
     while (true) {
       if (api.userId != userId) return false;
       if (reached) await _dropOld();
       final all = await itemsOf(userId);
       if (all.isEmpty) return true;
-      final mine = [...all.where((i) => !later.contains(i.clientId))];
+      final mine = [...all.where((i) => !later.contains(i.clientId) && !refused.contains(i.shiftId))];
       if (mine.isEmpty) return false;
       final now = _clock();
       // The first one young enough to send; older ones before it are
@@ -309,7 +401,7 @@ class ShiftOutbox {
         // Only old ones: is the server there? A read says so without
         // writing anything.
         try {
-          await api.shift(mine.first.shiftId);
+          await api.shift(mine.first.shiftId ?? mine.first.clientId);
         } on ShiftApiException catch (e) {
           if (e.mayWait) return false;
         }
@@ -325,6 +417,13 @@ class ShiftOutbox {
           continue;
         }
         if (e.mayWait) return false;
+        if (item.kind == OutboxKind.start) {
+          debugPrint('Shift outbox: the server refused the start of shift ${item.shiftId}, kept: $e');
+          reached = true;
+          refused.add(item.shiftId!);
+          await _setRefused(item.clientId);
+          continue;
+        }
         debugPrint('Shift outbox: the server refused the ${item.kind.name} ${item.clientId} of shift ${item.shiftId} for good, dropped: $e');
         await _locked(() => _addUndelivered([item]));
       } finally {
@@ -337,12 +436,28 @@ class ShiftOutbox {
 
   static Future<void> _send(ShiftApi api, OutboxItem item) async {
     switch (item.kind) {
+      case OutboxKind.start:
+        final r = await api.startShift(
+          vehicleId: item.vehicleId!,
+          deviceId: item.deviceId,
+          plannedShiftId: item.plannedShiftId,
+          clientId: item.shiftId,
+          startedAt: item.at,
+        );
+        // With the time of the start the server has no other answer; one
+        // that is not a shift must not lose the start.
+        if (r is! ShiftStarted) throw ShiftApiException(ShiftApiError.refused, 'start_shift answered $r');
       case OutboxKind.checklist:
-        await _sendChecklist(api, item);
+        try {
+          await _sendChecklist(api, item);
+        } on ShiftApiException catch (e) {
+          // It arrived before the start, only its reply was lost.
+          if (e.error != ShiftApiError.alreadySaved) rethrow;
+        }
       case OutboxKind.end:
         // `ended`, `left` or `already_ended` (ended in Office meanwhile):
         // all done.
-        await api.endShift(item.shiftId, endedAt: item.at);
+        await api.endShift(item.shiftId!, endedAt: item.at);
       case OutboxKind.note:
         await _sendNote(api, item);
     }
@@ -351,7 +466,7 @@ class ShiftOutbox {
 
 /// `add_shift_note` for the note [item], with its ID and time.
 Future<void> _sendNote(ShiftApi api, OutboxItem item) =>
-    api.addShiftNote(id: item.clientId, shiftId: item.shiftId, body: item.text!, writtenAt: item.at);
+    api.addShiftNote(id: item.clientId, shiftId: item.shiftId!, body: item.text!, writtenAt: item.at);
 
 /// `submit_checklist` for the checklist run [item], with its run ID and time.
 Future<ChecklistResult> _sendChecklist(ShiftApi api, OutboxItem item) => api.submitChecklist(
@@ -398,8 +513,19 @@ class OutboxSender {
   /// A note to the office of theirs waits to be sent.
   bool noteWaiting = false;
 
-  /// Only notes to the office wait, no shift end and no checklist.
+  /// Only notes to the office wait, or what belongs to a shift whose start
+  /// the server refused: nothing that keeps a session or holds up a start.
   bool onlyNotes = false;
+
+  /// The shifts whose start waits to be sent.
+  Set<String> startsWaiting = const {};
+
+  /// The server refused a shift start of theirs; it is kept for the office.
+  bool startRefused = false;
+
+  /// A shift start of theirs waited too long and was dropped (a note until
+  /// closed).
+  bool startUndelivered = false;
 
   /// A note of theirs was refused for good or got too old.
   bool noteUndelivered = false;
@@ -415,34 +541,43 @@ class OutboxSender {
   Future<void> refresh() async {
     final uid = api.userId;
     if (uid == null) {
-      _set(const [], false, false);
+      _set(const [], false, false, false);
       return;
     }
     final items = await outbox.itemsOf(uid);
     final undelivered = await outbox.undelivered(uid);
     final note = await outbox.undeliveredNote(uid);
+    final start = await outbox.undeliveredStart(uid);
     // Signed out or someone else meanwhile: the next look answers.
-    if (api.userId == uid) _set(items, undelivered, note);
+    if (api.userId == uid) _set(items, undelivered, note, start);
   }
 
-  void _set(List<OutboxItem> items, bool undelivered, bool noteUndelivered) {
-    final ends = items.where((i) => i.kind == OutboxKind.end);
+  void _set(List<OutboxItem> items, bool undelivered, bool noteUndelivered, bool startUndelivered) {
+    final starts = {for (final i in items) if (i.kind == OutboxKind.start) i.shiftId!};
+    final refused = {for (final i in items) if (i.refused) i.shiftId!};
+    final ends = items.where((i) => i.kind == OutboxKind.end && !refused.contains(i.shiftId));
     final w = items.isNotEmpty;
     final end = ends.isNotEmpty;
     final leave = end && ends.every((i) => i.leave);
     final note = items.any((i) => i.kind == OutboxKind.note);
-    final only = note && items.every((i) => i.kind == OutboxKind.note);
+    final only = w && items.every((i) => i.kind == OutboxKind.note || refused.contains(i.shiftId));
     if (w == waiting &&
         end == endWaiting &&
         leave == waitingLeave &&
         undelivered == this.undelivered &&
         note == noteWaiting &&
         only == onlyNotes &&
+        setEquals(starts, startsWaiting) &&
+        refused.isNotEmpty == startRefused &&
+        startUndelivered == this.startUndelivered &&
         noteUndelivered == this.noteUndelivered) {
       return;
     }
     noteWaiting = note;
     onlyNotes = only;
+    startsWaiting = starts;
+    startRefused = refused.isNotEmpty;
+    this.startUndelivered = startUndelivered;
     this.noteUndelivered = noteUndelivered;
     waiting = w;
     endWaiting = end;
@@ -467,6 +602,22 @@ class OutboxSender {
     await refresh();
   }
 
+  /// Closes the one about a shift start that got too old.
+  Future<void> dismissUndeliveredStart() async {
+    final uid = api.userId;
+    if (uid == null) return;
+    await outbox.dismissUndelivered(uid, list: ShiftOutbox.undeliveredStartKey);
+    await refresh();
+  }
+
+  /// Puts a shift start with its checks in the outbox ([ShiftOutbox.addStart])
+  /// and plans a retry.
+  Future<void> addStart(OutboxItem start, List<OutboxItem> checks) async {
+    await outbox.addStart(start, checks);
+    await refresh();
+    retryLater();
+  }
+
   /// Sends the note [item] at once; without signal or a session it waits
   /// here. True when it is with the office. One the server refuses throws:
   /// the text is still on the screen then.
@@ -487,6 +638,9 @@ class OutboxSender {
     await refresh();
     retryLater();
   }
+
+  /// Sends the checklist run [item] now; it is not kept.
+  Future<ChecklistResult> sendChecklist(OutboxItem item) => _sendChecklist(api, item);
 
   /// Sends the checklist run [item] of [list] at once with its run ID and
   /// time, so a lost reply can be sent again safely. Without signal, or
@@ -519,11 +673,19 @@ class OutboxSender {
       _retry?.cancel();
       _retry = null;
       _pause = firstRetry;
-    } else {
+    } else if (await _worthRetrying(uid)) {
       retryLater();
     }
     onChanged();
     return done;
+  }
+
+  /// A refused start changes only when the office does something: tried
+  /// again at the next load or send, not by the timer.
+  Future<bool> _worthRetrying(String uid) async {
+    final items = await outbox.itemsOf(uid);
+    final refused = {for (final i in items) if (i.refused) i.shiftId};
+    return items.any((i) => !refused.contains(i.shiftId));
   }
 
   /// Plans the next try, unless one is planned.

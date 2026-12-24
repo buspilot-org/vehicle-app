@@ -62,6 +62,10 @@ enum ShiftApiError {
   /// has the hint; keys ending in `_per_day` reset the next local day.
   limitReached,
 
+  /// The server has a record with this ID already (`23505`): a checklist run
+  /// whose reply was lost, sent again with its shift (vehicle-app#220).
+  alreadySaved,
+
   /// Anything else; [ShiftApiException.detail] has the server's text.
   other,
 }
@@ -158,7 +162,18 @@ abstract class ShiftApi {
   /// midnight belongs to the day before, vehicle-app#195).
   Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now);
 
-  Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false});
+  /// [clientId]: the shift's ID made on the phone; sent again with the same
+  /// one, the server answers with the first shift. [startedAt]: a start made
+  /// without signal and sent later (vehicle-app#220): the server
+  /// always takes it with that time, next to anyone else's shift on the bus.
+  Future<StartShiftResult> startShift({
+    required String vehicleId,
+    String? deviceId,
+    String? plannedShiftId,
+    bool takeover = false,
+    String? clientId,
+    DateTime? startedAt,
+  });
 
   /// The user's vehicle bookings as driver that take up part of [day]
   /// (local date), earliest first: not cancelled, no blocks (server#156,
@@ -215,6 +230,11 @@ abstract class ShiftApi {
 
   /// Active checklists of [moment] that apply to [vehicleId].
   Future<List<Checklist>> checklistsFor(String operatorId, String vehicleId, ChecklistMoment moment);
+
+  /// The active shift-start and shift-end checklists of every vehicle
+  /// ([Checklist.vehicleIds]), to keep on the phone for a drive without
+  /// signal (vehicle-app#220).
+  Future<List<Checklist>> shiftChecklists(String operatorId);
 
   /// The person's last answers to the checklist's prefilled items
   /// (`checklist_prefill`): item ID → value. Items with nothing to fill in
@@ -431,8 +451,14 @@ class SupabaseShiftApi implements ShiftApi {
   }
 
   @override
-  Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false}) =>
-      _call(() async {
+  Future<StartShiftResult> startShift({
+    required String vehicleId,
+    String? deviceId,
+    String? plannedShiftId,
+    bool takeover = false,
+    String? clientId,
+    DateTime? startedAt,
+  }) => _call(() async {
         final r = await _client.rpc(
           'start_shift',
           params: {
@@ -440,6 +466,7 @@ class SupabaseShiftApi implements ShiftApi {
             'p_device_id': deviceId,
             'p_planned_shift_id': plannedShiftId,
             'p_takeover': takeover,
+            ...startParams(clientId, startedAt),
           },
         );
         return StartShiftResult.fromJson(Map<String, dynamic>.from(r as Map));
@@ -607,6 +634,19 @@ class SupabaseShiftApi implements ShiftApi {
     ];
   });
 
+  @override
+  Future<List<Checklist>> shiftChecklists(String operatorId) => _call(() async {
+    final rows = await _client
+        .from('checklist')
+        .select(_checklistCols)
+        .eq('operator_id', operatorId)
+        .inFilter('moment', [momentName(ChecklistMoment.shiftStart), momentName(ChecklistMoment.shiftEnd)])
+        .eq('active', true)
+        .order('sort_order')
+        .order('id');
+    return [for (final r in rows) Checklist.fromJson(r)];
+  });
+
   /// A checklist without vehicles applies to all vehicles.
   static bool appliesTo(Map<String, dynamic> r, String vehicleId) => _appliesTo(r, vehicleId);
 
@@ -670,6 +710,12 @@ class SupabaseShiftApi implements ShiftApi {
     if (endedAt != null) 'p_ended_at': endedAt.toUtc().toIso8601String(),
   };
 
+  /// `p_client_id` and `p_started_at` of `start_shift`, only when given.
+  static Map<String, Object> startParams(String? clientId, DateTime? startedAt) => {
+    'p_client_id': ?clientId,
+    if (startedAt != null) 'p_started_at': startedAt.toUtc().toIso8601String(),
+  };
+
   /// `p_client_id` and `p_checked_at` of `submit_checklist`, only when given.
   static Map<String, Object> runParams(String? clientId, DateTime? checkedAt) => {
     'p_client_id': ?clientId,
@@ -712,6 +758,7 @@ class SupabaseShiftApi implements ShiftApi {
     return switch (e.code) {
       '42501' => ShiftApiException(ShiftApiError.notAllowed, e.message),
       'P0001' => ShiftApiException(ShiftApiError.refused, e.message),
+      '23505' => ShiftApiException(ShiftApiError.alreadySaved, e.message),
       '54000' when hint.startsWith('limit:') => ShiftApiException(ShiftApiError.limitReached, hint),
       // submit_checklist: a text answer over 1000 characters.
       '22023' when hint.startsWith('limit:checklist_answer:') => ShiftApiException(ShiftApiError.answerTooLong, e.message),

@@ -1671,6 +1671,24 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get shiftKeptOffline => _p(super.shiftKeptOffline);
 
   @override
+  String get checkInKept => _p(super.checkInKept);
+
+  @override
+  String get checkInNotLoaded => _p(super.checkInNotLoaded);
+
+  @override
+  String get startNeedsSignal => _p(super.startNeedsSignal);
+
+  @override
+  String get shiftStartWaiting => _p(super.shiftStartWaiting);
+
+  @override
+  String get shiftStartRefused => _p(super.shiftStartRefused);
+
+  @override
+  String get shiftStartUndelivered => _p(super.shiftStartUndelivered);
+
+  @override
   String get shiftEndWaiting => _p(super.shiftEndWaiting);
 
   @override

@@ -1857,13 +1857,35 @@ class AppLocalizationsJa extends AppLocalizations {
       '通信できません。最後に読み込んだシフトを表示しています。\nつながると自動で更新されます。';
 
   @override
+  String get checkInKept =>
+      '通信できません。この端末で前回読み込んだ内容を表示しています。\nいつもどおり運行を始められます。電波が戻ったら自動で送ります。';
+
+  @override
+  String get checkInNotLoaded =>
+      '今は通信できません。担当の車両がまだこの端末にありません。\n電波が戻ると、ここに表示されます。';
+
+  @override
+  String get startNeedsSignal =>
+      '今は通信できません。この車両の点検項目がまだこの端末にありません。電波が戻ると運行を始められます。';
+
+  @override
+  String get shiftStartWaiting => '運行を始めました。\n電波が戻ったら自動で送ります。';
+
+  @override
+  String get shiftStartRefused =>
+      '事務所で確認が必要な運行の記録があります。記録はこの端末に保存しています。運行が終わったら、事務所に伝えてください。';
+
+  @override
+  String get shiftStartUndelivered => '電波のないときに始めた運行の記録を送れませんでした。事務所に伝えてください。';
+
+  @override
   String get shiftEndWaiting => '運行を終えました。\n電波が戻ったら自動で送ります。';
 
   @override
   String get shiftLeaveWaiting => '添乗を終えました。\n電波が戻ったら自動で送ります。';
 
   @override
-  String get endCheckUndelivered => '終業時のチェックを送れませんでした。事務所に伝えてください。';
+  String get endCheckUndelivered => '点検の記録を送れませんでした。事務所に伝えてください。';
 
   @override
   String get checklistFailedQueuedNote =>

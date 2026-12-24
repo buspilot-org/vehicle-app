@@ -60,6 +60,9 @@ class SetupStore {
 
   /// [KeptTrips]' key: forgotten with the shift.
   static const _kKeptTrip = 'road.keptTrip';
+  static const _kCheckIn = 'shift.keptCheckIn';
+  static const _kHeldStarts = 'shift.heldStarts';
+  static const _kHeldPositions = 'shift.heldPositions';
   static const _kWelcomeSeen = 'intro.welcomeSeen';
   static const _kPrivacyShownAt = 'intro.privacyShownAt';
   static const _kIntroUsers = 'intro.userIds';
@@ -123,7 +126,7 @@ class SetupStore {
   /// Not the shift ends still waiting to be sent (`shift.outbox`,
   /// vehicle-app#189): they are each person's and go out with their session.
   Future<void> clear() async {
-    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kPhoneSecret, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kSessionKeptFor, _kSignedInAt, _kKeptTrip]) {
+    for (final k in [_kMode, _kSupabaseUrl, _kSupabaseKey, _kTraccarUrl, _kOperatorId, _kOperatorName, _kPhone, _kPhoneSecret, _kFixedVehicleName, _kFixedOperatorName, _kBusDeviceId, _kBusVehicleName, _kCurrentShift, _kCurrentShiftUser, _kLastVehicle, _kOwnName, _kOwnNameUser, _kBookings, _kBookingsUser, _kKeptShift, _kEndChecklists, _kSessionKeptFor, _kSignedInAt, _kKeptTrip, _kCheckIn, _kHeldStarts, _kHeldPositions]) {
       await _prefs.remove(k);
     }
   }
@@ -276,6 +279,36 @@ class SetupStore {
   /// forgets them. Forgotten with the shift.
   Future<void> setKeptEndChecklists(String? json) =>
       json == null ? _prefs.remove(_kEndChecklists) : _prefs.setString(_kEndChecklists, json);
+
+  /// The vehicles, plans and checklists of the last check-in that loaded
+  /// (JSON naming its user), for a start without signal (vehicle-app#220).
+  /// Like [keptShift]: only given back to its person.
+  Future<String?> keptCheckIn(String userId) async {
+    final json = await _prefs.getString(_kCheckIn);
+    if (json == null) return null;
+    try {
+      final kept = jsonDecode(json);
+      return kept is Map && kept['user'] == userId ? json : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Keeps [json] (which names its user) as the check-in; null forgets it.
+  Future<void> setKeptCheckIn(String? json) => json == null ? _prefs.remove(_kCheckIn) : _prefs.setString(_kCheckIn, json);
+
+  /// Failed checks that hold a start, by person ([HeldStarts]). Stays over a
+  /// sign-out: signing in again does not lift the hold.
+  Future<String?> heldStarts() => _prefs.getString(_kHeldStarts);
+
+  Future<void> setHeldStarts(String? json) => json == null ? _prefs.remove(_kHeldStarts) : _prefs.setString(_kHeldStarts, json);
+
+  /// The shift whose positions stay on the phone until the server knows it
+  /// (JSON, vehicle-app#220); null when they go out as usual.
+  Future<String?> heldPositions() => _prefs.getString(_kHeldPositions);
+
+  Future<void> setHeldPositions(String? json) =>
+      json == null ? _prefs.remove(_kHeldPositions) : _prefs.setString(_kHeldPositions, json);
 
   /// On a shared phone: the person whose session stays only until their
   /// shift end, made without signal, is sent (vehicle-app#189); then the

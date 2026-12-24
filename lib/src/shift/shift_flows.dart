@@ -157,12 +157,15 @@ Future<bool> startShiftFlow(
     final picked = await askOtherBus(context, controller: controller, chosen: vehicle, chosenPlanId: plannedShiftId);
     if (picked == null || !context.mounted) return false;
     final (bus, plan) = picked;
+    final attempt = StartAttempt();
     return await _shiftRequestFlow(
       context,
       controller: controller,
       vehicle: bus,
       permissions: permissions,
-      request: (takeover) => controller.requestStart(bus, plannedShiftId: plan ?? plannedShiftId, takeover: takeover),
+      attempt: attempt,
+      plannedShiftId: plan ?? plannedShiftId,
+      request: (takeover) => controller.requestStart(bus, plannedShiftId: plan ?? plannedShiftId, takeover: takeover, attempt: attempt),
     );
   } finally {
     controller.startInProgress = false;
@@ -261,7 +264,9 @@ Future<bool> changeBusFlow(
 
 /// Calls [request] (start_shift or change_shift_vehicle) until the shift
 /// runs on [vehicle] or the person stops: the takeover question, the
-/// shift-start checklists of [vehicle], a held start.
+/// shift-start checklists of [vehicle], a held start. A start ([attempt])
+/// that finds no connection goes on from what is kept on the phone
+/// ([_startWithoutSignal]).
 Future<bool> _shiftRequestFlow(
   BuildContext context, {
   required ShiftController controller,
@@ -270,6 +275,8 @@ Future<bool> _shiftRequestFlow(
   required Future<StartShiftResult> Function(bool takeover) request,
   bool? needsPermissions,
   bool change = false,
+  StartAttempt? attempt,
+  String? plannedShiftId,
 }) async {
   final l = context.l10n;
   if ((needsPermissions ?? vehicle.signInRequired) && !await ensureTrackingPermissions(context, permissions)) {
@@ -286,7 +293,9 @@ Future<bool> _shiftRequestFlow(
     try {
       r = await request(takeover);
     } on ShiftApiException catch (e) {
-      if (context.mounted) showError(context, apiErrorText(l, e));
+      if (!context.mounted) return false;
+      if (attempt != null && e.unreachable) return _startWithoutSignal(context, controller: controller, vehicle: vehicle, attempt: attempt, plannedShiftId: plannedShiftId);
+      showError(context, apiErrorText(l, e));
       return false;
     }
     if (!context.mounted) return r is ShiftStarted;
@@ -326,25 +335,21 @@ Future<bool> _shiftRequestFlow(
         try {
           lists = await controller.api.checklistsById(checklistIds);
         } on ShiftApiException catch (e) {
-          if (context.mounted) showError(context, apiErrorText(l, e));
+          if (!context.mounted) return false;
+          if (attempt != null && e.unreachable) return _startWithoutSignal(context, controller: controller, vehicle: vehicle, attempt: attempt, plannedShiftId: plannedShiftId);
+          showError(context, apiErrorText(l, e));
           return false;
         }
         final device = vehicle.signInRequired ? await controller.deviceId() : null;
         if (!context.mounted) return false;
-        final outcome = await runChecklists(
-          context,
-          api: controller.api,
-          checklists: lists,
-          vehicleId: vehicle.id,
-          deviceId: device,
-          vehicleName: vehicle.name,
-          driverName: _driverName(controller),
-          clock: () => controller.now,
-        );
+        final outcome = await _startChecklists(context, controller: controller, vehicle: vehicle, lists: lists, device: device, attempt: attempt);
         if (outcome == ChecklistsOutcome.cancelled || outcome == ChecklistsOutcome.blockedNoted || !context.mounted) return false;
         if (outcome == ChecklistsOutcome.blocked) {
           await _showBlocked(context, change: change);
           return false;
+        }
+        if (attempt?.withoutSignal ?? false) {
+          return _startWithoutSignal(context, controller: controller, vehicle: vehicle, attempt: attempt!, plannedShiftId: plannedShiftId);
         }
       case StartBlocked(:final recordIds):
         // An earlier failed check holds the start. A mistaken "No" on the
@@ -352,28 +357,84 @@ Future<bool> _shiftRequestFlow(
         // offered only when every held record is one (once only here, so
         // this never loops). The hold counts on every vehicle; the answer
         // is offered only when this vehicle's check is the short one.
-        final short = answeredAgain || !await controller.api.canAnswerAgain(recordIds)
-            ? null
-            : await _shortAlcoholCheck(controller, vehicle.id);
+        final again = await controller.api.canAnswerAgain(recordIds);
+        await controller.noteStartHeld(again: again);
+        final short = answeredAgain || !again ? null : await _shortAlcoholCheck(controller, vehicle.id);
         if (!context.mounted) return false;
         if (!await _showBlocked(context, offerAnswerAgain: short != null, change: change) || short == null || !context.mounted) return false;
         answeredAgain = true;
         final device = vehicle.signInRequired ? await controller.deviceId() : null;
         if (!context.mounted) return false;
-        final outcome = await runChecklists(
-          context,
-          api: controller.api,
-          checklists: [short],
-          vehicleId: vehicle.id,
-          deviceId: device,
-          vehicleName: vehicle.name,
-          driverName: _driverName(controller),
-          clock: () => controller.now,
-        );
+        final outcome = await _startChecklists(context, controller: controller, vehicle: vehicle, lists: [short], device: device, attempt: attempt);
         if (outcome != ChecklistsOutcome.passed || !context.mounted) return false;
+        if (attempt?.withoutSignal ?? false) {
+          return _startWithoutSignal(context, controller: controller, vehicle: vehicle, attempt: attempt!, plannedShiftId: plannedShiftId);
+        }
     }
   }
   return false;
+}
+
+/// Runs the shift-start checklists [lists] of [vehicle]. For a start
+/// ([attempt]) the answers may wait on the phone.
+Future<ChecklistsOutcome> _startChecklists(
+  BuildContext context, {
+  required ShiftController controller,
+  required Vehicle vehicle,
+  required List<Checklist> lists,
+  String? device,
+  StartAttempt? attempt,
+}) => runChecklists(
+  context,
+  api: controller.api,
+  checklists: lists,
+  vehicleId: vehicle.id,
+  deviceId: device,
+  vehicleName: vehicle.name,
+  driverName: _driverName(controller),
+  clock: () => controller.now,
+  submit: attempt == null
+      ? null
+      : (list, answers) => controller.submitStartChecklist(attempt, list, answers, vehicle: vehicle, deviceId: device),
+);
+
+/// Goes on with a start that found no connection (vehicle-app#220): the
+/// start checks kept on the phone that were not answered yet, then the
+/// drive starts here and is sent later. A failed check holds it as with
+/// signal. When this phone never loaded the bus's checks, it does not start:
+/// the alcohol check is not skipped unasked.
+Future<bool> _startWithoutSignal(
+  BuildContext context, {
+  required ShiftController controller,
+  required Vehicle vehicle,
+  required StartAttempt attempt,
+  String? plannedShiftId,
+}) async {
+  final kept = await controller.keptStartChecklists(vehicle);
+  final held = await controller.startHeld();
+  final device = vehicle.signInRequired ? await controller.deviceId() : null;
+  if (!context.mounted) return false;
+  if (kept == null) {
+    showError(context, context.l10n.startNeedsSignal);
+    return false;
+  }
+  attempt.withoutSignal = true;
+  if (held != null) {
+    final short = held ? kept.where((c) => c.alcoholKind == AlcoholCheckKind.short).firstOrNull : null;
+    if (!await _showBlocked(context, offerAnswerAgain: short != null) || short == null || !context.mounted) return false;
+    final outcome = await _startChecklists(context, controller: controller, vehicle: vehicle, lists: [short], device: device, attempt: attempt);
+    if (outcome != ChecklistsOutcome.passed || !context.mounted) return false;
+  }
+  final left = [
+    for (final c in kept)
+      if (!attempt.answered.contains(c.id)) c,
+  ];
+  final outcome = await _startChecklists(context, controller: controller, vehicle: vehicle, lists: left, device: device, attempt: attempt);
+  if (!context.mounted) return false;
+  if (outcome == ChecklistsOutcome.blocked) await _showBlocked(context);
+  if (outcome != ChecklistsOutcome.passed) return false;
+  await controller.startWithoutSignal(attempt, vehicle, plannedShiftId: plannedShiftId);
+  return true;
 }
 
 bool _sameIds(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
@@ -451,6 +512,7 @@ Future<void> beforeTripFlow(BuildContext context, ShiftController controller) as
   final shift = controller.shift;
   if (shift == null || shift.vehicleId == null) return;
   try {
+    await controller.ensureStartSent();
     final lists = await controller.api.checklistsFor(controller.setup.operatorId, shift.vehicleId!, ChecklistMoment.beforeTrip);
     final device = controller.tracksShift ? await controller.deviceId() : null;
     if (!context.mounted) return;

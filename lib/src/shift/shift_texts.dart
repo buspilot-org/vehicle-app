@@ -21,7 +21,7 @@ String apiErrorText(AppLocalizations l, ShiftApiException e) => switch (e.error)
   ShiftApiError.checklistChanged => l.checklistChanged,
   ShiftApiError.answerTooLong => l.errAnswerTooLong,
   ShiftApiError.limitReached => (e.detail ?? '').contains('_per_day:') ? l.errLimitToday : l.errLimitReached,
-  ShiftApiError.other => l.errServer,
+  ShiftApiError.alreadySaved || ShiftApiError.other => l.errServer,
 };
 
 String setupErrorText(AppLocalizations l, SetupError e) => switch (e) {

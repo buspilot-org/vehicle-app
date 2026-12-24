@@ -1977,6 +1977,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection. Your shift as last loaded; the screen updates by itself.';
 
   @override
+  String get checkInKept =>
+      'No connection right now. This is what was last loaded on this phone. You can start driving as usual; it will be sent when there is signal.';
+
+  @override
+  String get checkInNotLoaded =>
+      'No connection right now. Your buses are not on this phone yet. They appear here once there is signal.';
+
+  @override
+  String get startNeedsSignal =>
+      'No connection right now. The checks for this bus are not on this phone yet. The drive can start once there is signal.';
+
+  @override
+  String get shiftStartWaiting =>
+      'Your drive has started. It will be sent when there is signal.';
+
+  @override
+  String get shiftStartRefused =>
+      'The office needs to look at the record of one of your drives. It is kept on this phone. Please mention it to the office after the drive.';
+
+  @override
+  String get shiftStartUndelivered =>
+      'A drive you started without signal could not be sent. Please tell the office.';
+
+  @override
   String get shiftEndWaiting =>
       'Your drive has ended. It will be sent when there is signal.';
 
@@ -1986,7 +2010,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endCheckUndelivered =>
-      'Your end-of-drive check could not be sent. Please tell the office.';
+      'One of your checks could not be sent. Please tell the office.';
 
   @override
   String get checklistFailedQueuedNote =>

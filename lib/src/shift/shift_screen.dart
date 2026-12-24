@@ -262,7 +262,8 @@ class ShiftScreen extends StatelessWidget {
                           MaterialPageRoute<bool>(builder: (_) => ChangeBusScreen(controller: c, permissions: permissions)),
                         ),
                       ),
-                    if (driver)
+                    // Nobody can join a shift the server does not know yet.
+                    if (driver && !c.startWaiting)
                       ListTile(
                         leading: const TintIcon(Icons.qr_code),
                         title: Text(l.joinCodeButton),

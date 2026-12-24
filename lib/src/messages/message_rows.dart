@@ -56,6 +56,17 @@ class MessageRows extends StatelessWidget {
 
 /// About notes to the office that are not there yet, or never will be.
 List<Widget> noteNotices(AppLocalizations l, ShiftController c) => [
+  // A drive started without signal (vehicle-app#220).
+  if (c.startWaiting && !c.startRefused)
+    Notice(key: const Key('start-waiting'), text: l.shiftStartWaiting, icon: Icons.cloud_upload_outlined),
+  if (c.startRefused) Notice(key: const Key('start-refused'), text: l.shiftStartRefused, icon: Icons.save_outlined),
+  if (c.startUndelivered)
+    Notice(
+      key: const Key('start-undelivered'),
+      text: l.shiftStartUndelivered,
+      onDismiss: c.dismissUndeliveredStart,
+      dismissTooltip: l.closeButton,
+    ),
   if (c.noteWaiting) Notice(key: const Key('note-waiting'), text: l.noteWaitingLater, icon: Icons.cloud_upload_outlined),
   if (c.noteUndelivered)
     Notice(

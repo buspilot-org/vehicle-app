@@ -16,6 +16,10 @@ abstract class ShiftTracking {
 
   Future<void> stop();
 
+  /// Where positions go from now on, also the ones kept on the phone, without
+  /// starting or stopping anything (vehicle-app#220).
+  Future<void> sendTo({required String serverUrl, required String deviceId});
+
   bool get running;
 
   /// Notifies when [running] may have changed.
@@ -69,6 +73,9 @@ class TrackingShiftTracking implements ShiftTracking {
     await _apply(serverUrl, deviceId);
     await controller.resumeIfEnabled();
   }
+
+  @override
+  Future<void> sendTo({required String serverUrl, required String deviceId}) => _apply(serverUrl, deviceId);
 
   /// TrackingController skips a stop while it is busy (a start or a
   /// settings change in progress), so wait for that, and try once more if
