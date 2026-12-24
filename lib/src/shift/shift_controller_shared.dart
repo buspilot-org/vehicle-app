@@ -23,7 +23,7 @@ extension ShiftControllerShared on ShiftController {
   }
 
   Future<bool> _idleTooLong() async {
-    if (!_signsOutIdle || shift != null || _sender.waiting || await store.currentShiftId() != null) return false;
+    if (!_signsOutIdle || shift != null || (_sender.waiting && !_sender.onlyNotes) || await store.currentShiftId() != null) return false;
     return await _signedInFor() >= (startInProgress ? ShiftController.startWithinCheckIn : ShiftController.startWithin);
   }
 

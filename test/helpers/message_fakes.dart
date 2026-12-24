@@ -21,6 +21,9 @@ class FakeMessagesApi implements MessagesApi {
 
   /// Notices the office took back after the last read.
   Set<String> withdrawn = {};
+
+  /// [markRead] is refused for good.
+  bool refuseReads = false;
   bool lateOn = true;
   LateMessage? lateNow;
 
@@ -75,6 +78,7 @@ class FakeMessagesApi implements MessagesApi {
   Future<void> markRead(String operatorId, List<String> noticeIds) async {
     _need();
     calls.add('read ${noticeIds.join(',')}');
+    if (refuseReads) throw const ShiftApiException(ShiftApiError.notAllowed);
     if (noticeIds.any(withdrawn.contains)) {
       noticeList = [for (final n in noticeList) if (!withdrawn.contains(n.id)) n];
       throw const ShiftApiException(ShiftApiError.notAllowed);

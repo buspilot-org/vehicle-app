@@ -80,6 +80,15 @@ class CrewMessages extends ChangeNotifier {
     unawaited(_register());
   }
 
+  /// Somebody signed in just now, maybe the same person again: the server
+  /// keeps the push target with the session, so it is told again.
+  void newSignIn() {
+    _signIns++;
+    _registeredFor = null;
+  }
+
+  int _signIns = 0;
+
   /// Right before the sign-out, with the session still there. Never holds
   /// it up for long.
   Future<void> leaving() async {
@@ -115,6 +124,7 @@ class CrewMessages extends ChangeNotifier {
     _user = null;
     _forgot = false;
     _registeredFor = null;
+    _refused.clear();
     _openAsked = false;
     notices = const [];
     loaded = false;
@@ -151,7 +161,7 @@ class CrewMessages extends ChangeNotifier {
     final uid = _user;
     if (uid == null) return;
     final language = _language;
-    final id = '$uid $language';
+    final id = '$uid $language $_signIns';
     if (_registeredFor == id && target == null) return;
     _registeredFor = id;
     final turn = _turn;
@@ -227,23 +237,44 @@ class CrewMessages extends ChangeNotifier {
     }
   }
 
+  bool _marking = false;
+
+  /// What the server refused to mark while still listing it: not asked again
+  /// until the page is opened anew ([markRead] with `opened`).
+  final Set<String> _refused = {};
+
   /// The notices are on the screen: read.
-  Future<void> markRead({bool again = false}) async {
-    final ids = [for (final n in notices) if (!n.read) n.id];
-    if (ids.isEmpty || _user == null) return;
+  Future<void> markRead({bool opened = false}) async {
+    if (opened) _refused.clear();
+    // The answer notifies, and the page asks again then.
+    if (_marking) return;
+    _marking = true;
+    try {
+      // Refused as a whole when the office took one of them back meanwhile:
+      // once more with the list as it is now.
+      if (await _markRead()) return;
+      await _readNotices();
+      if (!await _markRead()) _refused.addAll([for (final n in notices) if (!n.read) n.id]);
+    } finally {
+      _marking = false;
+    }
+  }
+
+  /// False when the server refused it.
+  Future<bool> _markRead() async {
+    final ids = [for (final n in notices) if (!n.read && !_refused.contains(n.id)) n.id];
+    if (ids.isEmpty || _user == null) return true;
     final turn = _turn;
     try {
       await api.markRead(operatorId, ids);
     } on ShiftApiException catch (e) {
       // They stay unread; marked at the next look.
-      if (e.mayWait || again || _turn != turn) return;
-      // Refused as a whole when the office took one of them back meanwhile.
-      await _readNotices();
-      return markRead(again: true);
+      return e.mayWait || _turn != turn;
     }
-    if (_turn != turn || _disposed) return;
+    if (_turn != turn || _disposed) return true;
     notices = [for (final n in notices) ids.contains(n.id) ? n.asRead() : n];
     notifyListeners();
+    return true;
   }
 
   // --- Notes ----------------------------------------------------------------
@@ -292,7 +323,12 @@ class CrewMessages extends ChangeNotifier {
   /// stop. Null: nothing to say.
   LateProblem? lateProblem;
 
-  void sayLate(LateProblem? p) {
+  /// Says [p] about the message for [tripId]; nothing once another trip is
+  /// shown.
+  void sayLate(String tripId, LateProblem? p) {
+    if (tripId != _lateTrip) return;
+    // Read meanwhile: it is there.
+    if (p == LateProblem.noAnswer && late != null && late?.id == _lateTry?.id) return;
     lateProblem = p;
     notifyListeners();
   }
@@ -328,6 +364,8 @@ class CrewMessages extends ChangeNotifier {
   Future<void> _readLate(String tripId) {
     final before = late;
     return _read(() => api.lateMessage(tripId), (m) {
+      // The answer was lost, the message was not.
+      if (_lateTrip == tripId && m != null && m.id == _lateTry?.id && lateProblem == LateProblem.noAnswer) lateProblem = null;
       // Sent or taken back here meanwhile: that is newer.
       if (_lateTrip != tripId || !identical(late, before)) return;
       // Still waiting: the running timer asks again.

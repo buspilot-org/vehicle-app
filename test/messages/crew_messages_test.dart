@@ -54,6 +54,15 @@ void main() {
       expect(api.calls, hasLength(1));
     });
 
+    test('the same person signed in again: a new session, so told again', () async {
+      m.signedIn('u1');
+      await settle();
+      m.newSignIn();
+      m.signedIn('u1');
+      await settle();
+      expect(api.calls, ['register u1 t1 ja', 'register u1 t1 ja']);
+    });
+
     test('not known yet who is signed in: the target is kept', () async {
       m.resumed();
       await settle();
@@ -158,6 +167,23 @@ void main() {
       api.withdrawn = {'n1'};
       await m.markRead();
       expect(m.notices.single.id, 'n2');
+      expect(m.unread, 0);
+    });
+
+    test('refused for good: asked twice, not without end; again when the page opens', () async {
+      api
+        ..noticeList = [testNotice('n1')]
+        ..refuseReads = true;
+      m.signedIn('u1');
+      await settle();
+      // As the page does: every change marks again.
+      m.addListener(() => unawaited(m.markRead()));
+      int asked() => api.calls.where((c) => c == 'read n1').length;
+      await m.markRead(opened: true);
+      await settle();
+      expect(asked(), 2);
+      api.refuseReads = false;
+      await m.markRead(opened: true);
       expect(m.unread, 0);
     });
 
@@ -299,6 +325,23 @@ void main() {
       await m.withdrawLate(m.late!);
       await m.sendLate('t', 10, LateReason.traffic);
       expect(api.lateIds.toSet(), hasLength(2));
+    });
+
+    test('only the answer was lost: the card does not say that it may not have gone out', () async {
+      m.signedIn('u1');
+      m.showTrip('t');
+      await settle();
+      api.loseReply = true;
+      await m.sendLate('t', 10, LateReason.traffic).then<void>((_) {}, onError: (_) {});
+      m.sayLate('t', LateProblem.noAnswer);
+      m.sayLate('other', LateProblem.notSent);
+      await settle();
+      expect(m.lateProblem, LateProblem.noAnswer);
+      api.lateNow = LateMessage(id: api.lateIds.first, tripId: 't', minutes: 10, at: DateTime(2026), state: LateState.out);
+      await m.refresh();
+      expect(m.lateProblem, isNull);
+      m.sayLate('t', LateProblem.noAnswer);
+      expect(m.lateProblem, isNull);
     });
 
     test('switched off by the office', () async {

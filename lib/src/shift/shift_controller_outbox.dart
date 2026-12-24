@@ -81,6 +81,14 @@ extension ShiftControllerOutbox on ShiftController {
     ];
   }
 
+  /// The server refused a note of [userId] after its page had closed: said on
+  /// the shift screen.
+  Future<void> noteRefused(String? userId) async {
+    if (userId == null) return;
+    await outbox.tellNoteUndelivered(userId);
+    await _sender.refresh();
+  }
+
   /// Closes the note about a message to the office that did not arrive.
   Future<void> dismissUndeliveredNote() => _sender.dismissUndeliveredNote();
 

@@ -261,6 +261,22 @@ void main() {
     await tester.pump(const Duration(seconds: 16));
     await tester.pumpAndSettle();
     expect(key('note-text'), findsOneWidget);
+    // The answer counts for 2 minutes only.
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pumpAndSettle();
+    expect(key('note-text'), findsNothing);
+  });
+
+  testWidgets('off the route, online: asks, and the answer counts for 2 minutes', (tester) async {
+    roadApi.tripNow = demoTrip(reached: 3, offRoute: true);
+    await inShift(tester);
+    await tapOn(tester, key('open-notes'));
+    await tapOn(tester, key('bus-stands'));
+    await tester.enterText(key('note-text'), 'Half');
+    await tester.pump(const Duration(minutes: 2, seconds: 1));
+    await tester.pumpAndSettle();
+    expect(key('note-text'), findsNothing);
+    expect(messages.noteDraft?.text, 'Half');
   });
 
   testWidgets('shared phone kept only to send the end: no notice of the last person', (tester) async {

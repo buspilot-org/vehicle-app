@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -51,6 +53,9 @@ class WhileStanding extends StatefulWidget {
   final RoadController? road;
   final Widget child;
 
+  /// How long the driver's word that the bus stands counts.
+  static const saidFor = Duration(minutes: 2);
+
   @override
   State<WhileStanding> createState() => _WhileStandingState();
 }
@@ -61,9 +66,11 @@ class _WhileStandingState extends State<WhileStanding> {
   late final String? _user = _c.messages?.user;
   late final String? _shift = _key;
 
-  /// The driver said that the bus stands: only a sign that it moves closes
-  /// this.
+  /// The driver said that the bus stands. It counts for [saidFor] while the
+  /// app still cannot tell: online but off the route, not even the phone's
+  /// own positions would say that the bus drives on.
   late bool _asked = drivingUnknown(_c, widget.road);
+  Timer? _saidTimer;
   bool _closing = false;
 
   String? get _key {
@@ -77,12 +84,18 @@ class _WhileStandingState extends State<WhileStanding> {
     // Read once now: later is too late to compare with.
     _user;
     _shift;
-    _asked;
+    if (_asked) {
+      _saidTimer = Timer(WhileStanding.saidFor, () {
+        _asked = false;
+        _check();
+      });
+    }
     _changes.addListener(_check);
   }
 
   @override
   void dispose() {
+    _saidTimer?.cancel();
     _changes.removeListener(_check);
     super.dispose();
   }

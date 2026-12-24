@@ -118,6 +118,7 @@ class _NotesPageState extends State<NotesPage> {
       } else {
         // Closed meanwhile (the bus drives): the text is there at the next stop.
         _keepDraft(body);
+        unawaited(_c.noteRefused(_user));
       }
     } finally {
       if (mounted) setState(() => _sending = false);

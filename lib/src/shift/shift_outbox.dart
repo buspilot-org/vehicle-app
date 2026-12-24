@@ -180,6 +180,12 @@ class ShiftOutbox {
     OutboxKind.end => null,
   };
 
+  /// Tells [userId] that a note did not arrive.
+  Future<void> tellNoteUndelivered(String userId) => _locked(() async {
+    final ids = await _prefs.getStringList(undeliveredNoteKey) ?? const [];
+    if (!ids.contains(userId)) await _prefs.setStringList(undeliveredNoteKey, [...ids, userId]);
+  });
+
   /// Not locked: inside [_locked] only.
   Future<void> _addUndelivered(Iterable<OutboxItem> items) async {
     for (final i in items) {

@@ -54,7 +54,7 @@ class _NoticesPageState extends State<NoticesPage> {
     super.initState();
     widget.messages.addListener(_changed);
     unawaited(widget.messages.refresh());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _changed());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _changed(opened: true));
   }
 
   @override
@@ -63,13 +63,13 @@ class _NoticesPageState extends State<NoticesPage> {
     super.dispose();
   }
 
-  void _changed() {
+  void _changed({bool opened = false}) {
     if (!mounted) return;
     setState(() => _new.addAll([for (final n in widget.messages.notices) if (!n.read) n.id]));
     // Only what is on the screen, not behind another page or app.
     final state = WidgetsBinding.instance.lifecycleState;
     if (_new.isEmpty || (state != null && state != AppLifecycleState.resumed)) return;
-    if (ModalRoute.of(context)?.isCurrent ?? true) unawaited(widget.messages.markRead());
+    if (ModalRoute.of(context)?.isCurrent ?? true) unawaited(widget.messages.markRead(opened: opened));
   }
 
   @override

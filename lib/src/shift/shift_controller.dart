@@ -605,7 +605,7 @@ class ShiftController extends ChangeNotifier {
     if (e.error == ShiftApiError.signedOut) {
       if (_sender.waiting && !_sender.onlyNotes) endWaitsForSignIn = true;
       phase = ShiftPhase.signedOut;
-      if (setup.phone == PhoneKind.shelf) unawaited(_noteEndForSignIn().then((_) => notifyListeners()));
+      unawaited(_noteEndForSignIn().then((_) => notifyListeners()));
     } else {
       loadError = e;
     }
@@ -655,6 +655,7 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> _signedIn() async {
     _ownSignInMarkedFor = null;
+    messages?.newSignIn();
     // A new sign-in is never signed out for an earlier shift end.
     await store.setSessionKeptFor(null);
     await store.setSignedInAt(_clock());
@@ -1014,8 +1015,9 @@ class ShiftController extends ChangeNotifier {
     final driver = crewRole == CrewRole.driver;
     final at = _clock();
     final uid = _person;
-    // Checklist runs that wait go first, so the end never overtakes them.
-    var queue = uid != null && (api.userId == null || !await _sender.flush());
+    // Checklist runs that wait go first, so the end never overtakes them. A
+    // note does not hold it up.
+    var queue = uid != null && (api.userId == null || (!await _sender.flush() && !_sender.onlyNotes));
     if (!queue) {
       try {
         await api.endShift(s.id, endedAt: at);
@@ -1109,7 +1111,7 @@ class ShiftController extends ChangeNotifier {
     // A shared phone signs out, but keeps the session while this person's
     // end waits to be sent (vehicle-app#189): [sendWaiting] signs out then.
     if (setup.phone == PhoneKind.shelf) {
-      if (!_sender.waiting) {
+      if (!_sender.waiting || _sender.onlyNotes) {
         await signOut();
         return;
       }

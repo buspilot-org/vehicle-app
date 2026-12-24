@@ -117,7 +117,7 @@ class _LateMessageCardState extends State<LateMessageCard> {
                       LateProblem.notSent => l.lateNotSent,
                       LateProblem.switchedOff => l.lateSwitchedOff,
                     },
-                    onDismiss: () => messages.sayLate(null),
+                    onDismiss: () => messages.sayLate(trip.id, null),
                     dismissTooltip: l.closeButton,
                   ),
                 ),
@@ -184,7 +184,7 @@ class _LateDialogState extends State<_LateDialog> {
           LateStatus.switchedOff => LateProblem.switchedOff,
           LateStatus.sent || LateStatus.alreadySent || LateStatus.tripOver => null,
         };
-        if (problem != null) messages.sayLate(problem);
+        if (problem != null) messages.sayLate(widget.tripId, problem);
         return;
       }
       final said = switch (status) {
@@ -200,7 +200,7 @@ class _LateDialogState extends State<_LateDialog> {
       if (open()) {
         setState(() => _error = apiErrorText(l, e));
       } else {
-        messages.sayLate(LateProblem.noAnswer);
+        messages.sayLate(widget.tripId, LateProblem.noAnswer);
       }
     } finally {
       if (mounted) setState(() => _sending = false);

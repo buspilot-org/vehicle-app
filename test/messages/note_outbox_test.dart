@@ -1,3 +1,4 @@
+import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
@@ -90,13 +91,34 @@ void main() {
       ..offline = false
       ..noteError = const ShiftApiException(ShiftApiError.serverBusy);
     await c.endShift();
-    await c.sendWaiting();
+    expect(api.endShiftTries, 1);
     expect(c.endWaiting, isFalse);
     expect(c.noteWaiting, isTrue);
     api.noteError = null;
     await c.sendWaiting();
     expect(c.noteWaiting, isFalse);
     expect(api.notes, hasLength(1));
+  });
+
+  test('a shared phone signs out after the shift, also when only a note waits', () async {
+    final s = ShiftController(
+      api: api, store: SetupStore(), setup: testSetup.copyWith(phone: PhoneKind.shelf), tracking: FakeTracking(), clock: () => now,
+    );
+    addTearDown(s.dispose);
+    await s.init();
+    api.offline = true;
+    await s.sendNote(shiftId, 'x');
+    api
+      ..offline = false
+      ..noteError = const ShiftApiException(ShiftApiError.serverBusy);
+    await s.endShift();
+    expect(s.phase, ShiftPhase.signedOut);
+    expect(s.noteWaitsForSignIn, isTrue);
+  });
+
+  test('refused after its page had closed: said on the shift screen', () async {
+    await c.noteRefused(api.user);
+    expect(c.noteUndelivered, isTrue);
   });
 
   test('a note of someone who never comes back goes after 7 days, whoever is signed in', () async {
