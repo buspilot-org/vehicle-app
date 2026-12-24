@@ -359,6 +359,9 @@ class RoadController extends ChangeNotifier {
   /// fail, as it began without one.
   bool _backMeanwhile = false;
 
+  /// The same, but only the positions said so.
+  bool _hintMeanwhile = false;
+
   /// Makes the next call within [spreadOver] instead of after the long wait,
   /// once. [hint]: only the positions say so. An engine that hangs (no answer
   /// at all looks like no connection) may still take those now and then, so
@@ -366,11 +369,17 @@ class RoadController extends ChangeNotifier {
   void _connectionIsBack({bool hint = false}) {
     if (!_polling || _disposed) return;
     if (_refreshing) {
-      _backMeanwhile = true;
+      if (hint) {
+        _hintMeanwhile = true;
+      } else {
+        _backMeanwhile = true;
+      }
       return;
     }
-    if (!offline || _engineTrouble || _soon) return;
+    if (!offline || _engineTrouble) return;
+    // Also when a hint has already brought the next call forward.
     if (!hint) _failures = 0;
+    if (_soon) return;
     _soon = true;
     // Not between two calls (the running cycle schedules the next one).
     if (_poll?.isActive ?? false) _schedule(_run);
@@ -557,6 +566,7 @@ class RoadController extends ChangeNotifier {
     _backEvents = null;
     _soon = false;
     _backMeanwhile = false;
+    _hintMeanwhile = false;
   }
 
   Future<void> refresh() async {
@@ -566,6 +576,7 @@ class RoadController extends ChangeNotifier {
     final justBack = _soon;
     _soon = false;
     _backMeanwhile = false;
+    _hintMeanwhile = false;
     try {
       final known = trip;
       final checkedAt = _checkedAt;
@@ -640,10 +651,9 @@ class RoadController extends ChangeNotifier {
         keptAt = null;
         unawaited(_keep());
       }
-      if (_backMeanwhile) {
-        _backMeanwhile = false;
-        _connectionIsBack();
-      }
+      if (_backMeanwhile || _hintMeanwhile) _connectionIsBack(hint: !_backMeanwhile);
+      _backMeanwhile = false;
+      _hintMeanwhile = false;
       _notify();
       _followPhone();
       unawaited(_loadLine());

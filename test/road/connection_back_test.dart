@@ -34,11 +34,15 @@ void main() {
   late FakeRoadApi api;
   late List<PhoneFix> queue;
 
+  /// How often a call was brought forward.
+  late int early;
+
   setUp(() {
     now = DateTime(2026, 11, 30, 7, 43);
     back = StreamController<void>.broadcast(sync: true);
     api = FakeRoadApi(tripNow: demoTrip());
     queue = [];
+    early = 0;
   });
   tearDown(() => back.close());
 
@@ -48,7 +52,10 @@ void main() {
       vehicleId: 'v2',
       clock: () => now,
       connectionBack: back.stream,
-      random: () => random,
+      random: () {
+        early++;
+        return random;
+      },
       unsentFixes: fixes ? (after) async => [...queue.where((f) => f.time.isAfter(after))] : null,
     );
     addTearDown(c.dispose);
@@ -298,6 +305,41 @@ void main() {
       await wait(tester, 13);
       expect(api.calls, hasLength(1));
       expect(c.nextInterval, const Duration(seconds: 60));
+      c.pause();
+    });
+
+    testWidgets('they go out during a call that then fails: one call soon, the waits stay long', (tester) async {
+      final slow = api = _SlowRoadApi(tripNow: demoTrip());
+      final c = await lost(tester, fixes: true);
+      await drive(tester, 55);
+      slow.hold = Completer();
+      await drive(tester, 5);
+      expect(api.calls, hasLength(1));
+      queue.clear();
+      await wait(tester, 12);
+      expect(api.calls, hasLength(1), reason: 'still running');
+      slow.hold!.complete();
+      slow.hold = null;
+      await wait(tester, 2);
+      expect(api.calls, hasLength(2));
+      expect(c.nextInterval, const Duration(seconds: 60));
+      c.pause();
+    });
+
+    testWidgets("Android's report after such a hint: still one call, the waits start again", (tester) async {
+      final c = await lost(tester, random: 0.99, fixes: true);
+      await drive(tester, 65);
+      api.calls.clear();
+      queue.clear();
+      for (var i = 0; i < 15 && early == 0; i++) {
+        await wait(tester, 1);
+      }
+      expect(early, 1);
+      expect(api.calls, isEmpty);
+      back.add(null);
+      await wait(tester, 4);
+      expect(api.calls, hasLength(1));
+      expect(c.nextInterval, const Duration(seconds: 30));
       c.pause();
     });
 
