@@ -1,5 +1,7 @@
 // The next stop moves on without signal, from the phone's own positions
 // (vehicle-app#186).
+import 'dart:math';
+
 import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/map/geo_point.dart';
 import 'package:buspilot_vehicle/src/road/followed_trip.dart';
@@ -214,6 +216,70 @@ void main() {
       final standing = drive([...east(100, 910), at(1000), at(1000)]);
       final beat = PhoneFix(point: at(1004), time: standing.last.time.add(const Duration(minutes: 15)));
       expect(follow(trip(line), line, [...standing, beat], now: beat.time.add(const Duration(minutes: 5))).current, isTrue);
+    });
+
+    test('waiting near the start of a loop with GPS noise: no stop skipped', () {
+      for (final turn in [300.0, 500.0, 1000.0]) {
+        final way = [at(0), at(turn), at(turn, 90), at(0, 90)];
+        final t = trip([at(0), at(turn / 2), at(turn / 2, 90), at(0, 90)]);
+        for (final noise in [8.0, 15.0, 25.0]) {
+          for (final minutes in [0, 5]) {
+            for (final (x, y) in [(0.0, 45.0), (-60.0, 90.0), (40.0, 90.0)]) {
+              for (var seed = 0; seed < 25; seed++) {
+                final r = Random(seed);
+                double off() => noise * sqrt(-2 * log(1 - r.nextDouble())) * cos(2 * pi * r.nextDouble());
+                final fixes = [
+                  for (var i = 1; i <= 60; i++)
+                    PhoneFix(point: at(x + off(), y + off()), time: t0.add(Duration(minutes: minutes, seconds: 10 * i))),
+                ];
+                expect(states(follow(t, way, fixes).trip).skip(1), everyElement(up), reason: 'turn $turn, noise $noise, gap $minutes min, at $x/$y, seed $seed');
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('a road back 25 or 40 m away: no stop skipped, and not said to be followed', () {
+      for (final y in [25.0, 40.0]) {
+        final f = follow(trip([at(0), at(1000, 2), at(0, y)]), [at(0), at(2000), at(2000, y), at(0, y)], drive(east(100, 1500)));
+        expect(states(f.trip), [dep, up, up], reason: '$y m');
+        expect(f.current, isFalse, reason: '$y m');
+        expect(f.trip.bus, isNotNull, reason: 'the bus itself is known');
+      }
+    });
+
+    test('found again after a detour, with a position every 1 to 10 s', () {
+      final way = [at(0), at(5000)];
+      final t = trip([at(0), at(600), at(3000), at(5000)]);
+      for (final s in [1, 2, 5, 10]) {
+        final step = 9.0 * s;
+        final path = [
+          for (var x = step; x < 400; x += step) at(x),
+          for (var y = 0.0; y < 300; y += step) at(400, y),
+          for (var x = 400.0; x < 1000; x += step) at(x, 300),
+          for (var y = 300.0; y > 0; y -= step) at(1000, y),
+          for (var x = 1000.0; x < 2300; x += step) at(x),
+        ];
+        final fixes = [for (final (i, p) in path.indexed) PhoneFix(point: p, time: t0.add(Duration(seconds: s * (i + 1))))];
+        final f = follow(t, way, fixes);
+        expect(states(f.trip), [dep, pas, up, up], reason: 'every $s s');
+        expect(f.current, isTrue, reason: 'every $s s');
+      }
+    });
+
+    test('a loop that ends 30 m from its stop is followed', () {
+      final way = [at(0), at(1000), at(1000, 500), at(0, 500), at(0, 30)];
+      final t = trip([at(0), at(500), at(500, 500), at(0)]);
+      final f = follow(t, way, drive(east(100, 800)));
+      expect(states(f.trip), [dep, pas, up, up]);
+      expect(f.current, isTrue);
+    });
+
+    test('parked after one step of GPS noise: still says where the bus is', () {
+      final parked = drive([...east(100, 910), at(1000), at(1015)]);
+      final beat = PhoneFix(point: at(1004), time: parked.last.time.add(const Duration(minutes: 15)));
+      expect(follow(trip(line), line, [...parked, beat], now: beat.time.add(const Duration(minutes: 5))).current, isTrue);
     });
 
     test('a long trip with many positions is quick', () {

@@ -46,17 +46,24 @@ const _passedBeyond = 50.0;
 /// Farther than this from the line, a position says nothing (m).
 const _onLine = 50.0;
 
-/// The bus may be this far behind where it was (GPS), and this far ahead
-/// besides the way it has moved since (m).
+/// The bus is looked for from this far behind where it was for sure (GPS) to
+/// this far ahead, and [_search] times the way it is away from there (m).
 const _behind = 50.0;
 const _ahead = 200.0;
+const _search = 3.0;
 
-/// Roads are longer than the straight way between two positions.
+/// Farther along than this, and [_detour] times the way it is away, is a jump
+/// to another part of the line (m). GPS alone can look like one while the bus
+/// waits, so it needs [_jumpFixes] positions that go on along the line there,
+/// [_jumpAdvance] metres in all.
+const _near = 100.0;
 const _detour = 1.5;
+const _jumpFixes = 4;
+const _jumpAdvance = 150.0;
 
-/// In a gap without positions the bus may have driven this fast (m/s,
-/// 108 km/h), if it is somewhere else after it.
-const _fastest = 30.0;
+/// Away from the line for longer than this, every way back to it farther on
+/// is a jump.
+const _awayAfter = Duration(seconds: 25);
 
 /// Moved less than this between two positions: may be GPS alone (m).
 const _jitter = 20.0;
@@ -64,10 +71,6 @@ const _jitter = 20.0;
 /// Long straight pieces of the line are cut to this (m), so that a way out
 /// and back on the same road is told apart.
 const _piece = 25.0;
-
-/// A stop's other places along the line count when they are at most this
-/// much farther from it than the nearest one (m).
-const _asNear = 20.0;
 
 /// Slower than this between two positions (m/s, 5 km/h) is standing.
 const _standingSpeed = 5 / 3.6;
@@ -112,8 +115,8 @@ class TripFollower {
     for (var i = _base; i >= 0 && _progress == 0; i--) {
       _progress = _stopM[i] ?? 0;
     }
-    _at = _pointAt(_progress);
-    _time = _from;
+    _at = _sureAt = _pointAt(_progress);
+    _time = _onLineAt = _from;
   }
 
   /// Null when [trip] does not run, or cannot be followed on [line].
@@ -159,19 +162,30 @@ class TripFollower {
   /// How far the bus is for sure: two positions in a row say so.
   double _progress = 0;
 
-  /// How much farther it may be by now: what it has moved since.
-  double _reach = 0;
+  /// Where the bus was then, and the farthest it has been from there since.
+  late (double, double) _sureAt;
+  double _farthest = 0;
 
   /// The position before, on the line or not (at first: the last stop).
   late (double, double) _at;
   late DateTime _time;
 
+  /// The last time on the line, and whether the bus was away from it since
+  /// [_progress].
+  late DateTime _onLineAt;
+  bool _away = false;
+
+  /// A jump that is not sure yet: where it began along the line, its last
+  /// position and how many.
+  ({double from, double m, (double, double) at, int count})? _jump;
+
   /// Where that one was along the line; null when it was not on it.
   double? _before;
   bool _slow = false;
 
-  /// The last position on the line.
+  /// The last position on the line, and when one last fitted [_progress].
   PhoneFix? _last;
+  DateTime? _agreed;
   int _done = 0;
 
   /// The trip after [fixes] (oldest first; the ones given before and new
@@ -185,10 +199,11 @@ class TripFollower {
     if (last == null) return (trip: trip, current: false);
     final next = _base + 1;
     final nextKnown = next >= _stops.length || (_stopM[next] != null && !_unsure.contains(next));
-    final current = nextKnown && now.difference(last.time) <= (_slow ? _currentStanding : _currentFor);
+    bool recent(DateTime? t) => t != null && now.difference(t) <= (_slow ? _currentStanding : _currentFor);
+    final here = recent(last.time);
     return (
-      trip: trip.followed(stops: [..._stops], bus: current ? last.point : null, heading: current ? last.bearing : null, stale: trip.stale && !current),
-      current: current,
+      trip: trip.followed(stops: [..._stops], bus: here ? last.point : null, heading: here ? last.bearing : null, stale: trip.stale && !here),
+      current: nextKnown && recent(_agreed),
     );
   }
 
@@ -205,33 +220,46 @@ class TripFollower {
   void _add(PhoneFix fix) {
     if (!fix.time.isAfter(_time) || (fix.accuracy ?? 0) > _worstAccuracy) return;
     final here = _flat(line.first, fix.point);
-    final moved = _hypot(here.$1 - _at.$1, here.$2 - _at.$2);
+    final was = _at;
+    final moved = _apart(here, was);
     final gap = fix.time.difference(_time);
-    final seconds = gap.inMilliseconds / 1000;
-    if (gap <= _longestGap) {
-      _slow = moved / seconds < _standingSpeed;
-      if (moved > _jitter) _reach += _detour * moved;
-    } else {
-      // Still where it stood (one position every 15 min then), or anywhere.
-      _slow = _slow && moved <= _onLine;
-      if (moved > 2 * _onLine) _reach += _fastest * seconds;
-    }
+    // Over a gap: still where it stood (one position every 15 min then).
+    _slow = gap <= _longestGap ? moved / (gap.inMilliseconds / 1000) < _standingSpeed : moved <= _onLine;
     _at = here;
     _time = fix.time;
 
-    final m = _along(here, _progress - _behind, _progress + _ahead + _reach);
+    final gone = _apart(here, _sureAt);
+    _farthest = math.max(_farthest, gone);
+    final m = _along(here, _progress - _behind, _progress + _ahead + _search * _farthest);
     final before = _before;
     _before = m;
-    if (m == null) return;
+    if (m == null) {
+      _jump = null;
+      if (fix.time.difference(_onLineAt) > _awayAfter) _away = true;
+      return;
+    }
+    // A miss before this one, and long ago on the line.
+    if (before == null && _last != null && fix.time.difference(_onLineAt) > _awayAfter) _away = true;
+    _onLineAt = fix.time;
     _last = fix;
+    final near = _progress + _near + (_away ? 0 : _detour * gone);
+    final jumped = _jumped(m, here, near);
     if (before == null) return;
     final sure = math.min(before, m);
-    // Standing, the bus does not get to another part of the line; driving, it
-    // goes along the line's way (not against it, on the road back).
-    if (moved <= _jitter ? sure > _progress + _ahead : m - before < 0.3 * moved && sure > _progress) return;
+    if (sure > near) {
+      if (!jumped) return;
+    } else if (sure > _progress) {
+      // Driving, it goes along the line's way (not against it, on the road
+      // back), and not farther than it moved.
+      if (moved > _jitter && m - before < 0.3 * moved || m - before > _detour * moved + _onLine) return;
+    }
+    _agreed = fix.time;
+    _away = false;
     if (sure > _progress) {
       _progress = sure;
-      _reach = 0;
+      _sureAt = before <= m ? was : here;
+      _farthest = _apart(here, _sureAt);
+      _jump = null;
     }
 
     if (_standing && (_stopM[_base] ?? double.infinity) + _leftBeyond < _progress) {
@@ -255,6 +283,27 @@ class TripFollower {
     if (stop != null && (!_standing || off(stop) < off(_base))) _reachStop(stop, StopState.arrived, fix.time);
   }
 
+  /// Whether the bus really is on a part of the line beyond [near].
+  bool _jumped(double m, (double, double) here, double near) {
+    final j = _jump;
+    if (m <= near) {
+      _jump = null;
+      return false;
+    }
+    if (j == null) {
+      _jump = (from: m, m: m, at: here, count: 1);
+      return false;
+    }
+    final moved = _apart(here, j.at);
+    if (moved > _jitter) {
+      final on = m - j.m;
+      _jump = on >= 0.5 * moved && on <= _detour * moved + _onLine
+          ? (from: j.from, m: m, at: here, count: j.count + 1)
+          : (from: m, m: m, at: here, count: 1);
+    }
+    return _jump!.count >= _jumpFixes && _jump!.m - _jump!.from >= _jumpAdvance;
+  }
+
   (double, double) _pointAt(double m) {
     for (var i = 1; i < _m.length; i++) {
       if (_m[i] >= m) return (_xs[i], _ys[i]);
@@ -267,7 +316,7 @@ class TripFollower {
   double? _along((double, double) p, double min, double max) {
     double? bestM;
     var best = _onLine;
-    for (final (m, d) in _near(p, _xs, _ys, _m, min, max)) {
+    for (final (m, d) in _places(p, _xs, _ys, _m, min, max)) {
       if (bestM != null && m - bestM > 2 * _onLine) break;
       if (d < best) {
         best = d;
@@ -279,7 +328,7 @@ class TripFollower {
 
   /// The nearest point of each part of the line that is near [p], as
   /// (metres along, metres away), in order.
-  static List<(double, double)> _near((double, double) p, List<double> xs, List<double> ys, List<double> m, [double min = 0, double max = double.infinity]) {
+  static List<(double, double)> _places((double, double) p, List<double> xs, List<double> ys, List<double> m, [double min = 0, double max = double.infinity]) {
     final (px, py) = p;
     final out = <(double, double)>[];
     (double, double)? best;
@@ -312,7 +361,7 @@ class TripFollower {
   static (List<double?>, Set<int>)? _placeStops(List<RoadStop> stops, GeoPoint start, List<double> xs, List<double> ys, List<double> m) {
     final places = [
       for (final s in stops)
-        if (s.location == null) const <double>[] else _asNearAsAny(_near(_flat(start, s.location!), xs, ys, m)),
+        if (s.location == null) const <double>[] else [for (final (x, _) in _places(_flat(start, s.location!), xs, ys, m)) x],
     ];
     if (places.every((p) => p.isEmpty)) return null;
     final first = List<double?>.filled(stops.length, null);
@@ -333,14 +382,11 @@ class TripFollower {
     }
     return (last, {for (var i = 0; i < stops.length; i++) if (first[i] != null && last[i]! - first[i]! > _onLine) i});
   }
-
-  static List<double> _asNearAsAny(List<(double, double)> near) {
-    final least = near.fold(double.infinity, (a, p) => math.min(a, p.$2));
-    return [for (final (m, d) in near) if (d <= least + _asNear) m];
-  }
 }
 
 double _hypot(double x, double y) => math.sqrt(x * x + y * y);
+
+double _apart((double, double) a, (double, double) b) => _hypot(a.$1 - b.$1, a.$2 - b.$2);
 
 /// [p] in metres east and north of [o]; flat, fine over some tens of
 /// kilometres.
