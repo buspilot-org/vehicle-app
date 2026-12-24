@@ -9,6 +9,7 @@ import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
 import '../onboarding/onboarding.dart';
+import '../road/followed_trip.dart' show PhoneFix;
 import '../road/kept_trip.dart';
 import '../road/on_road_screen.dart';
 import '../road/road_api.dart';
@@ -50,6 +51,7 @@ class ShiftHome extends StatefulWidget {
     this.carRoute,
     this.keepScreenOn,
     this.countPositions,
+    this.unsentFixes,
     this.dimScreen,
     this.charging,
     this.roadMap,
@@ -81,6 +83,10 @@ class ShiftHome extends StatefulWidget {
 
   /// See [RoadController.countPositions].
   final Future<int?> Function()? countPositions;
+
+  /// See [RoadController.unsentFixes]; asked only while this phone sends the
+  /// bus's positions.
+  final Future<List<PhoneFix>?> Function(DateTime after)? unsentFixes;
 
   /// See [OnRoadScreen.dimScreen].
   final Future<void> Function(bool dim)? dimScreen;
@@ -159,7 +165,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _detailsFor = null;
     _roadOpened = false;
     if (api != null && vehicleId != null) {
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, signInNeeded: () => _c.signInNeeded)
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, unsentFixes: _unsentFixes(), signInNeeded: () => _c.signInNeeded)
         ..addListener(_roadChanged);
       if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).
@@ -168,6 +174,12 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     }
     // The builder listens to the new controller from the next build on.
     if (rebuild && mounted) setState(() {});
+  }
+
+  /// This phone's own positions, as long as they are the bus's.
+  Future<List<PhoneFix>?> Function(DateTime)? _unsentFixes() {
+    final read = widget.unsentFixes;
+    return read == null ? null : (after) async => _c.tracksShift ? await read(after) : null;
   }
 
   /// The engine check last passed on to the shift (each answer once), and

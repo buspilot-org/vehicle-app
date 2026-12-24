@@ -62,6 +62,15 @@ object DeviceChannel {
                         main.post { result.success(n) }
                     }.start()
                 }
+                "waitingFixes" -> {
+                    val after = call.argument<Number>("after")?.toLong() ?: 0L
+                    val main = Handler(Looper.getMainLooper())
+                    val app = activity.applicationContext
+                    Thread {
+                        val fixes = waitingFixes(app, after)
+                        main.post { result.success(fixes) }
+                    }.start()
+                }
                 "openBatteryOptimizationSettings" -> {
                     // Lock task mode silently blocks other apps' activities.
                     if (KioskController.lockTaskState(activity) != "none") {
@@ -106,16 +115,45 @@ object DeviceChannel {
      * positions not sent yet. Only read; null when that is not possible, for
      * example after an SDK update that names them differently.
      */
-    private fun waitingPositions(context: Context): Int? {
+    private fun waitingPositions(context: Context): Int? =
+        readQueue(context, 0) { DatabaseUtils.queryNumEntries(it, "Position").toInt() }
+
+    /**
+     * Those positions after [after] (milliseconds), oldest first: where the
+     * phone was while nothing could be sent (vehicle-app#186). Null as above.
+     */
+    private fun waitingFixes(context: Context, after: Long): List<Map<String, Any?>>? =
+        readQueue(context, emptyList()) { db ->
+            db.rawQuery(
+                "SELECT latitude, longitude, time, accuracy, bearing FROM Position " +
+                    "WHERE time > ? AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY time, id",
+                arrayOf(after.toString()),
+            ).use { c ->
+                val fixes = ArrayList<Map<String, Any?>>(c.count)
+                while (c.moveToNext()) {
+                    fixes.add(
+                        mapOf(
+                            "lat" to c.getDouble(0),
+                            "lon" to c.getDouble(1),
+                            "time" to c.getLong(2),
+                            "accuracy" to if (c.isNull(3)) null else c.getDouble(3),
+                            "bearing" to if (c.isNull(4)) null else c.getDouble(4),
+                        ),
+                    )
+                }
+                fixes
+            }
+        }
+
+    /** Reads the SDK's queue; [none] before it exists, null when it cannot be read. */
+    private fun <T> readQueue(context: Context, none: T, read: (SQLiteDatabase) -> T): T? {
         val file = context.getDatabasePath("tracker.db")
-        if (!file.exists()) return 0
+        if (!file.exists()) return none
         return try {
             // Android's own handler deletes a database it finds broken: not
             // from here.
             val keepFile = DatabaseErrorHandler { }
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, keepFile).use {
-                DatabaseUtils.queryNumEntries(it, "Position").toInt()
-            }
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, keepFile).use(read)
         } catch (e: RuntimeException) {
             null
         }

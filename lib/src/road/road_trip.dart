@@ -68,6 +68,20 @@ class RoadStop {
   bool get reached => state == StopState.arrived || state == StopState.departed || state == StopState.passed;
 
   String label(String lang) => i18nText(name, lang);
+
+  /// This stop in [state] since [time], as the phone's own positions say.
+  RoadStop at(StopState state, DateTime time) => RoadStop(
+    sequence: sequence,
+    name: name,
+    state: state,
+    scheduledArrival: scheduledArrival,
+    scheduledDeparture: scheduledDeparture,
+    eta: eta,
+    arrivedAt: state == StopState.arrived ? time : arrivedAt,
+    departedAt: state == StopState.departed ? time : departedAt,
+    passedAt: state == StopState.passed ? time : passedAt,
+    location: location,
+  );
 }
 
 class RoadTrip {
@@ -148,6 +162,23 @@ class RoadTrip {
 
   /// Degrees from north, clockwise.
   final double? heading;
+
+  /// This trip moved on with the phone's own positions (`followTrip`): the
+  /// position is not missing then, only not sent yet.
+  RoadTrip followed({required List<RoadStop> stops, required GeoPoint bus, double? heading}) => RoadTrip(
+    id: id,
+    status: status,
+    stops: stops,
+    name: name,
+    offRoute: offRoute,
+    scheduledStart: scheduledStart,
+    startedAt: startedAt,
+    atStartStop: atStartStop,
+    atStartStopSince: atStartStopSince,
+    bus: bus,
+    heading: heading,
+    source: source,
+  );
 
   bool get active => status == 'active';
   bool get over => status == 'completed' || status == 'cancelled';
