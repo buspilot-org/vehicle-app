@@ -43,7 +43,7 @@
   "eventsCounts": "送信待ち {waiting}件 · 送信済み {sent}件",
   "eventsLastSent": "最終送信 {time}",
   "eventsDropped": "{count}件を破棄（キューが満杯）",
-  "eventsNoEngine": "エンジンURLが未設定です。イベントは端末に保存されます。",
+  "eventsNoEngine": "エンジンURLが未設定です。イベントは記録されません。",
   "eventsRetry": "{time}に再送信します",
   "tagsTitle": "タグ",
   "tagsNotConfigured": "タグIDが未設定のため、検出していません",

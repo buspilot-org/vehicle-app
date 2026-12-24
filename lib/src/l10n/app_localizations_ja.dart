@@ -127,7 +127,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get eventsNoEngine => 'エンジンURLが未設定です。イベントは端末に保存されます。';
+  String get eventsNoEngine => 'エンジンURLが未設定です。イベントは記録されません。';
 
   @override
   String eventsRetry(String time) {

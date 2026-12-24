@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventsNoEngine.
   ///
   /// In en, this message translates to:
-  /// **'No engine URL set: events stay on the phone.'**
+  /// **'No engine URL set: events are not recorded.'**
   String get eventsNoEngine;
 
   /// No description provided for @eventsRetry.

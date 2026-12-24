@@ -17,7 +17,9 @@ String plainMapStyle(String background) => jsonEncode({
 
 /// Decides when the map view uses [plainMapStyle] (vehicle-app#186):
 /// MapLibre draws nothing at all, not even our own line and stops, until a
-/// style has loaded, and without signal that may never happen.
+/// style has loaded, and without signal that may never happen. (On Android
+/// a style that loads only at MapLibre's own second try is not reported
+/// either; that counts as not loaded.)
 class StyleFallback {
   StyleFallback(this.onChange);
 
@@ -27,45 +29,64 @@ class StyleFallback {
   /// How long the map's own style may take.
   static const patience = Duration(seconds: 8);
 
-  /// On the plain style although there is a connection (the map's host is
-  /// slow or down): the map's own style is tried again this often.
+  /// The same when the last call to the engine failed: one kept on the phone
+  /// loads well within this, and the map view is shown only for a while.
+  static const patienceOffline = Duration(seconds: 2);
+
+  /// On the plain style: the map's own one is tried again after this long
+  /// with a connection, then after twice and four times as long. Each try
+  /// leaves the map empty for a moment.
   static const retryEvery = Duration(minutes: 2);
 
   bool plain = false;
   bool _offline = false;
   Timer? _timer;
 
-  /// The map's own style is being loaded (the first time, or another one).
-  void loading() {
+  /// How often in a row the map's own style did not load.
+  int _failures = 0;
+
+  /// The map's own style is to be shown (the first time, or another one for
+  /// a new theme or language). Without signal the plain one stays.
+  void wanted() {
+    if (plain && _offline) return;
+    _load();
+  }
+
+  void _load() {
     plain = false;
     _timer?.cancel();
-    _timer = Timer(patience, () {
+    _timer = Timer(_offline ? patienceOffline : patience, () {
       plain = true;
+      _failures++;
       _retryLater();
       onChange();
     });
   }
 
-  /// A style has loaded; [plain] says which.
-  void loaded() {
-    if (!plain) _timer?.cancel();
+  /// A style has loaded: the plain one ([wasPlain]) or the map's own. One
+  /// that is no longer wanted says nothing.
+  void loaded({required bool wasPlain}) {
+    if (wasPlain || plain) return;
+    _timer?.cancel();
+    _failures = 0;
   }
 
   /// Whether the last call to the engine failed. Once it goes through again,
-  /// the map's own style is tried at once.
+  /// the map's own style is tried at once; after another failure only now
+  /// and then (a weak signal that comes and goes).
   void connection({required bool offline}) {
     final back = _offline && !offline;
     _offline = offline;
-    if (back && plain) _tryAgain();
+    if (back && plain && _failures <= 1) _tryAgain();
   }
 
   void _retryLater() {
     _timer?.cancel();
-    _timer = Timer(retryEvery, () => _offline ? _retryLater() : _tryAgain());
+    _timer = Timer(retryEvery * (1 << (_failures - 1).clamp(0, 2)), () => _offline ? _retryLater() : _tryAgain());
   }
 
   void _tryAgain() {
-    loading();
+    _load();
     onChange();
   }
 

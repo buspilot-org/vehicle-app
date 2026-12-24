@@ -54,7 +54,7 @@
   "@eventsLastSent": {"placeholders": {"time": {"type": "String", "description": "Clock time, for example 08:15:02."}}},
   "eventsDropped": "{count} dropped (queue full)",
   "@eventsDropped": {"placeholders": {"count": {"type": "int", "description": "Events dropped because the queue was full."}}},
-  "eventsNoEngine": "No engine URL set: events stay on the phone.",
+  "eventsNoEngine": "No engine URL set: events are not recorded.",
   "eventsRetry": "retry {time}",
   "@eventsRetry": {"placeholders": {"time": {"type": "String", "description": "Clock time of the next attempt."}}},
   "tagsTitle": "Tags",

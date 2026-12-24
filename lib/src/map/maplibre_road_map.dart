@@ -63,11 +63,14 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
 
   /// Without it (no signal), the line and stops on a plain background.
   late final _fallback = StyleFallback(() {
-    if (!mounted) return;
-    // Nothing can be drawn until the other style is there.
-    _ready = false;
-    setState(() {});
+    if (mounted) setState(_newMap);
   });
+
+  /// Nothing can be drawn until the next style is there.
+  void _newMap() {
+    _c = null;
+    _ready = false;
+  }
 
   @override
   void didChangeDependencies() {
@@ -76,7 +79,10 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     final style = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness);
     if (style == _style) return;
     _style = style;
-    _fallback.loading();
+    if (!_fallback.plain) _ready = false;
+    final wasPlain = _fallback.plain;
+    _fallback.wanted();
+    if (wasPlain != _fallback.plain) _newMap();
   }
 
   @override
@@ -237,8 +243,12 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   Widget build(BuildContext context) {
     final d = widget.data;
     final start = d.bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
+    final plain = _fallback.plain;
     return MapLibreMap(
-      styleString: _fallback.plain ? plainMapStyle(_hex(context.brand.background)) : _style!,
+      // Another map for the plain style: on iOS a map whose first style never
+      // loads takes no other one.
+      key: ValueKey(plain),
+      styleString: plain ? plainMapStyle(_hex(context.brand.background)) : _style!,
       initialCameraPosition: CameraPosition(target: LatLng(start.lat, start.lon), zoom: MapLibreRoadMap.followZoom),
       myLocationEnabled: false,
       // Nothing to pan or zoom while driving; swipes go to the pages.
@@ -249,16 +259,18 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       doubleClickZoomEnabled: false,
       compassEnabled: false,
       attributionButtonPosition: AttributionButtonPosition.bottomRight,
-      onMapCreated: (c) => _c = c,
+      onMapCreated: (c) {
+        if (plain == _fallback.plain) _c = c;
+      },
       onStyleLoadedCallback: () async {
         final c = _c;
-        if (c == null || !mounted) return;
-        _fallback.loaded();
+        if (c == null || !mounted || plain != _fallback.plain) return;
+        _fallback.loaded(wasPlain: plain);
         _forget();
         _ready = false;
         // Draw what could be added; a missing layer was logged.
         await _addLayers(c);
-        if (!mounted) return;
+        if (!mounted || !identical(c, _c)) return;
         _ready = true;
         await _draw();
       },
