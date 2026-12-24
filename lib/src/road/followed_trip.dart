@@ -61,6 +61,10 @@ const _detour = 1.5;
 const _jumpFixes = 4;
 const _jumpAdvance = 150.0;
 
+/// More than [_near] ahead without a jump: the bus must have gone on this far
+/// along the line there, not only stand near it (m).
+const _goneOn = 50.0;
+
 /// Away from the line for longer than this, every way back to it farther on
 /// is a jump.
 const _awayAfter = Duration(seconds: 25);
@@ -175,17 +179,17 @@ class TripFollower {
   late DateTime _onLineAt;
   bool _away = false;
 
-  /// A jump that is not sure yet: where it began along the line, its last
-  /// position and how many.
-  ({double from, double m, (double, double) at, int count})? _jump;
+  /// How the bus last went along the line without a break: from where to
+  /// where, in how many positions more than [_jitter] apart; `back`: its last
+  /// move did not go the line's way.
+  ({double from, double m, (double, double) at, int count, bool back})? _run;
 
   /// Where that one was along the line; null when it was not on it.
   double? _before;
   bool _slow = false;
 
   /// The last position on the line, and when one last fitted [_progress].
-  PhoneFix? _last;
-  DateTime? _agreed;
+  PhoneFix? _last, _agreed;
   int _done = 0;
 
   /// The trip after [fixes] (oldest first; the ones given before and new
@@ -199,8 +203,11 @@ class TripFollower {
     if (last == null) return (trip: trip, current: false);
     final next = _base + 1;
     final nextKnown = next >= _stops.length || (_stopM[next] != null && !_unsure.contains(next));
-    bool recent(DateTime? t) => t != null && now.difference(t) <= (_slow ? _currentStanding : _currentFor);
-    final here = recent(last.time);
+    // Longer only while it still stands there.
+    bool recent(PhoneFix? f) =>
+        f != null &&
+        now.difference(f.time) <= (_slow && _apart(_at, _flat(line.first, f.point)) <= _onLine ? _currentStanding : _currentFor);
+    final here = recent(last);
     return (
       trip: trip.followed(stops: [..._stops], bus: here ? last.point : null, heading: here ? last.bearing : null, stale: trip.stale && !here),
       current: nextKnown && recent(_agreed),
@@ -234,7 +241,7 @@ class TripFollower {
     final before = _before;
     _before = m;
     if (m == null) {
-      _jump = null;
+      _run = null;
       if (fix.time.difference(_onLineAt) > _awayAfter) _away = true;
       return;
     }
@@ -243,23 +250,23 @@ class TripFollower {
     _onLineAt = fix.time;
     _last = fix;
     final near = _progress + _near + (_away ? 0 : _detour * gone);
-    final jumped = _jumped(m, here, near);
+    final run = _run = _goOn(m, here);
     if (before == null) return;
     final sure = math.min(before, m);
-    if (sure > near) {
-      if (!jumped) return;
-    } else if (sure > _progress) {
-      // Driving, it goes along the line's way (not against it, on the road
-      // back), and not farther than it moved.
-      if (moved > _jitter && m - before < 0.3 * moved || m - before > _detour * moved + _onLine) return;
+    if (sure > _progress) {
+      // Along the line's way (not against it, on the road back), and not
+      // farther than it moved.
+      if (run.back || m - before > _detour * moved + _onLine) return;
+      final far = sure > _progress + _near;
+      if (far && run.m - run.from < _goneOn) return;
+      if (sure > near && (run.count < _jumpFixes || run.m - run.from < _jumpAdvance || run.from <= _progress + _near)) return;
     }
-    _agreed = fix.time;
+    _agreed = fix;
     _away = false;
     if (sure > _progress) {
       _progress = sure;
       _sureAt = before <= m ? was : here;
       _farthest = _apart(here, _sureAt);
-      _jump = null;
     }
 
     if (_standing && (_stopM[_base] ?? double.infinity) + _leftBeyond < _progress) {
@@ -283,25 +290,17 @@ class TripFollower {
     if (stop != null && (!_standing || off(stop) < off(_base))) _reachStop(stop, StopState.arrived, fix.time);
   }
 
-  /// Whether the bus really is on a part of the line beyond [near].
-  bool _jumped(double m, (double, double) here, double near) {
-    final j = _jump;
-    if (m <= near) {
-      _jump = null;
-      return false;
-    }
-    if (j == null) {
-      _jump = (from: m, m: m, at: here, count: 1);
-      return false;
-    }
-    final moved = _apart(here, j.at);
-    if (moved > _jitter) {
-      final on = m - j.m;
-      _jump = on >= 0.5 * moved && on <= _detour * moved + _onLine
-          ? (from: j.from, m: m, at: here, count: j.count + 1)
-          : (from: m, m: m, at: here, count: 1);
-    }
-    return _jump!.count >= _jumpFixes && _jump!.m - _jump!.from >= _jumpAdvance;
+  /// [_run] with one more position on the line.
+  ({double from, double m, (double, double) at, int count, bool back}) _goOn(double m, (double, double) here) {
+    final r = _run;
+    if (r == null) return (from: m, m: m, at: here, count: 1, back: false);
+    final moved = _apart(here, r.at);
+    if (moved <= _jitter) return r;
+    final on = m - r.m;
+    final back = on < 0.3 * moved;
+    return back || on > _detour * moved + _onLine
+        ? (from: m, m: m, at: here, count: 1, back: back)
+        : (from: r.from, m: m, at: here, count: r.count + 1, back: false);
   }
 
   (double, double) _pointAt(double m) {

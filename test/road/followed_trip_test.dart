@@ -282,6 +282,111 @@ void main() {
       expect(follow(trip(line), line, [...parked, beat], now: beat.time.add(const Duration(minutes: 5))).current, isTrue);
     });
 
+    test('a halt beside the line after a gap, near the turn: no stop skipped', () {
+      final way = [at(0), at(2000), at(2000, 90), at(0, 90)];
+      final t = trip([at(0), at(500), at(1900), at(2000, 45), at(1000, 90), at(0, 90)]);
+      for (final x in [1650.0, 1750.0, 1850.0]) {
+        for (final y in [55.0, 65.0, 75.0]) {
+          for (final gap in [40, 240]) {
+            final halt = [
+              for (var i = 0; i < 12; i++) PhoneFix(point: at(x + (i.isEven ? 3 : 0), y), time: t0.add(Duration(seconds: gap + 10 * i))),
+            ];
+            expect(states(follow(t, way, halt).trip).skip(2), everyElement(up), reason: '$x/$y after $gap s');
+          }
+        }
+      }
+    });
+
+    test('a short detour against the road back, a position every 1 to 3 s: no stop skipped', () {
+      final way = [at(0), at(2000), at(2000, 90), at(0, 90)];
+      final t = trip([at(0), at(1000), at(1850), at(2000, 45), at(0, 90)]);
+      for (final s in [1, 2, 3]) {
+        final step = 7.0 * s;
+        final path = [
+          for (var x = step; x < 1700; x += step) at(x),
+          for (var y = 0.0; y < 90; y += step) at(1700, y),
+          for (var x = 1700.0; x < 1985; x += step) at(x, 90),
+        ];
+        final fixes = [for (final (i, p) in path.indexed) PhoneFix(point: p, time: t0.add(Duration(seconds: s * (i + 1))))];
+        expect(states(follow(t, way, fixes).trip), [dep, pas, up, up, up], reason: 'every $s s');
+      }
+    });
+
+    test('a halt far from the line: not said to be followed, no old place on the map', () {
+      final t = trip([at(0), at(1000), at(5000)]);
+      final away = [for (var x = 600.0; x < 3000; x += 90) at(x, 400)];
+      final f = follow(t, [at(0), at(5000)], drive([...east(90, 540), ...away, away.last, away.last, away.last]));
+      expect(f.current, isFalse);
+      expect(f.trip.bus, isNull);
+    });
+
+    test('normal drives with drifting GPS noise: every stop shown, none early, none late', () {
+      final winding = [for (var x = 0.0; x <= 6000; x += 20) at(x, 150 * sin(x / 180))];
+      final outAndBack = [for (var x = 0.0; x <= 3000; x += 20) at(x), for (var x = 2980.0; x >= 0; x -= 20) at(x)];
+      for (final (name, way, stopEvery) in [('winding', winding, 45), ('out and back', outAndBack, 50)]) {
+        double x(GeoPoint p) => (p.lon - at(0).lon) / (at(1).lon - at(0).lon);
+        double y(GeoPoint p) => (p.lat - at(0).lat) / (at(0, 1).lat - at(0).lat);
+        final along = [0.0];
+        for (var i = 1; i < way.length; i++) {
+          along.add(along.last + sqrt(pow(x(way[i]) - x(way[i - 1]), 2) + pow(y(way[i]) - y(way[i - 1]), 2)));
+        }
+        final stopAt = [for (var i = 0; i < way.length - 20; i += stopEvery) i, way.length - 1];
+        final t = trip([for (final i in stopAt) way[i]]);
+        for (final every in [1, 10]) {
+          for (final speed in [8.0, 25.0]) {
+            for (var seed = 0; seed < 8; seed++) {
+              final r = Random(seed);
+              double off() => sqrt(-2 * log(1 - r.nextDouble())) * cos(2 * pi * r.nextDouble());
+              final keep = exp(-every / 60);
+              var dx = 0.0, dy = 0.0, m = 0.0, halt = 0, stop = 1;
+              final fixes = <PhoneFix>[];
+              final truth = <double>[];
+              for (var s = 1; m < along.last - 1; s++) {
+                if (halt > 0) {
+                  halt--;
+                } else {
+                  final to = along[stopAt[stop]];
+                  if (m < to && m + speed >= to) {
+                    m = to;
+                    if (r.nextBool()) halt = 25;
+                    if (stop < stopAt.length - 1) stop++;
+                  } else {
+                    m = min(m + speed, along.last);
+                  }
+                }
+                if (s % every != 0) continue;
+                dx = keep * dx + 8 * sqrt(1 - keep * keep) * off();
+                dy = keep * dy + 8 * sqrt(1 - keep * keep) * off();
+                final i = max(1, along.indexWhere((a) => a >= m));
+                final f = (m - along[i - 1]) / (along[i] - along[i - 1]);
+                fixes.add(
+                  PhoneFix(
+                    point: at(x(way[i - 1]) * (1 - f) + x(way[i]) * f + dx, y(way[i - 1]) * (1 - f) + y(way[i]) * f + dy),
+                    time: t0.add(Duration(seconds: s)),
+                  ),
+                );
+                truth.add(m);
+              }
+              final follower = TripFollower.of(t, way)!;
+              final why = '$name, every $every s, $speed m/s, seed $seed';
+              final passedAt = <int, DateTime>{};
+              for (var n = 1; n <= fixes.length; n++) {
+                final now = fixes[n - 1].time;
+                final base = lastReached(follower.follow(fixes.sublist(0, n), now).trip);
+                expect(along[stopAt[base]] - truth[n - 1], lessThan(80), reason: 'early: stop $base, $why');
+                for (var i = 1; i < stopAt.length - 1; i++) {
+                  if (truth[n - 1] > along[stopAt[i]] + 50) passedAt.putIfAbsent(i, () => now);
+                  if (passedAt[i] case final since? when base < i) {
+                    expect(now.difference(since).inSeconds, lessThan(90), reason: 'late: stop $i, $why');
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
     test('a long trip with many positions is quick', () {
       final way = [for (var i = 0; i <= 5000; i++) at(i * 10)];
       final t = trip([for (var i = 0; i <= 50; i++) at(i * 1000)]);
