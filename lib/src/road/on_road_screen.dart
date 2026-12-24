@@ -595,7 +595,9 @@ class _RoadBodyState extends State<_RoadBody> {
         : controller.signedOut
         ? l.roadSignedOut
         : controller.offline
-        ? (controller.keptAt != null ? l.roadOfflineKept(planTime(controller.keptAt!)) : l.roadOffline)
+        ? (controller.followsPhone
+              ? l.roadOfflineFollowing
+              : controller.keptAt != null ? l.roadOfflineKept(planTime(controller.keptAt!)) : l.roadOffline)
         : null;
     // With it, how many positions wait on the phone (vehicle-app#186).
     final kept = positionsKeptText(l, controller);

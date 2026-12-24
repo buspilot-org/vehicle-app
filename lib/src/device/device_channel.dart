@@ -1,6 +1,7 @@
 import 'package:buspilot_battery/buspilot_battery.dart';
 import 'package:flutter/services.dart';
 
+import '../road/followed_trip.dart' show PhoneFix;
 import 'battery_snapshot.dart';
 
 enum LockTaskState { none, pinned, locked }
@@ -91,6 +92,20 @@ class DeviceChannel {
   Future<int?> waitingPositions() async {
     try {
       return await _channel.invokeMethod<int>('waitingPositions');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  /// The positions behind [waitingPositions] taken after [after], oldest
+  /// first: where the phone was while nothing could be sent. Null where that
+  /// is not known.
+  Future<List<PhoneFix>?> waitingFixes(DateTime after) async {
+    try {
+      final rows = await _channel.invokeListMethod<Object?>('waitingFixes', {'after': after.millisecondsSinceEpoch});
+      return rows == null ? null : [for (final r in rows) ?PhoneFix.fromMap(r)];
     } on MissingPluginException {
       return null;
     } on PlatformException {

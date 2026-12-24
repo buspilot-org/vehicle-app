@@ -9,6 +9,7 @@ import '../check/system_check.dart';
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
 import '../onboarding/onboarding.dart';
+import '../road/followed_trip.dart' show PhoneFix;
 import '../road/kept_trip.dart';
 import '../road/on_road_screen.dart';
 import '../road/road_api.dart';
@@ -50,6 +51,7 @@ class ShiftHome extends StatefulWidget {
     this.carRoute,
     this.keepScreenOn,
     this.countPositions,
+    this.unsentFixes,
     this.dimScreen,
     this.charging,
     this.roadMap,
@@ -81,6 +83,10 @@ class ShiftHome extends StatefulWidget {
 
   /// See [RoadController.countPositions].
   final Future<int?> Function()? countPositions;
+
+  /// See [RoadController.unsentFixes]; asked only while this phone sends the
+  /// bus's positions.
+  final Future<List<PhoneFix>?> Function(DateTime after)? unsentFixes;
 
   /// See [OnRoadScreen.dimScreen].
   final Future<void> Function(bool dim)? dimScreen;
@@ -150,6 +156,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     final vehicleId = _c.phase == ShiftPhase.inShift ? _c.shift?.vehicleId : null;
     final shiftId = vehicleId == null ? null : _c.shift?.id;
     if (_road?.vehicleId == vehicleId && _road?.shiftId == shiftId && _road?.api == api) return;
+    final wasShift = _road?.shiftId;
+    final wasVehicle = _road?.vehicleId;
     unawaited(_carRoute?.dispose());
     _carRoute = null;
     _road?.removeListener(_roadChanged);
@@ -159,7 +167,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _detailsFor = null;
     _roadOpened = false;
     if (api != null && vehicleId != null) {
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, signInNeeded: () => _c.signInNeeded)
+      // Another bus in the same shift: positions from before are not its own.
+      final since = shiftId == wasShift && vehicleId != wasVehicle ? _c.now : _c.shift?.startedAt;
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, unsentFixes: _unsentFixes(since), signInNeeded: () => _c.signInNeeded)
         ..addListener(_roadChanged);
       if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).
@@ -168,6 +178,14 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     }
     // The builder listens to the new controller from the next build on.
     if (rebuild && mounted) setState(() {});
+  }
+
+  /// This phone's own positions, as long as they are the bus's: from [since]
+  /// on (the queue may still hold ones from another bus).
+  Future<List<PhoneFix>?> Function(DateTime)? _unsentFixes(DateTime? since) {
+    final read = widget.unsentFixes;
+    if (read == null) return null;
+    return (after) async => _c.tracksShift ? await read(since != null && since.isAfter(after) ? since : after) : null;
   }
 
   /// The engine check last passed on to the shift (each answer once), and

@@ -565,6 +565,7 @@ class _AppHomeState extends State<AppHome> {
       roadApi: _roadApi,
       keptTrips: KeptTrips(),
       countPositions: carScreen ? null : DeviceChannel().waitingPositions,
+      unsentFixes: carScreen || !Platform.isAndroid ? null : DeviceChannel().waitingFixes,
       keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
       dimScreen: carScreen ? null : DeviceChannel().dimScreen,
       charging: carScreen ? null : () async => (await DeviceChannel().readBattery())?.isPlugged ?? false,

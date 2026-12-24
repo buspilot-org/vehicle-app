@@ -2029,6 +2029,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The end of a drive is saved on this phone. It goes to the office when the same person signs in.';
 
   @override
+  String get roadOfflineFollowing =>
+      'No connection. The next stop is shown from this phone\'s location.';
+
+  @override
   String roadOfflineKept(String time) {
     return 'No connection. Shown as of $time. The screen updates by itself.';
   }

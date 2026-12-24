@@ -582,6 +582,7 @@
   "signInBackToDrive": "運行に戻る",
   "signInDriveGoesOn": "ログインの手続き中も、運行と位置情報はそのまま続きます。",
   "signInEndWaits": "運行の終了の記録をこの端末に保存しています。同じ人がログインすると、事務所に送られます。",
+  "roadOfflineFollowing": "通信できません。\n次の停留所は、この端末の位置情報をもとに表示しています。",
   "roadOfflineKept": "通信できません。{time}時点の表示です。\nつながると自動で更新されます。",
   "roadStripLabel": "{total} 停留所のうち {passed} 停留所を通過",
   "roadStopsDone": "{count} 停留所 済み",

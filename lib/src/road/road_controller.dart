@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../check/system_check.dart';
 import '../map/geo_point.dart';
+import 'followed_trip.dart';
 import 'kept_trip.dart';
 import 'road_api.dart';
 import 'road_trip.dart';
@@ -30,6 +31,8 @@ class RoadController extends ChangeNotifier {
     this.kept,
     this.shiftId,
     this.countPositions,
+    this.unsentFixes,
+    this.followEvery = const Duration(seconds: 10),
     this.signInNeeded,
   }) : _clock = clock ?? DateTime.now;
 
@@ -48,6 +51,20 @@ class RoadController extends ChangeNotifier {
   /// That number, counted after each failed call; null while calls go
   /// through.
   int? keptPositions;
+
+  /// This phone's positions after a time that are not sent yet, oldest
+  /// first; null: not known, or not this bus's (a car screen, an assistant's
+  /// phone, iOS). While the engine cannot be reached they move the trip
+  /// shown on ([TripFollower], vehicle-app#186).
+  final Future<List<PhoneFix>?> Function(DateTime after)? unsentFixes;
+
+  /// How often they are read then (on the phone only: no mobile data).
+  final Duration followEvery;
+
+  /// After the last of them was sent, the engine gets this long to work
+  /// them in before its answer counts alone: the next stop shown does not
+  /// jump back for a moment when the signal returns.
+  static const catchUpFor = Duration(minutes: 1);
 
   /// Whether the shift has lost its session (`ShiftController.signInNeeded`).
   final bool Function()? signInNeeded;
@@ -113,8 +130,121 @@ class RoadController extends ChangeNotifier {
   /// another bus (vehicle-app#132).
   int checkRefusals = 0;
 
-  /// The running (or due) trip; null when there is none.
+  /// The running (or due) trip; null when there is none. While the engine
+  /// cannot be reached, moved on with the phone's own positions.
   RoadTrip? trip;
+
+  /// [trip] as the engine sent it: what is kept on the phone, and what the
+  /// phone's own positions are applied to.
+  RoadTrip? _sent;
+
+  /// The phone's own positions since [_sent]'s last stop, read while the
+  /// engine cannot be reached; empty: [trip] is [_sent].
+  final List<PhoneFix> _fixes = [];
+  Timer? _follow;
+  bool _reading = false;
+
+  /// Since when none of [_fixes] waits to be sent any more.
+  DateTime? _allSentAt;
+
+  /// The next stop comes from the phone's own positions, and they say where
+  /// the bus is now.
+  bool followsPhone = false;
+  TripFollower? _follower;
+
+  /// The engine's [t] is the trip now (null: none).
+  void _show(RoadTrip? t) {
+    if (t == null || !t.active || t.id != _sent?.id) _fixes.clear();
+    _sent = t;
+    trip = t;
+    followsPhone = false;
+    if (t == null || !t.active || unsentFixes == null) {
+      _follower = null;
+      return;
+    }
+    // The line is needed once the signal is gone: loaded while it is there
+    // (once per trip).
+    _lineWantedFor = t.id;
+    if (_fixes.isEmpty) {
+      _follower = null;
+      return;
+    }
+    final l = lineFor == t.id ? line : null;
+    if (!identical(_follower?.trip, t) || !identical(_follower?.line, l)) _follower = TripFollower.of(t, l);
+    final f = _follower?.follow(_fixes, now);
+    if (f == null) return;
+    trip = f.trip;
+    followsPhone = f.current;
+  }
+
+  /// Reads the phone's own positions while the engine cannot be reached, and
+  /// after that until it has them.
+  void _followPhone() {
+    if (_disposed || unsentFixes == null || !(_sent?.active ?? false) || !(offline || _fixes.isNotEmpty)) {
+      _follow?.cancel();
+      _follow = null;
+      return;
+    }
+    if (_polling) _follow ??= Timer.periodic(followEvery, (_) => _readFixes());
+    unawaited(_readFixes());
+  }
+
+  Future<void> _readFixes() async {
+    final t = _sent;
+    final from = t == null ? null : followFrom(t);
+    if (t == null || from == null || _reading || _disposed) return;
+    _reading = true;
+    try {
+      // The last one again: still there, it is not sent yet.
+      final after = _fixes.isEmpty ? from : _fixes.last.time.subtract(const Duration(milliseconds: 1));
+      List<PhoneFix>? read;
+      try {
+        read = await unsentFixes!(after);
+      } on Object {
+        read = null;
+      }
+      final now = _sent;
+      // Another trip, or none, meanwhile.
+      if (_disposed || now == null || now.id != t.id || !now.active) return;
+      final last = _fixes.lastOrNull?.time ?? from;
+      // One dated ahead (a wrong clock) would hide all that follow.
+      final latest = this.now.add(const Duration(minutes: 1));
+      final fresh = [...?read?.where((f) => f.time.isAfter(last) && !f.time.isAfter(latest))];
+      if (offline) {
+        _allSentAt = null;
+      } else if (_fixes.isEmpty) {
+        // The engine is there and nothing was followed: its answer counts.
+        return;
+      } else if (read == null || read.isEmpty) {
+        final since = _allSentAt ??= this.now;
+        if ((read != null && _caughtUp(now)) || this.now.difference(since).abs() >= catchUpFor) {
+          _fixes.clear();
+          _show(now);
+          _followPhone();
+          _notify();
+        }
+        return;
+      } else {
+        _allSentAt = null;
+      }
+      if (_fixes.isEmpty && fresh.isEmpty) return;
+      // Also without new ones: they may no longer say where the bus is now.
+      _fixes.addAll(fresh);
+      _show(now);
+      _notify();
+    } finally {
+      _reading = false;
+    }
+  }
+
+  /// The engine's [t] says as much about the stops as the trip shown.
+  bool _caughtUp(RoadTrip t) {
+    final shown = trip;
+    if (shown == null) return true;
+    final a = lastReached(t);
+    final b = lastReached(shown);
+    return a > b || (a == b && (a < 0 || t.stops[a].state == shown.stops[a].state || t.stops[a].state != StopState.arrived));
+  }
 
   /// The route line of [lineFor] (vehicle-app#127); empty when the engine
   /// has none. Loaded only for a trip whose map has been shown, once.
@@ -209,7 +339,7 @@ class RoadController extends ChangeNotifier {
   void tripEnded(String tripInstanceId) {
     _endedHere.add(tripInstanceId);
     if (trip?.id == tripInstanceId) {
-      trip = null;
+      _show(null);
       unawaited(_keep());
     }
     _notify();
@@ -251,7 +381,6 @@ class RoadController extends ChangeNotifier {
     final last = k.trip.stops.lastOrNull;
     final end = last?.scheduledArrival ?? last?.scheduledDeparture;
     if (end != null && now.isAfter(end.add(keptAfterEnd))) return;
-    trip = k.trip;
     _keptTrip = k.trip;
     _keptTripAt = k.keptAt;
     _keptLine = k.line;
@@ -259,10 +388,12 @@ class RoadController extends ChangeNotifier {
       line = k.line;
       lineFor = k.trip.id;
     }
+    _show(k.trip);
     keptAt = k.keptAt;
     offline = true;
     _notify();
     unawaited(_countPositions());
+    _followPhone();
   }
 
   /// What is kept on the phone now (by identity: a 304 gives the same trip).
@@ -281,7 +412,7 @@ class RoadController extends ChangeNotifier {
     final store = kept;
     final sid = shiftId;
     if (store == null || sid == null || _disposed) return;
-    final t = trip;
+    final t = _sent;
     if (t == null) {
       if (_keptTrip == null && _forgot) return;
       _keptTrip = null;
@@ -295,7 +426,11 @@ class RoadController extends ChangeNotifier {
     if (identical(t, _keptTrip) && identical(l, _keptLine)) return;
     final at = now;
     final written = _keptWrittenAt;
-    final sameTrip = _keptTrip?.id == t.id && identical(l, _keptLine);
+    // A stop reached is kept at once: the phone's own positions carry on
+    // from it after a restart without signal, and the ones before it are
+    // sent and gone by then.
+    final known = _keptTrip;
+    final sameTrip = known != null && known.id == t.id && identical(l, _keptLine) && followFrom(known) == followFrom(t);
     if (sameTrip && written != null && at.difference(written).abs() < keepEvery) return;
     // Only the line is new: the trip is still as of when it came.
     final tripAt = identical(t, _keptTrip) ? (_keptTripAt ?? at) : at;
@@ -329,6 +464,8 @@ class RoadController extends ChangeNotifier {
     _run++;
     _poll?.cancel();
     _poll = null;
+    _follow?.cancel();
+    _follow = null;
   }
 
   Future<void> refresh() async {
@@ -348,7 +485,7 @@ class RoadController extends ChangeNotifier {
         // Still running: keep it. Otherwise (over, gone, or back to another
         // status) the check below says what runs now.
         if (t != null && t.active && !_endedHere.contains(t.id)) {
-          trip = t;
+          _show(t);
           offline = false;
           _failures = 0;
           return;
@@ -360,7 +497,7 @@ class RoadController extends ChangeNotifier {
       if (_disposed) return;
       check = c;
       _checkedAt = now;
-      trip = t == null || t.over || _endedHere.contains(t.id) ? null : t;
+      _show(t == null || t.over || _endedHere.contains(t.id) ? null : t);
       offline = false;
       _failures = 0;
     } on EngineCheckException catch (e) {
@@ -371,7 +508,7 @@ class RoadController extends ChangeNotifier {
       _refused = e.status == 401;
       if (_refused) checkRefusals++;
       if (e.status == 403 || e.status == 404) {
-        trip = null;
+        _show(null);
         _checkedAt = null;
         offline = false;
         checkRefusals++;
@@ -402,6 +539,7 @@ class RoadController extends ChangeNotifier {
         unawaited(_keep());
       }
       _notify();
+      _followPhone();
       unawaited(_loadLine());
     }
   }

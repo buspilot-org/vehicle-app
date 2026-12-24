@@ -680,6 +680,7 @@
   "signInBackToDrive": "Back to the drive",
   "signInDriveGoesOn": "The drive and the bus location go on while you sign in.",
   "signInEndWaits": "The end of a drive is saved on this phone. It goes to the office when the same person signs in.",
+  "roadOfflineFollowing": "No connection. The next stop is shown from this phone's location.",
   "roadOfflineKept": "No connection. Shown as of {time}. The screen updates by itself.",
   "@roadOfflineKept": {"placeholders": {"time": {"type": "String", "description": "Clock time the trip was last received, e.g. 07:42."}}},
   "roadStripLabel": "{passed} of {total} stops done",

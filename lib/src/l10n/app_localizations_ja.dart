@@ -1896,6 +1896,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInEndWaits => '運行の終了の記録をこの端末に保存しています。同じ人がログインすると、事務所に送られます。';
 
   @override
+  String get roadOfflineFollowing => '通信できません。\n次の停留所は、この端末の位置情報をもとに表示しています。';
+
+  @override
   String roadOfflineKept(String time) {
     return '通信できません。$time時点の表示です。\nつながると自動で更新されます。';
   }

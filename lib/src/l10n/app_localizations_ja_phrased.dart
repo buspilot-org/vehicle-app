@@ -1704,6 +1704,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get signInEndWaits => _p(super.signInEndWaits);
 
   @override
+  String get roadOfflineFollowing => _p(super.roadOfflineFollowing);
+
+  @override
   String roadOfflineKept(String time) => _p(super.roadOfflineKept(time));
 
   @override
