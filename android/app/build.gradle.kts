@@ -6,6 +6,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push (README, "Notices from the office"): on when the build has the Firebase
+// config of this app. Without the file the app builds and runs without push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release signing with the Play upload key (see README, "Release (Android)").
 // Values come from environment variables first, then from the git-ignored
 // android/key.properties. Without a keystore, release builds are signed with

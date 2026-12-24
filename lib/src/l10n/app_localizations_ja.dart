@@ -2429,4 +2429,132 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get personalPhoneConfirmButton => '変える';
+
+  @override
+  String get noticesTitle => '事務所からのお知らせ';
+
+  @override
+  String get noticesHint => '事務所からの連絡を読みます';
+
+  @override
+  String noticesNew(int count) {
+    return '事務所から新しいお知らせが$count件あります。';
+  }
+
+  @override
+  String get noticesRead => '読む';
+
+  @override
+  String get noticesEmpty => '今はお知らせがありません。';
+
+  @override
+  String get noticesNotLoaded => '今はお知らせを表示できません。電波が届くと表示されます。';
+
+  @override
+  String get noticeNew => '新しい';
+
+  @override
+  String get noticeForYou => 'あなたへ';
+
+  @override
+  String get noteTitle => '事務所へのメモ';
+
+  @override
+  String get noteRowHint => 'この運行であったことを書き残します';
+
+  @override
+  String get noteWhoReads => '事務所と、この運行の乗務員だけが読めます。';
+
+  @override
+  String get noteLabel => 'メモ';
+
+  @override
+  String get noteHint => '例：今日は学校で保護者のお迎えがありました';
+
+  @override
+  String get noteSend => '事務所に送る';
+
+  @override
+  String get noteSent => 'メモが事務所に届きました。';
+
+  @override
+  String get noteWaits => 'この端末に保存しました。電波が届くと送ります。';
+
+  @override
+  String get noteWaitingTag => 'まだ送っていません';
+
+  @override
+  String get noteWaitingLater => '事務所へのメモがこの端末に残っています。電波が届くと自動で送ります。操作はいりません。';
+
+  @override
+  String get noteUndelivered => '事務所へのメモが届きませんでした。必要なら事務所に連絡してください。';
+
+  @override
+  String get notesOfShift => 'この運行のメモ';
+
+  @override
+  String get notesNotLoaded => '送ったメモは、今は表示できません。';
+
+  @override
+  String get lateButton => '乗客に遅れを知らせる';
+
+  @override
+  String get lateHint => 'この便を待っている乗客にお知らせが届きます';
+
+  @override
+  String get lateMinutes => 'どのくらい遅れていますか？';
+
+  @override
+  String lateMinutesChoice(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String get lateReason => '理由';
+
+  @override
+  String get lateReasonTraffic => '道路の混雑';
+
+  @override
+  String get lateReasonWeather => '天候';
+
+  @override
+  String get lateReasonManyRiders => '乗客が多い';
+
+  @override
+  String get lateReasonOther => '理由を書かない';
+
+  @override
+  String get latePreview => '乗客に届く文';
+
+  @override
+  String get lateUndoHint => '送ってから20秒の間は、やめることができます。';
+
+  @override
+  String get lateSend => '送る';
+
+  @override
+  String lateWaits(int minutes) {
+    return 'まもなく乗客にお知らせします：約$minutes分の遅れ';
+  }
+
+  @override
+  String lateOut(String time, int minutes) {
+    return '$timeに乗客にお知らせしました：約$minutes分の遅れ';
+  }
+
+  @override
+  String get lateUndo => 'やめる';
+
+  @override
+  String get lateWithdraw => '取り消す';
+
+  @override
+  String get lateNotSent => '乗客には送っていません。';
+
+  @override
+  String get lateWithdrawn => 'お知らせを取り消しました。乗客にはもう表示されません。';
+
+  @override
+  String get lateSwitchedOff => 'ここでは、乗客へのお知らせは事務所が送ります。事務所に連絡してください。';
 }

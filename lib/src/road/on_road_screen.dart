@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
 import '../shift/shift_models.dart' show i18nText;
+import '../ui/crew_menu.dart' show MenuDot;
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'maps_link.dart';
@@ -40,6 +41,7 @@ class OnRoadScreen extends StatefulWidget {
     this.holdWhileMoving = true,
     this.map,
     this.openMaps,
+    this.newNotices = false,
   });
 
   final RoadController controller;
@@ -47,6 +49,10 @@ class OnRoadScreen extends StatefulWidget {
   /// Opens a Google Maps link (vehicle-app#182); null: no button. Answers
   /// false when nothing opened.
   final Future<bool> Function(Uri uri)? openMaps;
+
+  /// New notices from the office (vehicle-app#213): a small dot on the
+  /// shift details, only while the bus stands.
+  final bool newNotices;
 
   /// Draws the map view; null: no map view (a build without maps, tests).
   final RoadMapBuilder? map;
@@ -419,7 +425,15 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
                     IconButton(
                       key: const Key('road-shift-details'),
                       tooltip: l.roadShiftDetails,
-                      icon: const Icon(Icons.badge_outlined),
+                      icon: widget.newNotices && (_stopped || !widget.holdWhileMoving)
+                          ? Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                const Icon(Icons.badge_outlined),
+                                Positioned(top: 0, right: 0, child: MenuDot(key: const Key('road-notices-dot'), label: l.noticeNew)),
+                              ],
+                            )
+                          : const Icon(Icons.badge_outlined),
                       onPressed: _onDetails,
                     ),
                 ],

@@ -186,6 +186,11 @@ abstract class ShiftApi {
   /// ([ShiftApiError.notAllowed] for a trip any bus may run).
   Future<String> endTripEarly(String tripInstanceId, {String? reason});
 
+  /// Saves a note to the office with the shift (`add_shift_note`,
+  /// server#427). [id] is made on the phone: sent again, it is saved once.
+  /// [writtenAt]: when it was written (a note sent later).
+  Future<void> addShiftNote({required String id, required String shiftId, required String body, required DateTime writtenAt});
+
   Future<Shift> joinShift(String shiftId);
 
   /// The shift, or null when the user may no longer see it.
@@ -479,6 +484,14 @@ class SupabaseShiftApi implements ShiftApi {
     final r = await _client.rpc('end_trip_early', params: {'p_trip_instance_id': tripInstanceId, 'p_reason': reason});
     return (r as Map)['status'] as String;
   });
+
+  @override
+  Future<void> addShiftNote({required String id, required String shiftId, required String body, required DateTime writtenAt}) => _call(
+    () => _client.rpc<dynamic>(
+      'add_shift_note',
+      params: {'p_id': id, 'p_shift_id': shiftId, 'p_body': body, 'p_written_at': writtenAt.toUtc().toIso8601String()},
+    ),
+  );
 
   @override
   Future<Shift> joinShift(String shiftId) => _call(() async {

@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../messages/crew_messages.dart';
+import '../messages/messages_models.dart' show ShiftNote;
 import '../setup/setup_payload.dart';
 import '../setup/setup_store.dart';
 import '../tracking/shift_watch.dart' show ShiftWatchResult;
@@ -45,6 +47,7 @@ class ShiftController extends ChangeNotifier {
     String? busScreenDeviceId,
     this.stream,
     this.askShiftOpen,
+    this.messages,
     ShiftOutbox? outbox,
   }) : _clock = clock ?? DateTime.now,
        _deviceId = busScreenDeviceId,
@@ -65,6 +68,16 @@ class ShiftController extends ChangeNotifier {
   /// A shift end (or an assistant leaving) of the signed-in person was made
   /// without signal and waits to be sent; nothing for them to do.
   bool get endWaiting => _sender.endWaiting;
+
+  /// A note to the office waits to be sent; nothing to do.
+  bool get noteWaiting => _sender.noteWaiting;
+
+  /// A note to the office never arrived: said until they close it.
+  bool get noteUndelivered => _sender.noteUndelivered;
+
+  /// Notices, late messages and notes (vehicle-app#21); null on a bus
+  /// screen, which has none. This controller says who is signed in.
+  final CrewMessages? messages;
 
   /// What waits is an assistant leaving (for the note).
   bool get leaveWaiting => _sender.waitingLeave;
@@ -314,6 +327,7 @@ class ShiftController extends ChangeNotifier {
       // A sign-out while this load waited: nothing kept for them.
       if (api.userId == userId) await _keepOwnName(userId, staff!);
       unawaited(_markOwnSignIn(userId));
+      if (api.userId == userId) messages?.signedIn(userId);
       // A shift end that waits goes first (a shared phone signs out then).
       if (await _sendWaiting()) return;
       if (!await _restoreShift()) {
@@ -411,6 +425,7 @@ class ShiftController extends ChangeNotifier {
       staff = s;
       role = s?.operator.role;
       if (s != null) await _keepOwnName(uid, s);
+      if (s != null && api.userId == uid) messages?.signedIn(uid);
       return s != null;
     } on ShiftApiException {
       return false;
@@ -578,7 +593,7 @@ class ShiftController extends ChangeNotifier {
 
   void _onError(ShiftApiException e) {
     if (e.error == ShiftApiError.signedOut) {
-      if (_sender.waiting) endWaitsForSignIn = true;
+      if (_sender.waiting && !_sender.onlyNotes) endWaitsForSignIn = true;
       phase = ShiftPhase.signedOut;
       if (setup.phone == PhoneKind.shelf) unawaited(_noteEndForSignIn().then((_) => notifyListeners()));
     } else {
@@ -659,6 +674,7 @@ class ShiftController extends ChangeNotifier {
     if (_sender.waiting) await _sender.flush().timeout(const Duration(seconds: 5), onTimeout: () => false);
     await store.setSessionKeptFor(null);
     await _forgetKept();
+    await messages?.leaving();
     await api.signOut();
     // Again: a load that was under way may have kept them meanwhile.
     await _forgetKept();
@@ -827,6 +843,7 @@ class ShiftController extends ChangeNotifier {
     switch (e) {
       case ShiftStreamEvent.changed:
         checkShift();
+        unawaited(messages?.refresh());
       case ShiftStreamEvent.gone:
         // Ended, or no longer this person's: read it. Still open (a moment
         // the engine had not caught up): follow it again.
@@ -862,6 +879,8 @@ class ShiftController extends ChangeNotifier {
       return;
     }
     checkShift();
+    // Without the stream nobody says that a notice came.
+    if (!streamLive) unawaited(messages?.refresh());
   }
 
   /// The engine's check names the bus's open shift ([openShiftId], null:
@@ -907,6 +926,7 @@ class ShiftController extends ChangeNotifier {
   /// The app came back: the shift again, unless it was read just now.
   void resume() {
     _inBackground = false;
+    messages?.resumed();
     if (_sender.waiting) unawaited(sendWaiting());
     if (shift == null) unawaited(_watchIdle());
     if (shift == null || phase != ShiftPhase.inShift) return;
@@ -1135,7 +1155,10 @@ class ShiftController extends ChangeNotifier {
 
   @override
   void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
+    if (_disposed) return;
+    // However it came to that (a sign-out, a session that ended).
+    if (phase == ShiftPhase.signedOut && shift == null) messages?.signedOut();
+    super.notifyListeners();
   }
 
   @override
@@ -1144,6 +1167,7 @@ class ShiftController extends ChangeNotifier {
     stopPolling();
     _stopIdleWatch();
     _sender.dispose();
+    messages?.dispose();
     super.dispose();
   }
 }

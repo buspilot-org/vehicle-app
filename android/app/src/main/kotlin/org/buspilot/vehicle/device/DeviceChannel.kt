@@ -1,6 +1,7 @@
 package org.buspilot.vehicle.device
 
 import android.app.Activity
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -30,6 +31,17 @@ object DeviceChannel {
         MethodChannel(engine.dartExecutor.binaryMessenger, NAME).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDeviceState" -> result.success(deviceState(activity))
+                "createNoticeChannel" -> {
+                    // Quiet: no sound, nothing pops up. Making it again only
+                    // renames it; the person's own settings stay.
+                    val id = call.argument<String>("id")
+                    val name = call.argument<String>("name")
+                    if (id != null && name != null) {
+                        activity.getSystemService(NotificationManager::class.java)
+                            .createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW))
+                    }
+                    result.success(null)
+                }
                 "enterKiosk" -> {
                     KioskController.enter(activity)
                     result.success(null)

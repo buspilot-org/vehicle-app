@@ -56,6 +56,33 @@ extension ShiftControllerOutbox on ShiftController {
     return uid != null && await outbox.endWaits(uid, shiftId);
   }
 
+  /// A note to the office about [shiftId] (vehicle-app#215), with the time
+  /// it was written. True: with the office; false: it waits in the [outbox]
+  /// for signal. Throws [ShiftApiException] when the server refuses it.
+  Future<bool> sendNote(String shiftId, String text) => _sender.sendNote(
+    OutboxItem(
+      kind: OutboxKind.note,
+      userId: _person ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
+      shiftId: shiftId,
+      clientId: newClientId(),
+      at: _clock(),
+      text: text,
+    ),
+  );
+
+  /// The notes about [shiftId] that wait on this phone, newest first.
+  Future<List<ShiftNote>> waitingNotes(String shiftId) async {
+    final uid = _person;
+    if (uid == null) return const [];
+    return [
+      for (final i in (await outbox.itemsOf(uid)).reversed)
+        if (i.kind == OutboxKind.note && i.shiftId == shiftId) ShiftNote(id: i.clientId, body: i.text!, at: i.at, userId: uid, waiting: true),
+    ];
+  }
+
+  /// Closes the note about a message to the office that did not arrive.
+  Future<void> dismissUndeliveredNote() => _sender.dismissUndeliveredNote();
+
   /// Closes the note about an end-of-drive check the server refused.
   Future<void> dismissUndelivered() => _sender.dismissUndelivered();
 

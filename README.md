@@ -51,6 +51,7 @@ accept `http://`.
 | `lib/src/config/` | Settings (Buspilot address, positions, engine, tag IDs) |
 | `lib/src/setup/` | Phone setup: sign in first (the build's service, the person's operators), QR code from Office or by hand, registering a shared phone, the app mode, the phone's tracking ID |
 | `lib/src/shift/` | Staff sign-in, check-in, takeover, checklists, crew mode, end of shift (Supabase RPCs) |
+| `lib/src/messages/` | Messages between the office, the crew and the riders: notices with push, telling riders about a delay, notes to the office |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
 
@@ -64,6 +65,16 @@ Staff sign in on any phone and start a **shift** on a vehicle (concept: internal
 - **Tracking ID:** one per phone (`bpv-` and 32 hex digits), made on first use and bound to the operator by the server at the first `start_shift`. The engine takes positions from it only while it belongs to an open shift that tracks.
 - **Crew mode:** on a vehicle without sign-in (installed tracker or dedicated phone) the driver checks in without positions from the phone. An assistant joins the driver's shift by scanning the "code for assistants" on the driver's phone; the assistant's phone never sends positions.
 - **End:** the driver runs the shift-end checklists and ends the shift, which stops tracking. While the app is in front it checks the shift every minute and when it comes back; a shift that the server ended (automatically, by a takeover, or in Office) stops tracking and shows a notice.
+
+### Messages
+
+Between the office, the crew and the riders (vehicle-app#21; server: `crew_notice`, `late_message`, `shift_note` in the server repository). Not on bus screens.
+
+- **While driving:** nothing pops up, and the driver can read, choose or type nothing while the bus moves. A page or dialog that is open closes when the bus starts moving (`WhileStanding`); a note keeps its text for the next stop. An assistant's phone does not drive, so theirs stay usable.
+- **Notices from the office:** listed in the app, new ones first; opening the list marks them as read. At a stop a small dot on the shift details says there is a new one. The list is read again when the engine's stream says something changed, when a push arrives, and when the app comes to the front.
+- **Push** (Android, Firebase Cloud Messaging): the notification only says that a notice came, never its text, on a quiet channel (`office_notices`). The phone's push target belongs to the sign-in: `register_crew_push` after sign-in, `remove_crew_push` before every sign-out, also the automatic one on a shared phone. The phone then gives the target up itself and tries again until that worked, so a sign-out without signal ends the pushes too. Push needs the app's Firebase config ([Build config](#build-config)); without it the app works as before, without push.
+- **Telling riders about a delay:** minutes and a reason, no free text, with a preview in Japanese and English. It goes out 20 seconds after sending and can be stopped until then; later it can be taken back. The office can switch this off.
+- **Notes to the office:** saved with the shift, readable by the office and the shift's crew. They may name children: the text is not kept on the phone once it is sent. Without signal a note waits in the outbox (`shift_outbox.dart`, as a shift end does) and is sent with the time it was written.
 
 ### Positions
 
@@ -476,6 +487,11 @@ Two git-ignored files, passed with `--dart-define-from-file` by
   locally, use Cloudflare's test keys: `1x00000000000000000000AA` (always
   passes) or `3x00000000000000000000FF` (always asks for a tick).
 - `config/review.json`: the app review setup, below.
+
+Push for notices from the office needs a third file, read by Gradle:
+`android/app/google-services.json`, the Firebase config of the Android app
+`org.buspilot.vehicle` (no secrets). Without it the app builds and runs
+without push, and the release script says so.
 
 ### Sign-in for app review
 

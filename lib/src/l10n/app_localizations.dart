@@ -4435,6 +4435,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change'**
   String get personalPhoneConfirmButton;
+
+  /// No description provided for @noticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices from the office'**
+  String get noticesTitle;
+
+  /// No description provided for @noticesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read what the office wrote'**
+  String get noticesHint;
+
+  /// No description provided for @noticesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{There is a new notice from the office.} other{There are {count} new notices from the office.}}'**
+  String noticesNew(int count);
+
+  /// No description provided for @noticesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get noticesRead;
+
+  /// No description provided for @noticesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notices right now.'**
+  String get noticesEmpty;
+
+  /// No description provided for @noticesNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices can\'t be shown right now. They appear once there is signal.'**
+  String get noticesNotLoaded;
+
+  /// No description provided for @noticeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get noticeNew;
+
+  /// No description provided for @noticeForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get noticeForYou;
+
+  /// No description provided for @noteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note to the office'**
+  String get noteTitle;
+
+  /// No description provided for @noteRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down what happened on this drive'**
+  String get noteRowHint;
+
+  /// No description provided for @noteWhoReads.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the office and the crew of this drive can read it.'**
+  String get noteWhoReads;
+
+  /// No description provided for @noteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteLabel;
+
+  /// No description provided for @noteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: a child was picked up at school today'**
+  String get noteHint;
+
+  /// No description provided for @noteSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to the office'**
+  String get noteSend;
+
+  /// No description provided for @noteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The note is with the office.'**
+  String get noteSent;
+
+  /// No description provided for @noteWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It is sent once there is signal.'**
+  String get noteWaits;
+
+  /// No description provided for @noteWaitingTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent yet'**
+  String get noteWaitingTag;
+
+  /// No description provided for @noteWaitingLater.
+  ///
+  /// In en, this message translates to:
+  /// **'A note to the office is still on this phone. It is sent once there is signal; there is nothing to do.'**
+  String get noteWaitingLater;
+
+  /// No description provided for @noteUndelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'A note did not reach the office. If it matters, please contact the office.'**
+  String get noteUndelivered;
+
+  /// No description provided for @notesOfShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes of this drive'**
+  String get notesOfShift;
+
+  /// No description provided for @notesNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes already sent can\'t be shown right now.'**
+  String get notesNotLoaded;
+
+  /// No description provided for @lateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell riders about a delay'**
+  String get lateButton;
+
+  /// No description provided for @lateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders who wait for this trip get a message'**
+  String get lateHint;
+
+  /// No description provided for @lateMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'About how late?'**
+  String get lateMinutes;
+
+  /// No description provided for @lateMinutesChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String lateMinutesChoice(int minutes);
+
+  /// No description provided for @lateReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get lateReason;
+
+  /// No description provided for @lateReasonTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy traffic'**
+  String get lateReasonTraffic;
+
+  /// No description provided for @lateReasonWeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get lateReasonWeather;
+
+  /// No description provided for @lateReasonManyRiders.
+  ///
+  /// In en, this message translates to:
+  /// **'Many riders'**
+  String get lateReasonManyRiders;
+
+  /// No description provided for @lateReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t say'**
+  String get lateReasonOther;
+
+  /// No description provided for @latePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders read this'**
+  String get latePreview;
+
+  /// No description provided for @lateUndoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can stop it for 20 seconds after sending.'**
+  String get lateUndoHint;
+
+  /// No description provided for @lateSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get lateSend;
+
+  /// No description provided for @lateWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders will be told in a moment: about {minutes} min late.'**
+  String lateWaits(int minutes);
+
+  /// No description provided for @lateOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders were told at {time}: about {minutes} min late.'**
+  String lateOut(String time, int minutes);
+
+  /// No description provided for @lateUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t send'**
+  String get lateUndo;
+
+  /// No description provided for @lateWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get lateWithdraw;
+
+  /// No description provided for @lateNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'It was not sent to riders.'**
+  String get lateNotSent;
+
+  /// No description provided for @lateWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders no longer see the message.'**
+  String get lateWithdrawn;
+
+  /// No description provided for @lateSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the office writes to riders here. Please contact the office.'**
+  String get lateSwitchedOff;
 }
 
 class _AppLocalizationsDelegate

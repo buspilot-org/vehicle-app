@@ -378,6 +378,21 @@ class FakeShiftApi implements ShiftApi {
     return status;
   }
 
+  /// Notes saved with [addShiftNote], by their ID; [noteError] refuses them.
+  final Map<String, ({String shiftId, String body, DateTime writtenAt})> notes = {};
+  ShiftApiException? noteError;
+
+  @override
+  Future<void> addShiftNote({required String id, required String shiftId, required String body, required DateTime writtenAt}) async {
+    _needSession();
+    _maybeFail();
+    final e = noteError;
+    if (e != null) throw e;
+    calls.add('note $body');
+    notes[id] = (shiftId: shiftId, body: body, writtenAt: writtenAt);
+    _maybeLoseReply();
+  }
+
   @override
   Future<Shift> joinShift(String id) async {
     _maybeFail();
