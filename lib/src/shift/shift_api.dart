@@ -109,6 +109,9 @@ abstract class ShiftApi {
 
   Future<void> verifyCode(String email, String code);
 
+  /// Signs in with the tokens a staff card opened (vehicle-app#204).
+  Future<void> openSession({required String accessToken, required String refreshToken});
+
   /// Password sign-in, only for app store reviewers (server#64): the server
   /// refuses it for every other account.
   Future<void> signInWithPassword(String email, String password, {String? captchaToken});
@@ -255,6 +258,10 @@ class SupabaseShiftApi implements ShiftApi {
   @override
   Future<void> verifyCode(String email, String code) =>
       _answered(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
+
+  @override
+  Future<void> openSession({required String accessToken, required String refreshToken}) =>
+      _answered(() => _client.auth.setSession(refreshToken, accessToken: accessToken));
 
   @override
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) =>

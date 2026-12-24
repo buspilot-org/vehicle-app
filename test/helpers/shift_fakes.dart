@@ -4,6 +4,7 @@ import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:buspilot_vehicle/src/shift/shift_tracking.dart';
+import 'package:buspilot_vehicle/src/shift/staff_card.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -145,6 +146,17 @@ class FakeShiftApi implements ShiftApi {
 
   /// The only password [signInWithPassword] accepts.
   String reviewPassword = 'review-secret';
+
+  /// Who signs in with [openSession]'s next tokens, and the calls.
+  String cardUser = 'u1';
+  final List<String> openedSessions = [];
+
+  @override
+  Future<void> openSession({required String accessToken, required String refreshToken}) async {
+    openedSessions.add('$accessToken $refreshToken');
+    _maybeFail();
+    user = cardUser;
+  }
 
   @override
   Future<void> signInWithPassword(String email, String password, {String? captchaToken}) async {
@@ -631,3 +643,46 @@ Checklist fullAlcoholCheck({ChecklistMoment moment = ChecklistMoment.shiftStart,
     ChecklistItem(id: 'f6', key: 'instructions', label: {'ja': '指示事項', 'en': 'Instructions given'}, kind: ItemKind.text, required: false),
   ],
 );
+
+/// A scripted `card-sign-in` (vehicle-app#204): the answers in order.
+class FakeCardApi implements StaffCardApi {
+  CardNext nextStep = CardNext.pin;
+
+  /// Errors of the next [next] calls.
+  final List<CardError> nextErrors = [];
+  int asked = 0;
+
+  /// Errors of the next [signIn] calls that got through; then a session.
+  final List<CardException> errors = [];
+
+  /// Every try that was sent: the PIN, or start code and new PIN.
+  final List<String> sent = [];
+  bool offline = false;
+
+  /// Holds an answer until completed.
+  Completer<void>? gate;
+
+  @override
+  Future<CardNext> next({required String phoneSecret, required String cardSecret}) async {
+    asked++;
+    if (offline) throw const CardException(CardError.notSent);
+    if (nextErrors.isNotEmpty) throw CardException(nextErrors.removeAt(0));
+    return nextStep;
+  }
+
+  @override
+  Future<CardSession> signIn({
+    required String phoneSecret,
+    required String cardSecret,
+    String? pin,
+    String? startCode,
+    String? newPin,
+    required bool Function() mayGo,
+  }) async {
+    if (offline || !mayGo()) throw const CardException(CardError.notSent);
+    sent.add(pin ?? '$startCode $newPin');
+    await gate?.future;
+    if (errors.isNotEmpty) throw errors.removeAt(0);
+    return const CardSession(accessToken: 'a', refreshToken: 'r');
+  }
+}

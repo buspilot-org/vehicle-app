@@ -2468,6 +2468,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsUnlockButton => 'Show';
 
   @override
+  String get cardSignIn => 'Sign in with your staff card';
+
+  @override
+  String get emailSignIn => 'Sign in with email';
+
+  @override
+  String get cardScanHint =>
+      'Hold the QR code on your card in front of the camera.';
+
+  @override
+  String get scanLightOn => 'Turn the light on';
+
+  @override
+  String get scanLightOff => 'Turn the light off';
+
+  @override
+  String get cardPin => 'Type your 4-digit PIN.';
+
+  @override
+  String get cardStartCode => 'Type the start code from your office.';
+
+  @override
+  String get cardNewPin => 'Choose a 4-digit PIN to use from now on.';
+
+  @override
+  String get cardNewPinAgain => 'Type the same PIN once more.';
+
+  @override
+  String get cardWorking => 'Checking…';
+
+  @override
+  String cardTyped(int typed, int length) {
+    return '$typed of $length digits typed';
+  }
+
+  @override
+  String get cardDeleteDigit => 'Delete one digit';
+
+  @override
+  String get cardNoSignal =>
+      'You can sign in once there is signal. Please wait a moment.';
+
+  @override
+  String get cardNoSignalEnded =>
+      'There was no signal. Where there is signal, please scan your card again.';
+
+  @override
+  String get cardNotACard =>
+      'This doesn\'t look like a staff card. Please check the card and scan it again.';
+
+  @override
+  String get cardWrongPin => 'That PIN doesn\'t match. Please try again.';
+
+  @override
+  String cardWait(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Please try again in about $minutes minutes.',
+      one: 'Please try again in about a minute.',
+    );
+    return '$_temp0 If you are in a hurry, call your office.';
+  }
+
+  @override
+  String get cardLocked =>
+      'This card can\'t be used right now. Ask your office for a start code.';
+
+  @override
+  String get cardWrongStartCode =>
+      'That start code doesn\'t match. Please try again.';
+
+  @override
+  String get cardStartCodeEnded =>
+      'This start code no longer works. Ask your office for a new one.';
+
+  @override
+  String get cardPinTooEasy =>
+      'Please choose another one. Repeated digits, runs like 1234 and years can\'t be used.';
+
+  @override
+  String get cardPinsDiffer =>
+      'The two PINs weren\'t the same. Please choose again.';
+
+  @override
+  String get cardNotValid => 'This card doesn\'t work. Please ask your office.';
+
+  @override
+  String get cardUseEmail =>
+      'Your card can\'t be used right now. You can sign in with email.';
+
+  @override
+  String get cardBusy => 'It\'s busy right now. Please try again in a moment.';
+
+  @override
+  String get cardOnceMore =>
+      'That didn\'t get through. Please type it once more.';
+
+  @override
+  String get cardPhoneNotRegistered =>
+      'Cards don\'t work on this phone. Please sign in with email.';
+
+  @override
+  String get signedOutIdle => 'Signed out, because no drive had started.';
+
+  @override
   String get sharedPhoneRegistering => 'Registering this phone…';
 
   @override

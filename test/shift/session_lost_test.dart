@@ -30,11 +30,11 @@ void main() {
     watch = null;
   });
 
-  ShiftController make({SetupPayload setup = testSetup}) {
+  ShiftController make({SetupPayload setup = testSetup, String? busScreenDeviceId}) {
     final ask = watch;
     final c = ShiftController(
       askShiftOpen: ask == null ? null : () async => ask(),
-      api: api, store: store, setup: setup, tracking: tracking, clock: () => now);
+      api: api, store: store, setup: setup, tracking: tracking, busScreenDeviceId: busScreenDeviceId, clock: () => now);
     addTearDown(c.dispose);
     return c;
   }
@@ -159,7 +159,7 @@ void main() {
     expect(again.endWaitsForSignIn, isFalse);
   });
 
-  test('restart with an end that waits for the sign-in: said on the own phone, not on a shared one', () async {
+  test('restart with an end that waits for the sign-in: said on the own phone, and on a shared one (vehicle-app#204)', () async {
     final c = await inShift();
     api.user = null;
     await c.checkShift();
@@ -171,7 +171,16 @@ void main() {
     expect(own.endWaitsForSignIn, isTrue);
     final shared = make(setup: testSetup.copyWith(phone: PhoneKind.shelf));
     await shared.init();
-    expect(shared.endWaitsForSignIn, isFalse);
+    expect(shared.endWaitsForSignIn, isTrue);
+    // Also after someone else signed in and out again.
+    api.user = 'u2';
+    await shared.retry();
+    await shared.signOut();
+    expect(shared.endWaitsForSignIn, isTrue);
+    // Not on a bus screen.
+    final bus = make(setup: testSetup.copyWith(phone: PhoneKind.shelf), busScreenDeviceId: 'bps-1');
+    await bus.init();
+    expect(bus.endWaitsForSignIn, isFalse);
   });
 
   test('ending with a refused session: the sign-in says the end waits; when it works again, all goes on', () async {

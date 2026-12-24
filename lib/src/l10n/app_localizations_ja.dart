@@ -2320,6 +2320,94 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsUnlockButton => '表示する';
 
   @override
+  String get cardSignIn => 'スタッフカードでログイン';
+
+  @override
+  String get emailSignIn => 'メールでログイン';
+
+  @override
+  String get cardScanHint => 'カードの QR コードをカメラに写してください。';
+
+  @override
+  String get scanLightOn => 'ライトをつける';
+
+  @override
+  String get scanLightOff => 'ライトを消す';
+
+  @override
+  String get cardPin => '暗証番号（4 けた）を入力してください。';
+
+  @override
+  String get cardStartCode => '事務所でもらった開始コードを入力してください。';
+
+  @override
+  String get cardNewPin => 'これから使う暗証番号を 4 けたで決めてください。';
+
+  @override
+  String get cardNewPinAgain => '同じ暗証番号をもう一度入力してください。';
+
+  @override
+  String get cardWorking => '確認しています…';
+
+  @override
+  String cardTyped(int typed, int length) {
+    return '$length けたのうち $typed けた入力しました';
+  }
+
+  @override
+  String get cardDeleteDigit => '1 文字消す';
+
+  @override
+  String get cardNoSignal => '電波がつながるとログインできます。このまま少しお待ちください。';
+
+  @override
+  String get cardNoSignalEnded => '電波がつながりませんでした。つながるところで、もう一度カードを写してください。';
+
+  @override
+  String get cardNotACard => 'スタッフカードの QR コードではないようです。カードを確かめて、もう一度写してください。';
+
+  @override
+  String get cardWrongPin => '暗証番号がちがうようです。もう一度入力してください。';
+
+  @override
+  String cardWait(int minutes) {
+    return '$minutes 分ほどおいて、もう一度お試しください。お急ぎのときは事務所に連絡してください。';
+  }
+
+  @override
+  String get cardLocked => 'このカードは今使えません。事務所で開始コードをもらってください。';
+
+  @override
+  String get cardWrongStartCode => '開始コードがちがうようです。もう一度入力してください。';
+
+  @override
+  String get cardStartCodeEnded => 'この開始コードは使えなくなりました。事務所で新しいコードをもらってください。';
+
+  @override
+  String get cardPinTooEasy => '別の番号にしてください。同じ数字や続き番号、年の番号は使えません。';
+
+  @override
+  String get cardPinsDiffer => '2 回の番号がちがうようです。もう一度決めてください。';
+
+  @override
+  String get cardNotValid => 'このカードは使えません。事務所に確認してください。';
+
+  @override
+  String get cardUseEmail => 'カードは今使えません。メールでログインできます。';
+
+  @override
+  String get cardBusy => 'ただいま混み合っています。少しおいて、もう一度お試しください。';
+
+  @override
+  String get cardOnceMore => '確認がとれませんでした。もう一度入力してください。';
+
+  @override
+  String get cardPhoneNotRegistered => 'この端末ではカードを使えません。メールでログインしてください。';
+
+  @override
+  String get signedOutIdle => '運行が始まらなかったので、ログアウトしました。';
+
+  @override
   String get sharedPhoneRegistering => 'この端末を登録しています…';
 
   @override

@@ -4232,6 +4232,174 @@ abstract class AppLocalizations {
   /// **'Show'**
   String get settingsUnlockButton;
 
+  /// No description provided for @cardSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your staff card'**
+  String get cardSignIn;
+
+  /// No description provided for @emailSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email'**
+  String get emailSignIn;
+
+  /// No description provided for @cardScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the QR code on your card in front of the camera.'**
+  String get cardScanHint;
+
+  /// No description provided for @scanLightOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light on'**
+  String get scanLightOn;
+
+  /// No description provided for @scanLightOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light off'**
+  String get scanLightOff;
+
+  /// No description provided for @cardPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your 4-digit PIN.'**
+  String get cardPin;
+
+  /// No description provided for @cardStartCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the start code from your office.'**
+  String get cardStartCode;
+
+  /// No description provided for @cardNewPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a 4-digit PIN to use from now on.'**
+  String get cardNewPin;
+
+  /// No description provided for @cardNewPinAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the same PIN once more.'**
+  String get cardNewPinAgain;
+
+  /// No description provided for @cardWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get cardWorking;
+
+  /// No description provided for @cardTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'{typed} of {length} digits typed'**
+  String cardTyped(int typed, int length);
+
+  /// No description provided for @cardDeleteDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete one digit'**
+  String get cardDeleteDigit;
+
+  /// No description provided for @cardNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'You can sign in once there is signal. Please wait a moment.'**
+  String get cardNoSignal;
+
+  /// No description provided for @cardNoSignalEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no signal. Where there is signal, please scan your card again.'**
+  String get cardNoSignalEnded;
+
+  /// No description provided for @cardNotACard.
+  ///
+  /// In en, this message translates to:
+  /// **'This doesn\'t look like a staff card. Please check the card and scan it again.'**
+  String get cardNotACard;
+
+  /// No description provided for @cardWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'That PIN doesn\'t match. Please try again.'**
+  String get cardWrongPin;
+
+  /// No description provided for @cardWait.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Please try again in about a minute.} other{Please try again in about {minutes} minutes.}} If you are in a hurry, call your office.'**
+  String cardWait(int minutes);
+
+  /// No description provided for @cardLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This card can\'t be used right now. Ask your office for a start code.'**
+  String get cardLocked;
+
+  /// No description provided for @cardWrongStartCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That start code doesn\'t match. Please try again.'**
+  String get cardWrongStartCode;
+
+  /// No description provided for @cardStartCodeEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This start code no longer works. Ask your office for a new one.'**
+  String get cardStartCodeEnded;
+
+  /// No description provided for @cardPinTooEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose another one. Repeated digits, runs like 1234 and years can\'t be used.'**
+  String get cardPinTooEasy;
+
+  /// No description provided for @cardPinsDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'The two PINs weren\'t the same. Please choose again.'**
+  String get cardPinsDiffer;
+
+  /// No description provided for @cardNotValid.
+  ///
+  /// In en, this message translates to:
+  /// **'This card doesn\'t work. Please ask your office.'**
+  String get cardNotValid;
+
+  /// No description provided for @cardUseEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your card can\'t be used right now. You can sign in with email.'**
+  String get cardUseEmail;
+
+  /// No description provided for @cardBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s busy right now. Please try again in a moment.'**
+  String get cardBusy;
+
+  /// No description provided for @cardOnceMore.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t get through. Please type it once more.'**
+  String get cardOnceMore;
+
+  /// No description provided for @cardPhoneNotRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards don\'t work on this phone. Please sign in with email.'**
+  String get cardPhoneNotRegistered;
+
+  /// No description provided for @signedOutIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out, because no drive had started.'**
+  String get signedOutIdle;
+
   /// No description provided for @sharedPhoneRegistering.
   ///
   /// In en, this message translates to:

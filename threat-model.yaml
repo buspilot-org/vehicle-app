@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:d4c8c507e553f92ca8ec1e2996e014f9974794c997067ddbe2cef4b6e03b3470
+prose_version: threat-model.md@sha256:3d6aae001e824cdebe35628d300b57485a62b30be2943408cc82904386f01aa5
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 184
+  documented: 189
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -234,6 +234,30 @@ entry_points:
       kind: documented
       source: README "Registered shared phones"
     obligation_id: ob-none-p-shared-phone-secret-the-server-takes-it-o
+- id: staff card (QR code)
+  component: staff-sign-in
+  parameters:
+  - name: the card's secret
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — server (the card and the PIN are checked there); sent only to the setup's service, P-CARD-IN-MEMORY-ONLY
+    provenance:
+      kind: documented
+      source: README "Staff card sign-in"
+    obligation_id: ob-none-server-the-card-and-the-pin-are-checked-the
+- id: card sign-in keys
+  component: staff-sign-in
+  parameters:
+  - name: the PIN, the start code, a new PIN
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — server (wrong tries are counted there); digits only, P-CARD-IN-MEMORY-ONLY
+    provenance:
+      kind: documented
+      source: README "Staff card sign-in"
+    obligation_id: ob-none-server-wrong-tries-are-counted-there-digits
 - id: build service
   component: phone-setup
   parameters:
@@ -1165,6 +1189,19 @@ adversaries:
   provenance:
     kind: documented
     source: README "Registered shared phones"
+- name: person-who-finds-or-copies-a-staff-card
+  scope: in
+  capabilities:
+  - scan it on a registered shared phone of the operator
+  - try PINs
+  excluded_capabilities:
+  - the PIN
+  - the driver's mailbox
+  goals:
+  - sign in as the driver (the server counts the tries and locks the card)
+  provenance:
+    kind: documented
+    source: lib/src/shift/staff_card.dart header
 - name: thief-of-a-phone
   scope: out
   capabilities:
@@ -1585,7 +1622,7 @@ properties_claimed:
   - bus-screen
   - phone-setup
   tier: security-critical
-  conditions: a shelf phone signs out after each shift; a bus screen forgets the person picked; set up again signs out
+  conditions: a shelf phone signs out after each shift and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out
     and forgets a shared phone's secret
   violation_symptoms:
   - x-session-left-behind
@@ -1605,6 +1642,17 @@ properties_claimed:
   provenance:
     kind: documented
     source: lib/src/setup/shared_phone.dart header; README "Registered shared phones"
+- id: P-CARD-IN-MEMORY-ONLY
+  kind: confidentiality
+  components:
+  - staff-sign-in
+  tier: security-critical
+  conditions: the card, the PIN and the start code are only in memory, go only to card-sign-in of the setup's service, and are forgotten after the sign-in, on cancel and after 2 minutes without signal or a key press; a PIN is tried again by itself only when nothing was sent
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: lib/src/shift/staff_card.dart header; lib/src/shift/staff_card_sign_in.dart header; README "Staff card sign-in"
 - id: P-CAPTCHA-VIEW-CONFINED
   kind: integrity
   components:
@@ -1761,7 +1809,7 @@ properties_disclaimed:
   - shift-app
   - staff-sign-in
   statement: 'authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until
-    the shift ends on a shelf phone and until "sign out" on a personal one; a checklist answer, the alcohol check included,
+    the shift ends on a shelf phone (or 15 minutes after the sign-in without one) and until "sign out" on a personal one; a checklist answer, the alcohol check included,
     names the signed-in person'
   conditions: 'shift-app, staff-sign-in. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical
@@ -1884,6 +1932,14 @@ downstream_responsibilities:
   provenance:
     kind: documented
     source: README "Registered shared phones"; server README, "Shared phones"
+- id: R-STAFF-CARD
+  component: staff-sign-in
+  statement: 'a card and its PIN belong to one driver: do not photograph the card or write the PIN on it; when a card is lost,
+    cancel it in Office'
+  enforces: []
+  provenance:
+    kind: documented
+    source: README "Staff card sign-in"
 - id: R-DEDICATED-PHONE-SETUP
   component: dedicated-phone
   statement: 'set dedicated phones up as the guide says: no accounts on the phone, the app as device owner, kiosk mode on
