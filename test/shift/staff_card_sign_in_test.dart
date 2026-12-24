@@ -361,6 +361,28 @@ void main() {
     await end(tester);
   });
 
+  testWidgets('the app rests while an answer is on its way: nobody is signed in long after', (tester) async {
+    await open(tester);
+    await scanCard(tester);
+    cards.gate = Completer();
+    await type(tester, '4071');
+    now = now.add(const Duration(minutes: 10));
+    cards.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('card-sign-in')), findsOneWidget);
+    expect(api.openedSessions, isEmpty);
+    expect(api.givenUpSessions, ['r']);
+
+    // The same while asking what the card needs.
+    cards.nextGate = Completer();
+    await scanCard(tester);
+    now = now.add(const Duration(minutes: 10));
+    cards.nextGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('card-sign-in')), findsOneWidget);
+    await end(tester);
+  });
+
   testWidgets('a note does not wait for the next driver', (tester) async {
     cards.errors.add(const CardException(CardError.locked));
     await open(tester);
@@ -406,8 +428,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump();
     expect(find.text('Checking…'), findsOneWidget);
-    // However long the answer takes: the result counts.
-    await wait(tester, const Duration(minutes: 3));
+    // As long as a request may take: the result counts.
+    await wait(tester, const Duration(seconds: 30));
     cards.gate!.complete();
     await tester.pumpAndSettle();
     expect(c.phase, ShiftPhase.checkIn);

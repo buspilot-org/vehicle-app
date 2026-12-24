@@ -649,7 +649,11 @@ class ShiftController extends ChangeNotifier {
     await _load();
   }
 
-  Future<void> signOut() async {
+  /// Once at a time: a second one would end after the next person's sign-in.
+  Future<void> signOut() => _signingOut ??= _signOutNow().whenComplete(() => _signingOut = null);
+  Future<void>? _signingOut;
+
+  Future<void> _signOutNow() async {
     // A shift end that waits is sent first when it can be at once; else it
     // waits for this person's next sign-in on the phone.
     if (_sender.waiting) await _sender.flush().timeout(const Duration(seconds: 5), onTimeout: () => false);

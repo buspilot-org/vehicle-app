@@ -263,24 +263,48 @@ class SupabaseShiftApi implements ShiftApi {
   Future<void> verifyCode(String email, String code) =>
       _answered(() => _client.auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email));
 
+  /// The library's `setSession` stores the session whenever its answer comes,
+  /// even minutes after we stopped waiting: over the session of the next
+  /// person. So the token is checked first, and stored only when that
+  /// answered in time and nothing else happened meanwhile.
   @override
-  Future<void> openSession({required String accessToken, required String refreshToken}) {
-    final opening = _client.auth.setSession(refreshToken, accessToken: accessToken);
-    // A wait that ran out does not stop the library: it may still sign in.
-    unawaited(
-      opening.then<void>((_) async {
-        if (_givenUp.remove(refreshToken)) await signOut();
-      }, onError: (_) {}),
-    );
-    return _answered(() => opening);
+  Future<void> openSession({required String accessToken, required String refreshToken}) async {
+    final attempt = ++_opening;
+    final user = (await _answered(() => _client.auth.getUser(accessToken))).user;
+    if (attempt != _opening || user == null) throw const ShiftApiException(ShiftApiError.signedOut);
+    final session = Session(accessToken: accessToken, refreshToken: refreshToken, user: user, tokenType: 'bearer');
+    if (!session.isExpired && _client.auth.currentUser?.id != user.id) {
+      // Stores it without another request.
+      await _client.auth.recoverSession(jsonEncode(session.toJson()));
+    } else {
+      // The phone's clock is wrong, or an older session of the same person is
+      // still there: only the library's own way renews and stores it then.
+      var waiting = true;
+      final setting = _client.auth.setSession(refreshToken, accessToken: accessToken);
+      unawaited(
+        setting.then<void>((r) async {
+          final late = r.session?.accessToken;
+          if (!waiting && late != null && _client.auth.currentSession?.accessToken == late) await signOut();
+        }, onError: (_) {}),
+      );
+      try {
+        await _answered(() => setting);
+      } finally {
+        waiting = false;
+      }
+    }
+    _opened = (from: refreshToken, accessToken: _client.auth.currentSession?.accessToken);
   }
 
-  final Set<String> _givenUp = {};
+  /// The latest try to open a session; an older one no longer counts.
+  int _opening = 0;
+  ({String from, String? accessToken})? _opened;
 
   @override
   Future<void> giveUpSession(String refreshToken) async {
-    _givenUp.add(refreshToken);
-    if (_client.auth.currentSession?.refreshToken == refreshToken) await signOut();
+    _opening++;
+    final o = _opened;
+    if (o != null && o.from == refreshToken && o.accessToken != null && _client.auth.currentSession?.accessToken == o.accessToken) await signOut();
   }
 
   @override

@@ -91,6 +91,19 @@ void main() {
     c.dispose();
   });
 
+  testWidgets('two sign-outs at once are one: the next sign-in stays', (tester) async {
+    final c = await signedIn(tester);
+    final first = c.signOut();
+    expect(identical(c.signOut(), first), isTrue);
+    await first;
+    await c.verifyCode('a@example.org', '123456');
+    await pass(tester, const Duration(seconds: 6));
+    expect(c.phase, ShiftPhase.checkIn);
+    await c.signOut();
+    expect(c.phase, ShiftPhase.signedOut);
+    c.dispose();
+  });
+
   testWidgets('changed to a shared phone: counts from then', (tester) async {
     final c = await signedIn(tester, phone: PhoneKind.personal);
     await pass(tester, const Duration(hours: 1));

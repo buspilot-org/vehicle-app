@@ -211,6 +211,7 @@ class StaffCardSignIn extends ChangeNotifier {
     _card = _pin = _startCode = _newPin = null;
     _digits = '';
     _sent = false;
+    _sentAt = null;
     noSignal = false;
     _stopLimit();
     _wake();
@@ -221,6 +222,14 @@ class StaffCardSignIn extends ChangeNotifier {
     _until = _clock().add(keepFor);
     _limit?.cancel();
     _limit = Timer(keepFor, _timeUp);
+  }
+
+  /// The answer to a sent PIN came only after the app had rested: the driver
+  /// is long gone.
+  DateTime? _sentAt;
+  bool get _tooLate {
+    final at = _sentAt;
+    return at != null && _clock().difference(at) >= keepFor;
   }
 
   void _stopLimit() {
@@ -250,6 +259,8 @@ class StaffCardSignIn extends ChangeNotifier {
     while (true) {
       try {
         final r = await f();
+        // The answer may come long after, when the app rested.
+        check();
         return run == _run ? r : null;
       } on Exception catch (e) {
         if (run != _run) return null;
@@ -325,6 +336,7 @@ class StaffCardSignIn extends ChangeNotifier {
             check();
             if (run != _run) return false;
             _sent = true;
+            _sentAt = _clock();
             _stopLimit();
             // It goes through: no longer waiting for signal.
             noSignal = false;
@@ -335,6 +347,7 @@ class StaffCardSignIn extends ChangeNotifier {
         (e) => e is CardException && e.error == CardError.notSent,
       );
     } on CardException catch (e) {
+      if (_tooLate) return _end(null);
       switch (e.error) {
         case CardError.wrongPin:
           _pin = null;
@@ -362,6 +375,10 @@ class StaffCardSignIn extends ChangeNotifier {
       return;
     }
     if (session == null) return;
+    if (_tooLate) {
+      giveUp(session);
+      return _end(null);
+    }
     // The PIN did its work.
     _pin = _startCode = _newPin = null;
     await _open(run, session);
