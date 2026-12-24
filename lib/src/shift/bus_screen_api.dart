@@ -186,6 +186,10 @@ class BusScreenShiftApi implements ShiftApi {
     return StaffSelf(operator: s.operator, ownName: name, ownNameRead: false);
   }
 
+  /// The bus is signed in, not the person.
+  @override
+  Future<void> markOwnSignIn(String operatorId) async {}
+
   @override
   Future<String?> setOwnName(String? name) => Future.error(_notHere);
 

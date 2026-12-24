@@ -2466,4 +2466,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsUnlockButton => 'Show';
+
+  @override
+  String get sharedPhoneRegistering => 'Registering this phone…';
+
+  @override
+  String sharedPhoneRegistered(String name) {
+    return 'This phone is registered as “$name”.';
+  }
+
+  @override
+  String get sharedPhoneCodeEnded =>
+      'This code no longer works. Please ask your office to show a new code, then scan it.';
+
+  @override
+  String get sharedPhoneNewCodeNeeded =>
+      'To use staff cards on this phone after that, you need a new QR code from your office.';
+
+  @override
+  String get personalPhoneConfirmTitle => 'Change to a personal phone?';
+
+  @override
+  String get personalPhoneConfirmButton => 'Change';
 }

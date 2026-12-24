@@ -122,6 +122,11 @@ abstract class ShiftApi {
   /// phone, so a renamed operator or person shows the new name.
   Future<StaffSelf?> staffSelf(String operatorId);
 
+  /// Notes that the person opened [operatorId] in a session of their own
+  /// (`mark_own_sign_in`, server#391): only then can the office make them a
+  /// staff card. The server does not count a session opened with a card.
+  Future<void> markOwnSignIn(String operatorId);
+
   /// Sets (or with null, clears) the signed-in person's own name
   /// (`set_staff_display_name`, server#202): the only name anyone sets.
   /// Returns the stored name. [ShiftApiError.refused]: too long or with
@@ -290,6 +295,10 @@ class SupabaseShiftApi implements ShiftApi {
       return (name: null, read: false);
     }
   }
+
+  @override
+  Future<void> markOwnSignIn(String operatorId) =>
+      _call(() => _client.rpc<dynamic>('mark_own_sign_in', params: {'p_operator_id': operatorId}));
 
   @override
   Future<String?> setOwnName(String? name) => _call(() async {

@@ -2077,4 +2077,22 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get settingsUnlockButton => _p(super.settingsUnlockButton);
+
+  @override
+  String get sharedPhoneRegistering => _p(super.sharedPhoneRegistering);
+
+  @override
+  String sharedPhoneRegistered(String name) => _p(super.sharedPhoneRegistered(name));
+
+  @override
+  String get sharedPhoneCodeEnded => _p(super.sharedPhoneCodeEnded);
+
+  @override
+  String get sharedPhoneNewCodeNeeded => _p(super.sharedPhoneNewCodeNeeded);
+
+  @override
+  String get personalPhoneConfirmTitle => _p(super.personalPhoneConfirmTitle);
+
+  @override
+  String get personalPhoneConfirmButton => _p(super.personalPhoneConfirmButton);
 }

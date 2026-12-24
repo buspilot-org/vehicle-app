@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 231,
+    "documented": 235,
     "inferred": 0
   },
   "components": [
@@ -228,6 +228,15 @@
       "source": "README \"Phone setup QR code\""
     },
     {
+      "entry_point": "setup code",
+      "parameter": "phoneCode (one-time, for one shared phone)",
+      "attacker_controllable": "yes",
+      "component": "phone-setup",
+      "caller_must_enforce": "none — P-SHARED-PHONE-SECRET; the server takes it once, and Office shows which phones are registered",
+      "provenance": "documented",
+      "source": "README \"Registered shared phones\""
+    },
+    {
       "entry_point": "build service",
       "parameter": "BUSPILOT_SERVICE values",
       "attacker_controllable": "no",
@@ -355,7 +364,7 @@
     },
     {
       "entry_point": "app storage",
-      "parameter": "setup, shift state, session, IDs",
+      "parameter": "setup, shift state, session, IDs, a shared phone's secret",
       "attacker_controllable": "no",
       "component": "position-sending",
       "caller_must_enforce": "none — D-CREDENTIALS-IN-APP-STORAGE",
@@ -590,9 +599,17 @@
       "property": "P-SHELF-PHONE-SIGNS-OUT",
       "violation_symptom": "x-session-left-behind",
       "severity_tier": "security",
-      "conditions": "a shelf phone signs out after each shift; a bus screen forgets the person picked; set up again signs out",
+      "conditions": "a shelf phone signs out after each shift; a bus screen forgets the person picked; set up again signs out and forgets a shared phone's secret",
       "provenance": "documented",
       "source": "README \"Shifts\", **Sign-in**; README \"First start: sign in first\", **Set up again**; lib/src/shift/bus_screen_api.dart header"
+    },
+    {
+      "property": "P-SHARED-PHONE-SECRET",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "the one-time code goes once to register-shared-phone of the setup's service and is never stored, shown or logged; the secret it returns stays in app storage, goes only to that service, and is deleted by \"set up again\", by a change to a personal phone and by any new setup",
+      "provenance": "documented",
+      "source": "lib/src/setup/shared_phone.dart header; README \"Registered shared phones\""
     },
     {
       "property": "P-CAPTCHA-VIEW-CONFINED",
@@ -750,6 +767,7 @@
     "treat a device ID, a bus phone's code and a bus screen's session as the bus's credential; replace the code in Office when one leaked .",
     "set phones up only with a code taken from Office (or \"sign in first\"), and replace a pinned setup code that may have been changed; in a build without a service, check the hosts the confirmation shows .",
     "set a phone that several drivers share as shelf, so it signs out after each shift .",
+    "show a shared phone's setup code only to the phone it is for, never print or send it; if another phone took it, remove that phone in Office and make a new code .",
     "set dedicated phones up as the guide says: no accounts on the phone, the app as device owner, kiosk mode on .",
     "when a phone or bus screen is lost: end its open shift and revoke the bus screen ; replace a bus phone's code ; remove the person's staff role if their phone stays signed in .",
     "put only the publishable key and HTTPS URLs of the service in config/service.json and the review operator's setup code in config/review.json .",
@@ -765,6 +783,11 @@
       "pattern": "photographing a bus phone code or a bus screen code and sending it in a chat",
       "why_unsafe": "**Photographing a bus phone's code or a bus screen code** and sending it in a chat: whoever holds it sends positions for the bus or takes over its screen (`R-DEVICE-ID-SECRET`).",
       "instead": "show it only to the device it is for; replace it if it leaked"
+    },
+    {
+      "pattern": "printing or photographing a shared phone's setup code",
+      "why_unsafe": "**Printing or photographing a shared phone's setup code**: whoever scans it first registers their phone instead (`R-SHARED-PHONE-CODE`).",
+      "instead": "show it only to the phone it is for; remove a phone that took it and make a new code"
     },
     {
       "pattern": "scanning a setup code that someone else pinned (a build without a service takes it)",
@@ -792,13 +815,13 @@
     {
       "reported_as": "a scanner flags JavaScriptMode.unrestricted in the captcha view",
       "why_safe": "Covers staff-sign-in; symptom 'x-script-injection'. Exact-match conditions (§1.15): navigations other than the captcha page, `about:`, `data:` and Cloudflare's challenge host are refused.",
-      "cites": "properties_provided[7]",
+      "cites": "properties_provided[8]",
       "suppression": "navigations other than the captcha page, about:, data: and Cloudflare's challenge host are refused"
     },
     {
       "reported_as": "a contributor's release build is signed with the debug key",
       "why_safe": "Covers release; symptom 'integrity-bypass'. Exact-match conditions (§1.15): Play rejects such bundles; the release script refuses them.",
-      "cites": "properties_provided[11]",
+      "cites": "properties_provided[12]",
       "suppression": "Play rejects such bundles; the release script refuses them"
     }
   ],

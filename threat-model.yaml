@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:008b1475695f85566dc438f122a274e4223b8788c127ef85ac2d046c22a63fb5
+prose_version: threat-model.md@sha256:04cad99b8aa5a7b5a64165df7bf6bdfe38174cb71fbc865dc981fa60a686ff1f
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 179
+  documented: 183
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -225,6 +225,15 @@ entry_points:
       kind: documented
       source: README "Phone setup QR code"
     obligation_id: ob-none-uuid-checked-the-name-shown-only-when-confi
+  - name: phoneCode (one-time, for one shared phone)
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-SHARED-PHONE-SECRET; the server takes it once, and Office shows which phones are registered
+    provenance:
+      kind: documented
+      source: README "Registered shared phones"
+    obligation_id: ob-none-p-shared-phone-secret-the-server-takes-it-o
 - id: build service
   component: phone-setup
   parameters:
@@ -393,7 +402,7 @@ entry_points:
 - id: app storage
   component: position-sending
   parameters:
-  - name: setup, shift state, session, IDs
+  - name: setup, shift state, session, IDs, a shared phone's secret
     attacker_controllable: false
     control_kinds:
     - serialized-state
@@ -1565,12 +1574,25 @@ properties_claimed:
   - phone-setup
   tier: security-critical
   conditions: a shelf phone signs out after each shift; a bus screen forgets the person picked; set up again signs out
+    and forgets a shared phone's secret
   violation_symptoms:
   - x-session-left-behind
   provenance:
     kind: documented
     source: 'README "Shifts", **Sign-in**; README "First start: sign in first", **Set up again**; lib/src/shift/bus_screen_api.dart
       header'
+- id: P-SHARED-PHONE-SECRET
+  kind: confidentiality
+  components:
+  - phone-setup
+  - staff-sign-in
+  tier: security-critical
+  conditions: the one-time code goes once to register-shared-phone of the setup's service and is never stored, shown or logged; the secret it returns stays in app storage, goes only to that service, and is deleted by "set up again", by a change to a personal phone and by any new setup
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: lib/src/setup/shared_phone.dart header; README "Registered shared phones"
 - id: P-CAPTCHA-VIEW-CONFINED
   kind: integrity
   components:
@@ -1695,7 +1717,7 @@ properties_disclaimed:
   - bus-screen
   - dedicated-phone
   statement: 'protection of what the app stores beyond Android''s app sandbox: the session with its refresh token, the tracking
-    ID, a vehicle token and the setup are kept unencrypted in app storage on the phone'
+    ID, a shared phone''s secret, a vehicle token and the setup are kept unencrypted in app storage on the phone'
   conditions: 'staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12.
     Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them
     (P-NO-BACKUP)'
@@ -1842,6 +1864,14 @@ downstream_responsibilities:
   provenance:
     kind: documented
     source: "README \"Phone\n  setup QR code\""
+- id: R-SHARED-PHONE-CODE
+  component: phone-setup
+  statement: show a shared phone's setup code only to the phone it is for, never print or send it; if another phone took it,
+    remove that phone in Office and make a new code .
+  enforces: []
+  provenance:
+    kind: documented
+    source: README "Registered shared phones"; server README, "Shared phones"
 - id: R-DEDICATED-PHONE-SETUP
   component: dedicated-phone
   statement: 'set dedicated phones up as the guide says: no accounts on the phone, the app as device owner, kiosk mode on
@@ -1892,6 +1922,14 @@ known_misuses:
   provenance:
     kind: documented
     source: threat-model.md §1.14, from README "Shifts", "Phone setup QR code"; docs/dedicated-phone.md
+- id: mu-print-shared-phone-code
+  components:
+  - phone-setup
+  pattern: printing or photographing a shared phone's setup code
+  safer_alternative: show it only to the phone it is for; remove a phone that took it and make a new code
+  provenance:
+    kind: documented
+    source: threat-model.md §1.14, from README "Registered shared phones"
 - id: mu-foreign-setup-code
   components:
   - phone-setup

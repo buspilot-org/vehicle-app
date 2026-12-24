@@ -708,5 +708,11 @@
   "settingsUnlockHint": "長押しで表示します。",
   "settingsUnlockTitle": "IDとトークンを表示しますか？",
   "settingsUnlockBody": "これがあると、このバスの位置情報を送れます。事務所から頼まれたときだけ表示してください。変更すると、位置情報が届かなくなることがあります。",
-  "settingsUnlockButton": "表示する"
+  "settingsUnlockButton": "表示する",
+  "sharedPhoneRegistering": "この端末を登録しています…",
+  "sharedPhoneRegistered": "この端末を「{name}」として登録しました。",
+  "sharedPhoneCodeEnded": "このコードはもう使えません。事務所で新しいコードを表示してもらい、読み取ってください。",
+  "sharedPhoneNewCodeNeeded": "このあとこの端末でスタッフカードを使うには、事務所の新しい QR コードが必要です。",
+  "personalPhoneConfirmTitle": "個人の端末に変えますか？",
+  "personalPhoneConfirmButton": "変える"
 }

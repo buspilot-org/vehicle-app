@@ -4231,6 +4231,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show'**
   String get settingsUnlockButton;
+
+  /// No description provided for @sharedPhoneRegistering.
+  ///
+  /// In en, this message translates to:
+  /// **'Registering this phone…'**
+  String get sharedPhoneRegistering;
+
+  /// No description provided for @sharedPhoneRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is registered as “{name}”.'**
+  String sharedPhoneRegistered(String name);
+
+  /// No description provided for @sharedPhoneCodeEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This code no longer works. Please ask your office to show a new code, then scan it.'**
+  String get sharedPhoneCodeEnded;
+
+  /// No description provided for @sharedPhoneNewCodeNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'To use staff cards on this phone after that, you need a new QR code from your office.'**
+  String get sharedPhoneNewCodeNeeded;
+
+  /// No description provided for @personalPhoneConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change to a personal phone?'**
+  String get personalPhoneConfirmTitle;
+
+  /// No description provided for @personalPhoneConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get personalPhoneConfirmButton;
 }
 
 class _AppLocalizationsDelegate
