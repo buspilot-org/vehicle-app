@@ -9,6 +9,7 @@ import '../ui/theme.dart';
 import 'geo_point.dart';
 import 'map_style.dart';
 import 'road_map_data.dart';
+import 'style_fallback.dart';
 
 /// [RoadMapBuilder] with MapLibre (Android, iOS).
 Widget maplibreRoadMap(BuildContext context, RoadMapData data) => MapLibreRoadMap(data: data);
@@ -57,9 +58,37 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     _framed = false;
   }
 
+  /// The map's own style for the language and theme.
+  String? _style;
+
+  /// Without it (no signal), the line and stops on a plain background.
+  late final _fallback = StyleFallback(() {
+    if (!mounted) return;
+    // Nothing can be drawn until the other style is there.
+    _ready = false;
+    setState(() {});
+  });
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _fallback.connection(offline: widget.data.offline);
+    final style = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness);
+    if (style == _style) return;
+    _style = style;
+    _fallback.loading();
+  }
+
+  @override
+  void dispose() {
+    _fallback.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(MapLibreRoadMap old) {
     super.didUpdateWidget(old);
+    _fallback.connection(offline: widget.data.offline);
     unawaited(_draw());
   }
 
@@ -209,7 +238,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     final d = widget.data;
     final start = d.bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
     return MapLibreMap(
-      styleString: mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness),
+      styleString: _fallback.plain ? plainMapStyle(_hex(context.brand.background)) : _style!,
       initialCameraPosition: CameraPosition(target: LatLng(start.lat, start.lon), zoom: MapLibreRoadMap.followZoom),
       myLocationEnabled: false,
       // Nothing to pan or zoom while driving; swipes go to the pages.
@@ -224,6 +253,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       onStyleLoadedCallback: () async {
         final c = _c;
         if (c == null || !mounted) return;
+        _fallback.loaded();
         _forget();
         _ready = false;
         // Draw what could be added; a missing layer was logged.

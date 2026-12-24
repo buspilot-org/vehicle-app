@@ -85,13 +85,14 @@ void main() {
     expect(queue.isEmpty, isTrue);
   });
 
-  test('without an engine, events are only queued', () async {
+  test('without an engine (shift mode), new events are not kept; queued ones stay', () async {
+    await queue.add(ev(1));
     final u = uploader();
-    await u.record(ev(1));
+    await u.record(ev(2));
     await u.flushIfDue();
     await u.flush();
     expect(u.configured, isFalse);
-    expect(queue.length, 1);
+    expect(queue.peek(10).map((e) => e.toJson()), [ev(1).toJson()]);
   });
 
   test('a failed send keeps the events and backs off exponentially', () async {
@@ -203,9 +204,8 @@ void main() {
   });
 
   test('queued events survive a restart', () async {
-    final u = uploader();
-    await u.record(ev(1));
-    await u.record(ev(2));
+    await queue.add(ev(1));
+    await queue.add(ev(2));
     final reopened = await JsonlQueue.open<VehicleEvent>(
       File('${dir.path}/events.jsonl'),
       toJson: (e) => e.toJson(),
