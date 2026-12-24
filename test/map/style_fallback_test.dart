@@ -118,4 +118,24 @@ void main() {
     expect(f.plain, isTrue);
     expect(changes, [true]);
   }));
+
+  test('the same after more than one failed try', () => run((async, f, changes) {
+    f.wanted();
+    async.elapse(StyleFallback.patience);
+    async.elapse(StyleFallback.retryEvery + StyleFallback.patience);
+    expect(changes, [true, false, true], reason: 'failed twice');
+    f.connection(offline: true);
+    async.elapse(const Duration(minutes: 30));
+    expect(changes, hasLength(3));
+    f.connection(offline: false);
+    expect(changes, [true, false, true, false], reason: 'at once');
+  }));
+
+  test('the signal goes while the style loads: the short wait', () => run((async, f, changes) {
+    f.wanted();
+    async.elapse(const Duration(seconds: 1));
+    f.connection(offline: true);
+    async.elapse(StyleFallback.patienceOffline);
+    expect(changes, [true]);
+  }));
 }

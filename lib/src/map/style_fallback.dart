@@ -35,7 +35,7 @@ class StyleFallback {
 
   /// On the plain style: the map's own one is tried again after this long
   /// with a connection, then after twice and four times as long. Each try
-  /// leaves the map empty for a moment.
+  /// leaves the map empty until a style loads, at most [patience].
   static const retryEvery = Duration(minutes: 2);
 
   bool plain = false;
@@ -44,6 +44,12 @@ class StyleFallback {
 
   /// How often in a row the map's own style did not load.
   int _failures = 0;
+
+  /// The map's own style has not loaded yet, nor been given up.
+  bool _loading = false;
+
+  /// The time for another try passed without signal: it comes with the signal.
+  bool _due = false;
 
   /// The map's own style is to be shown (the first time, or another one for
   /// a new theme or language). Without signal the plain one stays.
@@ -54,8 +60,15 @@ class StyleFallback {
 
   void _load() {
     plain = false;
+    _loading = true;
+    _due = false;
+    _wait(_offline ? patienceOffline : patience);
+  }
+
+  void _wait(Duration time) {
     _timer?.cancel();
-    _timer = Timer(_offline ? patienceOffline : patience, () {
+    _timer = Timer(time, () {
+      _loading = false;
       plain = true;
       _failures++;
       _retryLater();
@@ -67,6 +80,7 @@ class StyleFallback {
   /// that is no longer wanted says nothing.
   void loaded({required bool wasPlain}) {
     if (wasPlain || plain) return;
+    _loading = false;
     _timer?.cancel();
     _failures = 0;
   }
@@ -76,13 +90,15 @@ class StyleFallback {
   /// and then (a weak signal that comes and goes).
   void connection({required bool offline}) {
     final back = _offline && !offline;
+    final gone = !_offline && offline;
     _offline = offline;
-    if (back && plain && _failures <= 1) _tryAgain();
+    if (gone && _loading) _wait(patienceOffline);
+    if (back && plain && (_failures <= 1 || _due)) _tryAgain();
   }
 
   void _retryLater() {
     _timer?.cancel();
-    _timer = Timer(retryEvery * (1 << (_failures - 1).clamp(0, 2)), () => _offline ? _retryLater() : _tryAgain());
+    _timer = Timer(retryEvery * (1 << (_failures - 1).clamp(0, 2)), () => _offline ? _due = true : _tryAgain());
   }
 
   void _tryAgain() {
