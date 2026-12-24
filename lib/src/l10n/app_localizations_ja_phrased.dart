@@ -1632,7 +1632,7 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get roadAnyOrder => _p(super.roadAnyOrder);
 
   @override
-  String get roadAnyOrderFrom => _p(super.roadAnyOrderFrom);
+  String get roadAnyOrderAhead => _p(super.roadAnyOrderAhead);
 
   @override
   String get roadWait => _p(super.roadWait);

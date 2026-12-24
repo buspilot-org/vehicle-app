@@ -1805,7 +1805,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadAnyOrder => '順番は自由';
 
   @override
-  String get roadAnyOrderFrom => 'ここから先は順番が決まっていません';
+  String get roadAnyOrderAhead => '順番は決まっていません';
 
   @override
   String get roadWait => '発車まで待機';

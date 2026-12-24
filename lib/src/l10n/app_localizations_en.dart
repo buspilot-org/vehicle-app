@@ -1922,7 +1922,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadAnyOrder => 'In any order';
 
   @override
-  String get roadAnyOrderFrom => 'From here, in any order';
+  String get roadAnyOrderAhead => 'In any order';
 
   @override
   String get roadWait => 'Wait here';

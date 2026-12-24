@@ -1105,7 +1105,8 @@ class StopStrip extends StatelessWidget {
     final labelStyle = theme.textTheme.bodyMedium?.copyWith(color: bp.textMuted);
     final done = layout.doneCount;
     final left = done > 0 ? l.roadStopsDone(done) : (stops.isEmpty ? '' : stopName(context, stops.first, 0));
-    final right = view.trip.openFrom != null ? l.roadAnyOrder : stops.length < 2 ? '' : stopName(context, stops.last, stops.length - 1);
+    // One stop after the next one has its place.
+    final right = (view.trip.openFrom ?? stops.length) < stops.length - 1 ? l.roadAnyOrder : stops.length < 2 ? '' : stopName(context, stops.last, stops.length - 1);
     return Semantics(
       label: l.roadStripLabel(passed, stops.length),
       excludeSemantics: true,

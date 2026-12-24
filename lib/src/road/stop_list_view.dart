@@ -166,13 +166,13 @@ class _StopListViewState extends State<StopListView> {
                     KeyedSubtree(
                       key: i == busRow ? _current : null,
                       child: rows[i].state == StopRowState.anyOrder
-                          ? _AnyOrderRow(label: l.roadAnyOrderFrom)
+                          ? _AnyOrderRow(label: l.roadAnyOrderAhead)
                           : rows[i].stop == null
                           ? _BusRow(label: l.roadListOnTheWay, spoken: next == null ? l.roadListOnTheWay : l.roadListOnTheWayTo(nextName))
                           : _StopRow(
                               key: Key('stop-row-${rows[i].stop}'),
                               name: stopName(context, view.trip.stops[rows[i].stop!], rows[i].stop!),
-                              time: _time(view.trip.stops[rows[i].stop!], rows[i].stop!, view.trip.stops.length),
+                              time: _time(view.trip, rows[i].stop!),
                               state: rows[i].state,
                               first: rows[i].stop == 0,
                               last: rows[i].stop == view.trip.stops.length - 1,
@@ -199,9 +199,13 @@ class _StopListViewState extends State<StopListView> {
   }
 
   /// The planned time at a stop: the departure at the first stop, else the
-  /// arrival; null when the plan has none.
-  static DateTime? _time(RoadStop stop, int index, int count) =>
-      index == 0 ? (stop.scheduledDeparture ?? stop.scheduledArrival) : (stop.scheduledArrival ?? stop.scheduledDeparture);
+  /// arrival; null when the plan has none, or was for another order than the
+  /// bus takes (vehicle-app#201). A stop whose turn is open keeps it.
+  static DateTime? _time(RoadTrip trip, int index) {
+    final stop = trip.stops[index];
+    if (index < (trip.openFrom ?? trip.stops.length) && !trip.asPlanned(index)) return null;
+    return index == 0 ? (stop.scheduledDeparture ?? stop.scheduledArrival) : (stop.scheduledArrival ?? stop.scheduledDeparture);
+  }
 }
 
 /// One stop: its planned time, a dot on the line, its name and state.

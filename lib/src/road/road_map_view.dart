@@ -63,7 +63,10 @@ class _RoadMapViewState extends State<RoadMapView> {
     final named = from < 0 ? const <int>[] : [for (var i = from; i < stops.length && i < from + RoadMapView.namedStops; i++) i];
     // Little height (landscape, large text): only the next stop, so that
     // the card never fills the page; its text at most twice the size.
-    final low = MediaQuery.sizeOf(context).height < 500;
+    // The group of open stops takes more lines: also with large text.
+    final height = MediaQuery.sizeOf(context).height;
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final low = height < 500 || (open < stops.length && height / scale.clamp(1.0, 2.0) < 500);
     // While any stop may be next, that is the line with all names.
     final rows = !low ? named : (anyOrder ? const <int>[] : named.take(1).toList());
     final more = !low && named.isNotEmpty && named.last >= open ? stops.length - 1 - named.last : 0;
@@ -93,7 +96,7 @@ class _RoadMapViewState extends State<RoadMapView> {
                     Padding(
                       key: const Key('road-map-any-order'),
                       padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(l.roadAnyOrderFrom, style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted)),
+                      child: Text(l.roadAnyOrderAhead, style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted)),
                     ),
                   // One item each; the first says it is the next stop.
                   MergeSemantics(

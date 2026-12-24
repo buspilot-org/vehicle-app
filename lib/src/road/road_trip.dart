@@ -76,6 +76,16 @@ class RoadStop {
 
   String label(String lang) => i18nText(name, lang);
 
+  /// This stop with no sign that the bus is on its way to it.
+  RoadStop get _open => RoadStop(
+    sequence: sequence,
+    name: name,
+    scheduledArrival: scheduledArrival,
+    scheduledDeparture: scheduledDeparture,
+    location: location,
+    anyOrder: anyOrder,
+  );
+
   /// This stop in [state] since [time], as the phone's own positions say.
   RoadStop at(StopState state, DateTime time) => RoadStop(
     sequence: sequence,
@@ -113,7 +123,7 @@ List<RoadStop> _asDriven(List<RoadStop> stops) {
   if (from == null) return plan;
   final last = plan.sublist(from);
   final open = [for (final s in last) if (!s.reached) s];
-  final heading = _headingTo(open);
+  final heading = _headingTo(plan);
   // The one the bus stands at comes last of those reached. The sort by
   // sequence keeps two with the same times (served together) in plan order.
   int byTime(RoadStop a, RoadStop b) {
@@ -133,10 +143,13 @@ List<RoadStop> _asDriven(List<RoadStop> stops) {
   ];
 }
 
-/// The one of the [open] stops in any order the bus is on its way to: the
-/// engine gives only that one an expected time. Null: not clear yet.
-RoadStop? _headingTo(List<RoadStop> open) {
-  final timed = [for (final s in open) if (s.eta != null) s];
+/// The open one of [stops] in any order the bus is on its way to: the engine
+/// gives only that one an expected time. Null: not clear yet. While the bus
+/// stands at a stop it is on its way to none (others at the same place can
+/// have a time then).
+RoadStop? _headingTo(List<RoadStop> stops) {
+  if (stops.any((s) => s.state == StopState.arrived)) return null;
+  final timed = [for (final s in stops) if (s.anyOrder && !s.reached && s.eta != null) s];
   return timed.length == 1 ? timed.single : null;
 }
 
@@ -245,7 +258,21 @@ class RoadTrip {
   int? get openFrom {
     final first = stops.indexWhere((s) => s.anyOrder && !s.reached);
     if (first < 0 || stops.length - first < 2 || stops.skip(first).any((s) => !s.anyOrder)) return null;
-    return _headingTo(stops.sublist(first)) == null ? first : first + 1;
+    return _headingTo(stops) == null ? first : first + 1;
+  }
+
+  /// This trip without the stop the bus was last seen on its way to, for when
+  /// that can no longer be known (no signal): the bus may have turned to
+  /// another of the open stops since.
+  RoadTrip get withoutHeading {
+    final from = openFrom;
+    if (from == null || _headingTo(stops) == null) return this;
+    return followed(
+      stops: _asDriven([for (final s in stops) s.anyOrder && !s.reached ? s._open : s]),
+      bus: bus,
+      heading: heading,
+      stale: stale,
+    );
   }
 
   /// The stops whose order is clear: all, or those before [openFrom].

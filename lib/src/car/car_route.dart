@@ -101,7 +101,10 @@ class CarRouteHandover {
       // Wait for the line once; without it (no connection, or the engine
       // has none or cannot give it) the stops stand in.
       if (line == null && !road.offline && road.lineFailedFor != trip.id) return;
-      _want = routeGeoJson(trip, line ?? const []);
+      final text = routeGeoJson(trip, line ?? const []);
+      // No route while the order of the stops is open: one of ours goes off
+      // the screen, anything else on it stays.
+      _want = text.isEmpty && trip.openFrom != null && !_mayShow ? null : text;
     }
     final at = _writtenAt;
     if (_want == _written && at != null && _now().difference(at) >= refreshEvery) {

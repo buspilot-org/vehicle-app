@@ -652,7 +652,7 @@
   "roadNextStop": "Next stop",
   "roadNextStops": "Next stops",
   "roadAnyOrder": "In any order",
-  "roadAnyOrderFrom": "From here, in any order",
+  "roadAnyOrderAhead": "In any order",
   "roadWait": "Wait here",
   "roadGo": "Go when ready",
   "roadLastStop": "Last stop",

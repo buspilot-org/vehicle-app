@@ -3338,11 +3338,11 @@ abstract class AppLocalizations {
   /// **'In any order'**
   String get roadAnyOrder;
 
-  /// No description provided for @roadAnyOrderFrom.
+  /// No description provided for @roadAnyOrderAhead.
   ///
   /// In en, this message translates to:
-  /// **'From here, in any order'**
-  String get roadAnyOrderFrom;
+  /// **'In any order'**
+  String get roadAnyOrderAhead;
 
   /// No description provided for @roadWait.
   ///

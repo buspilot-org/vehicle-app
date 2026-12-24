@@ -558,7 +558,7 @@
   "roadNextStop": "次の停留所",
   "roadNextStops": "この先の停留所",
   "roadAnyOrder": "順番は自由",
-  "roadAnyOrderFrom": "ここから先は順番が決まっていません",
+  "roadAnyOrderAhead": "順番は決まっていません",
   "roadWait": "発車まで待機",
   "roadGo": "発車できます",
   "roadLastStop": "終点",

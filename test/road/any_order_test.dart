@@ -157,6 +157,16 @@ void main() {
     });
   });
 
+  group('several expected times', () {
+    test('at a stop, with another one at the same place: on the way to none', () {
+      final j = json(open: 3, done: {0: 0, 1: 20}, standing: 1, eta: 2);
+      final t = RoadTrip.fromLiveJson(j);
+      expect(t.openFrom, 2);
+      expect(order(t), ['Venue', 'Station', 'Ground', 'School']);
+      expect(mapsDestination(t), isNull);
+    });
+  });
+
   group('stop list', () {
     test('the open stops below a line that says so', () {
       expect(rows(trip()), [
@@ -276,6 +286,75 @@ void main() {
     });
   });
 
+  group('a lost signal on the way to one of them', () {
+    test('one failed call changes nothing, more open the order again; an answer brings it back', () async {
+      final api = FakeRoadApi(tripNow: trip(eta: 2));
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => min(10));
+      addTearDown(c.dispose);
+      await c.refresh();
+      expect(c.view!.ringStop!.label('en'), 'Ground');
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      expect(c.view!.ringStop!.label('en'), 'Ground');
+      await c.refresh();
+      expect(c.view!.ring, RingMode.anyOrder);
+      expect(order(c.trip!), ['Venue', 'Station', 'Ground']);
+      api.fail = null;
+      await c.refresh();
+      expect(c.view!.ringStop!.label('en'), 'Ground');
+    });
+
+    test('the only one left stays the next stop', () async {
+      final api = FakeRoadApi(tripNow: trip(done: {0: 0, 2: 20}, eta: 1));
+      final c = RoadController(api: api, vehicleId: 'v2', clock: () => min(25));
+      addTearDown(c.dispose);
+      await c.refresh();
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      await c.refresh();
+      expect(c.view!.ringStop!.label('en'), 'Station');
+      expect(c.trip!.stops.last.eta, isNotNull);
+    });
+
+    test('the kept copy after a restart: open', () async {
+      SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+      final kept = KeptTrips();
+      await kept.save('s1', 'v2', min(9), trip(eta: 2), null);
+      final c = RoadController(
+        api: FakeRoadApi()..fail = const EngineCheckException(null),
+        vehicleId: 'v2',
+        shiftId: 's1',
+        kept: kept,
+        clock: () => min(10),
+      );
+      addTearDown(c.dispose);
+      c.start();
+      await pumpEventQueue();
+      expect(c.view!.ring, RingMode.anyOrder);
+    });
+  });
+
+  test('the driver\'s screen: our route goes off while the order is open, another one stays', () async {
+    final api = FakeRoadApi(tripNow: trip());
+    final c = RoadController(api: api, vehicleId: 'v2', clock: () => min(10));
+    addTearDown(c.dispose);
+    final sink = _Sink();
+    final handover = CarRouteHandover(c, sink: () => sink, clock: () => min(10));
+    Future<void> poll(RoadTrip t) async {
+      api.tripNow = t;
+      await c.refresh();
+      await pumpEventQueue();
+    }
+
+    await poll(trip());
+    expect(sink.routes, isEmpty);
+    await poll(trip(eta: 2));
+    expect(sink.routes.single, contains('グラウンド'));
+    await poll(trip());
+    expect(sink.routes.last, '');
+    await handover.dispose();
+  });
+
   group('screen', () {
     Future<RoadController> show(WidgetTester tester, RoadTrip t, {Locale locale = const Locale('en'), Size size = const Size(390, 844), bool maps = false}) async {
       tester.view.physicalSize = size;
@@ -333,10 +412,43 @@ void main() {
       await tester.tap(find.byKey(const Key('road-page-dot-2')));
       await tester.pumpAndSettle();
       final card = find.byKey(const Key('road-map-stops'));
-      expect(find.descendant(of: card, matching: find.text('From here, in any order')), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('In any order')), findsOneWidget);
       expect(find.descendant(of: card, matching: find.byIcon(Icons.radio_button_checked)), findsNothing);
       expect(find.descendant(of: card, matching: find.byIcon(Icons.circle_outlined)), findsNWidgets(2));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the list: no time that was planned for another order', (tester) async {
+      Future<void> list(RoadTrip t) => tester.pumpWidget(
+        localizedApp(Scaffold(body: StopListView(view: RoadView.of(t, min(25)))), branded: true),
+      );
+      await list(trip());
+      expect(find.text('16:30'), findsOneWidget);
+      expect(find.text('17:00'), findsOneWidget);
+      await list(trip(done: {0: 0, 2: 20}, eta: 1));
+      expect(find.text('16:05'), findsOneWidget);
+      expect(find.text('16:30'), findsNothing);
+      expect(find.text('17:00'), findsNothing);
+    });
+
+    testWidgets('on the way to one of two: the strip ends with the other', (tester) async {
+      await show(tester, trip(eta: 2));
+      expect(tester.widget<Text>(find.byKey(const Key('strip-right'))).data, 'Station');
+    });
+
+    testWidgets('large text on a small phone: the map keeps its room', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      for (final t in [trip(open: 3), trip(open: 3, eta: 2)]) {
+        for (final size in const [Size(320, 568), Size(320, 500)]) {
+          final c = await show(tester, t, locale: const Locale('ja'), size: size);
+          await tester.pumpWidget(
+            localizedApp(Scaffold(body: RoadMapView(view: c.view!, controller: c, map: sketchMap)), locale: const Locale('ja'), branded: true),
+          );
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(find.byKey(const Key('road-map-stops'))).height, lessThan(size.height / 3));
+        }
+      }
     });
 
     testWidgets('the map in landscape: one line with all of them', (tester) async {
@@ -346,4 +458,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+class _Sink implements CarRouteSink {
+  final List<String> routes = [];
+
+  @override
+  Future<void> route(String geojson) async => routes.add(geojson);
+
+  @override
+  Future<void> shuttle() async {}
+
+  @override
+  Future<void> close() async {}
 }
