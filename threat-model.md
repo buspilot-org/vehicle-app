@@ -377,8 +377,11 @@ modeled tree.
   captcha page loaded as `https://buspilot.org/` with Cloudflare's
   challenge frames; the map style and its tile hosts; the Play listing and
   the "what's new" page, opened in the phone's browser; on a car screen the
-  KUKSA Databroker *(maintainer, 2026-12)*. No analytics or crash reporting:
-  `grep -rniE 'firebase|sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts`
+  KUKSA Databroker *(maintainer, 2026-12)*; Firebase Cloud Messaging and
+  Firebase Installations (Google), only after sign-in and only if
+  notifications are allowed, where the push never carries the notice's text
+  *(documented, `README.md`, "Messages")*. No analytics or crash reporting:
+  `grep -rniE 'sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts`
   — 0 hits.
 - **Device storage**: `shared_preferences` (keys `setup.*`, `shift.*`,
   `intro.*`, the tracking settings, the Supabase session); the SDK's

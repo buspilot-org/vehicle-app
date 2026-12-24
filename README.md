@@ -495,12 +495,15 @@ no secrets). Forks replace it with their own or delete it: without it the app
 builds and runs without push, and the release script says so.
 
 The file is not the unchanged download. The Firebase project also holds the
-rider app, and the download lists that app and its API key first. The build
-takes the first key, and that one is limited to the rider app, so Firebase
-refuses Crew and push stays off without an error on the screen. After a new
+rider app, and the download lists the rider app's API key first, under Crew
+too. The build takes the first key of the client `org.buspilot.vehicle`, and
+that one is limited to the rider app, so Firebase refuses Crew and push stays
+off without an error on the screen. After a new
 download, keep only the client `org.buspilot.vehicle` and the key that is not
 the rider app's (the one in `android/app/google-services.json` of
-buspilot-org/rider-app).
+buspilot-org/rider-app). Crew's key is limited to `org.buspilot.vehicle` and
+its signing certificates (SHA-1: debug, upload key, Play app signing); a build
+signed with another key gets no push.
 
 ### Sign-in for app review
 
