@@ -55,7 +55,7 @@ class RoadController extends ChangeNotifier {
   /// This phone's positions after a time that are not sent yet, oldest
   /// first; null: not known, or not this bus's (a car screen, an assistant's
   /// phone, iOS). While the engine cannot be reached they move the trip
-  /// shown on ([followTrip], vehicle-app#186).
+  /// shown on ([TripFollower], vehicle-app#186).
   final Future<List<PhoneFix>?> Function(DateTime after)? unsentFixes;
 
   /// How often they are read then (on the phone only: no mobile data).
@@ -147,14 +147,31 @@ class RoadController extends ChangeNotifier {
   /// Since when none of [_fixes] waits to be sent any more.
   DateTime? _allSentAt;
 
-  /// The next stop comes from the phone's own positions now.
-  bool get followsPhone => _fixes.isNotEmpty;
+  /// The next stop comes from the phone's own positions, and they say where
+  /// the bus is now.
+  bool followsPhone = false;
+  TripFollower? _follower;
 
   /// The engine's [t] is the trip now (null: none).
   void _show(RoadTrip? t) {
     if (t == null || !t.active || t.id != _sent?.id) _fixes.clear();
     _sent = t;
-    trip = t == null || _fixes.isEmpty ? t : followTrip(t, _fixes);
+    trip = t;
+    followsPhone = false;
+    if (t == null || !t.active || unsentFixes == null) {
+      _follower = null;
+      return;
+    }
+    // The line is needed once the signal is gone: loaded while it is there
+    // (once per trip).
+    _lineWantedFor = t.id;
+    if (_fixes.isEmpty) return;
+    final l = lineFor == t.id ? line : null;
+    if (!identical(_follower?.trip, t) || !identical(_follower?.line, l)) _follower = TripFollower.of(t, l);
+    final f = _follower?.after(_fixes, now);
+    if (f == null) return;
+    trip = f.trip;
+    followsPhone = f.current;
   }
 
   /// Reads the phone's own positions while the engine cannot be reached, and
@@ -187,7 +204,9 @@ class RoadController extends ChangeNotifier {
       // Another trip, or none, meanwhile.
       if (_disposed || now == null || now.id != t.id || !now.active) return;
       final last = _fixes.lastOrNull?.time ?? from;
-      final fresh = [...?read?.where((f) => f.time.isAfter(last))];
+      // One dated ahead (a wrong clock) would hide all that follow.
+      final latest = this.now.add(const Duration(minutes: 1));
+      final fresh = [...?read?.where((f) => f.time.isAfter(last) && !f.time.isAfter(latest))];
       if (offline) {
         _allSentAt = null;
       } else if (_fixes.isEmpty) {
@@ -195,7 +214,7 @@ class RoadController extends ChangeNotifier {
         return;
       } else if (read == null || read.isEmpty) {
         final since = _allSentAt ??= this.now;
-        if (_caughtUp(now) || this.now.difference(since).abs() >= catchUpFor) {
+        if ((read != null && _caughtUp(now)) || this.now.difference(since).abs() >= catchUpFor) {
           _fixes.clear();
           _show(now);
           _followPhone();
@@ -205,7 +224,8 @@ class RoadController extends ChangeNotifier {
       } else {
         _allSentAt = null;
       }
-      if (fresh.isEmpty) return;
+      if (_fixes.isEmpty && fresh.isEmpty) return;
+      // Also without new ones: they may no longer say where the bus is now.
       _fixes.addAll(fresh);
       _show(now);
       _notify();
@@ -358,7 +378,6 @@ class RoadController extends ChangeNotifier {
     final last = k.trip.stops.lastOrNull;
     final end = last?.scheduledArrival ?? last?.scheduledDeparture;
     if (end != null && now.isAfter(end.add(keptAfterEnd))) return;
-    _show(k.trip);
     _keptTrip = k.trip;
     _keptTripAt = k.keptAt;
     _keptLine = k.line;
@@ -366,6 +385,7 @@ class RoadController extends ChangeNotifier {
       line = k.line;
       lineFor = k.trip.id;
     }
+    _show(k.trip);
     keptAt = k.keptAt;
     offline = true;
     _notify();

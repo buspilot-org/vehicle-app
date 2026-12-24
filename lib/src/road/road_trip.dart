@@ -163,13 +163,13 @@ class RoadTrip {
   /// Degrees from north, clockwise.
   final double? heading;
 
-  /// This trip moved on with the phone's own positions (`followTrip`): the
-  /// position is not missing then, only not sent yet.
-  RoadTrip followed({required List<RoadStop> stops, required GeoPoint bus, double? heading}) => RoadTrip(
+  /// This trip moved on with the phone's own positions (`TripFollower`).
+  RoadTrip followed({required List<RoadStop> stops, GeoPoint? bus, double? heading, required bool stale}) => RoadTrip(
     id: id,
     status: status,
     stops: stops,
     name: name,
+    stale: stale,
     offRoute: offRoute,
     scheduledStart: scheduledStart,
     startedAt: startedAt,

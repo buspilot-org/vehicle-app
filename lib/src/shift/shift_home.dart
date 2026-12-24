@@ -156,6 +156,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     final vehicleId = _c.phase == ShiftPhase.inShift ? _c.shift?.vehicleId : null;
     final shiftId = vehicleId == null ? null : _c.shift?.id;
     if (_road?.vehicleId == vehicleId && _road?.shiftId == shiftId && _road?.api == api) return;
+    final wasShift = _road?.shiftId;
+    final wasVehicle = _road?.vehicleId;
     unawaited(_carRoute?.dispose());
     _carRoute = null;
     _road?.removeListener(_roadChanged);
@@ -165,7 +167,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     _detailsFor = null;
     _roadOpened = false;
     if (api != null && vehicleId != null) {
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, unsentFixes: _unsentFixes(), signInNeeded: () => _c.signInNeeded)
+      // Another bus in the same shift: positions from before are not its own.
+      final since = shiftId == wasShift && vehicleId != wasVehicle ? _c.now : _c.shift?.startedAt;
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, unsentFixes: _unsentFixes(since), signInNeeded: () => _c.signInNeeded)
         ..addListener(_roadChanged);
       if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).
@@ -176,10 +180,12 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (rebuild && mounted) setState(() {});
   }
 
-  /// This phone's own positions, as long as they are the bus's.
-  Future<List<PhoneFix>?> Function(DateTime)? _unsentFixes() {
+  /// This phone's own positions, as long as they are the bus's: from [since]
+  /// on (the queue may still hold ones from another bus).
+  Future<List<PhoneFix>?> Function(DateTime)? _unsentFixes(DateTime? since) {
     final read = widget.unsentFixes;
-    return read == null ? null : (after) async => _c.tracksShift ? await read(after) : null;
+    if (read == null) return null;
+    return (after) async => _c.tracksShift ? await read(since != null && since.isAfter(after) ? since : after) : null;
   }
 
   /// The engine check last passed on to the shift (each answer once), and

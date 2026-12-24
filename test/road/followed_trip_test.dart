@@ -55,76 +55,125 @@ List<StopState> states(RoadTrip t) => [for (final s in t.stops) s.state];
 
 const up = StopState.upcoming, arr = StopState.arrived, dep = StopState.departed, pas = StopState.passed;
 
+/// [t] after [fixes] on the line through [way].
+({RoadTrip trip, bool current}) follow(RoadTrip t, List<GeoPoint> way, List<PhoneFix> fixes, {DateTime? now}) =>
+    TripFollower.of(t, way)!.after(fixes, now ?? fixes.last.time);
+
 void main() {
-  group('followTrip', () {
+  group('TripFollower', () {
     final line = [at(0), at(1000), at(2000), at(3000)];
+    List<StopState> after(List<GeoPoint> points, {RoadTrip? t, List<GeoPoint>? way}) => states(follow(t ?? trip(line), way ?? line, drive(points)).trip);
 
     test('on the way: the same next stop, the bus where the phone is', () {
-      final t = followTrip(trip(line), drive(east(100, 700)));
-      expect(states(t), [dep, up, up, up]);
-      expect(t.bus!.lon, closeTo(at(640).lon, 1e-9));
-      expect(t.heading, 90);
+      final f = follow(trip(line), line, drive(east(100, 700)));
+      expect(states(f.trip), [dep, up, up, up]);
+      expect(f.trip.bus!.lon, closeTo(at(640).lon, 1e-9));
+      expect(f.trip.heading, 90);
+      expect(f.current, isTrue);
     });
 
     test('standing at the next stop: arrived; driving off: departed', () {
       final fixes = drive([...east(100, 910), at(1000), at(1003), at(1002)]);
-      expect(states(followTrip(trip(line), fixes)), [dep, arr, up, up]);
+      expect(states(follow(trip(line), line, fixes).trip), [dep, arr, up, up]);
       final on = [...fixes, ...drive(east(1090, 1360), start: fixes.last.time)];
-      final t = followTrip(trip(line), on);
+      final t = follow(trip(line), line, on).trip;
       expect(states(t), [dep, dep, up, up]);
-      expect(t.stops[1].arrivedAt, fixes[fixes.length - 2].time);
       expect(RoadView.of(t, on.last.time).ringStop!.sequence, 3);
     });
 
-    test('driving past a stop without a halt: passed, also between two positions', () {
-      expect(states(followTrip(trip(line), drive(east(190, 1460, step: 180)))), [dep, pas, up, up]);
+    test('driving past a stop without a halt: passed', () {
+      expect(after(east(190, 1460, step: 180)), [dep, pas, up, up]);
     });
 
-    test('one position away is not leaving (GPS jitter)', () {
-      final t = followTrip(trip(line), drive([at(950), at(1000), at(1002), at(1000, 160), at(1001)]));
-      expect(states(t), [dep, arr, up, up]);
+    test('a red light before the stop: not left before the bus is beyond it', () {
+      final before = [...east(100, 910), at(975), at(976), at(977)];
+      expect(after(before), [dep, arr, up, up]);
+      expect(after([...before, at(985), at(1000), at(1000)]), [dep, arr, up, up]);
+      expect(after([...east(100, 820), at(900), at(901), at(902)]), [dep, up, up, up], reason: 'a light farther away');
     });
 
-    test('a stop no position was near: passed at the one after it', () {
-      final fixes = [...drive([at(300)]), ...drive([at(1500), at(1700), at(1880), at(1960)], start: t0.add(const Duration(minutes: 5)))];
-      expect(states(followTrip(trip(line), fixes)), [dep, pas, up, up]);
+    test('one wrong position (GPS): nothing moves on', () {
+      expect(after([at(100), at(200), at(980), at(300), at(400)]), [dep, up, up, up]);
+      expect(after([at(100), at(200), at(700), at(300), at(400)]), [dep, up, up, up]);
+      expect(after([...east(100, 910), at(1000), at(1002), at(1160), at(1001)]), [dep, arr, up, up]);
     });
 
-    test('a later stop near the way never counts (out and back on one road)', () {
-      // Stop 4 is across the road from stop 2, the end of the road is stop 3.
-      final back = [at(0), at(1000), at(2000), at(1000, 20), at(0, 20)];
-      final t = followTrip(trip(back), drive([...east(100, 910), at(1000), at(1000), at(1090), at(1180), at(1270)]));
-      expect(states(t), [dep, dep, up, up, up]);
+    test('a stop across the road, served on the way back', () {
+      // Out to 2000 and back 15 m beside it; stop 2 is on the way back.
+      final way = [at(0), at(2000), at(2000, 15), at(0, 15)];
+      final t = trip([at(0), at(1000, 20), at(0, 20)]);
+      final out = [...east(100, 910), at(1000), at(1001), at(1002), ...east(1090, 1900)];
+      expect(after(out, t: t, way: way), [dep, up, up], reason: 'halted across the road, but not served yet');
+      final back = [...out, at(2000), at(2000, 15), for (var x = 1910.0; x > 1050; x -= 90) at(x, 15), at(1000, 15), at(1000, 15), at(1000, 15)];
+      expect(after(back, t: t, way: way), [dep, arr, up]);
+    });
+
+    test('a stop on a side street, near the one after it', () {
+      // Along to 800, back a bit, up to stop 2 and back to stop 3 at 800.
+      final way = [at(0), at(850), at(850, 400), at(500, 400), at(500, 60), at(780, 60), at(800, 0)];
+      final t = trip([at(0), at(500, 400), at(800)]);
+      expect(after([...east(100, 640), at(720), at(800), at(800), at(801)], t: t, way: way), [dep, up, up]);
     });
 
     test('a loop that starts and ends at the same place: not at its end yet', () {
-      final loop = [at(0), at(1000), at(0)];
-      expect(states(followTrip(trip(loop, standing: true), drive([at(0), at(1), at(0)]))), [arr, up, up]);
+      final loop = [at(0), at(1000), at(1000, 800), at(0, 800), at(0)];
+      final t = trip([at(0), at(1000, 800), at(0)], standing: true);
+      expect(after([at(0), at(1), at(0), at(1)], t: t, way: loop), [arr, up, up]);
+      expect(after([at(0), ...east(90, 990)], t: t, way: loop), [dep, up, up]);
     });
 
-    test('two stops close together: one after the other', () {
-      final close = [at(0), at(500), at(580), at(2000)];
-      final t = followTrip(trip(close), drive([...east(100, 460), at(500), at(500), at(560), at(580), at(580)]));
-      expect(states(t), [dep, dep, arr, up]);
+    test('stops passed while the trip was not read: caught up along the line', () {
+      final far = [for (var i = 0; i < 9; i++) at(i * 1000)];
+      final fixes = drive([at(6400), at(6490), at(6580)], start: t0.add(const Duration(minutes: 10)));
+      expect(states(follow(trip(far), far, fixes).trip), [dep, pas, pas, pas, pas, pas, pas, up, up]);
+    });
+
+    test('a stop without a place holds nothing up', () {
+      final t = trip([at(0), null, at(2000), at(3000)]);
+      expect(after(east(100, 1400), t: t), [dep, up, up, up]);
+      expect(after(east(100, 2300), t: t), [dep, pas, pas, up]);
     });
 
     test('the last stop is only ever arrived at', () {
       final t = trip([at(0), at(1000)]);
-      expect(states(followTrip(t, drive(east(100, 1500)))), [dep, up]);
-      expect(states(followTrip(t, drive([...east(100, 910), at(1000), at(1000)]))), [dep, arr]);
+      final on = [at(0), at(1600)];
+      expect(after(east(100, 1500), t: t, way: on), [dep, up]);
+      expect(after([...east(100, 910), at(1000), at(1000)], t: t, way: on), [dep, arr]);
     });
 
-    test('nothing from before the last stop known, nor from a poor position', () {
-      final t = trip(line, leftAt: t0.add(const Duration(minutes: 10)));
-      expect(identical(followTrip(t, drive([at(1000), at(1000), at(1000)])), t), isTrue);
+    test('away from the line, before the last stop known, a poor position: nothing', () {
+      final off = follow(trip(line), line, drive([at(1000, 300), at(1000, 300)]));
+      expect(states(off.trip), [dep, up, up, up]);
+      expect(off.current, isFalse);
+      final late = trip(line, leftAt: t0.add(const Duration(minutes: 10)));
+      expect(identical(follow(late, line, drive([at(1000), at(1000)])).trip, late), isTrue);
       final poor = trip(line);
-      expect(identical(followTrip(poor, drive([at(1000), at(1000), at(1000)], accuracy: 900)), poor), isTrue);
+      expect(identical(follow(poor, line, drive([at(1000), at(1000)], accuracy: 900)).trip, poor), isTrue);
     });
 
-    test('a planned trip, and stops without a place, stay as they are', () {
-      final planned = trip(line, reached: 0, status: 'planned');
-      expect(identical(followTrip(planned, drive(east(0, 2000))), planned), isTrue);
-      expect(states(followTrip(trip([null, null, null]), drive(east(0, 2000)))), [dep, up, up]);
+    test('positions that stopped coming no longer say where the bus is', () {
+      final driving = drive(east(100, 700));
+      final later = follow(trip(line), line, driving, now: driving.last.time.add(const Duration(minutes: 3)));
+      expect(later.current, isFalse);
+      expect(later.trip.bus, isNull);
+      // Standing: the tracking pauses.
+      final standing = drive([...east(100, 910), at(1000), at(1000)]);
+      expect(follow(trip(line), line, standing, now: standing.last.time.add(const Duration(minutes: 14))).current, isTrue);
+    });
+
+    test('no line, or a planned trip: not followed', () {
+      expect(TripFollower.of(trip(line), null), isNull);
+      expect(TripFollower.of(trip(line), const []), isNull);
+      expect(TripFollower.of(trip(line, reached: 0, status: 'planned'), line), isNull);
+    });
+
+    test('a long trip with many positions is quick', () {
+      final way = [for (var i = 0; i <= 5000; i++) at(i * 10)];
+      final t = trip([for (var i = 0; i <= 50; i++) at(i * 1000)]);
+      final fixes = drive([for (var i = 0; i < 2400; i++) at(20.0 * i)]);
+      final w = Stopwatch()..start();
+      expect(lastReached(follow(t, way, fixes).trip), greaterThan(40));
+      expect(w.elapsedMilliseconds, lessThan(2000));
     });
   });
 
@@ -138,7 +187,7 @@ void main() {
       SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
       now = t0;
       queue = [];
-      api = FakeRoadApi(tripNow: trip(line));
+      api = FakeRoadApi(tripNow: trip(line))..lineNow = line;
     });
 
     RoadController make({KeptTrips? kept}) {
@@ -158,6 +207,7 @@ void main() {
     Future<RoadController> offlineAtStop2({KeptTrips? kept}) async {
       final c = make(kept: kept);
       await c.refresh();
+      await pumpEventQueue();
       api.fail = const EngineCheckException(null);
       queue = drive([...east(100, 910), at(1000), at(1000)]);
       now = queue.last.time;
@@ -175,11 +225,58 @@ void main() {
       expect(c.followsPhone, isFalse);
     });
 
+    test('without a line: the last trip, nothing guessed', () async {
+      api.lineNow = const [];
+      final c = await offlineAtStop2();
+      expect(states(c.trip!), [dep, up, up, up]);
+      expect(c.followsPhone, isFalse);
+    });
+
+    test('a position dated ahead does not hide the others', () async {
+      final c = await offlineAtStop2();
+      queue.add(PhoneFix(point: at(1000), time: now.add(const Duration(days: 1))));
+      now = now.add(const Duration(minutes: 1));
+      await c.refresh();
+      await pumpEventQueue();
+      queue.insertAll(queue.length - 1, drive(east(1090, 1360), start: now));
+      now = now.add(const Duration(minutes: 1));
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.view!.ringStop!.sequence, 3);
+    });
+
+    test('no new positions: no longer said to be from this phone', () async {
+      final c = await offlineAtStop2();
+      now = now.add(const Duration(minutes: 20));
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.followsPhone, isFalse);
+      expect(states(c.trip!), [dep, arr, up, up], reason: 'what was seen still holds');
+    });
+
+    testWidgets('while the screen shows, the positions are read by themselves; not after a pause', (tester) async {
+      final c = make()..start();
+      await tester.pump();
+      api.fail = const EngineCheckException(null);
+      await c.refresh();
+      queue = drive([...east(100, 910), at(1000), at(1000)]);
+      now = queue.last.time;
+      await tester.pump(c.followEvery);
+      await tester.pump();
+      expect(states(c.trip!), [dep, arr, up, up]);
+      c.pause();
+      queue.addAll(drive(east(1090, 1360), start: now));
+      now = queue.last.time;
+      await tester.pump(c.followEvery * 3);
+      expect(states(c.trip!), [dep, arr, up, up]);
+    });
+
     test('without signal the next stop moves on', () async {
       final c = await offlineAtStop2();
       expect(states(c.trip!), [dep, arr, up, up]);
       expect(c.followsPhone, isTrue);
       queue.addAll(drive(east(1090, 1360), start: queue.last.time));
+      now = queue.last.time;
       await c.refresh();
       await pumpEventQueue();
       expect(c.view!.ringStop!.sequence, 3);
