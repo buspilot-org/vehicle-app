@@ -167,6 +167,28 @@ void main() {
     expect(tracking.recording, isNull);
   });
 
+  test('the thanks and the offer stay in their shift: the next one never sees them (#234)', () async {
+    await drive.tripSeen(null, known: true);
+    await drive.start(hillRoute);
+    api.set(roadTripId, RecordingStatus.review);
+    await drive.tripSeen(null, known: true);
+    expect(drive.done, isNotNull);
+    expect(drive.anyToRecord, isTrue);
+    // Between two shifts.
+    shift = null;
+    expect(drive.done, isNull);
+    expect(drive.anyToRecord, isFalse);
+    // The next driver on a shared phone, without signal.
+    shift = (shiftId: 's2', operatorId: operatorId, vehicleId: 'v1', tracks: true, drives: true);
+    await drive.tripSeen(null, known: false);
+    expect(drive.done, isNull);
+    expect(drive.anyToRecord, isFalse);
+    // With signal again: only what the server says for this shift.
+    await drive.tripSeen(null, known: true);
+    expect(drive.done, isNull);
+    expect(drive.anyToRecord, isTrue);
+  });
+
   test('another phone sends the positions: this one changes nothing', () async {
     shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v1', tracks: false, drives: true);
     await drive.start(hillRoute);
