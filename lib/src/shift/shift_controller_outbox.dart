@@ -25,9 +25,15 @@ extension ShiftControllerOutbox on ShiftController {
   Future<bool> _sendWaiting() async {
     final uid = api.userId;
     if (uid == null) return false;
+    final waited = _sender.waiting;
     if (!await _sender.flush()) return false;
     if (!await _keptOnlyToSend(uid) || shift != null || await store.currentShiftId() != null) return false;
-    if (await _photosKeepSession()) return false;
+    if (await _photosKeepSession()) {
+      // The photos could only go now that the end is in: their time starts
+      // here. Once, or the phone would never sign out.
+      if (waited) await store.setSignedInAt(_clock());
+      return false;
+    }
     await signOut();
     return true;
   }

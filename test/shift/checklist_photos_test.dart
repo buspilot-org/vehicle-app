@@ -274,6 +274,38 @@ void main() {
       expect(files.files, hasLength(1), reason: 'goes with the next sign-in');
     });
 
+    test('a shared phone whose end was sent late: the 15 minutes start then, once', () async {
+      final c = await inShift(setup: testSetup.copyWith(phone: PhoneKind.shelf));
+      api
+        ..offline = true
+        ..photoError = const ShiftApiException(ShiftApiError.network);
+      await endCheck(c);
+      await c.endShift();
+      expect(api.ended, isEmpty);
+      Future<void> look() async {
+        c
+          ..pause()
+          ..resume();
+        await settle();
+      }
+
+      now = now.add(const Duration(hours: 2));
+      api.offline = false;
+      await c.sendWaiting();
+      await settle();
+      expect(api.ended, [shiftId]);
+      await look();
+      expect(api.user, 'u1', reason: 'the photos could not go before');
+      now = now.add(const Duration(minutes: 14));
+      await c.sendWaiting();
+      await look();
+      expect(api.user, 'u1');
+      now = now.add(const Duration(minutes: 1));
+      await look();
+      expect(api.user, isNull);
+      expect(files.files, hasLength(1));
+    });
+
     test('a bus screen sends as the bus, whoever is picked', () async {
       api.session = 'bus';
       final c = await inShift();
