@@ -307,6 +307,27 @@ Both post the same notification ID, so the phone shows one notification. The
 SDK holds a wake lock only while the bus moves; the app's service holds none,
 so the phone can sleep while parked.
 
+**The phone's health during a shift** (server#35). The driver's phone sends its
+battery level, charging state, temperature and warnings to the engine
+(`POST /v1/vehicle-events`), about every 5 minutes and at once when a warning
+appears. The driver sees and does nothing for it. An assistant's phone and a
+bus screen send none, and a shift phone never sends tags.
+
+- *Sign-in:* the driver's session stays with the app. When the service has
+  something to send, it asks the app for a current access token
+  (`lib/src/events/shift_event_sender.dart`) and keeps it only for that request.
+  This also works while the app is in the background.
+- *Kept on the phone for up to a day:* without signal, while signed out, or
+  after the app was swiped away (nobody answers the service then). After the
+  shift the service stops, so what is left goes out during the next shift (then
+  also what is older than a day is deleted). Ending a shift never waits for it.
+- *A start or end made without signal goes first:* the engine finds the bus from
+  the shift and drops health it cannot place.
+- *Another use of the phone* (a phone that stays in one bus, a bus screen): the
+  readings of a shift have their own file, deleted when the other use starts.
+- *Shared phones:* what one driver's phone still holds is not taken with the next
+  driver's sign-in; the engine drops it.
+
 **No backups.** The app's storage holds the session, the tracking ID, a
 vehicle's device ID and token, the setup, a shared phone's secret, the SDK's
 position buffer and the event queue. None of it goes into Android's backup or to a new phone in a

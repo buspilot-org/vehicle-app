@@ -16,6 +16,8 @@ import '../config/config_store.dart';
 import '../device/device_health_monitor.dart';
 import '../events/events.dart';
 import '../l10n/l10n.dart';
+import '../setup/setup_store.dart';
+import '../shift/shift_outbox.dart';
 import 'companion_status.dart';
 import 'shift_watch.dart';
 
@@ -67,6 +69,18 @@ class CompanionTaskHandler extends TaskHandler {
   ShiftWatch? _shiftWatch;
   bool _stoppingForEndedShift = false;
 
+  /// On a shift phone: asks the app for the driver's token when there is
+  /// something to send (server#35).
+  EventAccessRequests? _access;
+
+  bool _shiftPhone = false;
+
+  static String _queueFile({required bool shiftPhone}) => shiftPhone ? 'shift_events.jsonl' : 'vehicle_events.jsonl';
+
+  /// How long a shift phone keeps events it could not send. The engine takes
+  /// those of a shift that ended within a day.
+  static const shiftEventsFor = Duration(hours: 24);
+
   /// Texts for the UI (sent as strings in [CompanionStatus]): this isolate
   /// has no BuildContext, so they are looked up for the phone's language,
   /// which the UI follows too (see appL10n). Read once per service start; a
@@ -82,11 +96,20 @@ class CompanionTaskHandler extends TaskHandler {
       _publish();
       return;
     }
+    // A shift phone reports its health with the driver's sign-in, and
+    // nothing else: tags are about passengers (server#35). A bus screen
+    // reports nothing.
+    final setup = SetupStore();
+    final shiftPhone = _shiftPhone = await setup.mode() == AppMode.shifts;
     if (!await _acquireQueueOwnership()) return; // Stopped while waiting.
     try {
       final dir = await getApplicationSupportDirectory();
+      // Each use of the phone has its own file, and starting one forgets the
+      // other's: a driver's readings never go out as those of a fixed bus.
+      final other = File('${dir.path}/events/${_queueFile(shiftPhone: !shiftPhone)}');
+      if (await other.exists()) await other.delete();
       _queue = await JsonlQueue.open<VehicleEvent>(
-        File('${dir.path}/events/vehicle_events.jsonl'),
+        File('${dir.path}/events/${_queueFile(shiftPhone: shiftPhone)}'),
         toJson: (e) => e.toJson(),
         fromJson: VehicleEvent.fromJson,
         maxLength: 20000,
@@ -98,7 +121,17 @@ class CompanionTaskHandler extends TaskHandler {
     }
     if (_stopping) return;
     EventSender? sender;
-    if (config.engineConfigured) {
+    if (shiftPhone) {
+      final client = _client = http.Client();
+      final access = _access = EventAccessRequests(FlutterForegroundTask.sendDataToMain);
+      final outbox = ShiftOutbox();
+      sender = ShiftEventSender(
+        client: client,
+        access: access.ask,
+        maySend: () async => !await outbox.startOrEndWaits(await setup.currentShiftUser(), currentShiftId: await setup.currentShiftId()),
+        l10n: _l10n,
+      );
+    } else if (config.engineConfigured) {
       final client = http.Client();
       _client = client;
       sender = HttpEventSender(
@@ -113,6 +146,8 @@ class CompanionTaskHandler extends TaskHandler {
       queue: _queue!,
       deviceId: config.deviceId,
       sender: sender,
+      only: shiftPhone ? VehicleEventType.deviceHealth : null,
+      maxAge: shiftPhone ? shiftEventsFor : null,
     );
 
     _filter = config.tagFilter;
@@ -137,7 +172,7 @@ class CompanionTaskHandler extends TaskHandler {
   void _onHealth() {
     final health = _health;
     if (health == null) return;
-    // Without the engine (shift mode), nothing is kept (EventUploader.record);
+    // Without a sender (a bus screen), nothing is kept (EventUploader.record);
     // the UI still shows the battery and warnings.
     if (_uploader?.configured ?? false) _record(_healthEvents.onReading(health.snapshot, health.warnings));
     _publish();
@@ -237,6 +272,7 @@ class CompanionTaskHandler extends TaskHandler {
 
   @override
   void onReceiveData(Object data) {
+    if (_access?.receive(data) ?? false) return;
     if (data == statusRequestMessage) _publish();
     if (data == endTripMessage) unawaited(_endTrip());
     if (data == appWatchesShiftMessage) _shiftWatch?.appWatches();
@@ -265,10 +301,16 @@ class CompanionTaskHandler extends TaskHandler {
           _error = _l10n.errEventStore('$e');
         }
       }
-      try {
-        await _flush().timeout(const Duration(seconds: 5));
-      } on TimeoutException {
-        // Sent on the next start.
+      if (_shiftPhone) {
+        // The driver ends the shift: health readings never hold that up.
+        // What does not go out now waits for the next shift.
+        unawaited(_flush());
+      } else {
+        try {
+          await _flush().timeout(const Duration(seconds: 5));
+        } on TimeoutException {
+          // Sent on the next start.
+        }
       }
     }
     FlutterForegroundTask.sendDataToMain({'type': tripEndedMessage});
@@ -287,7 +329,9 @@ class CompanionTaskHandler extends TaskHandler {
     final health = _health;
     final status = CompanionStatus(
       engineConfigured: uploader?.configured ?? false,
-      eventQueueLength: uploader?.queue.length ?? 0,
+      // Not on a shift phone: the driver has nothing to do about waiting
+      // health readings, and "waiting to be sent" means the bus's position.
+      eventQueueLength: _shiftPhone ? 0 : uploader?.queue.length ?? 0,
       eventsDropped: uploader?.queue.droppedCount ?? 0,
       eventsSent: uploader?.sentCount ?? 0,
       lastEventsSentAt: uploader?.lastSentAt,
@@ -316,6 +360,7 @@ class CompanionTaskHandler extends TaskHandler {
     // Abort a running send, let the queue write that follows finish, then
     // hand the queue file over to a restarted service.
     _uploader?.stop();
+    _access?.close();
     _client?.close();
     try {
       await scan?.dispose().timeout(const Duration(seconds: 5));

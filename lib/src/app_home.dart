@@ -258,6 +258,13 @@ class _AppHomeState extends State<AppHome> {
     _shift?.dispose();
     _busApi = null;
     final tokens = EngineTokens.of(Supabase.instance.client);
+    final engine = trustedEngineBase(setup.traccarUrl, _service);
+    widget.trackingController.eventAccess = engine.isEmpty
+        ? null
+        : ({required refresh}) async {
+            final token = await tokens.token(refresh: refresh);
+            return token == null ? null : (engineUrl: engine, token: token);
+          };
     _shift = ShiftController(
       api: SupabaseShiftApi(Supabase.instance.client, tokens: tokens),
       store: _store,
@@ -304,6 +311,7 @@ class _AppHomeState extends State<AppHome> {
     await _supabase(setup.supabaseUrl, setup.supabaseKey);
     _shift?.dispose();
     final tokens = EngineTokens.of(Supabase.instance.client);
+    widget.trackingController.eventAccess = null; // a bus screen reports no phone health
     final api = BusScreenShiftApi(Supabase.instance.client, tokens: tokens);
     _busApi = api;
     _busVehicleName = vehicleName;
@@ -517,6 +525,7 @@ class _AppHomeState extends State<AppHome> {
       _shift = null;
       _roadApi = null;
     }
+    widget.trackingController.eventAccess = null;
     // A bus screen's own sign-in (the person was only picked).
     if (_busApi != null) {
       // Also on the server (best effort): the bus's sign-in ends with it.

@@ -52,10 +52,9 @@ class TrackingShiftTracking implements ShiftTracking {
     await init();
     final c = controller.config;
     if (c == null) return;
-    // No vehicle events in shift mode: the token in the settings belongs to
-    // one vehicle (a phone set up before shifts), and a shift may be on
-    // another one. Without it no events are kept at all
-    // (EventUploader.record) until they get their own authentication.
+    // The token in the settings belongs to one vehicle (a phone set up
+    // before shifts), and a shift may be on another one. A shift phone sends
+    // its health with the driver's sign-in instead (ShiftEventSender).
     if (c.serverUrl != serverUrl || c.deviceId != deviceId || c.engineUrl.isNotEmpty || c.vehicleToken.isNotEmpty) {
       await controller.saveConfig(c.copyWith(serverUrl: serverUrl, deviceId: deviceId, engineUrl: '', vehicleToken: ''));
     }

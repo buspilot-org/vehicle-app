@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:b33872ca6f5f06aacd4241bc7d74597c804aa6aab39c786c39720a78b30bda17
+prose_version: threat-model.md@sha256:9b552f102466c5fa677e6c4e245d52764c7f520067432e7d4944cdc12eeb9723
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -1717,13 +1717,13 @@ properties_claimed:
   components:
   - dedicated-phone
   tier: security-critical
-  conditions: vehicle events carry only tag IDs with RSSI and battery values; none in shift mode
+  conditions: vehicle events carry only tag IDs with RSSI and battery values; a shift phone's carry only battery and health
+    values, and a bus screen sends none
   violation_symptoms:
   - info-leak
   provenance:
     kind: documented
-    source: 'lib/src/events/vehicle_event.dart comment: "never names, MAC"; lib/src/shift/shift_tracking.dart comment: "No
-      vehicle events in shift mode"'
+    source: 'lib/src/events/vehicle_event.dart comment: "never names, MAC"; README "What runs in the background"; test/events/shift_event_sender_test.dart'
 - id: P-NO-BACKUP
   kind: confidentiality
   components:
