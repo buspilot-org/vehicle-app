@@ -18,9 +18,10 @@ extension ShiftControllerAssistants on ShiftController {
   Future<void> readAssistants() async {
     final s = shift;
     if (s == null || crewRole != CrewRole.driver || api.userId == null) return;
+    final read = ++_assistantReads;
     try {
       final now = await api.assistants(s.id);
-      if (_disposed || shift?.id != s.id || listEquals(now, assistants)) return;
+      if (_disposed || read != _assistantReads || shift?.id != s.id || listEquals(now, assistants)) return;
       assistants = now;
       _changed();
     } on ShiftApiException {
@@ -34,6 +35,8 @@ extension ShiftControllerAssistants on ShiftController {
     if (s == null) return;
     await api.removeAssistant(s.id, assistant.userId);
     if (_disposed || shift?.id != s.id) return;
+    // An answer from before the removal would bring them back.
+    _assistantReads++;
     assistants = [
       for (final a in assistants)
         if (a.userId != assistant.userId) a,

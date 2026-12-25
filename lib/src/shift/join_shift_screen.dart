@@ -103,10 +103,19 @@ class _JoinShiftScreenState extends State<JoinShiftScreen> with WidgetsBindingOb
     }
   }
 
-  Future<void> _choose(JoinableShift s) => _joining(() async {
+  Future<void> _choose(JoinableShift s) async {
+    var again = false;
+    await _joining(() async => again = await _confirmAndJoin(s));
+    // Only now: a slow read must not hold up another choice.
+    if (again && mounted) await _load();
+  }
+
+  /// True when the server refused, so that the list is out of date.
+  Future<bool> _confirmAndJoin(JoinableShift s) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        scrollable: true,
         title: Text(c.l10n.joinConfirmTitle(s.vehicleName)),
         content: Text(c.l10n.joinConfirmBody),
         actions: [
@@ -115,20 +124,21 @@ class _JoinShiftScreenState extends State<JoinShiftScreen> with WidgetsBindingOb
         ],
       ),
     );
-    if (yes != true || !mounted) return;
+    if (yes != true || !mounted) return false;
     try {
       await _c.join(s.shiftId);
+      return false;
     } on ShiftApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted) return false;
       final l = context.l10n;
       showError(context, switch (e.error) {
         ShiftApiError.refused => l.joinShiftEnded,
         ShiftApiError.notAllowed => l.joinNeedsCode,
         _ => apiErrorText(l, e),
       });
-      await _load();
+      return true;
     }
-  });
+  }
 
   Future<void> _scan() => _joining(() async {
     final text = await (widget.scan ?? _openScanner)(context);

@@ -477,8 +477,12 @@ class FakeShiftApi implements ShiftApi {
     calls.add('shiftsToJoin');
     _needSession();
     _maybeFail();
+    await joinableGate?.future;
     return joinable;
   }
+
+  /// Holds [shiftsToJoin] until completed.
+  Completer<void>? joinableGate;
 
   /// The answer of [shiftsToJoin].
   List<JoinableShift> joinable = const [];
@@ -501,11 +505,16 @@ class FakeShiftApi implements ShiftApi {
   final List<String> removed = [];
   int assistantsCalls = 0;
 
+  /// Holds [assistants] until completed.
+  Completer<void>? assistantsGate;
+
   @override
   Future<List<ShiftAssistant>> assistants(String shiftId) async {
     assistantsCalls++;
     _needConnection();
-    return riding;
+    final answer = riding;
+    await assistantsGate?.future;
+    return answer;
   }
 
   @override

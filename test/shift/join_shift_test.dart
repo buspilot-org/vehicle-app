@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
@@ -61,6 +63,7 @@ void main() {
 
   Future<void> tapKey(WidgetTester tester, String key) async {
     await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key(key)));
     await tester.pumpAndSettle();
   }
@@ -191,6 +194,33 @@ void main() {
       expect(findText('You are no longer on the drive of Bus 2.'), findsOneWidget);
     });
 
+    testWidgets('taken off while Crew was closed: the same line at the next start', (tester) async {
+      await pumpHome(tester);
+      await tapText(tester, 'Join a driver');
+      await tapKey(tester, 'join-$shiftId');
+      await tapKey(tester, 'join-confirm');
+      api.shifts.clear();
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester);
+      expect(controller.phase, ShiftPhase.checkIn);
+      expect(findText('You are no longer on the drive of Bus 2.'), findsOneWidget);
+    });
+
+    testWidgets('a slow list after a refusal does not hold up another choice', (tester) async {
+      await pumpHome(tester);
+      await tapText(tester, 'Join a driver');
+      await tapKey(tester, 'join-$shiftId');
+      api
+        ..failNext = const ShiftApiException(ShiftApiError.refused, 'the shift has ended')
+        ..joinableGate = Completer<void>();
+      await tapKey(tester, 'join-confirm');
+      expect(controller.startInProgress, isFalse);
+      await tapKey(tester, 'join-s9');
+      expect(findText('Join Bus 9?'), findsOneWidget);
+      api.joinableGate!.complete();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('in Japanese', (tester) async {
       api.joinable = const [JoinableShift(shiftId: shiftId, vehicleName: '2号車', driverName: '田中')];
       await pumpHome(tester, locale: const Locale('ja'));
@@ -254,6 +284,49 @@ void main() {
       await tapKey(tester, 'assistant-remove-confirm');
       expect(find.byType(SnackBar), findsOneWidget);
       expect(findText('Sato'), findsOneWidget);
+    });
+
+    testWidgets('the drive is no longer theirs: said, not "ask your office"', (tester) async {
+      await pumpHome(tester);
+      await drive(tester);
+      api.failNext = const ShiftApiException(ShiftApiError.notAllowed, 'not the driver of this shift');
+      await tapKey(tester, 'join-code');
+      expect(findText('This drive has ended.'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    test('an answer from before a removal does not bring them back', () async {
+      api.riding = const [sato];
+      final c = ShiftController(api: api, store: SetupStore(), setup: testSetup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7, 40));
+      addTearDown(c.dispose);
+      api.open = MyShift(testShift(), CrewRole.driver);
+      await c.init();
+      await pumpEventQueue();
+      expect(c.assistants, [sato]);
+      final gate = api.assistantsGate = Completer<void>();
+      final late = c.readAssistants();
+      await c.removeAssistant(sato);
+      gate.complete();
+      await late;
+      expect(c.assistants, isEmpty);
+    });
+
+    testWidgets('large text on a small phone: the name keeps its room', (tester) async {
+      api.riding = const [ShiftAssistant(userId: 'u7', name: 'Hanako Yamamoto-Fujiwara')];
+      await pumpHome(tester);
+      await drive(tester);
+      tester.view
+        ..physicalSize = const Size(320, 582)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('assistants')), 100);
+      await tapKey(tester, 'assistants');
+      expect(tester.getSize(findText('Hanako Yamamoto-Fujiwara')).width, greaterThan(150));
+      await tapKey(tester, 'assistant-remove-u7');
+      expect(find.byKey(const Key('assistant-remove-confirm')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('while the bus drives nothing opens, and an open page closes', (tester) async {

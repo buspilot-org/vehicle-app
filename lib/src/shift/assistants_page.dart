@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -49,6 +51,14 @@ List<Widget> assistantRows(BuildContext context, ShiftController c, RoadControll
   ];
 }
 
+/// The server refuses the driver only when the shift is no longer theirs: the
+/// office ended it, or someone took over, and this phone has not heard yet.
+String _driverErrorText(AppLocalizations l, ShiftController c, ShiftApiException e) {
+  if (e.error != ShiftApiError.notAllowed) return apiErrorText(l, e);
+  unawaited(c.checkShift());
+  return l.joinShiftEnded;
+}
+
 String _nameOf(AppLocalizations l, ShiftAssistant a) => a.name == null ? l.shiftRoleAssistant : l.personName(a.name!);
 
 /// Opens the list of assistants, while the bus stands.
@@ -71,6 +81,7 @@ class AssistantsPage extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        scrollable: true,
         title: Text(c.l10n.assistantRemoveTitle(_nameOf(c.l10n, a))),
         content: Text(c.l10n.assistantRemoveBody),
         actions: [
@@ -83,7 +94,7 @@ class AssistantsPage extends StatelessWidget {
     try {
       await controller.removeAssistant(a);
     } on ShiftApiException catch (e) {
-      if (context.mounted) showError(context, apiErrorText(context.l10n, e));
+      if (context.mounted) showError(context, _driverErrorText(context.l10n, controller, e));
     }
   }
 
@@ -104,13 +115,32 @@ class AssistantsPage extends StatelessWidget {
                 child: Column(
                   children: [
                     for (final a in controller.assistants)
-                      ListTile(
-                        leading: const TintIcon(Icons.person_outline),
-                        title: Text(_nameOf(l, a)),
-                        trailing: TextButton(
-                          key: Key('assistant-remove-${a.userId}'),
-                          onPressed: () => _remove(context, a),
-                          child: Text(l.assistantRemove),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        // The button moves below the name when the line is
+                        // short (large text); the name keeps its room.
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const TintIcon(Icons.person_outline),
+                                  const SizedBox(width: 16),
+                                  Flexible(child: Text(_nameOf(l, a), style: Theme.of(context).textTheme.titleMedium)),
+                                ],
+                              ),
+                              TextButton(
+                                key: Key('assistant-remove-${a.userId}'),
+                                onPressed: () => _remove(context, a),
+                                child: Text(l.assistantRemove, semanticsLabel: '${l.assistantRemove} ${_nameOf(l, a)}'),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],
@@ -144,7 +174,7 @@ class _JoinCodeDialog extends StatefulWidget {
 
 class _JoinCodeDialogState extends State<_JoinCodeDialog> {
   JoinCode? _code;
-  ShiftApiException? _error;
+  String? _error;
 
   @override
   void initState() {
@@ -156,9 +186,13 @@ class _JoinCodeDialogState extends State<_JoinCodeDialog> {
     if (_error != null) setState(() => _error = null);
     try {
       final code = await widget.controller.joinCode();
-      if (mounted) setState(() => _code = code);
+      if (!mounted) return;
+      setState(() {
+        _code = code;
+        if (code == null) _error = context.l10n.joinShiftEnded;
+      });
     } on ShiftApiException catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted) setState(() => _error = _driverErrorText(context.l10n, widget.controller, e));
     }
   }
 
@@ -175,7 +209,7 @@ class _JoinCodeDialogState extends State<_JoinCodeDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (error != null)
-                Text(apiErrorText(l, error), style: Theme.of(context).textTheme.bodyLarge)
+                Text(error, style: Theme.of(context).textTheme.bodyLarge)
               else ...[
                 // Dark on white for any scanner, whatever the theme.
                 if (code != null)

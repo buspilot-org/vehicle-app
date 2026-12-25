@@ -580,7 +580,12 @@ class ShiftController extends ChangeNotifier {
       }
       // Ended while the app was closed (or this person left its crew);
       // _ended also loads the check-in.
-      await _ended(s, byMe: false);
+      // Taken off the shift by its driver (server#35), an assistant no longer
+      // reads it: then the copy on the phone says which bus it was.
+      final user = api.userId;
+      final kept = s == null && user != null ? await _keptOpenShift(user) : null;
+      if (_entered != entered) return true;
+      await _ended(s ?? kept?.$1, byMe: false);
       return true;
     }
     final mine = await api.openShift(setup.operatorId);
@@ -914,6 +919,9 @@ class ShiftController extends ChangeNotifier {
   /// Who rides along on the driver's shift, as last read (server#35).
   List<ShiftAssistant> assistants = const [];
 
+  /// Counts the reads of [assistants]: only the newest one is shown.
+  int _assistantReads = 0;
+
   /// Joins a shift as an assistant: picked from [shiftsToJoin], or with the
   /// [code] scanned from the driver's phone.
   Future<void> join(String shiftId, {String? code}) => _guarded(() async {
@@ -1003,6 +1011,9 @@ class ShiftController extends ChangeNotifier {
     if (shift?.id != id || _inBackground) return;
     switch (e) {
       case ShiftStreamEvent.changed:
+        // A read or an action is on its way: read again after it, so that
+        // the second of two quick changes is not missed.
+        _changedMeanwhile = _busy || _checking;
         checkShift();
         unawaited(messages?.refresh());
       case ShiftStreamEvent.gone:
@@ -1014,6 +1025,14 @@ class ShiftController extends ChangeNotifier {
       case ShiftStreamEvent.down:
         break;
     }
+  }
+
+  bool _changedMeanwhile = false;
+
+  void _readMissedChange() {
+    if (!_changedMeanwhile || _busy || _checking) return;
+    _changedMeanwhile = false;
+    if (shift != null && !_inBackground) unawaited(checkShift());
   }
 
   Future<void> _readAfterGone(String id) async {
@@ -1171,6 +1190,7 @@ class ShiftController extends ChangeNotifier {
       _checking = false;
     }
     notifyListeners();
+    _readMissedChange();
   }
 
   /// Ends the shift (the driver) or leaves it (an assistant). Run the
@@ -1339,6 +1359,7 @@ class ShiftController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      _readMissedChange();
       if (_planNewsWaits) unawaited(_planNews());
     }
   }

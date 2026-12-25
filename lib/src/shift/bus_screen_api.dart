@@ -301,10 +301,10 @@ class BusScreenShiftApi implements ShiftApi {
   @override
   Future<void> removeAssistant(String shiftId, String userId) => Future.error(_notHere);
 
-  /// One shift of this bus with its current crew (`bus_shift`), or null.
   /// The crew of the shift read last ([_shift]).
   ({String shiftId, List<({String userId, CrewRole role})> crew})? _crewRead;
 
+  /// One shift of this bus with its current crew (`bus_shift`), or null.
   Future<(Shift, List<({String userId, CrewRole role})>)?> _shift(String shiftId) => _call(() async {
     final r = await _client.rpc<dynamic>('bus_shift', params: {'p_shift_id': shiftId});
     if (r is! Map) return null;
