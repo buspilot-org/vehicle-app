@@ -222,11 +222,22 @@ class BusScreenShiftApi implements ShiftApi {
   }
 
   @override
-  Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false}) =>
-      _call(() async {
+  Future<StartShiftResult> startShift({
+    required String vehicleId,
+    String? deviceId,
+    String? plannedShiftId,
+    bool takeover = false,
+    String? clientId,
+    DateTime? startedAt,
+  }) => _call(() async {
         final r = await _client.rpc<dynamic>(
           'bus_start_shift',
-          params: {'p_user_id': _uid, 'p_planned_shift_id': plannedShiftId, 'p_takeover': takeover},
+          params: {
+            'p_user_id': _uid,
+            'p_planned_shift_id': plannedShiftId,
+            'p_takeover': takeover,
+            ...SupabaseShiftApi.startParams(clientId, startedAt),
+          },
         );
         return StartShiftResult.fromJson(Map<String, dynamic>.from(r as Map));
       });
@@ -357,6 +368,12 @@ class BusScreenShiftApi implements ShiftApi {
         if (r['moment'] == momentName(moment) && SupabaseShiftApi.appliesTo(r, vehicleId)) Checklist.fromJson(r),
     ];
   }
+
+  @override
+  Future<List<Checklist>> shiftChecklists(String operatorId) async => [
+    for (final r in await _checklists())
+      if (r['moment'] != momentName(ChecklistMoment.beforeTrip)) Checklist.fromJson(r),
+  ];
 
   /// Earlier answers are the person's own records, which the bus cannot
   /// read: nothing is filled in.

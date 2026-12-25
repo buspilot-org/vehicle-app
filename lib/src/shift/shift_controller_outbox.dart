@@ -60,16 +60,20 @@ extension ShiftControllerOutbox on ShiftController {
   /// A note to the office about [shiftId] (vehicle-app#215), with the time
   /// it was written. True: with the office; false: it waits in the [outbox]
   /// for signal. Throws [ShiftApiException] when the server refuses it.
-  Future<bool> sendNote(String shiftId, String text) => _sender.sendNote(
-    OutboxItem(
+  Future<bool> sendNote(String shiftId, String text) async {
+    final item = OutboxItem(
       kind: OutboxKind.note,
       userId: _person ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
       shiftId: shiftId,
       clientId: newClientId(),
       at: _clock(),
       text: text,
-    ),
-  );
+    );
+    if (await _startSent(shiftId)) return _sender.sendNote(item);
+    // The server does not know the shift yet: after its start.
+    await _sender.add(item);
+    return false;
+  }
 
   /// The notes about [shiftId] that wait on this phone, newest first.
   Future<List<ShiftNote>> waitingNotes(String shiftId) async {
@@ -104,11 +108,16 @@ extension ShiftControllerOutbox on ShiftController {
   }
 
   /// The shift-end checklists kept for the current shift and its vehicle;
-  /// null when none were kept.
+  /// null when none were kept. In a shift started without signal they are
+  /// the ones kept with the check-in (vehicle-app#220).
   Future<List<Checklist>?> keptEndChecklists() async {
     final s = shift;
     final uid = _person;
-    return s == null || uid == null ? null : _endLists.load(uid, s);
+    if (s == null || uid == null) return null;
+    final lists = await _endLists.load(uid, s);
+    final v = s.vehicleId;
+    if (lists != null || v == null) return lists;
+    return (await _keptCheckIn(uid))?.listsFor(v, ChecklistMoment.shiftEnd);
   }
 
   /// Sends a shift-end checklist run with an ID made on the phone and the
@@ -120,9 +129,8 @@ extension ShiftControllerOutbox on ShiftController {
     required String shiftId,
     required String vehicleId,
     String? deviceId,
-  }) => _sender.submitChecklist(
-    list,
-    OutboxItem(
+  }) async {
+    final item = OutboxItem(
       kind: OutboxKind.checklist,
       userId: _person ?? (throw const ShiftApiException(ShiftApiError.signedOut)),
       shiftId: shiftId,
@@ -132,6 +140,10 @@ extension ShiftControllerOutbox on ShiftController {
       vehicleId: vehicleId,
       answers: answers,
       deviceId: deviceId,
-    ),
-  );
+    );
+    if (await _startSent(shiftId)) return _sender.submitChecklist(list, item);
+    // The server does not know the shift yet: after its start.
+    await _sender.add(item);
+    return localChecklistResult(list, answers, item.clientId);
+  }
 }

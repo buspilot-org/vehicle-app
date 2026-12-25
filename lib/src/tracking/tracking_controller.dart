@@ -287,8 +287,10 @@ class TrackingController extends ChangeNotifier {
 
   /// Saves new settings and applies them: the SDK gets the new
   /// configuration (it restarts its tracker internally) and our background
-  /// service is restarted.
+  /// service is restarted, unless only the position address changed (that
+  /// one is the SDK's alone).
   Future<void> saveConfig(TrackingConfig newConfig) async {
+    final onlyAddress = config?.copyWith(serverUrl: newConfig.serverUrl) == newConfig;
     await store.save(newConfig);
     config = newConfig;
     notifyListeners();
@@ -308,7 +310,7 @@ class TrackingController extends ChangeNotifier {
           startError = appL10n().errApplyFailed(e.message ?? e.code);
         }
       }
-      if (await FlutterForegroundTask.isRunningService) {
+      if (!onlyAddress && await FlutterForegroundTask.isRunningService) {
         await FlutterForegroundTask.stopService();
         if (configValid) await _startCompanion();
       }

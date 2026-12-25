@@ -268,6 +268,7 @@ class _AppHomeState extends State<AppHome> {
         push: _push,
       ),
       askShiftOpen: ShiftWatch(setup: _store, config: widget.trackingController.store).check,
+      shiftFollowed: _shiftFollowed(setup),
       stream: _shiftStream(setup, tokens),
     );
     _cardApi = HttpStaffCardApi(supabaseUrl: setup.supabaseUrl, publishableKey: setup.supabaseKey);
@@ -275,6 +276,13 @@ class _AppHomeState extends State<AppHome> {
         ? null
         : EngineRoadApi(Supabase.instance.client, positionsUrl: setup.traccarUrl, service: _service, tokens: tokens);
   }
+
+  /// Whether the engine takes the positions of a shift started without
+  /// signal (vehicle-app#220); null without an engine.
+  Future<bool?> Function(String vehicleId, String shiftId)? _shiftFollowed(SetupPayload setup) =>
+      trustedEngineBase(setup.traccarUrl, _service).isEmpty
+      ? null
+      : (vehicleId, shiftId) async => _roadApi?.checkApi.shiftFollowed(vehicleId, shiftId);
 
   /// The engine's stream for the open shift (server#286), on the engine of
   /// this build's service only; null without one. It shares [tokens] with
@@ -307,6 +315,7 @@ class _AppHomeState extends State<AppHome> {
       setup: setup,
       tracking: _tracking,
       busScreenDeviceId: deviceId,
+      shiftFollowed: _shiftFollowed(setup),
       stream: _shiftStream(setup, tokens),
     );
     _roadApi = trustedEngineBase(setup.traccarUrl, _service).isEmpty

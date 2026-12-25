@@ -148,9 +148,13 @@ class CheckInScreen extends StatelessWidget {
                     onDismiss: c.dismissUndelivered,
                     dismissTooltip: l.closeButton,
                   ),
-                if (c.loadError != null)
+                // No connection: the drive can start all the same
+                // (vehicle-app#220); the screen updates by itself.
+                if (c.checkInKept)
+                  Notice(key: const Key('check-in-kept'), text: c.keptCanStart ? l.checkInKept : l.checkInKeptOnly, icon: Icons.cloud_off)
+                else if (c.loadError != null)
                   Notice(
-                    text: apiErrorText(l, c.loadError!),
+                    text: c.loadError!.error == ShiftApiError.network && vehicles.isEmpty ? l.checkInNotLoaded : apiErrorText(l, c.loadError!),
                     tone: NoticeTone.attention,
                     icon: Icons.cloud_off,
                     action: l.retryButton,

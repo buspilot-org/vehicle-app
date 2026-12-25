@@ -177,9 +177,14 @@ class _BusCrewScreenState extends State<BusCrewScreen> with WidgetsBindingObserv
     if (_picking) return;
     setState(() => _picking = true);
     try {
-      if (await widget.api.isAssistantOnOpenShift(userId)) {
-        if (mounted) showError(context, context.l10n.busScreenAssistantOwnPhone);
-        return;
+      try {
+        if (await widget.api.isAssistantOnOpenShift(userId)) {
+          if (mounted) showError(context, context.l10n.busScreenAssistantOwnPhone);
+          return;
+        }
+      } on ShiftApiException catch (e) {
+        // No connection: the check-in says what works without it.
+        if (!e.unreachable) rethrow;
       }
       widget.api.pick(userId);
       await widget.controller.personPicked();
