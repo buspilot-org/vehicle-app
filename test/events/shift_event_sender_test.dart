@@ -187,6 +187,33 @@ void main() {
       expect(await outbox.startOrEndWaits('other'), isFalse);
     }
   });
+
+  test('a start the server refused, and its end, hold up only their own shift', () async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    final outbox = ShiftOutbox();
+    Future<void> waiting(List<OutboxItem> items) =>
+        SharedPreferencesAsync().setString(ShiftOutbox.key, jsonEncode([for (final i in items) i.toJson()]));
+    OutboxItem item(OutboxKind kind, String shift, {bool refused = false}) =>
+        OutboxItem(kind: kind, clientId: '$kind$shift', userId: 'driver', shiftId: shift, at: now, vehicleId: 'v', refused: refused);
+    final monday = [item(OutboxKind.start, 'monday', refused: true), item(OutboxKind.end, 'monday')];
+    await waiting(monday);
+    expect(await outbox.startOrEndWaits('driver', currentShiftId: 'tuesday'), isFalse);
+    expect(await outbox.startOrEndWaits('driver', currentShiftId: 'monday'), isTrue);
+    await waiting([...monday, item(OutboxKind.start, 'tuesday')]);
+    expect(await outbox.startOrEndWaits('driver', currentShiftId: 'tuesday'), isTrue);
+  });
+
+  test('removeWhere and an add at the same time lose nothing', () async {
+    final dir = await Directory.systemTemp.createTemp('remove_where_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/events.jsonl');
+    final q = await JsonlQueue.open<VehicleEvent>(file, toJson: (e) => e.toJson(), fromJson: VehicleEvent.fromJson);
+    await q.add(health('old', now));
+    await q.add(health('kept', now));
+    await Future.wait([q.removeWhere((e) => e.id == 'old'), q.add(health('new', now))]);
+    final again = await JsonlQueue.open<VehicleEvent>(file, toJson: (e) => e.toJson(), fromJson: VehicleEvent.fromJson);
+    expect(again.peek(9).map((e) => e.id), ['kept', 'new']);
+  });
 }
 
 class _Sender implements EventSender {

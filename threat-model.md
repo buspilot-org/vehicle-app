@@ -393,7 +393,7 @@ modeled tree.
   also after a sign-out it keeps that a person's start check failed, which
   counts for 24 hours (`lib/src/shift/kept_check_in.dart`); the SDK's
   SQLite position buffer; the event queue file in the app support folder
-  (`lib/src/tracking/companion_task_handler.dart:99`); the kiosk flag in the
+  (`lib/src/tracking/companion_task_handler.dart:112`); the kiosk flag in the
   native preferences `buspilot_device`; on a car screen the map style and
   tile cache in the app's cache folder *(documented,
   `lib/src/setup/setup_store.dart` header; `lib/src/events/jsonl_queue.dart`

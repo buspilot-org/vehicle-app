@@ -315,9 +315,12 @@ bus screen send none, and a shift phone never sends tags.
   This also works while the app is in the background.
 - *Kept on the phone for up to a day:* without signal, while signed out, or
   after the app was swiped away (nobody answers the service then). After the
-  shift the service stops, so what is left goes out during the next shift.
+  shift the service stops, so what is left goes out during the next shift (then
+  also what is older than a day is deleted). Ending a shift never waits for it.
 - *A start or end made without signal goes first:* the engine finds the bus from
   the shift and drops health it cannot place.
+- *Another use of the phone* (a phone that stays in one bus, a bus screen): the
+  readings of a shift have their own file, deleted when the other use starts.
 - *Shared phones:* what one driver's phone still holds is not taken with the next
   driver's sign-in; the engine drops it.
 

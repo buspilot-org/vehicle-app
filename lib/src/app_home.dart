@@ -522,6 +522,7 @@ class _AppHomeState extends State<AppHome> {
       _shift = null;
       _roadApi = null;
     }
+    widget.trackingController.eventAccess = null;
     // A bus screen's own sign-in (the person was only picked).
     if (_busApi != null) {
       // Also on the server (best effort): the bus's sign-in ends with it.
