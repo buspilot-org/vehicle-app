@@ -1257,20 +1257,51 @@ class AppLocalizationsJa extends AppLocalizations {
   String get joinTitle => '添乗員';
 
   @override
-  String get joinBody =>
-      '運転手の端末に表示されたコードを読み取ると、そのバスに添乗員として加わります。この端末から位置は共有しません。';
+  String get joinBody => '運転手のバスに添乗員として加わります。この端末から位置は共有しません。';
 
   @override
   String get joinButton => '運転手のバスに加わる';
 
   @override
-  String get joinScanTitle => '運転手のバスに加わる';
+  String get joinScanTitle => '運転手のコードを読み取る';
 
   @override
   String get joinScanHint => '運転手の端末で「添乗員を追加する」を開いてもらい、表示されたコードを読み取ってください。';
 
   @override
   String get joinNotJoinCode => 'このコードは使えません。運転手に「添乗員を追加する」を開いてもらってください。';
+
+  @override
+  String get joinPickBody => '乗っているバスを選んでください。';
+
+  @override
+  String joinDriver(String name) {
+    return '運転手：$name';
+  }
+
+  @override
+  String get joinNone => 'いま加われるバスはありません。';
+
+  @override
+  String get joinMissing =>
+      '乗っているバスが見つからないときは、画面を下に引いて一覧を更新するか、運転手の端末のコードを読み取ってください。';
+
+  @override
+  String joinConfirmTitle(String vehicle) {
+    return '$vehicleに加わりますか？';
+  }
+
+  @override
+  String get joinConfirmBody => '添乗員として加わります。運転手は変わりません。加わったことは運転手にも表示されます。';
+
+  @override
+  String get joinConfirmButton => '加わる';
+
+  @override
+  String get joinShiftEnded => 'この運行はもう終わっています。';
+
+  @override
+  String get joinNeedsCode => 'このバスに加わるには、運転手の端末のコードを読み取ってください。';
 
   @override
   String get permissionsNeededForShift => '開始するには、この端末で位置情報を使えるようにしてください。';
@@ -1440,7 +1471,37 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get joinCodeBody =>
-      '添乗員はBuspilot Crewで「運転手のバスに加わる」を押し、このコードを読み取ります。添乗員の端末からはバスの位置を共有しません。';
+      '添乗員はBuspilot Crewで「運転手のバスに加わる」を開き、このコードを読み取ります。添乗員の端末からはバスの位置を共有しません。';
+
+  @override
+  String get assistantsTitle => '添乗員';
+
+  @override
+  String assistantsCount(int count) {
+    return '添乗員：$count人';
+  }
+
+  @override
+  String get assistantsSeparator => '、';
+
+  @override
+  String get assistantsNone => 'いま、この運行に添乗員はいません。';
+
+  @override
+  String get assistantRemove => '外す';
+
+  @override
+  String assistantRemoveTitle(String name) {
+    return '$nameをこの運行から外しますか？';
+  }
+
+  @override
+  String get assistantRemoveBody => 'もう一度加わるには、あなたの端末のコードが必要です。';
+
+  @override
+  String shiftNoLongerOn(String vehicle) {
+    return '$vehicleの運行から外れました。';
+  }
 
   @override
   String get endShiftButton => '運行を終える';
@@ -1510,8 +1571,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errDeviceRefused => 'この端末は、まだこの車両で使えません。事務所に確認してください。';
 
   @override
-  String get errShiftNotOpen =>
-      'この運行はもう終わっています。まだバスに乗っているときは、運転手にもう一度コードを表示してもらってください。';
+  String get joinCodeOld =>
+      'このコードはもう使えません。まだバスに乗っているときは、運転手にもう一度コードを表示してもらってください。';
 
   @override
   String get errTryAgain => 'もう一度お試しください。';

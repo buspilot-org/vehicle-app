@@ -83,8 +83,13 @@ void main() {
   });
 
   test('join codes', () {
+    const joinSecret = '33333333-3333-4333-8333-333333333333';
     const id = '22222222-2222-4222-8222-222222222222';
-    expect(JoinCode.tryParse(const JoinCode(id).encode())!.shiftId, id);
+    expect(JoinCode.tryParse(const JoinCode(id, joinSecret).encode())!.shiftId, id);
+    expect(JoinCode.tryParse(const JoinCode(id, joinSecret).encode())!.code, joinSecret);
+    // The code before server#35: only the shift's ID, no secret.
+    expect(JoinCode.tryParse('{"t":"buspilot-join","v":1,"shift":"$id"}'), isNull);
+    expect(JoinCode.tryParse('{"t":"buspilot-join","v":2,"shift":"$id"}'), isNull);
     expect(JoinCode.tryParse('{"t":"buspilot-join","v":1,"shift":"x"}'), isNull);
     expect(JoinCode.tryParse('{"t":"buspilot-setup","v":1}'), isNull);
     expect(JoinCode.tryParse('hello'), isNull);

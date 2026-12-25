@@ -220,7 +220,25 @@ abstract class ShiftApi {
   /// [writtenAt]: when it was written (a note sent later).
   Future<void> addShiftNote({required String id, required String shiftId, required String body, required DateTime writtenAt});
 
-  Future<Shift> joinShift(String shiftId);
+  /// The operator's running shifts to join as an assistant
+  /// (`shifts_to_join`, server#35).
+  Future<List<JoinableShift>> shiftsToJoin(String operatorId);
+
+  /// Joins a shift as an assistant. [code]: from the driver's phone
+  /// ([JoinCode]); null: picked from [shiftsToJoin]. Refused
+  /// ([ShiftApiError.refused]) when the shift has ended or the code is an
+  /// old one, [ShiftApiError.notAllowed] when the driver took the person off
+  /// the shift: then it takes the code.
+  Future<Shift> joinShift(String shiftId, {String? code});
+
+  /// The code for assistants of the driver's own open shift.
+  Future<String> joinCode(String shiftId);
+
+  /// Who rides along on the driver's own open shift.
+  Future<List<ShiftAssistant>> assistants(String shiftId);
+
+  /// The driver takes an assistant off their open shift.
+  Future<void> removeAssistant(String shiftId, String userId);
 
   /// The shift, or null when the user may no longer see it.
   Future<Shift?> shift(String shiftId);
@@ -559,10 +577,29 @@ class SupabaseShiftApi implements ShiftApi {
   );
 
   @override
-  Future<Shift> joinShift(String shiftId) => _call(() async {
-    final r = await _client.rpc('join_shift', params: {'p_shift_id': shiftId});
+  Future<List<JoinableShift>> shiftsToJoin(String operatorId) => _call(() async {
+    final rows = await _client.rpc<dynamic>('shifts_to_join', params: {'p_operator_id': operatorId});
+    return [for (final r in rows as List) JoinableShift.fromJson(Map<String, dynamic>.from(r as Map))];
+  });
+
+  @override
+  Future<Shift> joinShift(String shiftId, {String? code}) => _call(() async {
+    final r = await _client.rpc('join_shift', params: {'p_shift_id': shiftId, 'p_code': ?code});
     return Shift.fromJson(Map<String, dynamic>.from((r as Map)['shift'] as Map));
   });
+
+  @override
+  Future<String> joinCode(String shiftId) => _call(() async => await _client.rpc<dynamic>('shift_join_code', params: {'p_shift_id': shiftId}) as String);
+
+  @override
+  Future<List<ShiftAssistant>> assistants(String shiftId) => _call(() async {
+    final rows = await _client.rpc<dynamic>('shift_assistants', params: {'p_shift_id': shiftId});
+    return [for (final r in rows as List) ShiftAssistant.fromJson(Map<String, dynamic>.from(r as Map))];
+  });
+
+  @override
+  Future<void> removeAssistant(String shiftId, String userId) =>
+      _call(() => _client.rpc<dynamic>('remove_shift_assistant', params: {'p_shift_id': shiftId, 'p_user_id': userId}));
 
   /// The columns [Shift.fromJson] reads, not all of the table's.
   static const _shiftColumns = 'id,vehicle_id,vehicle_name,tracking_device_id,started_at,ended_at,ended_how,ended_by';
@@ -783,6 +820,8 @@ class SupabaseShiftApi implements ShiftApi {
       '54000' when hint.startsWith('limit:') => ShiftApiException(ShiftApiError.limitReached, hint),
       // submit_checklist: a text answer over 1000 characters.
       '22023' when hint.startsWith('limit:checklist_answer:') => ShiftApiException(ShiftApiError.answerTooLong, e.message),
+      // join_shift: the driver's phone shows a newer code now.
+      '22023' when e.message == 'not the code of this shift' => ShiftApiException(ShiftApiError.refused, e.message),
       // submit_checklist: the items changed since the checklist was loaded.
       _ when checklistChanged(e.code, e.message) => ShiftApiException(ShiftApiError.checklistChanged, e.message),
       'PGRST301' || 'PGRST303' || '401' => const ShiftApiException(ShiftApiError.signedOut),

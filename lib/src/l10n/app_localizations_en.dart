@@ -1320,13 +1320,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinBody =>
-      'Ride along with a driver by scanning the code on the driver\'s phone. This phone does not share the location.';
+      'Ride along with a driver as an assistant. This phone does not share the location.';
 
   @override
   String get joinButton => 'Join a driver';
 
   @override
-  String get joinScanTitle => 'Join a driver';
+  String get joinScanTitle => 'Scan the driver\'s code';
 
   @override
   String get joinScanHint =>
@@ -1335,6 +1335,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get joinNotJoinCode =>
       'This code doesn\'t work here. Ask the driver to open “Add an assistant”.';
+
+  @override
+  String get joinPickBody => 'Choose the bus you are riding on.';
+
+  @override
+  String joinDriver(String name) {
+    return 'Driver: $name';
+  }
+
+  @override
+  String get joinNone => 'There is no bus to join right now.';
+
+  @override
+  String get joinMissing =>
+      'Your bus is not here? Pull down to update the list, or scan the code on the driver\'s phone.';
+
+  @override
+  String joinConfirmTitle(String vehicle) {
+    return 'Join $vehicle?';
+  }
+
+  @override
+  String get joinConfirmBody =>
+      'You ride along as an assistant. The driver stays the same and can see that you joined.';
+
+  @override
+  String get joinConfirmButton => 'Join';
+
+  @override
+  String get joinShiftEnded => 'This drive has ended.';
+
+  @override
+  String get joinNeedsCode =>
+      'To join this bus, please scan the code on the driver\'s phone.';
 
   @override
   String get permissionsNeededForShift =>
@@ -1518,7 +1552,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinCodeBody =>
-      'Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.';
+      'Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.';
+
+  @override
+  String get assistantsTitle => 'Assistants';
+
+  @override
+  String assistantsCount(int count) {
+    return 'Assistants: $count';
+  }
+
+  @override
+  String get assistantsSeparator => ', ';
+
+  @override
+  String get assistantsNone => 'No assistant is on this drive right now.';
+
+  @override
+  String get assistantRemove => 'Remove';
+
+  @override
+  String assistantRemoveTitle(String name) {
+    return 'Remove $name from this drive?';
+  }
+
+  @override
+  String get assistantRemoveBody =>
+      'To join again, they need the code on your phone.';
+
+  @override
+  String shiftNoLongerOn(String vehicle) {
+    return 'You are no longer on the drive of $vehicle.';
+  }
 
   @override
   String get endShiftButton => 'End the drive';
@@ -1598,8 +1663,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'This phone cannot be used for this vehicle yet. Please ask your office.';
 
   @override
-  String get errShiftNotOpen =>
-      'This drive has ended. If you are still on the bus, please ask the driver to show the code again.';
+  String get joinCodeOld =>
+      'This code can no longer be used. If you are still on the bus, please ask the driver to show the code again.';
 
   @override
   String get errTryAgain => 'Please try again.';

@@ -120,7 +120,10 @@ void main() {
     roadApi.tripNow = demoTrip(reached: 3);
     await tester.pump(const Duration(seconds: 16));
     await tester.pumpAndSettle();
-    expect(text('Available when the bus has stopped.'), findsOneWidget);
+    // The code for assistants is held, too (server#35).
+    for (final row in ['end-trip', 'join-code']) {
+      expect(find.descendant(of: find.byKey(Key(row)), matching: text('Available when the bus has stopped.')), findsOneWidget, reason: row);
+    }
     await tester.tap(find.byKey(const Key('end-trip')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('end-trip-confirm')), findsNothing);

@@ -285,7 +285,32 @@ class BusScreenShiftApi implements ShiftApi {
 
   /// Assistants join on their own phone.
   @override
-  Future<Shift> joinShift(String shiftId) => Future.error(_notHere);
+  Future<Shift> joinShift(String shiftId, {String? code}) => Future.error(_notHere);
+
+  @override
+  Future<List<JoinableShift>> shiftsToJoin(String operatorId) => Future.error(_notHere);
+
+  @override
+  Future<String> joinCode(String shiftId) => _call(() async => await _client.rpc<dynamic>('bus_shift_join_code', params: {'p_shift_id': shiftId}) as String);
+
+  /// Without names: riders can see this screen.
+  @override
+  Future<List<ShiftAssistant>> assistants(String shiftId) async {
+    // From the read of the shift just before, not a second one.
+    final read = _crewRead;
+    final crew = read != null && read.shiftId == shiftId ? read.crew : (await _shift(shiftId))?.$2;
+    return [
+      for (final c in crew ?? const <({String userId, CrewRole role})>[])
+        if (c.role == CrewRole.assistant) ShiftAssistant(userId: c.userId),
+    ];
+  }
+
+  /// The driver does that on their own phone.
+  @override
+  Future<void> removeAssistant(String shiftId, String userId) => Future.error(_notHere);
+
+  /// The crew of the shift read last ([_shift]).
+  ({String shiftId, List<({String userId, CrewRole role})> crew})? _crewRead;
 
   /// One shift of this bus with its current crew (`bus_shift`), or null.
   Future<(Shift, List<({String userId, CrewRole role})>)?> _shift(String shiftId) => _call(() async {
@@ -296,6 +321,7 @@ class BusScreenShiftApi implements ShiftApi {
       for (final c in (j['crew'] as List? ?? const []))
         if (c is Map && c['user_id'] is String) (userId: c['user_id'] as String, role: c['role'] == 'driver' ? CrewRole.driver : CrewRole.assistant),
     ];
+    _crewRead = (shiftId: shiftId, crew: crew);
     return (Shift.fromJson(j), crew);
   });
 

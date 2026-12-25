@@ -1146,6 +1146,33 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get joinNotJoinCode => _p(super.joinNotJoinCode);
 
   @override
+  String get joinPickBody => _p(super.joinPickBody);
+
+  @override
+  String joinDriver(String name) => _p(super.joinDriver(name));
+
+  @override
+  String get joinNone => _p(super.joinNone);
+
+  @override
+  String get joinMissing => _p(super.joinMissing);
+
+  @override
+  String joinConfirmTitle(String vehicle) => _p(super.joinConfirmTitle(vehicle));
+
+  @override
+  String get joinConfirmBody => _p(super.joinConfirmBody);
+
+  @override
+  String get joinConfirmButton => _p(super.joinConfirmButton);
+
+  @override
+  String get joinShiftEnded => _p(super.joinShiftEnded);
+
+  @override
+  String get joinNeedsCode => _p(super.joinNeedsCode);
+
+  @override
   String get permissionsNeededForShift => _p(super.permissionsNeededForShift);
 
   @override
@@ -1305,6 +1332,30 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get joinCodeBody => _p(super.joinCodeBody);
 
   @override
+  String get assistantsTitle => _p(super.assistantsTitle);
+
+  @override
+  String assistantsCount(int count) => _p(super.assistantsCount(count));
+
+  @override
+  String get assistantsSeparator => _p(super.assistantsSeparator);
+
+  @override
+  String get assistantsNone => _p(super.assistantsNone);
+
+  @override
+  String get assistantRemove => _p(super.assistantRemove);
+
+  @override
+  String assistantRemoveTitle(String name) => _p(super.assistantRemoveTitle(name));
+
+  @override
+  String get assistantRemoveBody => _p(super.assistantRemoveBody);
+
+  @override
+  String shiftNoLongerOn(String vehicle) => _p(super.shiftNoLongerOn(vehicle));
+
+  @override
   String get endShiftButton => _p(super.endShiftButton);
 
   @override
@@ -1365,7 +1416,7 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get errDeviceRefused => _p(super.errDeviceRefused);
 
   @override
-  String get errShiftNotOpen => _p(super.errShiftNotOpen);
+  String get joinCodeOld => _p(super.joinCodeOld);
 
   @override
   String get errTryAgain => _p(super.errTryAgain);
