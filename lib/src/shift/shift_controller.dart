@@ -1097,7 +1097,7 @@ class ShiftController extends ChangeNotifier {
     _inBackground = false;
     messages?.resumed();
     if (_sender.waiting) unawaited(sendWaiting());
-    if (photos.waiting) unawaited(photos.flush());
+    unawaited(photos.flush());
     if (shift == null) unawaited(_watchIdle().then((_) => _checkInAgain()));
     if (shift == null || phase != ShiftPhase.inShift) return;
     if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
@@ -1299,6 +1299,9 @@ class ShiftController extends ChangeNotifier {
         return;
       }
       await store.setSessionKeptFor(api.userId);
+      // Photos may take as long as a start may: from now, not from the
+      // sign-in before the drive.
+      await store.setSignedInAt(_clock());
       // Only the session stays: the next person may hold the phone now.
       unawaited(messages?.leaving());
     }

@@ -4,7 +4,8 @@ import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_handler/permission_handler.dart' show openAppSettings;
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../l10n/l10n.dart';
 import '../ui/theme.dart';
@@ -40,7 +41,21 @@ class _ChecklistCameraScreenState extends State<ChecklistCameraScreen> with Widg
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_clearLeftovers());
     unawaited(_open());
+  }
+
+  /// Pictures with the camera's metadata, left in the cache when the app was
+  /// closed in the middle of taking one.
+  Future<void> _clearLeftovers() async {
+    try {
+      await for (final f in (await getTemporaryDirectory()).list()) {
+        final name = f.uri.pathSegments.last;
+        if (f is File && name.startsWith('CAP') && name.endsWith('.jpg')) await f.delete();
+      }
+    } on Object {
+      // Next time; the phone also clears its cache.
+    }
   }
 
   @override
@@ -57,10 +72,18 @@ class _ChecklistCameraScreenState extends State<ChecklistCameraScreen> with Widg
     // The permission question itself pauses the app: not then.
     if (_opening) return;
     if (state == AppLifecycleState.resumed) {
-      if (_camera == null && _photo == null) unawaited(_open());
+      unawaited(_resumed());
     } else if (state != AppLifecycleState.detached && !_taking) {
       unawaited(_close());
     }
+  }
+
+  Future<void> _resumed() async {
+    if (_camera != null || _photo != null || _taking) return;
+    // Opening asks for the permission, and that question itself pauses the
+    // app: after a "no" only when it was allowed in the settings.
+    if (_problem == _Problem.denied && !await Permission.camera.isGranted) return;
+    if (mounted) await _open();
   }
 
   Future<void> _close() async {
@@ -86,6 +109,7 @@ class _ChecklistCameraScreenState extends State<ChecklistCameraScreen> with Widg
         _problem = null;
       });
     } on Object catch (e) {
+      debugPrint('Checklist camera: not opened: $e');
       unawaited(c?.dispose().catchError((_) {}));
       if (mounted) {
         final denied = e is CameraException && e.code.startsWith('CameraAccess');

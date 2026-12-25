@@ -154,11 +154,20 @@ class FakeShiftApi implements ShiftApi {
   }
 
   @override
-  String? get sessionUserId => user;
+  String? get sessionUserId => user == null ? null : session ?? user;
+
+  /// The bus's own session, on a bus screen.
+  String? session;
 
   /// The photos that arrived, in order, and every try.
   final List<String> photos = [];
   int photoTries = 0;
+
+  /// Holds every [submitChecklist] until completed, when set.
+  Completer<void>? submitGate;
+
+  /// Holds every [sendChecklistPhoto] until completed, when set.
+  Completer<void>? photoGate;
 
   /// Thrown by [sendChecklistPhoto], when set.
   ShiftApiException? photoError;
@@ -168,6 +177,7 @@ class FakeShiftApi implements ShiftApi {
   Future<void> sendChecklistPhoto(String id, Uint8List jpeg) async {
     photoTries++;
     _needSession();
+    if (photoGate != null) await photoGate!.future;
     if (photoError != null) throw photoError!;
     final known = submitted.any((s) => s.$2.values.any((v) => v is List && v.contains(id)));
     if (!known) throw const ShiftApiException(ShiftApiError.notAllowed);
@@ -578,6 +588,7 @@ class FakeShiftApi implements ShiftApi {
     String? clientId,
     DateTime? checkedAt,
   }) async {
+    if (submitGate case final g?) await g.future;
     if (submitError case final e?) throw e;
     _needSession();
     _maybeFail();
@@ -861,6 +872,7 @@ class FakeCardApi implements StaffCardApi {
 /// Photo files in memory.
 class FakePhotoFiles implements PhotoFiles {
   final Map<String, Uint8List> files = {};
+  bool broken = false;
 
   @override
   Future<List<String>> names() async => [...files.keys];
@@ -869,7 +881,7 @@ class FakePhotoFiles implements PhotoFiles {
   Future<void> write(String name, Uint8List bytes) async => files[name] = bytes;
 
   @override
-  Future<Uint8List?> read(String name) async => files[name];
+  Future<Uint8List?> read(String name) async => broken ? throw Exception('cannot read') : files[name];
 
   @override
   Future<void> delete(String name) async => files.remove(name);

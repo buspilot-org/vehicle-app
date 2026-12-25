@@ -12,7 +12,7 @@ abstract interface class PhotoFiles {
   Future<List<String>> names();
   Future<void> write(String name, Uint8List bytes);
 
-  /// Null when it is gone.
+  /// Null when it is gone; throws when it cannot be read.
   Future<Uint8List?> read(String name);
   Future<void> delete(String name);
 }
@@ -104,6 +104,7 @@ class ChecklistPhotos {
   static const maxRetry = Duration(minutes: 5);
 
   /// Photos of the signed-in session wait to be sent (as of the last look).
+  /// Not those whose checklist still waits itself: they go after it.
   bool waiting = false;
 
   /// The checklist with these photos is being sent just now. Not kept over a
@@ -117,6 +118,10 @@ class ChecklistPhotos {
   Timer? _retry;
   Duration _pause = firstRetry;
   Future<void>? _running;
+
+  /// Asked to send while it was sending: looks once more then, as a photo
+  /// already passed may be able to go now.
+  bool _again = false;
   bool _disposed = false;
 
   /// Keeps [photos] (by ID) before their checklist is sent. They stay here
@@ -180,7 +185,12 @@ class ChecklistPhotos {
   /// Looks again whether any of the signed-in session wait.
   Future<void> refresh() async {
     final user = api.sessionUserId;
-    final now = user != null && (await _all()).any((p) => p.userId == user && !_held.contains(p.id));
+    var now = false;
+    for (final p in await _all()) {
+      if (p.userId != user || _held.contains(p.id) || await runWaits(p.id)) continue;
+      now = true;
+      break;
+    }
     if (now == waiting || _disposed) return;
     waiting = now;
     onChanged();
@@ -188,9 +198,19 @@ class ChecklistPhotos {
 
   /// Sends what can go now. One send at a time; a call meanwhile is part of
   /// it.
-  Future<void> flush() => _running ??= _flush().whenComplete(() => _running = null);
+  Future<void> flush() {
+    if (_running != null) _again = true;
+    return _running ??= _flush().whenComplete(() => _running = null);
+  }
 
   Future<void> _flush() async {
+    do {
+      _again = false;
+      await _round();
+    } while (_again && _retry == null && !_disposed);
+  }
+
+  Future<void> _round() async {
     _retry?.cancel();
     _retry = null;
     // Not now: their checklist waits itself, or the file cannot be deleted.
@@ -204,28 +224,27 @@ class ChecklistPhotos {
       passed.add(p.id);
       if (await runWaits(p.id)) continue;
       try {
-        final bytes = _unstored[p.name] ?? await _read(p.name);
+        final bytes = _unstored[p.name] ?? await _files?.read(p.name);
+        // Someone else signed in meanwhile: not in their name.
+        if (api.sessionUserId != user) break;
         if (bytes != null) await api.sendChecklistPhoto(p.id, bytes);
         _pause = firstRetry;
       } on ShiftApiException catch (e) {
         if (e.mayWait) {
           _retryLater();
+          // Busy may be about this photo alone: the others still try.
+          if (e.error == ShiftApiError.serverBusy) continue;
           break;
         }
         debugPrint('Checklist photos: the server does not take ${p.id}, deleted: $e');
+      } on Object catch (e) {
+        debugPrint('Checklist photos: could not read one, tried again: $e');
+        _retryLater();
+        continue;
       }
       await _delete(p.name);
     }
     await refresh();
-  }
-
-  Future<Uint8List?> _read(String name) async {
-    try {
-      return await _files?.read(name);
-    } on Object catch (e) {
-      debugPrint('Checklist photos: could not read one: $e');
-      return null;
-    }
   }
 
   void _retryLater() {

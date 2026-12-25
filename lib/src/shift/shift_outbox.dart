@@ -104,7 +104,10 @@ class OutboxItem {
   );
 
   /// Whether this checklist run has the photo [id] among its answers.
-  bool hasPhoto(String id) => answers?.values.any((v) => v is List && v.contains(id)) ?? false;
+  bool hasPhoto(String id) => photoIds.contains(id);
+
+  /// The IDs of the photos in its answers; no other answer is a list.
+  Iterable<String> get photoIds => (answers?.values ?? const []).whereType<List<Object?>>().expand((v) => v).whereType<String>();
 
   Map<String, Object?> toJson() => {
     'kind': kind.name,

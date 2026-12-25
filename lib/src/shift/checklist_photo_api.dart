@@ -35,8 +35,8 @@ Future<void> uploadChecklistPhoto(SupabaseClient client, EngineTokens tokens, St
 
 /// Maps an answer of the storage service; null: the photo is there already.
 /// It answers 403 both to a photo it does not expect and to a session it
-/// does not take, and only the text tells them apart. Anything unclear is
-/// read as the session: tried again, never dropped.
+/// does not take, and only the text tells them apart. Only a clear refusal
+/// of this photo drops it; anything else is tried again.
 @visibleForTesting
 ShiftApiException? photoError(StorageException e) {
   final status = int.tryParse(e.statusCode ?? '');
@@ -46,8 +46,8 @@ ShiftApiException? photoError(StorageException e) {
     // The library gives the kind of a connection error in its place.
     null => ShiftApiException(ShiftApiError.network, e.message),
     401 || 403 => ShiftApiException(ShiftApiError.signedOut, e.message),
-    408 || 429 || 544 => ShiftApiException(ShiftApiError.serverBusy, e.message),
-    >= 500 => ShiftApiException(ShiftApiError.serverBusy, e.message),
-    _ => ShiftApiException(ShiftApiError.refused, e.message),
+    // Too large, or not a picture.
+    413 || 415 => ShiftApiException(ShiftApiError.refused, e.message),
+    _ => ShiftApiException(ShiftApiError.serverBusy, e.message),
   };
 }

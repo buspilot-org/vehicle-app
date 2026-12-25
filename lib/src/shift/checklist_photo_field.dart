@@ -20,9 +20,13 @@ class ChecklistPhotoField extends StatelessWidget {
     required this.onNone,
     required this.onAdd,
     required this.onRemove,
+    this.enabled = true,
   });
 
   final List<Uint8List> photos;
+
+  /// False while the checklist is being sent: what is sent stays as it is.
+  final bool enabled;
   final bool required;
 
   /// The person said that there is no photo this time.
@@ -59,7 +63,7 @@ class ChecklistPhotoField extends StatelessWidget {
                       child: IconButton.filledTonal(
                         tooltip: l.checklistPhotoRemove,
                         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                        onPressed: () => onRemove(i),
+                        onPressed: enabled ? () => onRemove(i) : null,
                         icon: const Icon(Icons.close),
                       ),
                     ),
@@ -75,7 +79,7 @@ class ChecklistPhotoField extends StatelessWidget {
           OutlinedButton.icon(
             key: const Key('photo-take'),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(tapTarget)),
-            onPressed: onAdd,
+            onPressed: enabled ? onAdd : null,
             icon: const Icon(Icons.photo_camera_outlined),
             label: Text(photos.isEmpty ? l.checklistPhotoTake : l.checklistPhotoTakeMore),
           ),
@@ -83,7 +87,7 @@ class ChecklistPhotoField extends StatelessWidget {
           const SizedBox(height: 12),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: ChoiceChip(key: const Key('photo-none'), label: Text(l.checklistPhotoNone), selected: none, onSelected: onNone),
+            child: ChoiceChip(key: const Key('photo-none'), label: Text(l.checklistPhotoNone), selected: none, onSelected: enabled ? onNone : null),
           ),
         ],
       ],

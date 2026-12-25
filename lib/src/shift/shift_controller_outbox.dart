@@ -54,11 +54,17 @@ extension ShiftControllerOutbox on ShiftController {
   }
 
   /// The start [attempt] is over, with a shift or without: photos of its
-  /// checks go out with it, or are deleted when it was given up.
-  void startOver(StartAttempt attempt) {
+  /// checks go out with it, or are deleted when it was given up. Where a
+  /// check was tried, the server may have it: its answer decides then.
+  Future<void> startOver(StartAttempt attempt) async {
     if (_openAttempt != attempt) return;
-    _openAttempt = null;
-    unawaited(photos.flush());
+    final sent = {for (final i in await outbox.items()) i.clientId};
+    await photos.drop([
+      for (final i in attempt.untried)
+        if (!sent.contains(i.clientId)) ...i.photoIds,
+    ]);
+    if (_openAttempt == attempt) _openAttempt = null;
+    await photos.flush();
   }
 
   /// Whether [uid]'s session on this shared phone stays only until their

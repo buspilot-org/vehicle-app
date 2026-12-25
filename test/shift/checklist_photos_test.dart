@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
@@ -95,7 +96,7 @@ void main() {
       expect(api.photoTries, 0, reason: 'the server does not know the check yet');
       await c.endShift();
       expect(c.phase, ShiftPhase.checkIn, reason: 'the end does not wait');
-      expect(c.photos.waiting, isTrue);
+      expect(c.endWaiting, isTrue);
       api.offline = false;
       await c.sendWaiting();
       await settle();
@@ -218,9 +219,79 @@ void main() {
       }, vehicle: bus2);
       c.photos.release([id]);
       await settle();
-      c.startOver(attempt);
+      api
+        ..offline = true
+        ..photoTries = 0;
+      unawaited(c.startOver(attempt));
       await settle();
+      expect(files.files, isEmpty, reason: 'the server never saw the check: nothing to ask it');
+      expect(c.photos.waiting, isFalse);
+      expect(api.photoTries, 0);
+    });
+
+    test('a check that arrives while another photo is on its way', () async {
+      final c = await inShift();
+      api.offline = true;
+      final late = await endCheck(c);
+      api.offline = false;
+      // The photo of a check the server has, slow.
+      final id = newClientId();
+      api.submitted.add(('c9', {'p1': [id]}, null));
+      await c.photos.hold({id: jpeg});
+      api.photoGate = Completer();
+      c.photos.release([id]);
+      await settle();
+      expect(api.photoTries, 1);
+      await c.sendWaiting();
+      await settle();
+      api.photoGate!.complete();
+      await settle();
+      expect(api.photos, unorderedEquals([id, late]));
       expect(files.files, isEmpty);
+    });
+
+    test('a shared phone after a long drive: 15 minutes for the photos, then signed out without a word', () async {
+      final c = await inShift(setup: testSetup.copyWith(phone: PhoneKind.shelf));
+      now = now.add(const Duration(hours: 5));
+      api.photoError = const ShiftApiException(ShiftApiError.network);
+      await endCheck(c);
+      await c.endShift();
+      Future<void> look() async {
+        c
+          ..pause()
+          ..resume();
+        await settle();
+      }
+
+      now = now.add(const Duration(minutes: 14));
+      await look();
+      expect(api.user, 'u1');
+      now = now.add(const Duration(minutes: 1));
+      await look();
+      expect(api.user, isNull);
+      expect(c.phase, ShiftPhase.signedOut);
+      expect(c.signedOutIdle, isFalse, reason: 'a drive did start');
+      expect(files.files, hasLength(1), reason: 'goes with the next sign-in');
+    });
+
+    test('a bus screen sends as the bus, whoever is picked', () async {
+      api.session = 'bus';
+      final c = await inShift();
+      await endCheck(c);
+      expect(api.photos, hasLength(1));
+      api.photoError = const ShiftApiException(ShiftApiError.network);
+      await endCheck(c);
+      expect(files.files.keys.single, contains('_bus_'));
+    });
+
+    test('a photo that cannot be read now is not lost', () async {
+      final c = await inShift();
+      files.broken = true;
+      await endCheck(c);
+      expect(files.files, hasLength(1));
+      files.broken = false;
+      await c.photos.flush();
+      expect(api.photos, hasLength(1));
     });
   });
 
@@ -310,6 +381,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(taken, 1);
       expect(find.byKey(const Key('photo-none')), findsOneWidget);
+    });
+
+    testWidgets('while it is being sent nothing can be changed, no camera opens', (tester) async {
+      await pump(tester, photo: jpeg);
+      final take = find.byKey(const Key('photo-take')).first;
+      await tester.tap(take);
+      await tester.pumpAndSettle();
+      api.submitGate = Completer();
+      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      await tester.pump();
+      await tester.tap(take, warnIfMissed: false);
+      await tester.tap(find.byTooltip('Remove this photo'), warnIfMissed: false);
+      await tester.pump();
+      expect(taken, 1);
+      api.submitGate!.complete();
+      await tester.pumpAndSettle();
+      expect(result?.passed, isTrue);
+      expect(api.photos, hasLength(1));
     });
 
     testWidgets('no camera: the check can be sent all the same', (tester) async {

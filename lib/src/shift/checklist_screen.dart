@@ -184,6 +184,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   bool get _complete => _badNumbers.isEmpty && _list.items.where((i) => i.required).every(_answered);
 
   Future<void> _takePhoto(ChecklistItem item) async {
+    if (_sending) return;
     final photo = await widget.takePhoto(context);
     // The office may have changed the checklist meanwhile.
     if (photo == null || !mounted || !_list.items.contains(item)) return;
@@ -626,6 +627,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           photos: _photos[item.id] ?? const [],
           required: item.required,
           none: _noPhoto.contains(item.id),
+          enabled: !_sending,
           onNone: (none) => setState(() => none ? _noPhoto.add(item.id) : _noPhoto.remove(item.id)),
           onAdd: _canTakePhotos ? () => unawaited(_takePhoto(item)) : null,
           onRemove: (i) => setState(() => _photos[item.id]!.removeAt(i)),

@@ -16,11 +16,13 @@ import '../helpers/localized_app.dart';
 class _FakeCamera extends CameraPlatform {
   _FakeCamera({this.error, this.file});
 
-  final PlatformException? error;
+  PlatformException? error;
   File? file;
+  int asked = 0;
   int opened = 0;
   int closed = 0;
   bool? audio;
+  String? name;
 
   @override
   Future<List<CameraDescription>> availableCameras() async => const [
@@ -30,8 +32,9 @@ class _FakeCamera extends CameraPlatform {
 
   @override
   Future<int> createCameraWithSettings(CameraDescription description, MediaSettings settings) async {
+    asked++;
     if (error != null) throw CameraException(error!.code, null);
-    expect(description.name, 'back');
+    name = description.name;
     audio = settings.enableAudio;
     return ++opened;
   }
@@ -59,7 +62,7 @@ class _FakeCamera extends CameraPlatform {
   Future<XFile> takePicture(int cameraId) async => XFile(file!.path);
 
   @override
-  Future<void> dispose(int cameraId) async => closed++;
+  Future<void> dispose(int cameraId) async => cameraId > 0 ? closed++ : null;
 }
 
 void main() {
@@ -104,6 +107,37 @@ void main() {
     });
   }
 
+  testWidgets('after a "no" it asks again only once it was allowed in the settings', (tester) async {
+    var granted = 0;
+    const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (_) async => granted);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    final camera = _FakeCamera(error: PlatformException(code: 'CameraAccessDenied'));
+    await open(tester, camera);
+    Future<void> leaveAndReturn() async {
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+    }
+
+    for (var i = 0; i < 3; i++) {
+      await leaveAndReturn();
+    }
+    expect(camera.asked, 1);
+    granted = 1;
+    camera.error = null;
+    await leaveAndReturn();
+    expect(camera.asked, 2);
+    expect(find.byKey(const Key('photo-shutter')), findsOneWidget);
+
+    // Away: the camera is let go, and opened again after it.
+    await leaveAndReturn();
+    expect((camera.opened, camera.closed), (2, 1));
+  });
+
   testWidgets('take, take again, use: a small photo comes back, the camera\'s file does not stay', (tester) async {
     late File file;
     void shoot() => file = File('${Directory.systemTemp.path}/crew-camera-${Random().nextInt(1 << 32)}.jpg')
@@ -111,7 +145,7 @@ void main() {
     shoot();
     final camera = _FakeCamera(file: file);
     await open(tester, camera);
-    expect(camera.audio, isFalse);
+    expect((camera.name, camera.audio), ('back', false));
 
     Future<void> take() async {
       await tester.runAsync(() async {

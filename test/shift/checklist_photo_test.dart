@@ -61,6 +61,9 @@ void main() {
     // The same code for a session that is over: never dropped for it.
     expect(of('403', message: '"exp" claim timestamp check failed', error: 'Unauthorized'), ShiftApiError.signedOut);
     expect(of('413'), ShiftApiError.refused);
+    expect(of('415'), ShiftApiError.refused);
+    expect(of('400', message: 'anything unclear'), ShiftApiError.serverBusy);
+    expect(of('404', message: 'Bucket not found'), ShiftApiError.serverBusy);
     expect(of('503'), ShiftApiError.serverBusy);
     expect(of('429'), ShiftApiError.serverBusy);
     expect(of('_ClientSocketException'), ShiftApiError.network);

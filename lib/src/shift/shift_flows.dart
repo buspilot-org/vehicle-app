@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../check/system_check.dart';
@@ -172,7 +174,7 @@ Future<bool> startShiftFlow(
         request: (takeover) => controller.requestStart(bus, plannedShiftId: plan ?? plannedShiftId, takeover: takeover, attempt: attempt),
       );
     } finally {
-      controller.startOver(attempt);
+      unawaited(controller.startOver(attempt));
     }
   } finally {
     controller.startInProgress = false;
