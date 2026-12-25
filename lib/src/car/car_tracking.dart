@@ -121,6 +121,13 @@ class CarScreenTracking implements ShiftTracking {
     await source?.close().catchError((_) {});
   }
 
+  /// The car's own position goes out at its one pace.
+  @override
+  String? get recording => null;
+
+  @override
+  Future<void> setRecording(String? tripId) async {}
+
   @override
   bool get running => _timer != null;
 

@@ -52,6 +52,7 @@ accept `http://`.
 | `lib/src/setup/` | Phone setup: sign in first (the build's service, the person's operators), QR code from Office or by hand, registering a shared phone, the app mode, the phone's tracking ID |
 | `lib/src/shift/` | Staff sign-in, check-in, takeover, checklists, crew mode, end of shift (Supabase RPCs) |
 | `lib/src/messages/` | Messages between the office, the crew and the riders: notices with push, telling riders about a delay, notes to the office |
+| `lib/src/recording/` | Recording a route's line by driving it once |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
 
@@ -76,6 +77,16 @@ Staff sign in on any phone and start a **shift** on a vehicle (concept: internal
   - *Without signal* they wait in the app's own storage and go out once the check has arrived and the person who took them is signed in. After 7 days they are deleted. A shared phone stays signed in after the end until they are sent, at most 15 minutes (counted from when an end made without signal has gone out); what is left goes when that person signs in there again, and the next person is never held up.
   - *On a car screen* there is no camera; the check can be sent without photos.
 - **End:** the driver runs the shift-end checklists and ends the shift, which stops tracking. While the app is in front it checks the shift every minute and when it comes back; a shift that the server ended (automatically, by a takeover, or in Office) stops tracking and shows a notice.
+
+### Recording a route's line
+
+A route pattern without a line on the map gets one from a drive (vehicle-app#228; server: "Recording a pattern's line" in the server repository). The driver opens "Record a route" on the shift screen, picks the route and starts; the drive is a live trip of the bus without planned times, which riders never see. One that Office planned shows on the same screen. The office checks the line afterwards; the app neither reads nor decides it.
+
+- **Offered** to the driver while the operator has patterns without a line. Starting needs signal; a second tap gets the same drive. No trip runs then, so the app does not follow the bus: the driver is asked whether it stands. Not on a bus screen.
+- **Positions every 2 s** while this phone sends the bus's positions and the drive runs, or was started on this phone (`recording_drive.dart`, `TrackingController.setRecording`). GPS then does not pause while the bus stands, because it would resume only 100 m further on. The settings are not changed. Without signal the positions wait on the phone as always.
+- **Back to the usual pace** when the drive ends, is cancelled or gives way to a timetabled trip, when the shift ends or moves to another bus, and when the engine does not show the drive within 12 minutes. What the engine says about the bus's trip decides; without an answer nothing changes. The app asks it every minute behind another app too, from when it has seen the drive (also a planned one, or one that waits for another trip) until it is over. A drive that Office plans while the app is behind another one is noticed when the app is opened.
+- **After an app restart** the pace is the same at once: the drive is kept on the phone (`ConfigStore.recording`). Without an answer of the engine about it for 3 hours, for example because the app stays closed, the background service goes back to the usual pace.
+- **The end:** the engine ends the drive when the bus leaves the last stop. The driver can also end it, at the last stop with one button; ending the shift there ends it too. While more than 20 positions still wait on the phone, the app offers to wait first, as what comes after the end may be missing in the line.
 
 ### Messages
 

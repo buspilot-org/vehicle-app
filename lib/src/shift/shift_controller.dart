@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart' show DateUtils;
 
 import '../messages/crew_messages.dart';
 import '../messages/messages_models.dart' show ShiftNote;
+import '../recording/recording_api.dart';
+import '../recording/recording_drive.dart';
 import '../setup/setup_payload.dart';
 import '../setup/setup_store.dart';
 import '../tracking/shift_watch.dart' show ShiftWatchResult;
@@ -54,6 +56,7 @@ class ShiftController extends ChangeNotifier {
     this.askShiftOpen,
     this.shiftFollowed,
     this.messages,
+    RecordingApi? recordings,
     ShiftOutbox? outbox,
     this._photoFiles,
   }) : _clock = clock ?? DateTime.now,
@@ -61,6 +64,20 @@ class ShiftController extends ChangeNotifier {
        busScreen = busScreenDeviceId != null,
        outbox = outbox ?? ShiftOutbox(null, clock) {
     messages?.onPlanNews = _planNews;
+    if (recordings != null) {
+      recording = RecordingDrive(api: recordings, tracking: tracking, clock: _clock, shift: _recordingShift)..addListener(_changed);
+    }
+  }
+
+  /// Drives that record a route's line (vehicle-app#228); null on a bus
+  /// screen, which cannot start one.
+  RecordingDrive? recording;
+
+  RecordingShift? _recordingShift() {
+    final s = shift;
+    return s == null || phase != ShiftPhase.inShift
+        ? null
+        : (shiftId: s.id, operatorId: setup.operatorId, vehicleId: s.vehicleId, tracks: tracksShift, drives: crewRole == CrewRole.driver);
   }
 
   /// News of the plan came while [busy]: read when that is over
@@ -977,6 +994,8 @@ class ShiftController extends ChangeNotifier {
     await _keepShift(s, r);
     await deviceId();
     trackingError = null;
+    // Left from an earlier shift (the app was closed).
+    if (!resume && tracking.recording != null) await tracking.setRecording(null);
     if (tracksShift) {
       await _holdPositionsFor(s);
       if (resume) await tracking.resume(serverUrl: _positionsUrl, deviceId: _deviceId!);
@@ -1229,6 +1248,7 @@ class ShiftController extends ChangeNotifier {
     if (s == null) return;
     final driver = crewRole == CrewRole.driver;
     final at = _clock();
+    if (driver) await recording?.finishBeforeShiftEnd(api.endTripEarly);
     final uid = _person;
     // Checklist runs that wait go first, so the end never overtakes them. A
     // note does not hold it up.
@@ -1413,6 +1433,7 @@ class ShiftController extends ChangeNotifier {
     _sender.dispose();
     photos.dispose();
     messages?.dispose();
+    recording?.dispose();
     super.dispose();
   }
 }

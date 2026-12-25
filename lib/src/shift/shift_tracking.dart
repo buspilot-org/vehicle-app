@@ -20,6 +20,13 @@ abstract class ShiftTracking {
   /// starting or stopping anything (vehicle-app#220).
   Future<void> sendTo({required String serverUrl, required String deviceId});
 
+  /// The drive for which positions come more often, see [setRecording].
+  String? get recording;
+
+  /// Sends positions more often while the drive [tripId] records a route's
+  /// line (vehicle-app#228); null: at the usual pace. [stop] ends it too.
+  Future<void> setRecording(String? tripId);
+
   bool get running;
 
   /// Notifies when [running] may have changed.
@@ -90,6 +97,12 @@ class TrackingShiftTracking implements ShiftTracking {
       if (!controller.running) return;
     }
   }
+
+  @override
+  String? get recording => controller.recording;
+
+  @override
+  Future<void> setRecording(String? tripId) => controller.setRecording(tripId);
 
   @override
   bool get running => controller.running;

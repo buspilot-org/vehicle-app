@@ -2803,4 +2803,118 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get signInNoteWaits =>
       '事務所へのメモをこの端末に保存しています。同じ人が7日以内にログインすると、事務所に送られます。';
+
+  @override
+  String get recordRow => '経路を記録する';
+
+  @override
+  String get recordRowHint => '地図に線を出すために、一度走ります';
+
+  @override
+  String get recordRowAfterTrip => '今の便が終わってから始められます。';
+
+  @override
+  String get recordTitle => '経路を記録する';
+
+  @override
+  String get recordListBody => '地図にまだ線がない経路です。どれを走りますか？';
+
+  @override
+  String get recordListEmpty => 'どの経路も、地図に線があります。記録するものはありません。';
+
+  @override
+  String get recordInReview => '走行済みです。事務所が線を確認しています。';
+
+  @override
+  String recordFromTo(String first, String last) {
+    return '$firstから$lastまで';
+  }
+
+  @override
+  String get recordHow => '最初の停留所から最後の停留所まで、いつもの道を一度走ってください。';
+
+  @override
+  String get recordHowPace => 'いつもどおりの運転で大丈夫です。途中で止まったり待ったりしてもかまいません。';
+
+  @override
+  String get recordHowRiders => 'この走行は、利用者には表示されません。';
+
+  @override
+  String get recordHowSignal => '電波がないところでは、この端末が道のりを保存して、あとで送ります。';
+
+  @override
+  String get recordStart => '記録を始める';
+
+  @override
+  String get recordStartHint => '最初の停留所を出る前に押してください。';
+
+  @override
+  String recordHeading(String route) {
+    return '経路の記録：$route';
+  }
+
+  @override
+  String get recordHeadingOnly => '経路の記録';
+
+  @override
+  String get recordPlanned => '事務所が、このバスで経路の記録を予定しています。';
+
+  @override
+  String get recordPlannedOpen => 'やり方を見る';
+
+  @override
+  String get recordNoLonger => 'この経路は今は記録できません。事務所に確認してください。';
+
+  @override
+  String get recordNeedsSignal => '始めるときは電波が必要です。電波のあるところでもう一度試してください。';
+
+  @override
+  String get recordEnd => '記録を終える';
+
+  @override
+  String get recordEndHint => '最後の停留所に着いたとき、または途中でやめるとき';
+
+  @override
+  String get recordCancelHint => 'まだ記録は始まっていません';
+
+  @override
+  String get recordCancelRow => '今回は記録しない';
+
+  @override
+  String get recordEndTitle => 'ここで記録を終えますか？';
+
+  @override
+  String get recordEndBody => 'ここまで走った道が事務所に届きます。この経路は、いつでももう一度記録できます。';
+
+  @override
+  String get recordCancelTitle => '今回は記録をやめますか？';
+
+  @override
+  String get recordCancelBody => 'まだ何も記録していません。';
+
+  @override
+  String get recordCancelConfirm => '記録しない';
+
+  @override
+  String get recordCancelled => '記録を取りやめました。いつでももう一度始められます。';
+
+  @override
+  String get recordThanks => 'ありがとうございました。これから事務所が線を確認します。';
+
+  @override
+  String get recordSendingTitle => '走った道を送っています';
+
+  @override
+  String get recordSendingBody =>
+      '今終えると、一部が届かないことがあります。このままでも、バスが最後の停留所を出ると、記録は自動で終わります。';
+
+  @override
+  String get recordSendingWait => '待つ';
+
+  @override
+  String get recordSendingAnyway => '今終える';
+
+  @override
+  String get recordBeginsByItself =>
+      '記録は自動で始まります。今の時間に別の便の予定があるときは、その便のあとに始まります。';
 }

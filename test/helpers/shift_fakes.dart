@@ -719,6 +719,18 @@ class FakeTracking implements ShiftTracking {
   @override
   Future<void> init() async {}
 
+  @override
+  String? recording;
+
+  /// Every change of [recording], as `trip` or `null`.
+  final List<String> recordings = [];
+
+  @override
+  Future<void> setRecording(String? tripId) async {
+    if (tripId != recording) recordings.add('$tripId');
+    recording = tripId;
+  }
+
   /// Where positions go: the last address given.
   String? address;
 
@@ -748,6 +760,7 @@ class FakeTracking implements ShiftTracking {
   Future<void> stop() async {
     log.add('stop');
     running = false;
+    await setRecording(null);
   }
 }
 

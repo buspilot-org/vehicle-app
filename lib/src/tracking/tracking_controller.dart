@@ -81,6 +81,14 @@ class TrackingController extends ChangeNotifier {
   Future<EventAccess?> Function({required bool refresh})? eventAccess;
   bool _busy = false;
 
+  /// The drive that records a route's line now (vehicle-app#228): positions
+  /// come more often. Kept on the phone, so that it is the same right after
+  /// an app restart on the way; the settings are not touched.
+  String? get recording => _recording?.tripId;
+  KeptRecording? _recording;
+
+  sdk.Config _sdkConfig(TrackingConfig c) => toTraccarConfig(c, recording: _recording != null);
+
   bool get busy => _busy;
   bool get configValid => config?.isValid(allowHttp: allowHttp) ?? false;
 
@@ -119,11 +127,17 @@ class TrackingController extends ChangeNotifier {
     }
     if (await store.serviceVersion() == null) await _removeVersion1Leftovers();
     config = await store.load();
+    _recording = await store.recording();
+    final kept = _recording;
+    if (kept?.forgotten(DateTime.now()) ?? false) _recording = null;
     if (configValid) {
       try {
         // Installs the SDK's tracker with our settings unless it is already
         // running in this process (for example started after a reboot).
-        await _sdk.init(toTraccarConfig(config!));
+        await _sdk.init(_sdkConfig(config!));
+        // That one may have the other pace (the app was closed in between).
+        if (kept != null) await _sdk.setConfig(_sdkConfig(config!));
+        if (kept != null && _recording == null) await store.setRecording(null);
       } on PlatformException catch (e) {
         startError = appL10n().errSetupFailed(e.message ?? e.code);
       }
@@ -230,7 +244,7 @@ class TrackingController extends ChangeNotifier {
       return;
     }
     try {
-      final c = toTraccarConfig(config);
+      final c = _sdkConfig(config);
       await _sdk.init(c); // no-op if a tracker exists
       // Apply the config even if a tracker exists: it may carry the config
       // an older app version saved (fixed values like wakeLock can change).
@@ -292,6 +306,9 @@ class TrackingController extends ChangeNotifier {
       // Only now: if the SDK did not stop, it would come back after a
       // reboot, and the app must still know that tracking is on.
       await store.setTrackingEnabled(false);
+      // The shift is over, or another phone sends: back to the usual pace.
+      // The next start hands the SDK its configuration.
+      if (_recording != null) await _setRecording(null);
     } on PlatformException catch (e) {
       startError = appL10n().errStopFailed(e.message ?? e.code);
     }
@@ -317,7 +334,7 @@ class TrackingController extends ChangeNotifier {
       startError = null;
       if (configValid) {
         try {
-          final c = toTraccarConfig(newConfig);
+          final c = _sdkConfig(newConfig);
           await _sdk.init(c); // no-op if a tracker exists
           await _sdk.setConfig(c);
         } on PlatformException catch (e) {
@@ -327,6 +344,56 @@ class TrackingController extends ChangeNotifier {
       if (!onlyAddress && await FlutterForegroundTask.isRunningService) {
         await FlutterForegroundTask.stopService();
         if (configValid) await _startCompanion();
+      }
+      await _refreshRunning();
+    });
+  }
+
+  Future<void> _setRecording(KeptRecording? r) async {
+    _recording = r;
+    await store.setRecording(r);
+  }
+
+  /// Hands the SDK its configuration again. It restarts its tracker; the
+  /// positions it keeps, and whether it tracks, stay.
+  Future<void> _applyConfig() async {
+    final c = config;
+    if (c == null || !configValid) return;
+    await _sdk.init(_sdkConfig(c)); // no-op if a tracker exists
+    await _sdk.setConfig(_sdkConfig(c));
+  }
+
+  /// Positions come more often from now on, for the drive [tripId]; null: at
+  /// the usual pace. Called again for the same drive, it only notes that the
+  /// app still looks after it.
+  Future<void> setRecording(String? tripId, {DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    final known = _recording;
+    if (known?.tripId == tripId) {
+      if (known == null || at.difference(known.seenAt).abs() < KeptRecording.seenEvery) return;
+      // The background service gave up on it meanwhile: again from the start.
+      final stored = await store.recording();
+      // A stop was faster.
+      if (!identical(_recording, known)) return;
+      if (stored != null) return _setRecording(KeptRecording(known.tripId, at));
+    }
+    while (_busy) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    // Another call, or a stop, was faster.
+    if (!identical(_recording, known)) return;
+    await _guard(() async {
+      try {
+        // Kept first and forgotten last: an app killed in between sets the
+        // pace again at its next start.
+        _recording = tripId == null ? null : KeptRecording(tripId, at);
+        if (tripId != null) await store.setRecording(_recording);
+        await _applyConfig();
+        if (tripId == null) await store.setRecording(null);
+      } on PlatformException catch (e) {
+        // As before; the next call tries again.
+        await _setRecording(known);
+        startError = appL10n().errApplyFailed(e.message ?? e.code);
       }
       await _refreshRunning();
     });
