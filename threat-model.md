@@ -388,7 +388,9 @@ modeled tree.
   `intro.*`, the tracking settings, the Supabase session); `shift.*` holds
   the check-in as last loaded, for one person, until the sign-out, and the
   starts, check answers (the alcohol check among them), ends and notes that
-  wait to be sent, for at most 7 days while the phone reaches the server; the SDK's
+  wait to be sent, for at most 7 days while the phone reaches the server;
+  also after a sign-out it keeps that a person's start check failed, which
+  counts for 24 hours (`lib/src/shift/kept_check_in.dart`); the SDK's
   SQLite position buffer; the event queue file in the app support folder
   (`lib/src/tracking/companion_task_handler.dart:87`); the kiosk flag in the
   native preferences `buspilot_device`; on a car screen the map style and
