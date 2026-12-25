@@ -2450,11 +2450,107 @@ abstract class AppLocalizations {
   /// **'Number'**
   String get checklistNumberHint;
 
-  /// No description provided for @checklistPhotoUnsupported.
+  /// No description provided for @checklistPhotoTake.
   ///
   /// In en, this message translates to:
-  /// **'Photos can be added in a later version. You can skip this item.'**
-  String get checklistPhotoUnsupported;
+  /// **'Take a photo'**
+  String get checklistPhotoTake;
+
+  /// No description provided for @checklistPhotoTakeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Take another photo'**
+  String get checklistPhotoTakeMore;
+
+  /// No description provided for @checklistPhotoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo this time'**
+  String get checklistPhotoNone;
+
+  /// No description provided for @checklistPhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this photo'**
+  String get checklistPhotoRemove;
+
+  /// No description provided for @checklistPhotoSends.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos are sent by themselves. Without signal they are sent later.'**
+  String get checklistPhotoSends;
+
+  /// No description provided for @checklistPhotoNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen cannot take photos. You can send the check without one.'**
+  String get checklistPhotoNoCamera;
+
+  /// No description provided for @photosWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The photos of your check are sent by themselves when there is signal. You don\'t need to do anything.'**
+  String get photosWaiting;
+
+  /// No description provided for @photoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the part you are checking. Please leave people\'s faces out where you can.'**
+  String get photoHint;
+
+  /// No description provided for @photoShutter.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the photo'**
+  String get photoShutter;
+
+  /// No description provided for @photoPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the photo…'**
+  String get photoPreparing;
+
+  /// No description provided for @photoUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this photo'**
+  String get photoUse;
+
+  /// No description provided for @photoAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it again'**
+  String get photoAgain;
+
+  /// No description provided for @photoDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'The app may not use the camera. You can allow it in the phone\'s settings. You can also send the check without a photo.'**
+  String get photoDenied;
+
+  /// No description provided for @photoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera cannot be used right now. You can send the check without a photo.'**
+  String get photoUnavailable;
+
+  /// No description provided for @photoSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the phone\'s settings'**
+  String get photoSettings;
+
+  /// No description provided for @photoBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the check'**
+  String get photoBack;
+
+  /// No description provided for @photoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String photoNumber(int number);
 
   /// No description provided for @checklistItemFails.
   ///
@@ -2761,18 +2857,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please do this while the vehicle is stopped.'**
   String get checklistWhileStopped;
-
-  /// No description provided for @checklistPhotoRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'This check has a photo item, which the app cannot send yet. Please contact the office; they will help you.'**
-  String get checklistPhotoRequired;
-
-  /// No description provided for @checklistPhotoLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos can be added in a later version.'**
-  String get checklistPhotoLater;
 
   /// No description provided for @checklistChanged.
   ///

@@ -25,11 +25,40 @@ extension ShiftControllerOutbox on ShiftController {
   Future<bool> _sendWaiting() async {
     final uid = api.userId;
     if (uid == null) return false;
-    final had = (await outbox.itemsOf(uid)).isNotEmpty;
-    if (!await _sender.flush() || !had) return false;
+    if (!await _sender.flush()) return false;
     if (!await _keptOnlyToSend(uid) || shift != null || await store.currentShiftId() != null) return false;
+    if (await _photosKeepSession()) return false;
     await signOut();
     return true;
+  }
+
+  /// Whether photos of this person's checks wait for their session. A bus
+  /// screen sends them as the bus, whoever is picked. They never keep the
+  /// next person from signing in, and the phone still signs out when nobody
+  /// uses it: they go with their person's next sign-in then.
+  Future<bool> _photosKeepSession() async {
+    if (busScreen) return false;
+    await photos.refresh();
+    return photos.waiting;
+  }
+
+  /// Whether the checklist run with this photo is still on the phone.
+  Future<bool> _photoRunWaits(String id) async =>
+      (_openAttempt?.waiting.any((i) => i.hasPhoto(id)) ?? false) || (await outbox.items()).any((i) => i.hasPhoto(id));
+
+  void _photosChanged() {
+    _changed();
+    final uid = api.userId;
+    if (photos.waiting || uid == null) return;
+    unawaited(_keptOnlyToSend(uid).then((kept) => kept ? sendWaiting() : null));
+  }
+
+  /// The start [attempt] is over, with a shift or without: photos of its
+  /// checks go out with it, or are deleted when it was given up.
+  void startOver(StartAttempt attempt) {
+    if (_openAttempt != attempt) return;
+    _openAttempt = null;
+    unawaited(photos.flush());
   }
 
   /// Whether [uid]'s session on this shared phone stays only until their

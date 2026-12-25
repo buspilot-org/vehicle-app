@@ -1,11 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../car/car_screen.dart';
 import '../l10n/l10n.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'checklist_camera.dart';
+import 'checklist_photo_field.dart';
+import 'checklist_photos.dart';
 import 'shift_api.dart';
 import 'shift_models.dart';
+import 'shift_outbox.dart' show newClientId;
 import 'shift_texts.dart';
 
 /// Runs one checklist and sends it (`submit_checklist`). Pops with the
@@ -38,6 +45,8 @@ class ChecklistScreen extends StatefulWidget {
     this.driverName,
     this.clock = DateTime.now,
     this.submit,
+    this.photos,
+    this.takePhoto = openChecklistCamera,
   });
 
   final ShiftApi api;
@@ -46,6 +55,11 @@ class ChecklistScreen extends StatefulWidget {
   /// end: with an ID made on the phone, and kept to send later without
   /// signal, vehicle-app#189).
   final SubmitChecklist? submit;
+
+  /// Where the photos go; they follow the checklist by themselves. Null: no
+  /// photos can be taken.
+  final ChecklistPhotos? photos;
+  final TakePhoto takePhoto;
   final Checklist checklist;
   final String vehicleId;
   final String? shiftId;
@@ -80,6 +94,12 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   final Map<String, Object?> _answers = {};
   final Map<String, TextEditingController> _text = {};
 
+  /// The photos taken, by item. In memory until the checklist is sent.
+  final Map<String, List<Uint8List>> _photos = {};
+
+  /// Photo items with "no photo this time".
+  final Set<String> _noPhoto = {};
+
   /// Items filled in from last time and not changed since.
   final Set<String> _prefilled = {};
 
@@ -110,7 +130,10 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
   TextEditingController _controller(String id) => _text.putIfAbsent(id, TextEditingController.new);
 
+  bool get _canTakePhotos => widget.photos != null && !carScreen;
+
   bool _answered(ChecklistItem i) {
+    if (i.kind == ItemKind.photo) return !_canTakePhotos || _noPhoto.contains(i.id) || (_photos[i.id]?.isNotEmpty ?? false);
     final a = _answers[i.id];
     return a != null && (a is! String || a.trim().isNotEmpty);
   }
@@ -150,19 +173,25 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     _answers.clear();
     _prefilled.clear();
     _badNumbers.clear();
+    _photos.clear();
+    _noPhoto.clear();
     for (final c in _text.values) {
       c.clear();
     }
     _showReading = false;
   }
 
-  /// Photos cannot be taken yet (no storage for them on the server), so a
-  /// required photo item cannot be sent.
-  bool get _hasRequiredPhoto => _list.items.any((i) => i.kind == ItemKind.photo && i.required);
+  bool get _complete => _badNumbers.isEmpty && _list.items.where((i) => i.required).every(_answered);
 
-  bool get _complete =>
-      _badNumbers.isEmpty &&
-      !_hasRequiredPhoto && _list.items.where((i) => i.required && i.kind != ItemKind.photo).every(_answered);
+  Future<void> _takePhoto(ChecklistItem item) async {
+    final photo = await widget.takePhoto(context);
+    // The office may have changed the checklist meanwhile.
+    if (photo == null || !mounted || !_list.items.contains(item)) return;
+    setState(() {
+      _photos.putIfAbsent(item.id, () => []).add(photo);
+      _noPhoto.remove(item.id);
+    });
+  }
 
   _Blocked _blockedReason() {
     final reading = _list.itemByKey('reading');
@@ -177,12 +206,26 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       _sending = true;
       _error = null;
     });
+    // New IDs for every try: the server gives each to one checklist only.
+    final ids = <String, List<String>>{};
+    final files = <String, Uint8List>{};
+    for (final i in _list.items.where((i) => i.kind == ItemKind.photo)) {
+      ids[i.id] = [];
+      for (final p in _photos[i.id] ?? const <Uint8List>[]) {
+        final id = newClientId();
+        ids[i.id]!.add(id);
+        files[id] = p;
+      }
+    }
     try {
       final answers = <String, Object?>{
         for (final e in _answers.entries)
           if (e.value != null && (e.value is! String || (e.value as String).trim().isNotEmpty))
             e.key: e.value is String ? (e.value as String).trim() : e.value,
+        ...ids,
       };
+      // On the phone before the checklist goes, so that none is lost.
+      if (files.isNotEmpty) await widget.photos?.hold(files);
       final submit = widget.submit;
       final r = submit != null
           ? await submit(_list, answers)
@@ -193,6 +236,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               shiftId: widget.shiftId,
               deviceId: widget.deviceId,
             );
+      if (files.isNotEmpty) widget.photos?.release(files.keys);
       if (!mounted) return;
       if (r.blockingFailed && _list.alcoholKind != null && _list.moment == ChecklistMoment.shiftStart) {
         setState(() {
@@ -203,6 +247,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       }
       Navigator.of(context).pop(r);
     } on ShiftApiException catch (e) {
+      if (files.isNotEmpty) await widget.photos?.drop(files.keys);
       if (!mounted) return;
       if (e.error == ShiftApiError.checklistChanged) {
         await _reload();
@@ -373,9 +418,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: FilledButton(onPressed: _complete && !_sending ? _send : null, child: Text(_sending ? l.sending : l.checklistSend)),
         ),
-        if (_hasRequiredPhoto)
-          Notice(text: l.checklistPhotoRequired)
-        else if (!_complete)
+        if (!_complete)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(l.checklistAnswerAll, style: theme.textTheme.bodyMedium?.copyWith(color: context.brand.textMuted)),
@@ -579,9 +622,13 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           ],
         );
       case ItemKind.photo:
-        return Text(
-          item.required ? l.checklistPhotoLater : l.checklistPhotoUnsupported,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.brand.textMuted),
+        return ChecklistPhotoField(
+          photos: _photos[item.id] ?? const [],
+          required: item.required,
+          none: _noPhoto.contains(item.id),
+          onNone: (none) => setState(() => none ? _noPhoto.add(item.id) : _noPhoto.remove(item.id)),
+          onAdd: _canTakePhotos ? () => unawaited(_takePhoto(item)) : null,
+          onRemove: (i) => setState(() => _photos[item.id]!.removeAt(i)),
         );
     }
   }

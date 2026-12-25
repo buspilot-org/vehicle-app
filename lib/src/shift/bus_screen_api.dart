@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../check/system_check_api.dart' show EngineTokens;
+import 'checklist_photo_api.dart';
 import 'shift_api.dart';
 import 'shift_models.dart';
 
@@ -99,6 +101,12 @@ class BusScreenShiftApi implements ShiftApi {
 
   /// A call with the bus's session; see [SupabaseShiftApi.guard].
   Future<T> _call<T>(Future<T> Function() f) => SupabaseShiftApi.guard(_tokens, f, user: () => _client.auth.currentUser?.id);
+
+  @override
+  String? get sessionUserId => _client.auth.currentUser?.id;
+
+  @override
+  Future<void> sendChecklistPhoto(String id, Uint8List jpeg) => uploadChecklistPhoto(_client, _tokens, id, jpeg);
 
   String? _picked;
 

@@ -38,6 +38,8 @@ import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/account_sign_in_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/checklist_photos.dart';
+import 'package:buspilot_vehicle/src/shift/checklist_screen.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
@@ -49,6 +51,7 @@ import 'package:buspilot_vehicle/src/ui/theme_choice.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -419,6 +422,60 @@ void main() {
         await pumpHome(tester);
         await startOn(tester, bus2);
         await shot(tester, '11-takeover');
+      });
+
+      testWidgets('49 checklist photos', skip: skip, (tester) async {
+        final picture = await tester.runAsync(() async {
+          final p = img.Image(width: 1200, height: 1600);
+          img.fill(p, color: img.ColorRgb8(170, 190, 200));
+          img.fillRect(p, x1: 150, y1: 500, x2: 1050, y2: 1250, color: img.ColorRgb8(240, 240, 235));
+          img.fillRect(p, x1: 230, y1: 600, x2: 970, y2: 860, color: img.ColorRgb8(60, 80, 95));
+          img.fillCircle(p, x: 360, y: 1250, radius: 95, color: img.ColorRgb8(40, 40, 40));
+          img.fillCircle(p, x: 840, y: 1250, radius: 95, color: img.ColorRgb8(40, 40, 40));
+          return img.encodeJpg(p);
+        });
+        tester.view.physicalSize = _size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: _boundary,
+            child: localizedApp(
+              ChecklistScreen(
+                api: api,
+                checklist: const Checklist(
+                  id: 'c9',
+                  name: {'ja': '車両の点検', 'en': 'Vehicle check'},
+                  moment: ChecklistMoment.shiftStart,
+                  items: [
+                    ChecklistItem(id: 'p1', label: {'ja': '車体のきず', 'en': 'Marks on the body'}, kind: ItemKind.photo),
+                    ChecklistItem(id: 'p2', label: {'ja': 'タイヤ', 'en': 'Tyres'}, kind: ItemKind.photo),
+                  ],
+                ),
+                vehicleId: 'v2',
+                photos: ChecklistPhotos(api: api, runWaits: (_) async => false, onChanged: () {}),
+                takePhoto: (_) async => picture,
+              ),
+              locale: locale,
+              branded: true,
+              themeMode: _themeMode,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.byKey(const Key('photo-take')).first);
+          await tester.pumpAndSettle();
+        }
+        await tester.runAsync(() async {
+          for (final e in find.byType(Image).evaluate()) {
+            await precacheImage((e.widget as Image).image, e);
+          }
+        });
+        await tester.ensureVisible(find.byKey(const Key('photo-none')));
+        await tester.tap(find.byKey(const Key('photo-none')));
+        await tester.pumpAndSettle();
+        await shot(tester, '49-checklist-photos');
       });
 
       testWidgets('12 checklist', skip: skip, (tester) async {

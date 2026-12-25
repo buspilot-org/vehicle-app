@@ -103,6 +103,9 @@ class OutboxItem {
     refused: refused ?? this.refused,
   );
 
+  /// Whether this checklist run has the photo [id] among its answers.
+  bool hasPhoto(String id) => answers?.values.any((v) => v is List && v.contains(id)) ?? false;
+
   Map<String, Object?> toJson() => {
     'kind': kind.name,
     'user': userId,
@@ -729,7 +732,8 @@ String newClientId([Random? random]) {
 /// an item with an expectation that the answer misses fails, and so does an
 /// unanswered item that blocks the start, except the alcohol check's
 /// detector reading. An unanswered required item counts as failed too (the
-/// server would refuse it; the screen does not send one). Its ID is the
+/// server would refuse it; the screen does not send one). A photo is never
+/// missed. Its ID is the
 /// run's [clientId]; it is marked [ChecklistResult.queued].
 ChecklistResult localChecklistResult(Checklist checklist, Map<String, Object?> answers, String clientId) {
   bool unanswered(ChecklistItem i) {
@@ -741,7 +745,7 @@ ChecklistResult localChecklistResult(Checklist checklist, Map<String, Object?> a
   final failed = [
     for (final i in checklist.items)
       if (i.fails(answers[i.id]) ||
-          (unanswered(i) && ((i.required && i.kind != ItemKind.photo) || (i.blocksStart && !readingExempt(i)))))
+          (i.kind != ItemKind.photo && unanswered(i) && (i.required || (i.blocksStart && !readingExempt(i)))))
         i,
   ];
   return ChecklistResult(

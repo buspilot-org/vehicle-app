@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/shift/checklist_photos.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:buspilot_vehicle/src/shift/shift_tracking.dart';
@@ -150,6 +151,27 @@ class FakeShiftApi implements ShiftApi {
       failNext = null;
       throw f;
     }
+  }
+
+  @override
+  String? get sessionUserId => user;
+
+  /// The photos that arrived, in order, and every try.
+  final List<String> photos = [];
+  int photoTries = 0;
+
+  /// Thrown by [sendChecklistPhoto], when set.
+  ShiftApiException? photoError;
+
+  /// As the real server: only photos of a checklist it has.
+  @override
+  Future<void> sendChecklistPhoto(String id, Uint8List jpeg) async {
+    photoTries++;
+    _needSession();
+    if (photoError != null) throw photoError!;
+    final known = submitted.any((s) => s.$2.values.any((v) => v is List && v.contains(id)));
+    if (!known) throw const ShiftApiException(ShiftApiError.notAllowed);
+    photos.add(id);
   }
 
   @override
@@ -834,4 +856,21 @@ class FakeCardApi implements StaffCardApi {
     await gate?.future;
     if (errors.isNotEmpty) throw errors.removeAt(0);
   }
+}
+
+/// Photo files in memory.
+class FakePhotoFiles implements PhotoFiles {
+  final Map<String, Uint8List> files = {};
+
+  @override
+  Future<List<String>> names() async => [...files.keys];
+
+  @override
+  Future<void> write(String name, Uint8List bytes) async => files[name] = bytes;
+
+  @override
+  Future<Uint8List?> read(String name) async => files[name];
+
+  @override
+  Future<void> delete(String name) async => files.remove(name);
 }

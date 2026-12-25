@@ -132,6 +132,9 @@ class CheckInScreen extends StatelessWidget {
                     text: c.leaveWaiting ? l.shiftLeaveWaiting : l.shiftEndWaiting,
                     icon: Icons.cloud_upload_outlined,
                   ),
+                // Photos of a check on their way (server#32).
+                if (c.photos.waiting)
+                  Notice(key: const Key('photos-waiting'), text: l.photosWaiting, icon: Icons.photo_camera_outlined),
                 ...noteNotices(l, c),
                 // From the office, said once and calmly; read in the menu later.
                 if (unread > 0)

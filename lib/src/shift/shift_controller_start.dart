@@ -144,6 +144,7 @@ extension ShiftControllerStart on ShiftController {
         await _sender.add(item);
       } else {
         attempt.waiting.add(item);
+        _openAttempt = attempt;
       }
     }
     final short = list.alcoholKind == AlcoholCheckKind.short;
@@ -237,6 +238,8 @@ extension ShiftControllerStart on ShiftController {
       _unsentShown = id;
     }
     if (_held != null) unawaited(_releasePositions());
+    // A checklist that waited may have gone: now its photos can.
+    if (photos.waiting) unawaited(photos.flush());
     notifyListeners();
   }
 

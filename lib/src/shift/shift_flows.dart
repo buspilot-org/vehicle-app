@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
+import 'checklist_photos.dart';
 import 'checklist_screen.dart';
 import 'name_dialog.dart';
 import 'shift_api.dart';
@@ -34,6 +35,7 @@ enum ChecklistsOutcome {
 Future<ChecklistsOutcome> runChecklists(
   BuildContext context, {
   required ShiftApi api,
+  required ChecklistPhotos photos,
   required List<Checklist> checklists,
   required String vehicleId,
   String? shiftId,
@@ -48,6 +50,7 @@ Future<ChecklistsOutcome> runChecklists(
       MaterialPageRoute(
         builder: (_) => ChecklistScreen(
           api: api,
+          photos: photos,
           checklist: checklists[i],
           vehicleId: vehicleId,
           shiftId: shiftId,
@@ -158,15 +161,19 @@ Future<bool> startShiftFlow(
     if (picked == null || !context.mounted) return false;
     final (bus, plan) = picked;
     final attempt = StartAttempt();
-    return await _shiftRequestFlow(
-      context,
-      controller: controller,
-      vehicle: bus,
-      permissions: permissions,
-      attempt: attempt,
-      plannedShiftId: plan ?? plannedShiftId,
-      request: (takeover) => controller.requestStart(bus, plannedShiftId: plan ?? plannedShiftId, takeover: takeover, attempt: attempt),
-    );
+    try {
+      return await _shiftRequestFlow(
+        context,
+        controller: controller,
+        vehicle: bus,
+        permissions: permissions,
+        attempt: attempt,
+        plannedShiftId: plan ?? plannedShiftId,
+        request: (takeover) => controller.requestStart(bus, plannedShiftId: plan ?? plannedShiftId, takeover: takeover, attempt: attempt),
+      );
+    } finally {
+      controller.startOver(attempt);
+    }
   } finally {
     controller.startInProgress = false;
   }
@@ -387,6 +394,7 @@ Future<ChecklistsOutcome> _startChecklists(
 }) => runChecklists(
   context,
   api: controller.api,
+  photos: controller.photos,
   checklists: lists,
   vehicleId: vehicle.id,
   deviceId: device,
@@ -475,6 +483,7 @@ Future<void> endShiftFlow(BuildContext context, ShiftController controller) asyn
         final outcome = await runChecklists(
           context,
           api: controller.api,
+          photos: controller.photos,
           checklists: lists,
           vehicleId: shift.vehicleId!,
           shiftId: shift.id,
@@ -528,6 +537,7 @@ Future<void> beforeTripFlow(BuildContext context, ShiftController controller) as
     final outcome = await runChecklists(
       context,
       api: controller.api,
+      photos: controller.photos,
       checklists: lists,
       vehicleId: shift.vehicleId!,
       shiftId: shift.id,
