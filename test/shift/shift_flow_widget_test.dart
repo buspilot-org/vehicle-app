@@ -370,10 +370,13 @@ void main() {
   });
 
   testWidgets('an assistant joins by scanning the driver\'s code', (tester) async {
-    scanned = const JoinCode(shiftId).encode();
+    scanned = const JoinCode(shiftId, joinCodeText).encode();
     await pumpHome(tester);
     await tester.tap(findText('Join a driver'));
     await tester.pumpAndSettle();
+    await tester.tap(findText('Scan the driver\'s code'));
+    await tester.pumpAndSettle();
+    expect(api.joins, [(shiftId, joinCodeText)]);
     expect(findText('Assistant'), findsOneWidget);
     expect(findText('The driver\'s phone shares the bus location.'), findsOneWidget);
     expect(findText('Stop riding along'), findsOneWidget);
@@ -387,7 +390,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(findText('Add an assistant'));
     await tester.pumpAndSettle();
-    expect(findText('Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'), findsOneWidget);
+    expect(findText('Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'), findsOneWidget);
   });
 
   testWidgets('check-in in Japanese', (tester) async {

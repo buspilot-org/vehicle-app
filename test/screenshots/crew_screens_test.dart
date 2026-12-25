@@ -459,11 +459,37 @@ void main() {
       });
 
       testWidgets('18 crew mode', skip: skip, (tester) async {
-        scanned = const JoinCode(shiftId).encode();
+        scanned = const JoinCode(shiftId, joinCodeText).encode();
         api.shifts[shiftId] = shift(device: 'bpv-otherphone000000000000000000000000');
         await pumpHome(tester);
+        await tester.tap(find.byIcon(Icons.people_outline));
+        await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.qr_code_scanner));
         await shot(tester, '18-shift-assistant');
+      });
+
+      testWidgets('18 join by the bus', skip: skip, (tester) async {
+        api.joinable = [
+          JoinableShift(shiftId: 's1', vehicleName: bus1.name, driverName: ja ? '鈴木' : 'Suzuki'),
+          JoinableShift(shiftId: shiftId, vehicleName: bus2.name, driverName: driverName),
+        ];
+        await pumpHome(tester);
+        await tester.tap(find.byIcon(Icons.people_outline));
+        await shot(tester, '18-join-list');
+        await tester.tap(find.byKey(const Key('join-$shiftId')));
+        await shot(tester, '18-join-confirm');
+      });
+
+      testWidgets('18 who rides along', skip: skip, (tester) async {
+        api.riding = [ShiftAssistant(userId: 'u7', name: ja ? '佐藤' : 'Sato')];
+        await pumpHome(tester);
+        await startOn(tester, bus2);
+        await tester.scrollUntilVisible(find.byKey(const Key('assistants')), 100);
+        await shot(tester, '18-shift-with-assistant');
+        await tester.tap(find.byKey(const Key('assistants')));
+        await shot(tester, '18-assistants');
+        await tester.tap(find.byKey(const Key('assistant-remove-u7')));
+        await shot(tester, '18-assistant-remove');
       });
 
       testWidgets('19 end of shift', skip: skip, (tester) async {

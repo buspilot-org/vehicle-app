@@ -84,6 +84,7 @@ class FakeBusServer {
       'bus_trips_today' => {'vehicles': <Object>[], 'unassigned_trips': 0},
       'bus_end_trip_early' => {'status': 'cancelled'},
       'bus_end_shift' => {'status': 'ended'},
+      'bus_shift_join_code' => joinCodeText,
       'bus_start_shift' => {'status': 'checklists_required', 'checklists': <String>[]},
       'bus_submit_checklist' => {'id': 'r1', 'passed': true, 'blocking_failed': false, 'failed_items': <Object>[]},
       _ => null,
@@ -287,6 +288,8 @@ void main() {
       api.pick(hana);
       for (final call in <Future<Object?> Function()>[
         () => api.joinShift(busShiftId),
+        () => api.shiftsToJoin(operatorId),
+        () => api.removeAssistant(busShiftId, ken),
         () => api.changeShiftVehicle(shiftId: busShiftId, vehicleId: 'v2'),
         () => api.setOwnName('Hana'),
         () => api.sendCode('a@example.org'),
@@ -331,6 +334,21 @@ void main() {
         expect(await api.crewRole(busShiftId), isNull);
         expect(await api.openShift(operatorId), isNull);
         expect(await api.shift('other'), isNull);
+      });
+
+      test('who rides along: how many, no names, without a read of its own', () async {
+        api.pick(hana);
+        await api.shiftAndRole(busShiftId);
+        final before = server.calls.length;
+        expect(await api.assistants(busShiftId), [const ShiftAssistant(userId: ken)]);
+        expect(server.calls, hasLength(before));
+      });
+
+      test('the code for assistants through the bus\'s own function', () async {
+        api.pick(hana);
+        expect(await api.joinCode(busShiftId), joinCodeText);
+        expect(server.calls.last.$1, 'bus_shift_join_code');
+        expect(server.calls.last.$2, {'p_shift_id': busShiftId});
       });
 
       test('back to the shift this screen sends for, for its driver', () async {

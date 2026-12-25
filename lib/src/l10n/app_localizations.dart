@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2339,7 +2336,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinBody.
   ///
   /// In en, this message translates to:
-  /// **'Ride along with a driver by scanning the code on the driver\'s phone. This phone does not share the location.'**
+  /// **'Ride along with a driver as an assistant. This phone does not share the location.'**
   String get joinBody;
 
   /// No description provided for @joinButton.
@@ -2351,7 +2348,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinScanTitle.
   ///
   /// In en, this message translates to:
-  /// **'Join a driver'**
+  /// **'Scan the driver\'s code'**
   String get joinScanTitle;
 
   /// No description provided for @joinScanHint.
@@ -2365,6 +2362,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This code doesn\'t work here. Ask the driver to open “Add an assistant”.'**
   String get joinNotJoinCode;
+
+  /// No description provided for @joinPickBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the bus you are riding on.'**
+  String get joinPickBody;
+
+  /// No description provided for @joinDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver: {name}'**
+  String joinDriver(String name);
+
+  /// No description provided for @joinNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no bus to join right now.'**
+  String get joinNone;
+
+  /// No description provided for @joinMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bus is not here? Pull down to update the list, or scan the code on the driver\'s phone.'**
+  String get joinMissing;
+
+  /// No description provided for @joinConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {vehicle}?'**
+  String joinConfirmTitle(String vehicle);
+
+  /// No description provided for @joinConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You ride along as an assistant. The driver stays the same and can see that you joined.'**
+  String get joinConfirmBody;
+
+  /// No description provided for @joinConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get joinConfirmButton;
+
+  /// No description provided for @joinShiftEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This drive has ended.'**
+  String get joinShiftEnded;
+
+  /// No description provided for @joinNeedsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'To join this bus, please scan the code on the driver\'s phone.'**
+  String get joinNeedsCode;
 
   /// No description provided for @permissionsNeededForShift.
   ///
@@ -2585,8 +2636,56 @@ abstract class AppLocalizations {
   /// No description provided for @joinCodeBody.
   ///
   /// In en, this message translates to:
-  /// **'Your assistant taps “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'**
+  /// **'Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'**
   String get joinCodeBody;
+
+  /// No description provided for @assistantsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistants'**
+  String get assistantsTitle;
+
+  /// No description provided for @assistantsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistants: {count}'**
+  String assistantsCount(int count);
+
+  /// No description provided for @assistantsSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get assistantsSeparator;
+
+  /// No description provided for @assistantsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No assistant is on this drive right now.'**
+  String get assistantsNone;
+
+  /// No description provided for @assistantRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get assistantRemove;
+
+  /// No description provided for @assistantRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from this drive?'**
+  String assistantRemoveTitle(String name);
+
+  /// No description provided for @assistantRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To join again, they need the code on your phone.'**
+  String get assistantRemoveBody;
+
+  /// No description provided for @shiftNoLongerOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You are no longer on the drive of {vehicle}.'**
+  String shiftNoLongerOn(String vehicle);
 
   /// No description provided for @endShiftButton.
   ///
@@ -2708,11 +2807,11 @@ abstract class AppLocalizations {
   /// **'This phone cannot be used for this vehicle yet. Please ask your office.'**
   String get errDeviceRefused;
 
-  /// No description provided for @errShiftNotOpen.
+  /// No description provided for @joinCodeOld.
   ///
   /// In en, this message translates to:
-  /// **'This drive has ended. If you are still on the bus, please ask the driver to show the code again.'**
-  String get errShiftNotOpen;
+  /// **'This code can no longer be used. If you are still on the bus, please ask the driver to show the code again.'**
+  String get joinCodeOld;
 
   /// No description provided for @errTryAgain.
   ///

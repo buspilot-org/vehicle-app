@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 /// Data of the shift RPCs and tables (server `20261130100000_shifts.sql`).
 
 DateTime? _time(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
@@ -674,27 +676,65 @@ class ChecklistResult {
 }
 
 /// What an assistant scans on the driver's phone to join the shift
-/// (`{"t":"buspilot-join","v":1,"shift":"<uuid>"}`). Only staff of the
-/// shift's operator can join (checked by `join_shift`).
+/// (`{"t":"buspilot-join","v":2,"shift":"<uuid>","code":"<uuid>"}`). Only
+/// staff of the shift's operator can join; the server checks the code
+/// (`join_shift`, buspilot-org/server#35).
 class JoinCode {
-  const JoinCode(this.shiftId);
+  const JoinCode(this.shiftId, this.code);
 
   static const type = 'buspilot-join';
 
   final String shiftId;
 
-  String encode() => jsonEncode({'t': type, 'v': 1, 'shift': shiftId});
+  /// The shift's secret, from the server (`shift_join_code`).
+  final String code;
+
+  String encode() => jsonEncode({'t': type, 'v': 2, 'shift': shiftId, 'code': code});
+
+  static final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 
   static JoinCode? tryParse(String text) {
     try {
       final j = jsonDecode(text.trim());
-      if (j is Map && j['t'] == type && j['v'] == 1 && j['shift'] is String) {
-        final id = (j['shift'] as String).toLowerCase();
-        if (RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$').hasMatch(id)) return JoinCode(id);
+      if (j case {'t': type, 'v': 2, 'shift': final String shift, 'code': final String code}) {
+        final s = shift.toLowerCase(), c = code.toLowerCase();
+        if (_uuid.hasMatch(s) && _uuid.hasMatch(c)) return JoinCode(s, c);
       }
     } on FormatException {
       // Not ours.
     }
     return null;
   }
+}
+
+/// A running shift an assistant can join (`shifts_to_join`): the bus and its
+/// driver's display name (null: none set), nothing more.
+class JoinableShift {
+  const JoinableShift({required this.shiftId, required this.vehicleName, this.driverName});
+
+  factory JoinableShift.fromJson(Map<String, dynamic> j) =>
+      JoinableShift(shiftId: j['shift_id'] as String, vehicleName: j['vehicle_name'] as String, driverName: j['driver_name'] as String?);
+
+  final String shiftId;
+  final String vehicleName;
+  final String? driverName;
+}
+
+/// Someone who rides along on the driver's shift (`shift_assistants`).
+@immutable
+class ShiftAssistant {
+  const ShiftAssistant({required this.userId, this.name});
+
+  factory ShiftAssistant.fromJson(Map<String, dynamic> j) => ShiftAssistant(userId: j['user_id'] as String, name: j['name'] as String?);
+
+  final String userId;
+
+  /// Null: none set, or a bus screen, which reads no names.
+  final String? name;
+
+  @override
+  bool operator ==(Object other) => other is ShiftAssistant && other.userId == userId && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(userId, name);
 }
