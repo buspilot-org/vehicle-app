@@ -198,6 +198,28 @@ void main() {
     expect(text('Start the drive on Bus 1'), findsOneWidget);
   });
 
+  testWidgets('my shifts opened from the menu shows a shift as cancelled: gone from the start page too (vehicle-app#224)', (tester) async {
+    final today = PlannedShift(id: 'a', startsAt: DateTime(2026, 11, 30, 8, 30), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1);
+    shiftApi.plans = [today];
+    api.shiftList = [testUpcoming('a')];
+    await pump(tester);
+    expect(text('Start the drive on Bus 1'), findsOneWidget);
+    expect(await SetupStore().keptCheckIn('u1'), contains('"id":"a"'));
+    // Cancelled while the app is open; no push yet.
+    shiftApi.plans = [];
+    api.shiftList = [testUpcoming('a', change: PlanChangeKind.cancelled)];
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(text('My shifts'));
+    await tester.pumpAndSettle();
+    expect(text('Cancelled'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(text('Start the drive on Bus 1'), findsNothing);
+    // Nor in what is kept for a start without signal.
+    expect(await SetupStore().keptCheckIn('u1'), allOf(isNotNull, isNot(contains('"id":"a"'))));
+  });
+
   testWidgets('a tapped reminder reads the plan first: an old start page is brought up to date', (tester) async {
     await pump(tester);
     shiftApi.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 8, 30), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1)];

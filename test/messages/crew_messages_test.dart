@@ -35,6 +35,40 @@ void main() {
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 5));
   Future<bool> held() async => await SharedPreferencesAsync().getBool(CrewPush.key) == true;
 
+  test('another plan than at the last read is told once, a seen mark is not (vehicle-app#224)', () async {
+    var told = 0;
+    m.onPlanNews = () async => told++;
+    api.shiftList = [testUpcoming('a')];
+    m.signedIn('u1');
+    await settle();
+    await m.shifts.refresh();
+    expect(told, 0, reason: 'the start page was just read');
+    // Moved by the person themselves in Office: no change to mark, no push.
+    api.shiftList = [testUpcoming('a', day: 2)];
+    await m.shifts.refresh();
+    await m.shifts.refresh();
+    expect(told, 1);
+    api.shiftList = [testUpcoming('a', day: 2, change: PlanChangeKind.cancelled)];
+    await m.shifts.refresh();
+    expect(told, 2);
+    await m.shifts.seen(['c-a']);
+    await m.shifts.refresh();
+    expect(told, 2);
+  });
+
+  test('the first read after one that failed counts as another plan', () async {
+    var told = 0;
+    m.onPlanNews = () async => told++;
+    api.offline = true;
+    m.signedIn('u1');
+    await settle();
+    api
+      ..offline = false
+      ..shiftList = [testUpcoming('a')];
+    await m.shifts.refresh();
+    expect(told, 1);
+  });
+
   group('push', () {
     test('registered once for the person, again in another language', () async {
       m.signedIn('u1');

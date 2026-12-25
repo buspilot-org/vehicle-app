@@ -439,7 +439,7 @@ class SupabaseShiftApi implements ShiftApi {
         .eq('operator_id', operatorId)
         .eq('user_id', _uid)
         .or(plannedNow(now))
-        .order('starts_at');
+        .order('starts_at', ascending: true);
     return [
       for (final r in rows)
         PlannedShift.fromJson({...r, if (r['vehicle'] is Map && (r['vehicle'] as Map)['active'] != true) 'vehicle': null}),
@@ -489,7 +489,7 @@ class SupabaseShiftApi implements ShiftApi {
         .isFilter('cancelled_at', null)
         .lt('starts_at', dayEnd.toUtc().toIso8601String())
         .gt('ends_at', dayStart.toUtc().toIso8601String())
-        .order('starts_at')
+        .order('starts_at', ascending: true)
         .limit(20);
     return [for (final r in rows) ?VehicleBooking.fromJson(r)];
   });
@@ -618,7 +618,7 @@ class SupabaseShiftApi implements ShiftApi {
   @override
   Future<List<Checklist>> checklistsById(List<String> ids) => _call(() async {
     if (ids.isEmpty) return const <Checklist>[];
-    final rows = await _client.from('checklist').select(_checklistCols).inFilter('id', ids).order('sort_order').order('id');
+    final rows = await _client.from('checklist').select(_checklistCols).inFilter('id', ids).order('sort_order', ascending: true).order('id', ascending: true);
     return [for (final r in rows) Checklist.fromJson(r)];
   });
 
@@ -630,8 +630,8 @@ class SupabaseShiftApi implements ShiftApi {
         .eq('operator_id', operatorId)
         .eq('moment', momentName(moment))
         .eq('active', true)
-        .order('sort_order')
-        .order('id');
+        .order('sort_order', ascending: true)
+        .order('id', ascending: true);
     return [
       for (final r in rows)
         if (_appliesTo(r, vehicleId)) Checklist.fromJson(r),
@@ -646,8 +646,8 @@ class SupabaseShiftApi implements ShiftApi {
         .eq('operator_id', operatorId)
         .inFilter('moment', [momentName(ChecklistMoment.shiftStart), momentName(ChecklistMoment.shiftEnd)])
         .eq('active', true)
-        .order('sort_order')
-        .order('id');
+        .order('sort_order', ascending: true)
+        .order('id', ascending: true);
     return [for (final r in rows) Checklist.fromJson(r)];
   });
 
