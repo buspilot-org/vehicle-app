@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Location tracking (lib/src/tracking). The Traccar Client SDK declares
          its own permissions too (incl. ACTIVITY_RECOGNITION, ACCESS_NETWORK_STATE);
          they are merged in. -->
@@ -16,6 +17,14 @@
     <!-- Stop detection (Traccar Client SDK); declared here as well so
          permission_handler can request it. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- The camera plugin (photos in checklists, server#32) also asks for
+         the microphone and, on old phones, the shared storage: the app
+         records no sound and keeps photos in its own storage. A phone
+         without a camera can use the app too. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:replace="android:required" />
     <!-- No backups and no device transfer (vehicle-app#162): the app's
          storage holds the session, the tracking ID, a vehicle's device ID and
          token and the setup, which would work on another phone. allowBackup

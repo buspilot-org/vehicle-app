@@ -1215,7 +1215,55 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get checklistNumberHint => _p(super.checklistNumberHint);
 
   @override
-  String get checklistPhotoUnsupported => _p(super.checklistPhotoUnsupported);
+  String get checklistPhotoTake => _p(super.checklistPhotoTake);
+
+  @override
+  String get checklistPhotoTakeMore => _p(super.checklistPhotoTakeMore);
+
+  @override
+  String get checklistPhotoNone => _p(super.checklistPhotoNone);
+
+  @override
+  String get checklistPhotoRemove => _p(super.checklistPhotoRemove);
+
+  @override
+  String get checklistPhotoSends => _p(super.checklistPhotoSends);
+
+  @override
+  String get checklistPhotoNoCamera => _p(super.checklistPhotoNoCamera);
+
+  @override
+  String get photosWaiting => _p(super.photosWaiting);
+
+  @override
+  String get photoHint => _p(super.photoHint);
+
+  @override
+  String get photoShutter => _p(super.photoShutter);
+
+  @override
+  String get photoPreparing => _p(super.photoPreparing);
+
+  @override
+  String get photoUse => _p(super.photoUse);
+
+  @override
+  String get photoAgain => _p(super.photoAgain);
+
+  @override
+  String get photoDenied => _p(super.photoDenied);
+
+  @override
+  String get photoUnavailable => _p(super.photoUnavailable);
+
+  @override
+  String get photoSettings => _p(super.photoSettings);
+
+  @override
+  String get photoBack => _p(super.photoBack);
+
+  @override
+  String photoNumber(int number) => _p(super.photoNumber(number));
 
   @override
   String get checklistItemFails => _p(super.checklistItemFails);
@@ -1393,12 +1441,6 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get checklistWhileStopped => _p(super.checklistWhileStopped);
-
-  @override
-  String get checklistPhotoRequired => _p(super.checklistPhotoRequired);
-
-  @override
-  String get checklistPhotoLater => _p(super.checklistPhotoLater);
 
   @override
   String get checklistChanged => _p(super.checklistChanged);

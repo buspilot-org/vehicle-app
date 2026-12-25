@@ -23,7 +23,8 @@
   that closes buspilot-org/vehicle-app#203 (a shared phone registers with a
   one-time code and keeps a secret of its own), and on the same day by the
   one that closes buspilot-org/vehicle-app#204 (sign-in with a staff card and
-  a PIN on such a phone; sign-out when no shift starts).
+  a PIN on such a phone; sign-out when no shift starts). Amended on
+  2026-12-25 for the photos in checklists (buspilot-org/server#32).
 - **Date / author**: 2026-12-16, written for the maintainer. Tracking:
   buspilot-org/vehicle-app#76, part of buspilot-org/internal#29.
 - **Generation metadata**: produced with AI assistance. Model/agent: Claude
@@ -369,7 +370,7 @@ Negative claims are tagged by how good the scan was. Commands run in the
 modeled tree.
 
 - **Outbound network**: the Supabase project of the setup (Auth, Data API,
-  RPCs, the `bus-screen-sign-in` Edge Function, `register-shared-phone` when a
+  RPCs, Storage for the photos in checklists, the `bus-screen-sign-in` Edge Function, `register-shared-phone` when a
   shared phone is set up and `card-sign-in` on such a phone, the `app_version_policy`
   read, `tracking_shift_open`); the Engine (`/v1/positions` through the
   SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`,
@@ -391,7 +392,10 @@ modeled tree.
   starts, check answers (the alcohol check among them), ends and notes that
   wait to be sent, for at most 7 days while the phone reaches the server;
   also after a sign-out it keeps that a person's start check failed, which
-  counts for 24 hours (`lib/src/shift/kept_check_in.dart`); the SDK's
+  counts for 24 hours (`lib/src/shift/kept_check_in.dart`); photos of
+  checklists that wait to be sent, for at most 7 days, in the app support
+  folder, with the photo's and the person's ID in the file name
+  (`lib/src/shift/checklist_photos.dart`); the SDK's
   SQLite position buffer; the event queue file in the app support folder
   (`lib/src/tracking/companion_task_handler.dart:112`); the kiosk flag in the
   native preferences `buspilot_device`; on a car screen the map style and
@@ -399,7 +403,9 @@ modeled tree.
   `lib/src/setup/setup_store.dart` header; `lib/src/events/jsonl_queue.dart`
   header; `docs/car-screen.md`, "The map")*.
 - **Sensors and radios**: location in the background, physical activity
-  (stop detection), Bluetooth scanning for tags, the battery *(documented,
+  (stop detection), Bluetooth scanning for tags, the battery; the camera
+  only on the QR scan screen and, for photos in checklists, on the app's own
+  camera screen, with no microphone and nothing in the gallery *(documented,
   `android/app/src/main/AndroidManifest.xml` comments; README "Play Console
   declarations")*.
 - **Device administration**: device owner only when set with `adb`; the
@@ -441,7 +447,7 @@ configuration is in-model even when the configuration is not the default.
 
 ### Per-input-operand trust table
 
-Coverage: 27 rows. They cover the sign-in flow, the setup code and the
+Coverage: 28 rows. They cover the sign-in flow, the setup code and the
 other QR codes, the settings, the build config, the answers of Supabase and
 the Engine, the person on a shared phone or bus screen, the checklist
 answers, the car's broker, app storage and the release inputs. The server's
@@ -471,6 +477,7 @@ own inputs are in the server model.
 | `app_version_policy` | `min_build`, `latest_build` | no: the server | collaborator-implementation | trusted; a failed read never blocks | *(documented, README "Minimum supported build")* |
 | bus screen | the person tapped | yes: anyone at the screen | data | none — `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED`; server `P-BUS-SCREEN-OWN-BUS` | *(documented, `lib/src/shift/bus_screen_api.dart` header)* |
 | checklists | answers, the alcohol detector reading, who confirmed | yes: the person answering | data | none — the server checks each item and blocks a failed blocking item (server model) | *(documented, `lib/src/shift/checklist_screen.dart` header: "the person enters the result, the reading and who confirmed")* |
+| checklists | photos | yes: the person answering | data | none — made anew on the phone (at most 1600 px, JPEG, no metadata); the server takes a file only for a photo named in a stored check, and keeps it private (server model) | *(documented, README "Shifts", **Photos in checklists**)* |
 | shared phone | the signed-in session | yes: whoever picks the phone up while signed in | serialized-state | none — `D-SHARED-PHONE-HOLDER` | *(maintainer, 2026-12)* |
 | car screen | latitude, longitude, heading, speed from KUKSA | no: the car, trusted | collaborator-implementation | trusted — `D-CAR-BROKER-TRUSTED` | *(maintainer, 2026-12)* |
 | app storage | setup, shift state, session, IDs, a shared phone's secret | only by code running as the app or by the device's owner | serialized-state | none — `D-CREDENTIALS-IN-APP-STORAGE` | *(maintainer, 2026-12)* |
@@ -597,7 +604,7 @@ Runtime dependencies (`pubspec.yaml` `dependencies`): `supabase_flutter`,
 `traccar_client_sdk`, `flutter_foreground_task`, `shared_preferences`,
 `http`, `mobile_scanner`, `qr_flutter`, `webview_flutter`,
 `permission_handler`, `maplibre_gl`, `url_launcher`, `package_info_plus`,
-`path_provider`, `budoux_dart`, the two local plugins
+`path_provider`, `budoux_dart`, `camera`, `image`, the two local plugins
 (`packages/buspilot_ble_scanner`, `packages/buspilot_battery`) and, for the
 car screen, `maplibre_ivi_vehicle` and `maplibre_ivi` pinned to a commit
 *(documented, `pubspec.yaml`)*. The two git dependencies from the
@@ -613,6 +620,8 @@ collaborators like the pub.dev packages *(maintainer, 2026-12)*.
 | `flutter_foreground_task` | running the background service and restarting it after a reboot | `OUT-OF-MODEL: dependency-contract` | *(documented, README "What runs in the background")* |
 | `shared_preferences` and Android | keeping app storage private to the app | `OUT-OF-MODEL: dependency-contract` | *(documented, `lib/src/config/config_store.dart` header)* |
 | `mobile_scanner` | reading a QR code on the phone, without network | `OUT-OF-MODEL: dependency-contract` | *(documented, `lib/src/setup/qr_scan_screen.dart` header)* |
+| `camera` | taking a photo for a checklist into the app's cache, from where the app deletes it | `OUT-OF-MODEL: dependency-contract` | *(documented, `lib/src/shift/checklist_camera.dart`)* |
+| `image` | reading the photo and writing it anew; that no metadata is left is the app's own promise, with a test | `OUT-OF-MODEL: dependency-contract` | *(documented, `lib/src/shift/checklist_photo.dart`)* |
 | maplibre-ivi (`maplibre_ivi_vehicle`, `maplibre_ivi`) | reading the car's signals and drawing the map on a car screen | `OUT-OF-MODEL: dependency-contract` | *(documented, `docs/car-screen.md`)* |
 | Google Play and Play App Signing | delivering the bundle the maintainer uploaded, signed with the app signing key | `OUT-OF-MODEL: dependency-contract` | *(documented, README "Release (Android)")* |
 | pub.dev and GitHub | serving the packages `pubspec.lock` names | `OUT-OF-MODEL: dependency-contract` | *(documented, `pubspec.lock`)* |
@@ -699,7 +708,7 @@ statement. A disclaimer on absence never closes a security-critical report.
 | `D-CLIENT-CHECKS-ADVISORY` | access control or validation in the app: which buttons a person sees, which vehicles are offered and the form checks help the person; the server decides | `shift-app`, `staff-sign-in`; server `P-TENANT-RLS`. Basis: stated, by maintainer ruling 2026-12 | security-critical | yes: a hidden button looks like a refused action | *(maintainer, 2026-12)* |
 | `D-SETUP-IS-TRUSTED-CONFIG` | a check of where a setup sends things in a build without a service (self-hosted): there the setup code, the bus phone code and the settings name the Supabase project, the positions URL and with it the Engine origin that gets the access token; the app checks their form (HTTPS, a host, a publishable key); it shows the hosts of the operator's setup code, scanned or typed, before it is used, while a bus phone code is taken in one step and the settings show none. In a build without a service the settings can also change where positions go and, through the engine URL, where the vehicle token goes; in a build with a service only to the service's engine (buspilot-org/vehicle-app#169). In no build can they change where the person's access token goes | `phone-setup`, `position-sending`, `shift-app`; a build with a service checks codes against it (`P-SETUP-FOR-BUILD-SERVICE`), and a phone set up by "sign in first" or as a bus screen uses the build's service. Basis: stated, by maintainer ruling 2026-12; narrowed to builds without a service by buspilot-org/vehicle-app#161 | security-critical | yes: a code from the depot wall looks like it came from the office | *(maintainer, 2026-12)*; the narrowing *(documented, README "Phone setup QR code")* |
 | `D-DEVICE-ID-IS-CREDENTIAL` | authentication of positions beyond the device ID: whoever reads a phone's tracking ID, a bus phone's ID or a bus screen's ID can send positions for its vehicle while it may send | `position-sending`, `dedicated-phone`, `bus-screen`, `car-screen`; server `D-POSITION-ID-IS-CREDENTIAL`. Basis: stated | security-critical | yes: the ID looks like a name | *(documented, README "Positions", **No token**: "the long random ID is the phone's credential.")* |
-| `D-CREDENTIALS-IN-APP-STORAGE` | protection of what the app stores beyond Android's app sandbox: the session with its refresh token, the tracking ID, a shared phone's secret, a vehicle token and the setup are kept unencrypted in app storage on the phone | `staff-sign-in`, `position-sending`, `bus-screen`, `dedicated-phone`. Basis: stated, by maintainer ruling 2026-12. Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them (`P-NO-BACKUP`) | security-critical | no | *(maintainer, 2026-12)* |
+| `D-CREDENTIALS-IN-APP-STORAGE` | protection of what the app stores beyond Android's app sandbox: the session with its refresh token, the tracking ID, a shared phone's secret, a vehicle token, the setup and the checks, notes and photos that wait to be sent are kept unencrypted in app storage on the phone | `staff-sign-in`, `position-sending`, `bus-screen`, `dedicated-phone`. Basis: stated, by maintainer ruling 2026-12. Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them (`P-NO-BACKUP`) | security-critical | no | *(maintainer, 2026-12)* |
 | `D-DEDICATED-PHONE-HOLDER` | protection of a phone's settings from whoever holds it: on a dedicated phone kiosk mode can be left with a long press and no PIN, and the settings (open in kiosk mode too) show and change the address, the device ID and the vehicle token after a press and hold and a confirmation, with no PIN; a shift phone's settings, also when signed out, do the same for its tracking ID | `dedicated-phone`, `position-sending`; whoever holds the phone and knows the step holds the bus's credential (a shift phone's ID works only while its shift is open). Since buspilot-org/vehicle-app#163 the settings show the ID only by its last four characters and the token hidden, and change none of the addresses, the ID or the token, until that step: this keeps them from a passing look, not from someone who knows the step. Basis: stated for kiosk mode, and for the settings by maintainer ruling 2026-12; a PIN for both is a later improvement | security-critical | no | *(documented, `docs/dedicated-phone.md`: "This is not protected by a PIN yet, so anyone in the bus who knows it can do it.")*; the settings *(maintainer, 2026-12)*; the lock *(documented, `lib/src/config/settings_screen.dart` header: "the ID shows only its end")* |
 | `D-SHARED-PHONE-HOLDER` | authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until the shift ends on a shelf phone (or 15 minutes after the sign-in without one) and until "sign out" on a personal one; a checklist answer, the alcohol check included, names the signed-in person | `shift-app`, `staff-sign-in`. Basis: stated, by maintainer ruling 2026-12 | security-critical | yes: a record looks signed by the person it names | *(maintainer, 2026-12)* |
 | `D-BUS-SCREEN-PICK-NOT-AUTHENTICATED` | authentication of the person on a bus screen: anyone at the screen can tap any name on today's crew and act for them, the alcohol check included; the records name the person picked | `bus-screen`; server `P-BUS-SCREEN-OWN-BUS` limits it to the screen's bus and today's crew. Basis: stated | security-critical | yes | *(documented, `lib/src/shift/bus_screen_api.dart` header; the ruling in buspilot-org/server#269, tap the name with no PIN; server model, buspilot-org/server#275)* |

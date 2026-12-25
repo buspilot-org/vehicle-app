@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:1e602d8bc13242f12308ac173e1eb7b5ca1a1fd852b3c02e2f6423c96bf3d62f
+prose_version: threat-model.md@sha256:9b552f102466c5fa677e6c4e245d52764c7f520067432e7d4944cdc12eeb9723
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 190
+  documented: 193
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -105,7 +105,7 @@ host_side_effects:
   - bus-screen
   - dedicated-phone
   conditions: shared_preferences (setup, shift state, settings, the Supabase session), the SDK's SQLite position buffer, the
-    event queue file, the kiosk flag
+    event queue file, the kiosk flag, photos of checklists that wait to be sent (at most 7 days)
   provenance:
     kind: documented
     source: lib/src/setup/setup_store.dart header
@@ -114,7 +114,9 @@ host_side_effects:
   components:
   - position-sending
   - dedicated-phone
-  conditions: background location, physical activity, Bluetooth scanning, battery
+  - shift-app
+  conditions: background location, physical activity, Bluetooth scanning, battery; the camera for QR codes and photos in checklists,
+    without the microphone
   provenance:
     kind: documented
     source: android/app/src/main/AndroidManifest.xml comments
@@ -400,6 +402,15 @@ entry_points:
       kind: documented
       source: 'lib/src/shift/checklist_screen.dart header: "the person enters the result, the reading and who confirmed"'
     obligation_id: ob-none-the-server-checks-each-item-and-blocks-a-fa
+  - name: photos
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — made anew on the phone (at most 1600 px, JPEG, no metadata); the server takes a file only
+      for a photo named in a stored check, and keeps it private (server model)
+    provenance:
+      kind: documented
+      source: README "Shifts", **Photos in checklists**
 - id: shared phone
   component: staff-sign-in
   parameters:
@@ -1371,6 +1382,28 @@ dependencies:
   provenance:
     kind: documented
     source: lib/src/setup/qr_scan_screen.dart header
+- name: camera
+  relied_on_for: taking a photo for a checklist into the app's cache, from where the app deletes it
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: lib/src/shift/checklist_camera.dart
+- name: image
+  relied_on_for: reading the photo and writing it anew; that no metadata is left is the app's own promise, with a test
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: lib/src/shift/checklist_photo.dart
 - name: maplibre-ivi
   relied_on_for: reading the car's signals and drawing the map on a car screen
   relied_on_properties: []
@@ -1781,7 +1814,7 @@ properties_disclaimed:
   - bus-screen
   - dedicated-phone
   statement: 'protection of what the app stores beyond Android''s app sandbox: the session with its refresh token, the tracking
-    ID, a shared phone''s secret, a vehicle token and the setup are kept unencrypted in app storage on the phone'
+    ID, a shared phone''s secret, a vehicle token, the setup and the checks, notes and photos that wait to be sent are kept unencrypted in app storage on the phone'
   conditions: 'staff-sign-in, position-sending, bus-screen, dedicated-phone. Basis: stated, by maintainer ruling 2026-12.
     Backups and device transfer are no longer part of this limit: since buspilot-org/vehicle-app#162 nothing goes into them
     (P-NO-BACKUP)'
