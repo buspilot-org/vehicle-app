@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../check/system_check_api.dart' show EngineTokens;
+import 'checklist_photo_api.dart';
 import 'shift_models.dart';
 
 /// Why a server call failed, for the message the person sees.
@@ -105,6 +107,10 @@ class MyShift {
 abstract class ShiftApi {
   /// The signed-in user's ID, or null.
   String? get userId;
+
+  /// Whose session the calls go with. The same as [userId], except on a bus
+  /// screen: there it is the bus, whoever drives.
+  String? get sessionUserId;
 
   /// The signed-in user's email, for the account line.
   String? get userEmail;
@@ -283,6 +289,11 @@ abstract class ShiftApi {
     String? clientId,
     DateTime? checkedAt,
   });
+
+  /// Sends the photo [id] of a checklist run that the server has
+  /// (server#32). [ShiftApiError.notAllowed]: the server does not expect it
+  /// (any more).
+  Future<void> sendChecklistPhoto(String id, Uint8List jpeg);
 }
 
 class SupabaseShiftApi implements ShiftApi {
@@ -300,6 +311,12 @@ class SupabaseShiftApi implements ShiftApi {
 
   @override
   String? get userId => _client.auth.currentUser?.id;
+
+  @override
+  String? get sessionUserId => userId;
+
+  @override
+  Future<void> sendChecklistPhoto(String id, Uint8List jpeg) => uploadChecklistPhoto(_client, _tokens, id, jpeg);
 
   @override
   String? get userEmail => _client.auth.currentUser?.email;
@@ -848,7 +865,13 @@ class SupabaseShiftApi implements ShiftApi {
   /// whose clock is slow takes an expired token for a good one
   /// (vehicle-app#186). The server refuses a token before it does anything,
   /// so nothing runs twice.
-  static Future<T> guard<T>(EngineTokens tokens, Future<T> Function() f, {required String? Function() user}) async {
+  /// [timeout]: longer for a file.
+  static Future<T> guard<T>(
+    EngineTokens tokens,
+    Future<T> Function() f, {
+    required String? Function() user,
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
     // Never as nobody: the server would answer "not allowed" or "no such
     // shift", which reads like an ended shift.
     // Asked again afterwards: when the session ends during a read, the
@@ -858,7 +881,7 @@ class SupabaseShiftApi implements ShiftApi {
     if (me == null) throw signedOut;
     Future<T> once() async {
       try {
-        final answer = await _answered(f, session: true);
+        final answer = await _answered(f, session: true, timeout: timeout);
         return user() == me ? answer : throw signedOut;
       } on ShiftApiException {
         if (user() != me) throw signedOut;
@@ -882,9 +905,9 @@ class SupabaseShiftApi implements ShiftApi {
   /// Runs [f] and turns its errors into [ShiftApiException]. [session]: a
   /// call with the session, where an error of the auth server means that the
   /// session could not be renewed (else it is about the sign-in itself).
-  static Future<T> _answered<T>(Future<T> Function() f, {bool session = false}) async {
+  static Future<T> _answered<T>(Future<T> Function() f, {bool session = false, Duration timeout = const Duration(seconds: 20)}) async {
     try {
-      return await f().timeout(const Duration(seconds: 20));
+      return await f().timeout(timeout);
     } on ShiftApiException {
       rethrow;
     } on AuthRetryableFetchException {

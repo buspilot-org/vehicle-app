@@ -11,6 +11,9 @@ class StartAttempt {
   /// Checklist runs that found no connection: they go out with the start.
   final List<OutboxItem> waiting = [];
 
+  /// Those of [waiting] that were never tried: the server cannot have them.
+  final Set<OutboxItem> untried = {};
+
   /// The server could not be reached. The attempt goes on from what is kept
   /// on the phone and does not ask again: every try may take long where the
   /// signal is weak. The start is sent soon after.
@@ -129,7 +132,8 @@ extension ShiftControllerStart on ShiftController {
       deviceId: deviceId,
     );
     ChecklistResult? r;
-    if (!attempt.withoutSignal) {
+    final untried = attempt.withoutSignal;
+    if (!untried) {
       final mayWait = await keptStartChecklists(vehicle) != null;
       try {
         r = await _within(_sender.sendChecklist(item), mayWait);
@@ -144,6 +148,8 @@ extension ShiftControllerStart on ShiftController {
         await _sender.add(item);
       } else {
         attempt.waiting.add(item);
+        if (untried) attempt.untried.add(item);
+        _openAttempt = attempt;
       }
     }
     final short = list.alcoholKind == AlcoholCheckKind.short;
@@ -237,6 +243,8 @@ extension ShiftControllerStart on ShiftController {
       _unsentShown = id;
     }
     if (_held != null) unawaited(_releasePositions());
+    // A checklist that waited may have gone: now its photos can.
+    unawaited(photos.flush());
     notifyListeners();
   }
 

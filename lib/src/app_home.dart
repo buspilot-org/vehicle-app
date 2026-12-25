@@ -34,6 +34,7 @@ import 'setup/setup_payload.dart';
 import 'setup/setup_screen.dart';
 import 'setup/setup_store.dart';
 import 'setup/shared_phone.dart';
+import 'shift/checklist_photos.dart';
 import 'shift/bus_screen.dart';
 import 'shift/bus_screen_api.dart';
 import 'shift/shift_api.dart';
@@ -270,6 +271,7 @@ class _AppHomeState extends State<AppHome> {
       store: _store,
       setup: setup,
       tracking: _tracking,
+      photoFiles: DiskPhotoFiles(),
       messages: CrewMessages(
         api: SupabaseMessagesApi(Supabase.instance.client, tokens: tokens),
         operatorId: setup.operatorId,
@@ -324,6 +326,7 @@ class _AppHomeState extends State<AppHome> {
       store: _store,
       setup: setup,
       tracking: _tracking,
+      photoFiles: DiskPhotoFiles(),
       busScreenDeviceId: deviceId,
       shiftFollowed: _shiftFollowed(setup),
       stream: _shiftStream(setup, tokens),

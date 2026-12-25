@@ -1420,8 +1420,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checklistNumberHint => 'Number';
 
   @override
-  String get checklistPhotoUnsupported =>
-      'Photos can be added in a later version. You can skip this item.';
+  String get checklistPhotoTake => 'Take a photo';
+
+  @override
+  String get checklistPhotoTakeMore => 'Take another photo';
+
+  @override
+  String get checklistPhotoNone => 'No photo this time';
+
+  @override
+  String get checklistPhotoRemove => 'Remove this photo';
+
+  @override
+  String get checklistPhotoSends =>
+      'Photos are sent by themselves. Without signal they are sent later.';
+
+  @override
+  String get checklistPhotoNoCamera =>
+      'This screen cannot take photos. You can send the check without one.';
+
+  @override
+  String get photosWaiting =>
+      'The photos of your check are sent by themselves when there is signal. You don\'t need to do anything.';
+
+  @override
+  String get photoHint =>
+      'Show the part you are checking. Please leave people\'s faces out where you can.';
+
+  @override
+  String get photoShutter => 'Take the photo';
+
+  @override
+  String get photoPreparing => 'Preparing the photo…';
+
+  @override
+  String get photoUse => 'Use this photo';
+
+  @override
+  String get photoAgain => 'Take it again';
+
+  @override
+  String get photoDenied =>
+      'The app may not use the camera. You can allow it in the phone\'s settings. You can also send the check without a photo.';
+
+  @override
+  String get photoUnavailable =>
+      'The camera cannot be used right now. You can send the check without a photo.';
+
+  @override
+  String get photoSettings => 'Open the phone\'s settings';
+
+  @override
+  String get photoBack => 'Back to the check';
+
+  @override
+  String photoNumber(int number) {
+    return 'Photo $number';
+  }
 
   @override
   String get checklistItemFails => 'Noted. The office will see this answer.';
@@ -1641,13 +1696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get checklistWhileStopped =>
       'Please do this while the vehicle is stopped.';
-
-  @override
-  String get checklistPhotoRequired =>
-      'This check has a photo item, which the app cannot send yet. Please contact the office; they will help you.';
-
-  @override
-  String get checklistPhotoLater => 'Photos can be added in a later version.';
 
   @override
   String get checklistChanged =>

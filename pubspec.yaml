@@ -71,8 +71,11 @@ dependencies:
       url: https://github.com/dkastl/maplibre-ivi.git
       ref: fc05060af0f4dbe06f71f4d6d13128ad5dce9c85
       path: plugin
+  camera: ^0.12.2
+  image: ^4.14.0
 
 dev_dependencies:
+  camera_platform_interface: ^2.15.1
   flutter_test:
     sdk: flutter
 

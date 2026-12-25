@@ -1351,8 +1351,57 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checklistNumberHint => '数値';
 
   @override
-  String get checklistPhotoUnsupported =>
-      '写真は今後のバージョンで追加できるようになります。この項目は飛ばしてかまいません。';
+  String get checklistPhotoTake => '写真を撮る';
+
+  @override
+  String get checklistPhotoTakeMore => 'もう1枚撮る';
+
+  @override
+  String get checklistPhotoNone => '今回は写真なし';
+
+  @override
+  String get checklistPhotoRemove => 'この写真を消す';
+
+  @override
+  String get checklistPhotoSends => '写真は自動で送られます。電波がないときは、あとで送られます。';
+
+  @override
+  String get checklistPhotoNoCamera => 'この画面では写真を撮れません。写真がなくても送信できます。';
+
+  @override
+  String get photosWaiting => '点検の写真は、電波のあるときに自動で送られます。何もしなくて大丈夫です。';
+
+  @override
+  String get photoHint => '点検するところを写してください。人の顔が入らないようにお願いします。';
+
+  @override
+  String get photoShutter => '撮影';
+
+  @override
+  String get photoPreparing => '写真を準備しています…';
+
+  @override
+  String get photoUse => 'この写真を使う';
+
+  @override
+  String get photoAgain => '撮り直す';
+
+  @override
+  String get photoDenied => 'カメラの使用が許可されていません。端末の設定で許可できます。写真がなくても点検は送信できます。';
+
+  @override
+  String get photoUnavailable => '今はカメラを使えません。写真がなくても点検は送信できます。';
+
+  @override
+  String get photoSettings => '端末の設定を開く';
+
+  @override
+  String get photoBack => '点検に戻る';
+
+  @override
+  String photoNumber(int number) {
+    return '写真 $number';
+  }
 
   @override
   String get checklistItemFails => '記録しました。この回答は事務所でも確認します。';
@@ -1548,13 +1597,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get checklistWhileStopped => '車両を止めてから入力してください。';
-
-  @override
-  String get checklistPhotoRequired =>
-      'この点検には写真の項目があり、アプリからはまだ送信できません。事務所に連絡してください。事務所が対応します。';
-
-  @override
-  String get checklistPhotoLater => '写真は今後のバージョンで追加できるようになります。';
 
   @override
   String get checklistChanged => '事務所がこの点検の内容を変えました。もう一度答えてください。';

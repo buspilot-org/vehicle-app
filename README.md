@@ -72,6 +72,10 @@ Staff sign in on any phone and start a **shift** on a vehicle (concept: internal
   - *Another driver on the bus meanwhile:* both shifts are kept and nobody is stopped; Office shows a quiet note.
   - *The server refuses the start* (for example, the person may no longer drive the bus): the phone keeps it with its checks, end and notes, says that the office needs to look at it, and tries again. Other drives go out meanwhile; when the next drive sends its positions, the ones of the refused drive go too, and the engine drops them. After 7 days it is dropped, and the person is told.
   - *What needs signal:* signing in, by email or staff card; joining as an assistant; showing the code for assistants and taking one off the shift; changing the bus. On a shared phone and a bus screen the kept check-in goes with the sign-out, at the end of each drive, so there the person signs in or is picked with signal first; losing it after that is fine. The start is sent while the app is open with that person signed in, not from the background service. With the app closed and the start not sent, the phone stops recording 20 hours after the start.
+- **Photos in checklists** (server#32; `checklist_photos.dart`): for a question of kind "photo" the app's own camera screen takes up to 3 photos. The app shrinks each on the phone to at most 1600 pixels on the longest side and saves it anew as a JPEG, without place, time or phone model; nothing goes to the gallery.
+  - *Never in the way:* a required photo can be answered with "No photo this time", and no check, start or end waits for a photo. The check goes first; the photos follow by themselves, also over mobile data.
+  - *Without signal* they wait in the app's own storage and go out once the check has arrived and the person who took them is signed in. After 7 days they are deleted. A shared phone stays signed in after the end until they are sent, at most 15 minutes (counted from when an end made without signal has gone out); what is left goes when that person signs in there again, and the next person is never held up.
+  - *On a car screen* there is no camera; the check can be sent without photos.
 - **End:** the driver runs the shift-end checklists and ends the shift, which stops tracking. While the app is in front it checks the shift every minute and when it comes back; a shift that the server ended (automatically, by a takeover, or in Office) stops tracking and shows a notice.
 
 ### Recording a route's line
@@ -459,6 +463,9 @@ the drive flow), a foreground service of type location
 (`FOREGROUND_SERVICE_LOCATION`), the battery optimisation exemption
 (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), physical activity
 (`ACTIVITY_RECOGNITION`) and start after reboot (`RECEIVE_BOOT_COMPLETED`).
+The camera (`CAMERA`) reads QR codes and takes the photos in checklists; the
+microphone and the shared storage, which the camera plugin asks for, are taken
+out in the manifest.
 The maintainer answers these in Play Console ("App content"). The reason is
 always the same: the phone shares the bus location only during a drive, also
 with the screen off, so riders see when the bus comes. The home-screen name is

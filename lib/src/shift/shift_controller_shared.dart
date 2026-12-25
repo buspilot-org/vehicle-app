@@ -53,6 +53,9 @@ extension ShiftControllerShared on ShiftController {
 
   Future<void> _signOutIdle() async {
     if (signedOutIdle) return;
+    // The drive is over and only photos were on their way (server#32): they
+    // go with their person's next sign-in. Nothing to say to anyone.
+    if (await _keptOnlyToSend(api.userId ?? '')) return signOut();
     signedOutIdle = true;
     idleSignOuts++;
     endedElsewhere = null;

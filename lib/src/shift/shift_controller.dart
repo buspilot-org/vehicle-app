@@ -11,6 +11,7 @@ import '../recording/recording_drive.dart';
 import '../setup/setup_payload.dart';
 import '../setup/setup_store.dart';
 import '../tracking/shift_watch.dart' show ShiftWatchResult;
+import 'checklist_photos.dart';
 import 'end_checklists.dart';
 import 'kept_check_in.dart';
 import 'shift_api.dart';
@@ -57,6 +58,7 @@ class ShiftController extends ChangeNotifier {
     this.messages,
     RecordingApi? recordings,
     ShiftOutbox? outbox,
+    this._photoFiles,
   }) : _clock = clock ?? DateTime.now,
        _deviceId = busScreenDeviceId,
        busScreen = busScreenDeviceId != null,
@@ -97,6 +99,19 @@ class ShiftController extends ChangeNotifier {
   final ShiftOutbox outbox;
   late final OutboxSender _sender = OutboxSender(outbox: outbox, api: api, onChanged: _senderChanged, onRetry: () => sendWaiting());
   late final _endLists = KeptEndChecklists(store);
+
+  /// Photos of answered checklists on their way to the office (server#32).
+  late final ChecklistPhotos photos = ChecklistPhotos(
+    api: api,
+    runWaits: _photoRunWaits,
+    onChanged: _photosChanged,
+    files: _photoFiles,
+    clock: _clock,
+  );
+  final PhotoFiles? _photoFiles;
+
+  /// The start under way whose checklists wait in it ([StartAttempt.waiting]).
+  StartAttempt? _openAttempt;
 
   /// A shift end (or an assistant leaving) of the signed-in person was made
   /// without signal and waits to be sent; nothing for them to do.
@@ -363,6 +378,7 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> _loadInner() async {
     loadError = null;
+    unawaited(photos.flush());
     // A shift end of this person that waits (since before a restart, or a
     // sign-out): the note, and tries until sent, also when this load fails.
     await _sender.refresh();
@@ -394,6 +410,7 @@ class ShiftController extends ChangeNotifier {
         // there is no screen to end it on.
         if (tracking.running) await tracking.stop();
         unawaited(outbox.dropOld());
+        unawaited(photos.dropOld());
         phase = ShiftPhase.notStaff;
         notifyListeners();
         return;
@@ -404,6 +421,7 @@ class ShiftController extends ChangeNotifier {
       if (api.userId == userId && !await _keptOnlyToSend(userId)) messages?.signedIn(userId);
       // The server is there: what waited too long goes, whoever wrote it.
       unawaited(outbox.dropOld());
+      unawaited(photos.dropOld());
       // A shift end that waits goes first (a shared phone signs out then).
       if (await _sendWaiting()) return;
       if (!await _restoreShift()) {
@@ -1128,6 +1146,7 @@ class ShiftController extends ChangeNotifier {
     _inBackground = false;
     messages?.resumed();
     if (_sender.waiting) unawaited(sendWaiting());
+    unawaited(photos.flush());
     if (shift == null) unawaited(_watchIdle().then((_) => _checkInAgain()));
     if (shift == null || phase != ShiftPhase.inShift) return;
     if (_changedMeanwhile || _checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) {
@@ -1328,13 +1347,17 @@ class ShiftController extends ChangeNotifier {
       return;
     }
     // A shared phone signs out, but keeps the session while this person's
-    // end waits to be sent (vehicle-app#189): [sendWaiting] signs out then.
+    // end waits to be sent (vehicle-app#189), or a photo of their checks
+    // (server#32): [sendWaiting] signs out then.
     if (setup.phone == PhoneKind.shelf) {
-      if (!_sender.waiting || _sender.onlyNotes) {
+      if ((!_sender.waiting || _sender.onlyNotes) && !await _photosKeepSession()) {
         await signOut();
         return;
       }
       await store.setSessionKeptFor(api.userId);
+      // Photos may take as long as a start may: from now, not from the
+      // sign-in before the drive.
+      await store.setSignedInAt(_clock());
       // Only the session stays: the next person may hold the phone now.
       unawaited(messages?.leaving());
     }
@@ -1408,6 +1431,7 @@ class ShiftController extends ChangeNotifier {
     _stopIdleWatch();
     _releaseTimer?.cancel();
     _sender.dispose();
+    photos.dispose();
     messages?.dispose();
     recording?.dispose();
     super.dispose();

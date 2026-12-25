@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
+import 'package:buspilot_vehicle/src/shift/checklist_photos.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:buspilot_vehicle/src/shift/shift_tracking.dart';
@@ -151,6 +152,37 @@ class FakeShiftApi implements ShiftApi {
       failNext = null;
       throw f;
     }
+  }
+
+  @override
+  String? get sessionUserId => user == null ? null : session ?? user;
+
+  /// The bus's own session, on a bus screen.
+  String? session;
+
+  /// The photos that arrived, in order, and every try.
+  final List<String> photos = [];
+  int photoTries = 0;
+
+  /// Holds every [submitChecklist] until completed, when set.
+  Completer<void>? submitGate;
+
+  /// Holds every [sendChecklistPhoto] until completed, when set.
+  Completer<void>? photoGate;
+
+  /// Thrown by [sendChecklistPhoto], when set.
+  ShiftApiException? photoError;
+
+  /// As the real server: only photos of a checklist it has.
+  @override
+  Future<void> sendChecklistPhoto(String id, Uint8List jpeg) async {
+    photoTries++;
+    _needSession();
+    if (photoGate != null) await photoGate!.future;
+    if (photoError != null) throw photoError!;
+    final known = submitted.any((s) => s.$2.values.any((v) => v is List && v.contains(id)));
+    if (!known) throw const ShiftApiException(ShiftApiError.notAllowed);
+    photos.add(id);
   }
 
   @override
@@ -614,6 +646,7 @@ class FakeShiftApi implements ShiftApi {
     String? clientId,
     DateTime? checkedAt,
   }) async {
+    if (submitGate case final g?) await g.future;
     if (submitError case final e?) throw e;
     _needSession();
     _maybeFail();
@@ -905,4 +938,22 @@ class FakeCardApi implements StaffCardApi {
     await gate?.future;
     if (errors.isNotEmpty) throw errors.removeAt(0);
   }
+}
+
+/// Photo files in memory.
+class FakePhotoFiles implements PhotoFiles {
+  final Map<String, Uint8List> files = {};
+  bool broken = false;
+
+  @override
+  Future<List<String>> names() async => [...files.keys];
+
+  @override
+  Future<void> write(String name, Uint8List bytes) async => files[name] = bytes;
+
+  @override
+  Future<Uint8List?> read(String name) async => broken ? throw Exception('cannot read') : files[name];
+
+  @override
+  Future<void> delete(String name) async => files.remove(name);
 }
