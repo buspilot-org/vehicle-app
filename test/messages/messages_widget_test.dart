@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:buspilot_vehicle/src/messages/crew_messages.dart';
 import 'package:buspilot_vehicle/src/messages/messages_models.dart';
+import 'package:buspilot_vehicle/src/messages/my_shifts.dart';
+import 'package:buspilot_vehicle/src/messages/push_service.dart' show PushNews;
 import 'package:buspilot_vehicle/src/road/followed_trip.dart' show PhoneFix, drivesByFixes;
 import 'package:buspilot_vehicle/src/map/geo_point.dart';
 import 'package:buspilot_vehicle/src/check/system_check.dart' show EngineCheckException;
@@ -16,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
 import '../helpers/message_fakes.dart';
 import '../helpers/road_fakes.dart';
@@ -107,14 +110,14 @@ void main() {
     await tapOn(tester, text('Bus 2'));
     expect(key('road-notices-dot'), findsNothing);
     api.noticeList = [testNotice('n1')];
-    push.arrivedNow.add(null);
+    push.arrivedNow.add(PushNews.notice);
     await tester.pumpAndSettle();
     expect(key('road-notices-dot'), findsOneWidget);
     expect(text('Road works on route A'), findsNothing);
     await drives(tester);
     expect(key('road-notices-dot'), findsNothing);
     // A tap on the notification while driving opens nothing.
-    push.openedNow.add(null);
+    push.openedNow.add(PushNews.notice);
     await tester.pumpAndSettle();
     expect(text('Road works on route A'), findsNothing);
   });
@@ -122,14 +125,114 @@ void main() {
   testWidgets('a tap on the notification opens the notices once', (tester) async {
     api.noticeList = [testNotice('n1')];
     await pump(tester);
-    push.openedNow.add(null);
+    push.openedNow.add(PushNews.notice);
     await tester.pumpAndSettle();
-    push.openedNow.add(null);
+    push.openedNow.add(PushNews.notice);
     await tester.pumpAndSettle();
     expect(text('Road works on route A'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(text('Road works on route A'), findsNothing);
+  });
+
+  testWidgets('my shifts: said at check-in, marked while the page is open, gone afterwards', (tester) async {
+    api.shiftList = [
+      testUpcoming('a', change: PlanChangeKind.changed),
+      testUpcoming('b', day: 2, change: PlanChangeKind.cancelled),
+      testUpcoming('c', day: 3, vehicleName: null),
+    ];
+    await pump(tester);
+    expect(text('Your planned shifts have changed.'), findsOneWidget);
+    await tapOn(tester, text('Show'));
+    expect(text('Changed'), findsOneWidget);
+    expect(find.textContaining('Before: 6:00'), findsOneWidget);
+    expect(find.textContaining('Bus 2'), findsOneWidget);
+    expect(text('Cancelled'), findsOneWidget);
+    expect(text('Bus not chosen yet'), findsOneWidget);
+    expect(api.calls, contains('seen c-a,c-b'));
+    await tapOn(tester, key('push-reminder'));
+    expect(api.kinds, (shiftReminder: false, planChanges: true));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(key('plan-changed'), findsNothing);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(text('My shifts'));
+    await tester.pumpAndSettle();
+    expect(text('Changed'), findsNothing);
+    expect(key('my-shift-a'), findsOneWidget);
+    expect(key('my-shift-b'), findsNothing);
+  });
+
+  testWidgets('a tap on the plan push opens my shifts; not while driving', (tester) async {
+    api.shiftList = [testUpcoming('a', change: PlanChangeKind.added)];
+    await pump(tester);
+    push.openedNow.add(PushNews.plan);
+    await tester.pumpAndSettle();
+    expect(key('my-shift-a'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tapOn(tester, text('Bus 2'));
+    await drives(tester);
+    push.openedNow.add(PushNews.plan);
+    await tester.pumpAndSettle();
+    expect(key('my-shift-a'), findsNothing);
+  });
+
+  testWidgets('a tap on the reminder: the start page when the shift is today, else my shifts', (tester) async {
+    api.shiftList = [testUpcoming('a')];
+    await pump(tester);
+    push.openedNow.add(PushNews.reminder);
+    await tester.pumpAndSettle();
+    expect(key('my-shift-a'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    shiftApi.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 8, 30), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1)];
+    // The plan changed for today too: its card is there at once.
+    push.arrivedNow.add(PushNews.plan);
+    await tester.pumpAndSettle();
+    expect(text('Start the drive on Bus 1'), findsOneWidget);
+    push.openedNow.add(PushNews.reminder);
+    await tester.pumpAndSettle();
+    expect(key('my-shift-a'), findsNothing);
+    expect(text('Start the drive on Bus 1'), findsOneWidget);
+  });
+
+  testWidgets('a tapped reminder reads the plan first: an old start page is brought up to date', (tester) async {
+    await pump(tester);
+    shiftApi.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 8, 30), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1)];
+    push.openedNow.add(PushNews.reminder);
+    await tester.pumpAndSettle();
+    expect(text('Start the drive on Bus 1'), findsOneWidget);
+    // Cancelled: a tap on that push, and back.
+    shiftApi.plans = [];
+    push.openedNow.add(PushNews.plan);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(text('Start the drive on Bus 1'), findsNothing);
+  });
+
+  testWidgets('a change further down is seen only once it is on the screen', (tester) async {
+    api.shiftList = [for (var i = 1; i <= 12; i++) testUpcoming('$i', day: i, change: i == 12 ? PlanChangeKind.cancelled : null)];
+    await pump(tester);
+    push.openedNow.add(PushNews.plan);
+    await tester.pumpAndSettle();
+    expect(text('Changed shifts: 1. They are marked below.'), findsOneWidget);
+    expect(api.calls.where((c) => c.startsWith('seen')), isEmpty);
+    await tester.scrollUntilVisible(key('my-shift-12'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -150));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('seen c-12'));
+  });
+
+  testWidgets('my shifts in Japanese with large text', (tester) async {
+    api.shiftList = [for (final (i, k) in PlanChangeKind.values.indexed) testUpcoming('$i', day: i + 1, change: k)];
+    await pump(tester, locale: const Locale('ja'), textScale: 2);
+    push.openedNow.add(PushNews.plan);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(findText('変更前：6:00–12:00、Bus 2'), findsOneWidget);
   });
 
   testWidgets('telling riders: minutes, reason, both languages, send, then stop it', (tester) async {

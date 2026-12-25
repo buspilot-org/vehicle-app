@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
@@ -61,6 +63,38 @@ void main() {
     expect(c.tracksShift, isTrue);
     expect(await store.currentShiftId(), shiftId);
     expect(await store.lastVehicleId(), 'v2');
+  });
+
+  test('back from the background: the plan is read again, but its late answer never undoes a start (vehicle-app#219)', () async {
+    final c = make();
+    addTearDown(c.dispose);
+    await c.init();
+    api.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 8), endsAt: DateTime(2026, 11, 30, 12))];
+    c.pause();
+    c.resume();
+    await pumpEventQueue();
+    expect(c.plans, hasLength(1));
+    final gate = api.bookingsGate = Completer<void>();
+    final read = c.refreshCheckIn();
+    await c.requestStart(bus2);
+    expect(c.phase, ShiftPhase.inShift);
+    gate.complete();
+    await read;
+    expect(c.phase, ShiftPhase.inShift);
+  });
+
+  test('a plan read while the person signs out is not kept (vehicle-app#219)', () async {
+    final c = make();
+    addTearDown(c.dispose);
+    await c.init();
+    api.plans = [PlannedShift(id: 'p1', startsAt: DateTime(2026, 11, 30, 8), endsAt: DateTime(2026, 11, 30, 12))];
+    final gate = api.bookingsGate = Completer<void>();
+    final read = c.refreshCheckIn();
+    await c.signOut();
+    gate.complete();
+    await read;
+    expect(c.phase, ShiftPhase.signedOut);
+    expect(c.plans, isEmpty);
   });
 
   test('a vehicle with its own tracker: check-in without positions', () async {

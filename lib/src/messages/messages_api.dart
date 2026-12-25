@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../check/system_check_api.dart' show EngineTokens;
 import '../shift/shift_api.dart';
 import 'messages_models.dart';
+import 'my_shifts.dart';
 
 /// The server calls of the crew messages (vehicle-app#213, #214, #215),
 /// with the signed-in person's session. Throws [ShiftApiException]. Writing
@@ -21,6 +22,19 @@ abstract class MessagesApi {
   Future<List<CrewNotice>> notices(String operatorId);
 
   Future<void> markRead(String operatorId, List<String> noticeIds);
+
+  /// The person's planned shifts of the next two weeks, earliest first, with
+  /// what changed since they last looked (`my_planned_shifts`, server#467).
+  Future<List<UpcomingShift>> myShifts(String operatorId);
+
+  /// The person has seen these changes ([PlanChange.id]).
+  Future<void> markPlanSeen(String operatorId, List<String> changeIds);
+
+  /// Which pushes the person wants at this operator, on every phone.
+  Future<PushKinds> pushKinds(String operatorId);
+
+  /// Null leaves a kind as it is.
+  Future<void> setPushKinds(String operatorId, {bool? shiftReminder, bool? planChanges});
 
   /// The notes of a shift the person is on, newest first.
   Future<List<ShiftNote>> notes(String shiftId);
@@ -90,6 +104,31 @@ class SupabaseMessagesApi implements MessagesApi {
       [for (final id in noticeIds) {'operator_id': operatorId, 'notice_id': id}],
       onConflict: 'notice_id,user_id',
       ignoreDuplicates: true,
+    ),
+  );
+
+  @override
+  Future<List<UpcomingShift>> myShifts(String operatorId) => _call(() async {
+    final rows = await _client.rpc<dynamic>('my_planned_shifts', params: {'p_operator_id': operatorId});
+    return [for (final r in rows as List) UpcomingShift.fromJson((r as Map).cast<String, dynamic>())];
+  });
+
+  @override
+  Future<void> markPlanSeen(String operatorId, List<String> changeIds) => _call(
+    () => _client.rpc<dynamic>('mark_plan_seen', params: {'p_operator_id': operatorId, 'p_change_ids': changeIds}),
+  );
+
+  @override
+  Future<PushKinds> pushKinds(String operatorId) => _call(() async {
+    final row = await _client.from('crew_push_setting').select('shift_reminder,plan_changes').eq('operator_id', operatorId).eq('user_id', _uid).maybeSingle();
+    return (shiftReminder: row?['shift_reminder'] != false, planChanges: row?['plan_changes'] != false);
+  });
+
+  @override
+  Future<void> setPushKinds(String operatorId, {bool? shiftReminder, bool? planChanges}) => _call(
+    () => _client.rpc<dynamic>(
+      'set_crew_push_kinds',
+      params: {'p_operator_id': operatorId, 'p_shift_reminder': shiftReminder, 'p_plan_changes': planChanges},
     ),
   );
 

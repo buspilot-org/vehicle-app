@@ -25,6 +25,9 @@ import 'package:buspilot_vehicle/src/config/tracking_config.dart';
 import 'package:buspilot_vehicle/src/device/device_status_screen.dart';
 import 'package:buspilot_vehicle/src/device/one_bus_screen.dart';
 import 'package:buspilot_vehicle/src/device/sending_info.dart';
+import 'package:buspilot_vehicle/src/messages/crew_messages.dart';
+import 'package:buspilot_vehicle/src/messages/my_shifts.dart';
+import 'package:buspilot_vehicle/src/messages/push_service.dart' show CrewPush;
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
 import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
 import 'package:buspilot_vehicle/src/road/road_controller.dart';
@@ -54,6 +57,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../check/system_check_test.dart' show FakeCheckApi, FakePhone, engine;
 import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
+import '../helpers/message_fakes.dart';
 import '../helpers/road_fakes.dart';
 import '../helpers/sketch_map.dart';
 import '../helpers/shift_fakes.dart';
@@ -186,8 +190,8 @@ void main() {
 
       /// [fullMenu]: every ⋮ menu entry of the app (settings, device
       /// status, shared phone, set up again), as in the app.
-      Future<void> pumpHome(WidgetTester tester, {TrackingPermissions permissions = const GrantedPermissions(), bool fullMenu = false}) async {
-        controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7));
+      Future<void> pumpHome(WidgetTester tester, {TrackingPermissions permissions = const GrantedPermissions(), bool fullMenu = false, CrewMessages? messages}) async {
+        controller = ShiftController(api: api, store: SetupStore(), setup: setup, tracking: tracking, messages: messages, clock: () => DateTime(2026, 11, 30, 7));
         addTearDown(controller.dispose);
         await pump(
           tester,
@@ -356,6 +360,36 @@ void main() {
         await startOn(tester, bus2);
         await tester.tap(find.byIcon(Icons.more_vert));
         await shot(tester, '79-menu-shift');
+      });
+
+      // What changed in the person's plan, and which pushes they want (#219).
+      testWidgets('92 my shifts', skip: skip, (tester) async {
+        final plan = FakeMessagesApi(api)
+          ..shiftList = [
+            UpcomingShift(id: 's1', startsAt: DateTime(2026, 12, 1, 7, 40), endsAt: DateTime(2026, 12, 1, 12), vehicleName: bus2.name, note: ja ? '朝の便 A コース' : 'Morning route A'),
+            UpcomingShift(
+              id: 's2',
+              startsAt: DateTime(2026, 12, 2, 8),
+              endsAt: DateTime(2026, 12, 2, 12),
+              vehicleName: bus1.name,
+              change: PlanChange(id: 'c2', kind: PlanChangeKind.changed, startsAt: DateTime(2026, 12, 2, 7), endsAt: DateTime(2026, 12, 2, 12), vehicleName: bus2.name),
+            ),
+            UpcomingShift(
+              id: 's3',
+              startsAt: DateTime(2026, 12, 3, 13),
+              endsAt: DateTime(2026, 12, 3, 18),
+              vehicleName: bus1.name,
+              change: PlanChange(id: 'c3', kind: PlanChangeKind.cancelled, startsAt: DateTime(2026, 12, 3, 13), endsAt: DateTime(2026, 12, 3, 18), vehicleName: bus1.name),
+            ),
+            UpcomingShift(id: 's4', startsAt: DateTime(2026, 12, 5, 7), endsAt: DateTime(2026, 12, 5, 11), change: const PlanChange(id: 'c4', kind: PlanChangeKind.added)),
+          ];
+        final messages = CrewMessages(api: plan, operatorId: operatorId, push: CrewPush(Future.value(FakePush())), clock: () => DateTime(2026, 11, 30, 7));
+        await pumpHome(tester, messages: messages);
+        await shot(tester, '92-check-in-plan-changed');
+        await tester.tap(find.descendant(of: find.byKey(const Key('plan-changed')), matching: findText(ja ? '見る' : 'Show')));
+        await shot(tester, '92-my-shifts');
+        await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
+        await shot(tester, '92-my-shifts-switches');
       });
 
       testWidgets('08 check-in, one vehicle', skip: skip, (tester) async {

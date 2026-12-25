@@ -48,8 +48,9 @@ extension ShiftControllerStart on ShiftController {
   /// loaded in this run is still there. False when there is none.
   Future<bool> _useKeptCheckIn(String userId) async {
     final kept = await _keptCheckIn(userId);
+    final canStart = kept != null && !await _keptOnlyToSend(userId);
     if (api.userId != userId) return false;
-    keptCanStart = kept != null && !await _keptOnlyToSend(userId);
+    keptCanStart = canStart;
     if (vehicles.isNotEmpty && role != null) return checkInKept = true;
     if (kept == null) return false;
     final now = _clock();

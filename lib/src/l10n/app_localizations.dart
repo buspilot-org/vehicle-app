@@ -4586,6 +4586,138 @@ abstract class AppLocalizations {
   /// **'For you'**
   String get noticeForYou;
 
+  /// No description provided for @pushChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices and shifts'**
+  String get pushChannelName;
+
+  /// No description provided for @myShiftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My shifts'**
+  String get myShiftsTitle;
+
+  /// No description provided for @myShiftsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your planned shifts for the next two weeks'**
+  String get myShiftsHint;
+
+  /// No description provided for @myShiftsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your planned shifts have changed.'**
+  String get myShiftsChanged;
+
+  /// No description provided for @myShiftsChangedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Something has changed'**
+  String get myShiftsChangedShort;
+
+  /// No description provided for @myShiftsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed shifts: {n}. They are marked below.'**
+  String myShiftsCount(int n);
+
+  /// No description provided for @myShiftsNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shifts can\'t be shown right now. Please open this page again later.'**
+  String get myShiftsNotNow;
+
+  /// No description provided for @myShiftsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get myShiftsShow;
+
+  /// No description provided for @myShiftsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts are planned for you in the next two weeks.'**
+  String get myShiftsEmpty;
+
+  /// No description provided for @myShiftsNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shifts can\'t be shown right now. They appear once there is signal.'**
+  String get myShiftsNotLoaded;
+
+  /// No description provided for @myShiftsMayBeOld.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection right now. These are your shifts as last loaded.'**
+  String get myShiftsMayBeOld;
+
+  /// No description provided for @myShiftsNoBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus not chosen yet'**
+  String get myShiftsNoBus;
+
+  /// No description provided for @myShiftNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get myShiftNew;
+
+  /// No description provided for @myShiftChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get myShiftChanged;
+
+  /// No description provided for @myShiftCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get myShiftCancelled;
+
+  /// No description provided for @myShiftBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before: {what}'**
+  String myShiftBefore(String what);
+
+  /// No description provided for @listComma.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listComma;
+
+  /// No description provided for @myShiftCancelledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This shift is no longer planned for you.'**
+  String get myShiftCancelledHint;
+
+  /// No description provided for @pushKindsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications on your phone'**
+  String get pushKindsTitle;
+
+  /// No description provided for @pushKindReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Before a shift'**
+  String get pushKindReminder;
+
+  /// No description provided for @pushKindPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'When my shifts change'**
+  String get pushKindPlan;
+
+  /// No description provided for @pushKindsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices from the office always come. This choice is yours, on every phone you sign in on; the office does not see it.'**
+  String get pushKindsHint;
+
   /// No description provided for @noteTitle.
   ///
   /// In en, this message translates to:

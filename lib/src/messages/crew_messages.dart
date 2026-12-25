@@ -6,37 +6,64 @@ import '../shift/shift_api.dart';
 import '../shift/shift_outbox.dart' show newClientId;
 import 'messages_api.dart';
 import 'messages_models.dart';
+import 'my_shifts.dart';
 import 'push_service.dart';
 
 /// Messages between the office, the crew and the riders for the signed-in
 /// person: notices (vehicle-app#213), late messages (#214) and the notes of
-/// the shift (#215). The shift controller tells it who is signed in.
+/// the shift (#215), and their planned shifts (#219, [shifts]). The shift
+/// controller tells it who is signed in.
 ///
 /// Everything is kept in memory only and dropped when the person signs out.
 class CrewMessages extends ChangeNotifier {
   CrewMessages({required this.api, required this.operatorId, required this.push, DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
+    shifts.addListener(notifyListeners);
     unawaited(_listen());
   }
 
   final MessagesApi api;
   final String operatorId;
   final CrewPush push;
+
+  /// The person's planned shifts and what changed in them.
+  late final MyShifts shifts = MyShifts(api: api, operatorId: operatorId);
   final DateTime Function() _clock;
   final List<StreamSubscription<void>> _subs = [];
+
+  /// A push about the person's shifts came while the app is in front, or
+  /// they tapped one: today's plan may be another one. Done when it is read.
+  Future<void> Function()? onPlanNews;
 
   Future<void> _listen() async {
     final s = await push.service;
     if (_disposed || !s.available) return;
     _subs
-      ..add(s.arrived.listen((_) => unawaited(refresh())))
       ..add(
-        s.opened.listen((_) {
-          _openAsked = true;
+        s.arrived.listen((news) {
           unawaited(refresh());
-          notifyListeners();
+          if (news == PushNews.plan) unawaited(onPlanNews?.call());
         }),
       )
+      ..add(
+        s.opened.listen((news) => unawaited(_opened(news))),
+      )
       ..add(s.tokenRefresh.listen((t) => unawaited(_register(target: t))));
+  }
+
+  Future<void> _opened(PushNews news) async {
+    // Signed out: it was the last person's, not the next one's.
+    if (_user == null && (_forgot || _left)) return;
+    final turn = _turn;
+    final known = _user != null;
+    unawaited(refresh());
+    if (news != PushNews.notice) {
+      final read = onPlanNews?.call();
+      // Where a reminder leads depends on whether the shift is today.
+      if (news == PushNews.reminder && read != null) await read.timeout(const Duration(seconds: 2), onTimeout: () {});
+    }
+    if (_disposed || (known && _turn != turn)) return;
+    _openAsked = news;
+    notifyListeners();
   }
 
   /// The person signed in, as far as the messages go.
@@ -68,12 +95,13 @@ class CrewMessages extends ChangeNotifier {
       // signal): a tap on the notification and a note typed meanwhile are
       // this person's.
       final first = _user == null;
-      final open = first && _openAsked;
+      final open = first ? _openAsked : null;
       final draft = first && noteDraft?.userId == userId ? noteDraft : null;
       _drop();
       _openAsked = open;
       noteDraft = draft;
       _user = userId;
+      shifts.signedIn();
       notifyListeners();
     }
     unawaited(refresh());
@@ -103,6 +131,7 @@ class CrewMessages extends ChangeNotifier {
 
   /// Nobody is signed in (any more), however that came. Cheap to call often.
   void signedOut() {
+    _openAsked = null;
     if (_user == null && _forgot) return;
     _forgot = true;
     if (_user != null) {
@@ -125,7 +154,8 @@ class CrewMessages extends ChangeNotifier {
     _forgot = false;
     _registeredFor = null;
     _refused.clear();
-    _openAsked = false;
+    _openAsked = null;
+    shifts.drop();
     notices = const [];
     loaded = false;
     notLoaded = false;
@@ -175,13 +205,14 @@ class CrewMessages extends ChangeNotifier {
     if (!ok && _turn == turn && _registeredFor == id) _registeredFor = null;
   }
 
-  bool _openAsked = false;
+  PushNews? _openAsked;
 
-  /// The person tapped the notification: open the notices, once.
-  bool takeOpen() {
-    if (!_openAsked || _user == null) return false;
-    _openAsked = false;
-    return true;
+  /// The person tapped this notification: open what it is about, once.
+  PushNews? takeOpen() {
+    if (_user == null) return null;
+    final news = _openAsked;
+    _openAsked = null;
+    return news;
   }
 
   // --- Reading --------------------------------------------------------------
@@ -203,6 +234,7 @@ class CrewMessages extends ChangeNotifier {
   Future<void> refresh() async {
     await Future.wait([
       _readNotices(),
+      shifts.refresh(),
       _read(() => api.lateMessagesOn(operatorId), (v) => lateOn = v),
       if (_lateTrip case final trip?) _readLate(trip),
       if (_notesOf case final shift?) loadNotes(shift),
@@ -444,6 +476,7 @@ class CrewMessages extends ChangeNotifier {
     for (final s in _subs) {
       unawaited(s.cancel());
     }
+    shifts.dispose();
     super.dispose();
   }
 }

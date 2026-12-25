@@ -9,9 +9,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../device/device_channel.dart';
 import '../shift/shift_api.dart';
 
-/// Push for the crew (vehicle-app#213): "there is a notice from the office",
-/// never its text. The engine sends; the app registers its target and shows
-/// the notices itself.
+/// What a push to the crew is about; the names are the type in its data (the
+/// engine's `alerts/crew.ts`).
+enum PushNews {
+  notice('crew_notice'),
+  reminder('shift_reminder'),
+  plan('plan_change');
+
+  const PushNews(this.wire);
+
+  final String wire;
+
+  static PushNews? of(Object? type) => values.where((n) => n.wire == type).firstOrNull;
+}
+
+/// Push for the crew (vehicle-app#213, #219): that there is a notice from
+/// the office, that a shift is coming up or that the plan changed, never
+/// more. The engine sends; the app registers its target and shows the rest
+/// itself.
 abstract class PushService {
   /// Whether push works in this build and on this phone.
   bool get available;
@@ -30,11 +45,11 @@ abstract class PushService {
   /// Names the quiet notification channel the engine sends to.
   Future<void> nameChannel(String name);
 
-  /// A notice came while the app is in front: Android shows nothing then.
-  Stream<void> get arrived;
+  /// A push came while the app is in front: Android shows nothing then.
+  Stream<PushNews> get arrived;
 
   /// The person tapped the notification (also the one that started the app).
-  Stream<void> get opened;
+  Stream<PushNews> get opened;
 }
 
 /// No Firebase config in the build, no Android phone, or a test.
@@ -52,9 +67,9 @@ class NoPushService implements PushService {
   @override
   Future<void> nameChannel(String name) async {}
   @override
-  Stream<void> get arrived => const Stream.empty();
+  Stream<PushNews> get arrived => const Stream.empty();
   @override
-  Stream<void> get opened => const Stream.empty();
+  Stream<PushNews> get opened => const Stream.empty();
 }
 
 /// Firebase Cloud Messaging, as in the rider app: the target is the Firebase
@@ -63,9 +78,6 @@ class FcmPushService implements PushService {
   FcmPushService._(this._messaging);
 
   final FirebaseMessaging _messaging;
-
-  /// The type in the message's data (the engine's `alerts/crew.ts`).
-  static const noticeType = 'crew_notice';
 
   /// Starts Firebase with the config the build has
   /// (`android/app/google-services.json`). Without one, or where it does
@@ -123,20 +135,21 @@ class FcmPushService implements PushService {
     }
   }
 
-  static bool _isNotice(RemoteMessage m) => m.data['type'] == noticeType;
+  /// What this app knows; nothing for a type of a newer server.
+  static Iterable<PushNews> _news(RemoteMessage m) => [?PushNews.of(m.data['type'])];
 
   @override
-  Stream<void> get arrived => FirebaseMessaging.onMessage.where(_isNotice);
+  Stream<PushNews> get arrived => FirebaseMessaging.onMessage.expand(_news);
 
   @override
-  Stream<void> get opened async* {
+  Stream<PushNews> get opened async* {
     try {
       final first = await _messaging.getInitialMessage();
-      if (first != null && _isNotice(first)) yield null;
+      if (first != null) yield* Stream.fromIterable(_news(first));
     } catch (_) {
       // Started without a notification.
     }
-    yield* FirebaseMessaging.onMessageOpenedApp.where(_isNotice);
+    yield* FirebaseMessaging.onMessageOpenedApp.expand(_news);
   }
 }
 

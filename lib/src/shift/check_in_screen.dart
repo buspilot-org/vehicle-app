@@ -5,6 +5,7 @@ import '../config/tracking_config.dart' show isEnginePositionsUrl;
 import '../car/car_screen.dart';
 import '../l10n/l10n.dart';
 import '../messages/message_rows.dart';
+import '../messages/my_shifts_page.dart';
 import '../messages/notices_page.dart';
 import '../setup/qr_scan_screen.dart';
 import '../tracking/tracking_permissions.dart';
@@ -82,6 +83,7 @@ class CheckInScreen extends StatelessWidget {
         builder: (context, _) {
           final c = controller;
           final unread = c.messages?.unread ?? 0;
+          final planChanged = (c.messages?.shifts.changes ?? 0) > 0;
           final plans = c.plans;
           final vehicles = c.vehicles;
           final busy = c.busy;
@@ -139,6 +141,14 @@ class CheckInScreen extends StatelessWidget {
                     icon: Icons.mail_outline,
                     action: l.noticesRead,
                     onAction: () => openNotices(context, c),
+                  ),
+                if (planChanged)
+                  Notice(
+                    key: const Key('plan-changed'),
+                    text: l.myShiftsChanged,
+                    icon: Icons.calendar_month,
+                    action: l.myShiftsShow,
+                    onAction: () => openMyShifts(context, c),
                   ),
                 // A queued end-of-drive check the server refused for good.
                 if (c.endCheckUndelivered)

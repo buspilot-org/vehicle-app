@@ -2694,6 +2694,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noticeForYou => 'For you';
 
   @override
+  String get pushChannelName => 'Notices and shifts';
+
+  @override
+  String get myShiftsTitle => 'My shifts';
+
+  @override
+  String get myShiftsHint => 'Your planned shifts for the next two weeks';
+
+  @override
+  String get myShiftsChanged => 'Your planned shifts have changed.';
+
+  @override
+  String get myShiftsChangedShort => 'Something has changed';
+
+  @override
+  String myShiftsCount(int n) {
+    return 'Changed shifts: $n. They are marked below.';
+  }
+
+  @override
+  String get myShiftsNotNow =>
+      'Your shifts can\'t be shown right now. Please open this page again later.';
+
+  @override
+  String get myShiftsShow => 'Show';
+
+  @override
+  String get myShiftsEmpty =>
+      'No shifts are planned for you in the next two weeks.';
+
+  @override
+  String get myShiftsNotLoaded =>
+      'Your shifts can\'t be shown right now. They appear once there is signal.';
+
+  @override
+  String get myShiftsMayBeOld =>
+      'No connection right now. These are your shifts as last loaded.';
+
+  @override
+  String get myShiftsNoBus => 'Bus not chosen yet';
+
+  @override
+  String get myShiftNew => 'New';
+
+  @override
+  String get myShiftChanged => 'Changed';
+
+  @override
+  String get myShiftCancelled => 'Cancelled';
+
+  @override
+  String myShiftBefore(String what) {
+    return 'Before: $what';
+  }
+
+  @override
+  String get listComma => ', ';
+
+  @override
+  String get myShiftCancelledHint => 'This shift is no longer planned for you.';
+
+  @override
+  String get pushKindsTitle => 'Notifications on your phone';
+
+  @override
+  String get pushKindReminder => 'Before a shift';
+
+  @override
+  String get pushKindPlan => 'When my shifts change';
+
+  @override
+  String get pushKindsHint =>
+      'Notices from the office always come. This choice is yours, on every phone you sign in on; the office does not see it.';
+
+  @override
   String get noteTitle => 'Note to the office';
 
   @override

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
@@ -128,6 +129,91 @@ void main() {
       await c.retry();
       expect(c.checkInKept, isFalse);
       expect(c.vehicles.single.id, 'v1');
+    });
+
+    test('the app comes back with signal: everything is read, also a shift open on the server (vehicle-app#219)', () async {
+      final c = await restart(await loadedThenOffline());
+      expect(c.checkInKept, isTrue);
+      expect(c.staff, isNull);
+      c.pause();
+      api.offline = false;
+      now = now.add(const Duration(minutes: 5));
+      // In the middle of a start: left alone.
+      c.startInProgress = true;
+      c.resume();
+      await settle();
+      expect(c.checkInKept, isTrue);
+      c.startInProgress = false;
+      api.open = MyShift(testShift(), CrewRole.driver);
+      c.resume();
+      await settle();
+      expect(c.staff, isNotNull);
+      expect(c.phase, ShiftPhase.inShift);
+    });
+
+    test('two reads at once: the newer one is shown and kept, whichever answers last (vehicle-app#219)', () async {
+      PlannedShift plan(String id) =>
+          PlannedShift(id: id, startsAt: DateTime(2026, 11, 30, 8), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1);
+      final c = make();
+      await c.init();
+      api.plans = [plan('old')];
+      final gate = api.bookingsGate = Completer<void>();
+      final older = c.refreshCheckIn();
+      await settle();
+      api.plans = [plan('new')];
+      api.bookingsGate = null;
+      await c.refreshCheckIn();
+      gate.complete();
+      await older;
+      expect(c.plans.single.id, 'new');
+      expect(await store.keptCheckIn('u1'), allOf(contains('"new"'), isNot(contains('"old"'))));
+    });
+
+    test('the session refused when the app comes back: nothing of theirs stays (vehicle-app#219)', () async {
+      final c = make();
+      await c.init();
+      await settle();
+      expect(await store.keptCheckIn('u1'), isNotNull);
+      c.pause();
+      now = now.add(const Duration(minutes: 5));
+      api.sessionRefused = true;
+      c.resume();
+      await settle();
+      expect(c.phase, ShiftPhase.signedOut);
+      expect(await store.keptCheckIn('u1'), isNull);
+    });
+
+    test('the next person signs in while the load of the last one hangs: theirs is loaded', () async {
+      final c = make();
+      await c.init();
+      await settle();
+      final gate = api.bookingsGate = Completer<void>();
+      final hangs = c.retry();
+      await settle();
+      await c.signOut();
+      api.bookingsGate = null;
+      api.signInUser = 'u2';
+      await c.verifyCode('b@example.org', '123456');
+      gate.complete();
+      await hangs;
+      await settle();
+      expect(api.user, 'u2');
+      expect(c.phase, ShiftPhase.checkIn);
+      expect(c.vehicles, isNotEmpty);
+    });
+
+    test('started without signal, sent, ended with signal: no old connection error', () async {
+      final c = await restart(await loadedThenOffline());
+      expect(c.loadError, isNotNull);
+      await c.startWithoutSignal(StartAttempt(), bus2);
+      api.offline = false;
+      await c.sendWaiting();
+      await settle();
+      expect(c.startWaiting, isFalse);
+      await c.endShift();
+      await settle();
+      expect(c.phase, ShiftPhase.checkIn);
+      expect(c.loadError, isNull);
     });
 
     test('nothing kept: no vehicles, and no start', () async {
