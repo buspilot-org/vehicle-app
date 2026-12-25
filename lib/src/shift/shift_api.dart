@@ -66,6 +66,10 @@ enum ShiftApiError {
   /// whose reply was lost, sent again with its shift (vehicle-app#220).
   alreadySaved,
 
+  /// The current drive was started without signal and the server does not
+  /// have it yet (vehicle-app#220): made by the app.
+  startNotSent,
+
   /// Anything else; [ShiftApiException.detail] has the server's text.
   other,
 }

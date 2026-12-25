@@ -1857,6 +1857,12 @@ class AppLocalizationsJa extends AppLocalizations {
       '通信できません。最後に読み込んだシフトを表示しています。\nつながると自動で更新されます。';
 
   @override
+  String get checkInKeptOnly => '通信できません。この端末で前回読み込んだ内容を表示しています。';
+
+  @override
+  String get errStartNotSent => '運行の開始を送ったあとに使えます。運行はこのまま続けられます。';
+
+  @override
   String get checkInKept =>
       '通信できません。この端末で前回読み込んだ内容を表示しています。\nいつもどおり運行を始められます。電波が戻ったら自動で送ります。';
 

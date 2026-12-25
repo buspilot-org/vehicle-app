@@ -55,6 +55,9 @@ class ShiftWatch {
   DateTime? _lastAsked;
   bool _asking = false;
 
+  /// How long a shift whose start waits to be sent goes on without the app.
+  static const unsentFor = Duration(hours: 20);
+
   /// How long the app's word counts ([appWatches]).
   static const appWordFor = Duration(minutes: 3);
   DateTime? _appSaidAt;
@@ -95,8 +98,10 @@ class ShiftWatch {
     final shiftId = await _setup.currentShiftId();
     if (setup == null || shiftId == null) return ShiftWatchResult.notWatching;
     // Started without signal and not sent yet (vehicle-app#220): the server
-    // does not know it, so its "no" would say nothing.
-    if (await _outbox.waitingStart(shiftId) != null) return ShiftWatchResult.unknown;
+    // does not know it, so its "no" would say nothing. Not without end: a
+    // drive that nobody ended is over after [unsentFor].
+    final start = await _outbox.waitingStart(shiftId);
+    if (start != null) return _clock().difference(start.at) < unsentFor ? ShiftWatchResult.unknown : ShiftWatchResult.ended;
     final deviceId = await _setup.deviceId();
     // The SDK must be sending as this phone's shift ID (not some other ID
     // typed into the settings).

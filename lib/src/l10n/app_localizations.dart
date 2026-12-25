@@ -3416,6 +3416,18 @@ abstract class AppLocalizations {
   /// **'No connection. Your shift as last loaded; the screen updates by itself.'**
   String get shiftKeptOffline;
 
+  /// No description provided for @checkInKeptOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection right now. This is what was last loaded on this phone.'**
+  String get checkInKeptOnly;
+
+  /// No description provided for @errStartNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'This works once the start of your drive has been sent. You can drive on as usual.'**
+  String get errStartNotSent;
+
   /// No description provided for @checkInKept.
   ///
   /// In en, this message translates to:

@@ -189,6 +189,9 @@ class ShiftController extends ChangeNotifier {
   /// vehicle-app#220): a drive can start from them.
   bool checkInKept = false;
 
+  /// With [checkInKept]: this phone has what a start without signal needs.
+  bool keptCanStart = false;
+
   /// The trip log to offer once after this phone ended a drive on a booked
   /// vehicle; see [takeLogPending].
   VehicleBooking? _logPending;
@@ -355,6 +358,10 @@ class ShiftController extends ChangeNotifier {
         // Their access was removed: no notice stays on the screen, no push.
         unawaited(messages?.leaving());
         await _forgetKept();
+        // Nor does the phone record on for a drive whose start still waits:
+        // there is no screen to end it on.
+        if (tracking.running) await tracking.stop();
+        unawaited(outbox.dropOld());
         phase = ShiftPhase.notStaff;
         notifyListeners();
         return;
@@ -522,8 +529,13 @@ class ShiftController extends ChangeNotifier {
     }
   }
 
+  /// Counts the shifts entered: a load that was reading meanwhile (the kept
+  /// check-in is read again every minute) leaves the new one alone.
+  int _entered = 0;
+
   /// True when a shift is open (and shown).
   Future<bool> _restoreShift() async {
+    final entered = _entered;
     final id = await store.currentShiftId();
     final owner = await store.currentShiftUser();
     if (id != null && owner != null && owner != api.userId) {
@@ -546,6 +558,7 @@ class ShiftController extends ChangeNotifier {
       }
       final s = await api.shift(id);
       final r = s == null ? null : await api.crewRole(id);
+      if (_entered != entered) return true;
       if (s != null && s.open && r != null) {
         await _enterShift(s, r, resume: true);
         return true;
@@ -556,12 +569,14 @@ class ShiftController extends ChangeNotifier {
       return true;
     }
     final mine = await api.openShift(setup.operatorId);
+    if (_entered != entered) return true;
     // Its end waits to be sent (vehicle-app#189): ended here, not entered
     // again, and no positions for it.
     if (mine != null && !await _endQueued(mine.shift.id)) {
-      await _enterShift(mine.shift, mine.role, resume: true);
+      if (_entered == entered) await _enterShift(mine.shift, mine.role, resume: true);
       return true;
     }
+    if (_entered != entered) return true;
     // Nothing open: make sure nothing tracks (for example a shift that ended
     // while the phone had no state).
     if (tracking.running) await tracking.stop();
@@ -616,7 +631,8 @@ class ShiftController extends ChangeNotifier {
     }
     // Not after a sign-out meanwhile (a shared phone that sent its waiting
     // shift end, vehicle-app#189).
-    if (api.userId == userId) phase = ShiftPhase.checkIn;
+    // Nor when a drive started meanwhile.
+    if (api.userId == userId && shift == null) phase = ShiftPhase.checkIn;
   }
 
   /// The checklists to keep for a start without signal, or null when they
@@ -782,6 +798,9 @@ class ShiftController extends ChangeNotifier {
         final bounded = attempt != null && await keptStartChecklists(vehicle) != null;
         // A shift end that waits goes first; the start does not wait for it.
         await _within(_sendBeforeStart(), bounded);
+        // A failed check that holds the start is not with the server yet: it
+        // would let the start through. The hold on the phone counts.
+        if (await _unsentHold()) throw const ShiftApiException(ShiftApiError.network);
         final device = vehicle.signInRequired ? await deviceId() : null;
         Future<StartShiftResult> ask() => _within(
           api.startShift(vehicleId: vehicle.id, deviceId: device, plannedShiftId: plannedShiftId, takeover: takeover, clientId: id),
@@ -870,6 +889,7 @@ class ShiftController extends ChangeNotifier {
   });
 
   Future<void> _enterShift(Shift s, CrewRole r, {required bool resume}) async {
+    _entered++;
     if (shift?.id != s.id) lastCheckOk = null;
     final unsent = await outbox.waitingStart(s.id) != null;
     // A shift started or joined here, not one restored after an app restart.

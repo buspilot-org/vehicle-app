@@ -45,6 +45,13 @@ class FakeShiftApi implements ShiftApi {
   List<StartShiftResult Function(StartCall call)> startAnswers = [];
   final List<StartCall> startCalls = [];
 
+  /// Holds the answers of [openShift] until completed.
+  Completer<void> holdOpenShift() => _openShiftGate = Completer<void>();
+  Completer<void>? _openShiftGate;
+
+  /// Thrown by [submitChecklist], when set.
+  ShiftApiException? submitError;
+
   /// From now on [startShift] never answers.
   void holdStarts() => startGate = Completer<void>();
 
@@ -501,7 +508,11 @@ class FakeShiftApi implements ShiftApi {
   }
 
   @override
-  Future<MyShift?> openShift(String operatorId) async => open;
+  Future<MyShift?> openShift(String operatorId) async {
+    final answer = open;
+    await _openShiftGate?.future;
+    return answer;
+  }
 
   @override
   Future<List<Checklist>> checklistsById(List<String> ids) async => checklists.where((c) => ids.contains(c.id)).toList();
@@ -545,6 +556,7 @@ class FakeShiftApi implements ShiftApi {
     String? clientId,
     DateTime? checkedAt,
   }) async {
+    if (submitError case final e?) throw e;
     _needSession();
     _maybeFail();
     calls.add('submitChecklist $checklistId');

@@ -47,9 +47,11 @@ extension ShiftControllerStart on ShiftController {
   /// Shows the check-in kept from this person's last load, unless one that
   /// loaded in this run is still there. False when there is none.
   Future<bool> _useKeptCheckIn(String userId) async {
-    if (vehicles.isNotEmpty && role != null) return checkInKept = true;
     final kept = await _keptCheckIn(userId);
-    if (kept == null || api.userId != userId) return false;
+    if (api.userId != userId) return false;
+    keptCanStart = kept != null && !await _keptOnlyToSend(userId);
+    if (vehicles.isNotEmpty && role != null) return checkInKept = true;
+    if (kept == null) return false;
     final now = _clock();
     role ??= kept.role;
     vehicles = sortVehicles(kept.vehicles, lastVehicleId);
@@ -63,6 +65,7 @@ extension ShiftControllerStart on ShiftController {
   /// Reads the check-in again every minute while the kept one shows, so that
   /// nobody has to. Not while a start is under way.
   void _watchKeptCheckIn() {
+    if (shift != null) return;
     _poll?.cancel();
     _poll = Timer.periodic(ShiftController.pollInterval, (_) {
       if (shift == null && checkInKept && !_loading && !_busy && !startInProgress && !_inBackground) _load();
@@ -86,6 +89,14 @@ extension ShiftControllerStart on ShiftController {
   Future<bool?> startHeld() async {
     final uid = api.userId;
     return uid == null ? null : _heldStarts.held(uid, _clock());
+  }
+
+  /// Whether the failed check that holds this person's start still waits
+  /// to be sent.
+  Future<bool> _unsentHold() async {
+    final uid = api.userId;
+    if (uid == null || await startHeld() == null) return false;
+    return (await outbox.itemsOf(uid)).any((i) => i.kind == OutboxKind.checklist && i.shiftId == null);
   }
 
   /// The server said that a failed check holds the start.
@@ -164,6 +175,7 @@ extension ShiftControllerStart on ShiftController {
       vehicleName: vehicle.name,
       deviceId: vehicle.signInRequired ? await deviceId() : null,
       plannedShiftId: plannedShiftId,
+      operatorId: setup.operatorId,
     );
     await _sender.addStart(start, attempt.waiting);
     lastVehicleId = vehicle.id;
@@ -194,7 +206,8 @@ extension ShiftControllerStart on ShiftController {
     if (await store.currentShiftId() != null) return;
     final items = await outbox.itemsOf(userId);
     final ended = {for (final i in items) if (i.kind == OutboxKind.end) i.shiftId};
-    final start = items.where((i) => i.kind == OutboxKind.start && !ended.contains(i.shiftId)).lastOrNull;
+    // Not one of the operator this phone was set up for before.
+    final start = items.where((i) => i.kind == OutboxKind.start && i.operatorId == setup.operatorId && !ended.contains(i.shiftId)).lastOrNull;
     if (start != null) await store.setCurrentShiftId(start.shiftId, userId: userId);
   }
 
@@ -207,10 +220,10 @@ extension ShiftControllerStart on ShiftController {
   }
 
   /// The same for the current shift, before something that needs the server:
-  /// throws as without a connection when it cannot be sent.
+  /// throws when it cannot be sent.
   Future<void> ensureStartSent() async {
     final s = shift;
-    if (s != null && !await _startSent(s.id)) throw const ShiftApiException(ShiftApiError.network);
+    if (s != null && !await _startSent(s.id)) throw const ShiftApiException(ShiftApiError.startNotSent);
   }
 
   void _senderChanged() {

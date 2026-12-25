@@ -668,6 +668,8 @@
   "roadOffRoute": "Off the usual route. Riders see the last expected times.",
   "roadOffline": "No connection. The screen updates by itself.",
   "shiftKeptOffline": "No connection. Your shift as last loaded; the screen updates by itself.",
+  "checkInKeptOnly": "No connection right now. This is what was last loaded on this phone.",
+  "errStartNotSent": "This works once the start of your drive has been sent. You can drive on as usual.",
   "checkInKept": "No connection right now. This is what was last loaded on this phone. You can start driving as usual; it will be sent when there is signal.",
   "checkInNotLoaded": "No connection right now. Your buses are not on this phone yet. They appear here once there is signal.",
   "startNeedsSignal": "No connection right now. The checks for this bus are not on this phone yet. The drive can start once there is signal.",

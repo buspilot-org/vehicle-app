@@ -1671,6 +1671,12 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get shiftKeptOffline => _p(super.shiftKeptOffline);
 
   @override
+  String get checkInKeptOnly => _p(super.checkInKeptOnly);
+
+  @override
+  String get errStartNotSent => _p(super.errStartNotSent);
+
+  @override
   String get checkInKept => _p(super.checkInKept);
 
   @override

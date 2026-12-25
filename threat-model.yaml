@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:9d8d68850cc1f73256292b73c7009bb377653d5de9175d9ee389adc5df941d39
+prose_version: threat-model.md@sha256:67c838d61c75a87b8d7fb0c659d91ad281a6615d3f10bde7bc5a54f4da638416
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -1611,7 +1611,8 @@ properties_claimed:
   - car-screen
   tier: security-critical
   conditions: positions only during a shift and only from the driver's phone; a shift started without signal counts from the
-    driver's start; a shift the server ended stops tracking
+    driver's start, and while it is not sent and the app is closed tracking stops 20 hours after it; a shift the server ended
+    stops tracking
   violation_symptoms:
   - x-tracking-outside-shift
   provenance:

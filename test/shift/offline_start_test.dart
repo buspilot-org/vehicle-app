@@ -566,6 +566,88 @@ void main() {
     });
   });
 
+  group('found in the review', () {
+    test('a load still reading when the drive starts leaves it alone', () async {
+      for (final offline in [false, true]) {
+        api.checklists = [];
+        final c = make();
+        await c.init();
+        await settle();
+        final gate = api.holdOpenShift();
+        final load = c.retry();
+        await settle();
+        if (offline) {
+          await c.startWithoutSignal(StartAttempt()..withoutSignal = true, bus2);
+        } else {
+          await c.requestStart(bus2);
+        }
+        gate.complete();
+        await load;
+        await settle();
+        expect(c.phase, ShiftPhase.inShift);
+        expect(c.shift, isNotNull);
+        expect(tracking.running, isTrue);
+        await c.endShift();
+        c.dispose();
+        made.remove(c);
+      }
+    });
+
+    test('access removed while the start waits: nothing records on', () async {
+      final c = await loadedThenOffline();
+      await startOffline(c);
+      api
+        ..offline = false
+        ..role = null;
+      final again = await restart(c);
+      expect(again.phase, ShiftPhase.notStaff);
+      expect(tracking.running, isFalse);
+    });
+
+    test('a failed check the server does not have yet still holds a start with signal', () async {
+      final c = await loadedThenOffline();
+      await c.submitStartChecklist(StartAttempt()..withoutSignal = true, startCheck, bad, vehicle: bus2);
+      api
+        ..offline = false
+        ..submitError = const ShiftApiException(ShiftApiError.serverBusy);
+      final calls = api.startCalls.length;
+      await expectLater(c.requestStart(bus2, attempt: StartAttempt()), throwsA(isA<ShiftApiException>().having((e) => e.unreachable, 'unreachable', isTrue)));
+      expect(api.startCalls, hasLength(calls), reason: 'the server would let it through');
+      expect(await c.startHeld(), isFalse);
+      // Sent: the server decides.
+      api.submitError = null;
+      await c.requestStart(bus2, attempt: StartAttempt());
+      expect(api.arrived.first, 'check');
+      expect(api.startCalls, hasLength(calls + 1));
+    });
+
+    test('a start made for another operator is not taken up after a new setup', () async {
+      await startOffline(await loadedThenOffline());
+      await store.setCurrentShiftId(null);
+      final c = await restart(made.single, setup: SetupPayload(
+        supabaseUrl: testSetup.supabaseUrl,
+        supabaseKey: testSetup.supabaseKey,
+        traccarUrl: testSetup.traccarUrl,
+        operatorId: '6f1c2d3e-4a5b-4c6d-8e7f-001122334455',
+      ));
+      expect(c.shift, isNull);
+      expect(tracking.running, isFalse);
+    });
+
+    test('changing the bus before the start is sent: its own error, not the connection', () async {
+      final c = await loadedThenOffline();
+      await startOffline(c);
+      await expectLater(c.requestChange(bus1), throwsA(isA<ShiftApiException>().having((e) => e.error, 'error', ShiftApiError.startNotSent)));
+    });
+
+    test('a shared phone signed in only to send does not promise a start', () async {
+      final c = await loadedThenOffline(setup: testSetup.copyWith(phone: PhoneKind.shelf));
+      await startOffline(c);
+      await c.endShift();
+      expect((c.checkInKept, c.keptCanStart), (true, false));
+    });
+  });
+
   group('held positions', () {
     test('wait until the engine follows the shift', () {
       fakeAsync((async) {

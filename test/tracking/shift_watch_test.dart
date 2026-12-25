@@ -71,6 +71,7 @@ void main() {
       const [],
     );
     expect(await ShiftWatch(client: client()).check(), ShiftWatchResult.unknown);
+    expect(await ShiftWatch(client: client(), clock: () => DateTime.now().add(const Duration(hours: 21))).check(), ShiftWatchResult.ended);
     expect(requests, isEmpty);
   });
 

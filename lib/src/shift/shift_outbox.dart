@@ -42,6 +42,7 @@ class OutboxItem {
     this.text,
     this.vehicleName,
     this.plannedShiftId,
+    this.operatorId,
     this.refused = false,
   });
 
@@ -76,6 +77,9 @@ class OutboxItem {
   final String? vehicleName;
   final String? plannedShiftId;
 
+  /// Of a start: the operator it was made at.
+  final String? operatorId;
+
   /// A start the server refused at the last try (the driver's access to the
   /// bus was removed, say): kept, never dropped for that; the office sorts
   /// it out.
@@ -95,6 +99,7 @@ class OutboxItem {
     text: text,
     vehicleName: vehicleName,
     plannedShiftId: plannedShiftId,
+    operatorId: operatorId,
     refused: refused ?? this.refused,
   );
 
@@ -112,6 +117,7 @@ class OutboxItem {
     'text': ?text,
     'name': ?vehicleName,
     'plan': ?plannedShiftId,
+    'operator': ?operatorId,
     if (refused) 'refused': true,
   };
 
@@ -140,6 +146,7 @@ class OutboxItem {
       text: j['text'] as String?,
       vehicleName: j['name'] as String?,
       plannedShiftId: j['plan'] as String?,
+      operatorId: j['operator'] as String?,
       refused: j['refused'] == true,
     );
     if (kind == OutboxKind.start && item.vehicleId == null) return null;
@@ -681,7 +688,8 @@ class OutboxSender {
   }
 
   /// A refused start changes only when the office does something: tried
-  /// again at the next load or send, not by the timer.
+  /// again at the next load or send (during its drive with the shift check
+  /// every minute), not by the timer here.
   Future<bool> _worthRetrying(String uid) async {
     final items = await outbox.itemsOf(uid);
     final refused = {for (final i in items) if (i.refused) i.shiftId};

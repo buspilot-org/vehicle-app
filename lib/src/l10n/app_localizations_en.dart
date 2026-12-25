@@ -1977,6 +1977,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection. Your shift as last loaded; the screen updates by itself.';
 
   @override
+  String get checkInKeptOnly =>
+      'No connection right now. This is what was last loaded on this phone.';
+
+  @override
+  String get errStartNotSent =>
+      'This works once the start of your drive has been sent. You can drive on as usual.';
+
+  @override
   String get checkInKept =>
       'No connection right now. This is what was last loaded on this phone. You can start driving as usual; it will be sent when there is signal.';
 
