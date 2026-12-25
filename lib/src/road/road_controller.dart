@@ -452,7 +452,12 @@ class RoadController extends ChangeNotifier {
   /// of the new run a no-op (see [refresh]); the check then comes with the
   /// next one.
   void start() {
-    if (_polling || _disposed) return;
+    if (_disposed) return;
+    if (_polling) {
+      if (!_behind) return;
+      // In front again: at the usual pace, from now on.
+      pause();
+    }
     _polling = true;
     _failures = 0;
     // A call from before the pause: what came back meanwhile went unheard.
@@ -564,11 +569,30 @@ class RoadController extends ChangeNotifier {
   int _failures = 0;
 
   /// The wait before the next call.
-  Duration get nextInterval => (trip == null ? idleInterval : pollInterval) * (1 << _failures.clamp(0, 2));
+  Duration get nextInterval => ((trip == null && !_expecting) || _behind ? idleInterval : pollInterval) * (1 << _failures.clamp(0, 2));
+
+  /// The crew just made a trip for this bus (vehicle-app#228): looks now,
+  /// and for a minute at the pace of a trip, as the engine learns of it a
+  /// moment later.
+  Future<void> expectTrip() async {
+    _expectedAt = now;
+    await refresh();
+    if (_polling && !_disposed && (_poll?.isActive ?? false)) _schedule(_run);
+  }
+
+  DateTime? _expectedAt;
+  bool get _expecting => _expectedAt != null && now.difference(_expectedAt!).abs() < idleInterval;
+
+  /// Behind another app, but the end of the trip must still be seen
+  /// (a drive that records a route's line, vehicle-app#228): every
+  /// [idleInterval] instead of [pause].
+  void followBehind() => _behind = _polling;
+  bool _behind = false;
 
   /// Stops polling (the app went to the background).
   void pause() {
     _polling = false;
+    _behind = false;
     _run++;
     _poll?.cancel();
     _poll = null;

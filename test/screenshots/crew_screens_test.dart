@@ -29,6 +29,7 @@ import 'package:buspilot_vehicle/src/messages/crew_messages.dart';
 import 'package:buspilot_vehicle/src/messages/my_shifts.dart';
 import 'package:buspilot_vehicle/src/messages/push_service.dart' show CrewPush;
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
+import 'package:buspilot_vehicle/src/recording/recording_api.dart';
 import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
 import 'package:buspilot_vehicle/src/road/road_controller.dart';
 import 'package:buspilot_vehicle/src/road/road_trip.dart';
@@ -58,6 +59,7 @@ import '../check/system_check_test.dart' show FakeCheckApi, FakePhone, engine;
 import '../helpers/ja_text.dart';
 import '../helpers/localized_app.dart';
 import '../helpers/message_fakes.dart';
+import '../helpers/recording_fakes.dart';
 import '../helpers/road_fakes.dart';
 import '../helpers/sketch_map.dart';
 import '../helpers/shift_fakes.dart';
@@ -323,6 +325,67 @@ void main() {
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pumpAndSettle();
         await shot(tester, '05-sign-in-code');
+      });
+
+      // Recording a route's line (vehicle-app#228).
+      testWidgets('50 record a route', skip: skip, (tester) async {
+        final road = FakeRoadApi(riders: 'not_visible');
+        final recordings = FakeRecordingApi();
+        var now = DateTime(2026, 11, 30, 7, 40);
+        controller = ShiftController(
+          api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => now, recordings: recordings,
+        );
+        addTearDown(controller.dispose);
+        await pump(tester, ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: road));
+        await startOn(tester, bus2);
+        Future<void> tap(String key) async {
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await tester.tap(find.byKey(Key(key)));
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> next(RoadTrip? trip, [String status = 'running']) async {
+          road
+            ..tripNow = trip
+            ..tripStatus = status;
+          now = now.add(const Duration(seconds: 15));
+          await tester.pump(const Duration(seconds: 15));
+          await tester.pumpAndSettle();
+        }
+
+        await shot(tester, '50-record-row');
+        await tap('record-route');
+        await shot(tester, '51-record-list');
+        await tap('record-p1');
+        await shot(tester, '52-record-how');
+        road
+          ..tripNow = recordingTrip(status: 'planned', reached: 0)
+          ..tripStatus = 'due';
+        await tap('record-start');
+        await shot(tester, '53-record-on');
+        await next(recordingTrip(reached: 2));
+        await shot(tester, '54-record-road');
+        await next(recordingTrip(reached: 5, standing: true));
+        await shot(tester, '55-record-last-stop');
+        await tap('road-finish-recording');
+        await shot(tester, '56-record-finish');
+        recordings.set(roadTripId, RecordingStatus.review);
+        road.tripNow = null;
+        await tap('end-trip-confirm');
+        await tester.pump(const Duration(seconds: 5));
+        await shot(tester, '57-record-thanks');
+      });
+
+      testWidgets('58 a recording planned in Office', skip: skip, (tester) async {
+        final recordings = FakeRecordingApi()..set(roadTripId, RecordingStatus.recording);
+        controller = ShiftController(
+          api: api, store: SetupStore(), setup: setup, tracking: tracking, clock: () => DateTime(2026, 11, 30, 7, 40), recordings: recordings,
+        );
+        addTearDown(controller.dispose);
+        final road = FakeRoadApi(tripNow: recordingTrip(status: 'planned', reached: 0), tripStatus: 'due', riders: 'not_visible');
+        await pump(tester, ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: road));
+        await startOn(tester, bus2);
+        await shot(tester, '58-record-planned');
       });
 
       testWidgets('06 not staff', skip: skip, (tester) async {

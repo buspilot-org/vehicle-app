@@ -6,6 +6,7 @@ import '../car/car_tracking.dart';
 import '../l10n/l10n.dart';
 import '../messages/late_message_card.dart';
 import '../messages/message_rows.dart';
+import '../recording/recording_cards.dart';
 import '../road/on_road_screen.dart' show positionsKeptText;
 import '../road/road_controller.dart';
 import '../tracking/permission_screen.dart';
@@ -141,9 +142,12 @@ class ShiftScreen extends StatelessWidget {
           final endTrip = road?.trip;
           // Not while the driver drives (ながら運転): the row stays, says when.
           final endTripHeld = driver && road?.moving == true;
+          // A drive that records a route's line (vehicle-app#228): no riders.
+          final recorded = c.recording?.ofTrip(endTrip);
           return ListView(
             padding: pagePadding,
             children: [
+              ...recordingNotices(context, c, road),
               if (roadOffered)
                 Card(
                   child: ListTile(
@@ -155,14 +159,22 @@ class ShiftScreen extends StatelessWidget {
                     onTap: onOpenRoad,
                   ),
                 ),
-              if (endTrip != null && c.messages != null) LateMessageCard(controller: c, road: road!),
+              if (endTrip != null && c.messages != null && recorded == null) LateMessageCard(controller: c, road: road!),
               if (endTrip != null)
                 Card(
                   child: ListTile(
                     key: const Key('end-trip'),
                     leading: const TintIcon(Icons.do_not_disturb_on_outlined),
-                    title: Text(l.endTripButton),
-                    subtitle: Text(endTripHeld ? l.roadMenuWhenStopped : endTrip.active ? l.endTripHintActive : l.endTripHintPlanned),
+                    title: Text(recorded == null ? l.endTripButton : endTrip.active ? l.recordEnd : l.recordCancelRow),
+                    subtitle: Text(
+                      endTripHeld
+                          ? l.roadMenuWhenStopped
+                          : recorded != null
+                          ? (endTrip.active ? l.recordEndHint : l.recordCancelHint)
+                          : endTrip.active
+                          ? l.endTripHintActive
+                          : l.endTripHintPlanned,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     enabled: !c.busy && !endTripHeld,
                     onTap: () => endTripFlow(context, c, road!),
@@ -242,6 +254,7 @@ class ShiftScreen extends StatelessWidget {
                           MaterialPageRoute<bool>(builder: (_) => ChangeBusScreen(controller: c, permissions: permissions)),
                         ),
                       ),
+                    ?recordRouteRow(context, c, road),
                     ...assistantRows(context, c, road),
                   ],
                 ),

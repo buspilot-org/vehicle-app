@@ -18,6 +18,10 @@ enum EndTripReason {
   final String wire;
 }
 
+/// With more positions than this still on the phone (about 40 s of driving),
+/// a recording does not end yet.
+const maxUnsentAtRecordingEnd = 20;
+
 /// "End this trip" (vehicle-app#125, server#237): before departure the trip
 /// won't run, on the way it ends where the bus is. One confirmation that
 /// says riders are told; the reason is optional. Nothing that hurries or
@@ -31,9 +35,11 @@ Future<void> endTripFlow(BuildContext context, ShiftController controller, RoadC
   final messenger = ScaffoldMessenger.of(context);
   final l = context.l10n;
   // null: back; else end it, with the reason chosen (or none).
+  // Nobody waits for a drive that records a route's line (vehicle-app#228).
+  final recorded = controller.recording?.ofTrip(trip) != null;
   final choice = await showDialog<({EndTripReason? reason})>(
     context: context,
-    builder: (_) => _EndTripDialog(running: running),
+    builder: (_) => recorded ? _EndRecordingDialog(running: running) : _EndTripDialog(running: running),
   );
   if (choice == null) return;
   // The trip started, ended or changed while the dialog was open: what it
@@ -43,10 +49,18 @@ Future<void> endTripFlow(BuildContext context, ShiftController controller, RoadC
     messenger.showSnackBar(SnackBar(content: Text(l.endTripChanged)));
     return;
   }
+  // Back in signal, the way driven without it goes out first: what comes
+  // after the end may no longer count for the line.
+  if (recorded && running && (await road.countPositions?.call().catchError((_) => null) ?? 0) > maxUnsentAtRecordingEnd) {
+    messenger.showSnackBar(SnackBar(content: Text(l.recordStillSending)));
+    return;
+  }
   try {
     final status = await controller.endTripEarly(trip.id, reason: choice.reason?.wire);
     road.tripEnded(trip.id);
     messenger.showSnackBar(SnackBar(content: Text(switch (status) {
+      'cancelled' when recorded && !running => l.recordCancelled,
+      _ when recorded => l.recordThanks,
       'cancelled' => l.endTripDoneCancelled,
       'completed' => l.endTripDoneCompleted,
       'already_ended' => l.endTripAlreadyEnded,
@@ -57,6 +71,29 @@ Future<void> endTripFlow(BuildContext context, ShiftController controller, RoadC
   }
   // The trip is over (or the engine says what it is now).
   await road.refresh();
+}
+
+class _EndRecordingDialog extends StatelessWidget {
+  const _EndRecordingDialog({required this.running});
+
+  final bool running;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(running ? l.recordEndTitle : l.recordCancelTitle),
+      content: Text(running ? l.recordEndBody : l.recordCancelBody),
+      actions: [
+        TextButton(key: const Key('end-trip-back'), onPressed: () => Navigator.pop(context), child: Text(l.endTripBack)),
+        FilledButton(
+          key: const Key('end-trip-confirm'),
+          onPressed: () => Navigator.pop(context, (reason: null)),
+          child: Text(running ? l.recordEnd : l.recordCancelConfirm),
+        ),
+      ],
+    );
+  }
 }
 
 class _EndTripDialog extends StatefulWidget {

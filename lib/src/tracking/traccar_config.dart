@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 
 import '../config/tracking_config.dart';
@@ -12,6 +14,12 @@ String get trackingNotificationText => appL10n().notificationText;
 
 /// Radius around the parked position; leaving it resumes GPS (SDK default).
 const stationaryRadiusMeters = 100;
+
+/// Seconds between positions while a drive records a route's line
+/// (vehicle-app#228): with one every 10 s the line would cut the corners.
+/// The SDK leaves out a position that comes a little early, so now and then
+/// there are 3 or 4 s between two.
+const recordingIntervalSeconds = 2;
 
 /// Maps the app settings to the Traccar Client SDK configuration.
 ///
@@ -29,23 +37,28 @@ const stationaryRadiusMeters = 100;
 ///   CPU awake for our background service too, so tag and health events are
 ///   on time while driving, and lets the phone sleep while parked.
 /// - Fused location provider when Google Play services are present.
-sdk.Config toTraccarConfig(TrackingConfig c) => sdk.Config(
+///
+/// [recording]: a drive that records a route's line. The interval is then
+/// [recordingIntervalSeconds] (a distance filter would switch it off), and
+/// GPS does not pause while the bus stands: it resumes only 100 m further
+/// on, and the line would have a gap there.
+sdk.Config toTraccarConfig(TrackingConfig c, {bool recording = false}) => sdk.Config(
   serverUrl: c.serverUrl.trim(),
   deviceId: c.deviceId,
   location: sdk.LocationConfig(
-    accuracy: switch (c.accuracy) {
+    accuracy: switch (recording ? TrackingAccuracy.high : c.accuracy) {
       TrackingAccuracy.highest => sdk.Accuracy.highest,
       TrackingAccuracy.high => sdk.Accuracy.high,
       TrackingAccuracy.medium => sdk.Accuracy.medium,
       TrackingAccuracy.low => sdk.Accuracy.low,
     },
-    distanceMeters: c.distanceFilterMeters,
-    intervalSeconds: c.intervalSeconds,
+    distanceMeters: recording ? 0 : c.distanceFilterMeters,
+    intervalSeconds: recording ? math.min(recordingIntervalSeconds, c.intervalSeconds) : c.intervalSeconds,
     angleDegrees: 0,
-    stopDetection: c.stopDetection,
+    stopDetection: c.stopDetection && !recording,
     stopTimeoutSeconds: c.stopTimeoutSeconds,
     stationaryRadiusMeters: stationaryRadiusMeters,
-    heartbeatIntervalSeconds: c.stopDetection ? c.heartbeatSeconds : 0,
+    heartbeatIntervalSeconds: c.stopDetection && !recording ? c.heartbeatSeconds : 0,
   ),
   wakeLock: true,
   buffer: true,

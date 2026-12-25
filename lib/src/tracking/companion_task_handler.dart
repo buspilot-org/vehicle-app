@@ -20,6 +20,7 @@ import '../setup/setup_store.dart';
 import '../shift/shift_outbox.dart';
 import 'companion_status.dart';
 import 'shift_watch.dart';
+import 'traccar_config.dart';
 
 /// Entry point of the background service isolate. Also runs after a reboot
 /// or app update (autoRunOnBoot), without the UI.
@@ -238,6 +239,29 @@ class CompanionTaskHandler extends TaskHandler {
   void onRepeatEvent(DateTime timestamp) {
     unawaited(_flush());
     unawaited(_watchShift());
+    unawaited(_watchRecording(timestamp));
+  }
+
+  DateTime? _recordingLookedAt;
+
+  /// The app was closed during a drive that records a route's line
+  /// (vehicle-app#228) and did not come back: the positions go out at the
+  /// usual pace again.
+  Future<void> _watchRecording(DateTime now) async {
+    final looked = _recordingLookedAt;
+    if (_stopping || (looked != null && now.difference(looked).abs() < KeptRecording.seenEvery)) return;
+    _recordingLookedAt = now;
+    final store = ConfigStore();
+    final kept = await store.recording();
+    if (kept == null || !kept.forgotten(DateTime.now()) || _stopping) return;
+    try {
+      await sdk.TraccarClientSdk().setConfig(toTraccarConfig(await store.load()));
+      // Only now: else tried again next time.
+      await store.setRecording(null);
+    } on Exception catch (e) {
+      _error = _l10n.errApplyFailed('$e');
+      _publish();
+    }
   }
 
   /// Every few minutes: is this phone's shift still open? When the server
@@ -260,6 +284,7 @@ class CompanionTaskHandler extends TaskHandler {
       // not come back after a reboot. The UI shows the ended shift when it
       // opens (its own check).
       await ConfigStore().setTrackingEnabled(false);
+      await ConfigStore().setRecording(null);
     } on Exception catch (e) {
       _error = _l10n.errStopFailed('$e');
       _publish();

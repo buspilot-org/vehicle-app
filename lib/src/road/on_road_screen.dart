@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../map/road_map_layer.dart';
+import '../recording/recording_api.dart' show RouteRecording;
+import '../recording/recording_texts.dart';
 import '../shift/shift_models.dart' show i18nText;
 import '../ui/crew_menu.dart' show MenuDot;
 import '../ui/theme.dart';
@@ -42,9 +44,18 @@ class OnRoadScreen extends StatefulWidget {
     this.map,
     this.openMaps,
     this.newNotices = false,
+    this.recording,
+    this.onFinishRecording,
   });
 
   final RoadController controller;
+
+  /// The trip records a route's line (vehicle-app#228): the screen names the
+  /// route, and says nothing about riders.
+  final RouteRecording? recording;
+
+  /// Ends the recording; offered at its last stop.
+  final VoidCallback? onFinishRecording;
 
   /// Opens a Google Maps link (vehicle-app#182); null: no button. Answers
   /// false when nothing opened.
@@ -457,7 +468,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
                             children: [
                               Semantics(
                                 explicitChildNodes: true,
-                                child: _RoadBody(view: view, controller: widget.controller, onDash: _onDash),
+                                child: _RoadBody(view: view, controller: widget.controller, onDash: _onDash, recording: widget.recording, onFinishRecording: widget.onFinishRecording),
                               ),
                               Semantics(
                                 explicitChildNodes: true,
@@ -521,7 +532,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
       _back?.cancel();
       _back = null;
     }
-    final driving = _RoadBody(view: view, controller: widget.controller, onDash: _onDash);
+    final driving = _RoadBody(view: view, controller: widget.controller, onDash: _onDash, recording: widget.recording, onFinishRecording: widget.onFinishRecording);
     final stops = StopListView(view: view, onDetails: _onDetails);
     final map = widget.map;
     final views = <(int, Widget)>[
@@ -570,7 +581,10 @@ const double roadTwoColumns = 720;
 const double roadThreeColumns = 1100;
 
 class _RoadBody extends StatefulWidget {
-  const _RoadBody({required this.view, required this.controller, this.onDash});
+  const _RoadBody({required this.view, required this.controller, this.onDash, this.recording, this.onFinishRecording});
+
+  final RouteRecording? recording;
+  final VoidCallback? onFinishRecording;
 
   final RoadView view;
   final RoadController controller;
@@ -604,7 +618,10 @@ class _RoadBodyState extends State<_RoadBody> {
     final trip = view.trip;
     // Which stop is the last one is open while their order is.
     final lastName = trip.stops.isEmpty || trip.openFrom != null ? '' : stopName(context, trip.stops.last, trip.stops.length - 1);
-    final heading = lastName.isNotEmpty ? l.roadTo(lastName) : i18nText(trip.name, lang);
+    final recording = widget.recording;
+    final heading = recording != null
+        ? recordingHeading(l, recording, lang)
+        : lastName.isNotEmpty ? l.roadTo(lastName) : i18nText(trip.name, lang);
 
     // One calm notice at a time, the most useful first.
     final String? said = trip.stale
@@ -639,8 +656,13 @@ class _RoadBodyState extends State<_RoadBody> {
         style: theme.textTheme.titleMedium?.copyWith(color: bp.textMuted),
         textAlign: TextAlign.center,
       ),
+      if (recording != null && widget.onFinishRecording != null && trip.active && view.ring == RingMode.lastStop)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: FilledButton(key: const Key('road-finish-recording'), onPressed: widget.onFinishRecording, child: Text(l.recordEnd)),
+        ),
     ];
-    final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash);
+    final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash, showRiders: recording == null);
     final noticeBox = notice == null ? null : Notice(text: notice, tone: NoticeTone.attention, margin: EdgeInsets.only(top: _tall ? 4 : 12, bottom: _tall ? 8 : 0));
     final noticeTop = _tall ? noticeBox : null;
     final noticeEnd = _tall ? null : noticeBox;
@@ -827,7 +849,10 @@ class RoadStatus {
 /// by shape as well as colour. Never red. The words are for screen
 /// readers only. [onTap] (the phone check) is null while the bus moves.
 class StatusDash extends StatelessWidget {
-  const StatusDash({super.key, required this.status, this.onTap});
+  const StatusDash({super.key, required this.status, this.onTap, this.showRiders = true});
+
+  /// False for a drive riders never see.
+  final bool showRiders;
 
   final RoadStatus status;
   final VoidCallback? onTap;
@@ -852,7 +877,7 @@ class StatusDash extends StatelessWidget {
         null,
         status.connection ? l.roadDashConnectionOk : l.roadDashConnectionWaiting,
       ),
-      (
+      if (showRiders) (
         const Key('dash-riders'),
         status.riders,
         Icons.directions_bus,

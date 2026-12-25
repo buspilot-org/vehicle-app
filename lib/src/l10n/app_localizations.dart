@@ -5032,6 +5032,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days.'**
   String get signInNoteWaits;
+
+  /// No description provided for @recordRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a route'**
+  String get recordRow;
+
+  /// No description provided for @recordRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive once so that the line shows on the map'**
+  String get recordRowHint;
+
+  /// No description provided for @recordRowAfterTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'You can start when this trip is over.'**
+  String get recordRowAfterTrip;
+
+  /// No description provided for @recordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a route'**
+  String get recordTitle;
+
+  /// No description provided for @recordListBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These routes have no line on the map yet. Which one do you drive?'**
+  String get recordListBody;
+
+  /// No description provided for @recordListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Every route has its line on the map. There is nothing to record.'**
+  String get recordListEmpty;
+
+  /// No description provided for @recordInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Already driven. The office checks the line.'**
+  String get recordInReview;
+
+  /// No description provided for @recordFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'From {first} to {last}'**
+  String recordFromTo(String first, String last);
+
+  /// No description provided for @recordHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive your usual way once, from the first stop to the last.'**
+  String get recordHow;
+
+  /// No description provided for @recordHowPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive as you always do. You can stop and wait whenever you need to.'**
+  String get recordHowPace;
+
+  /// No description provided for @recordHowRiders.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders don\'t see this drive.'**
+  String get recordHowRiders;
+
+  /// No description provided for @recordHowSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Without signal, this phone keeps the way and sends it later.'**
+  String get recordHowSignal;
+
+  /// No description provided for @recordStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get recordStart;
+
+  /// No description provided for @recordStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap it before you leave the first stop.'**
+  String get recordStartHint;
+
+  /// No description provided for @recordHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Route recording: {route}'**
+  String recordHeading(String route);
+
+  /// No description provided for @recordHeadingOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Route recording'**
+  String get recordHeadingOnly;
+
+  /// No description provided for @recordPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'The office has planned a route recording for this bus.'**
+  String get recordPlanned;
+
+  /// No description provided for @recordPlannedOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See how it works'**
+  String get recordPlannedOpen;
+
+  /// No description provided for @recordNoLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'This route can\'t be recorded right now. Please ask the office.'**
+  String get recordNoLonger;
+
+  /// No description provided for @recordNeedsSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting needs signal. Please try again where there is signal.'**
+  String get recordNeedsSignal;
+
+  /// No description provided for @recordEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the recording'**
+  String get recordEnd;
+
+  /// No description provided for @recordEndHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At the last stop, or whenever you want to stop'**
+  String get recordEndHint;
+
+  /// No description provided for @recordCancelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording has not begun yet'**
+  String get recordCancelHint;
+
+  /// No description provided for @recordCancelRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Record it another time'**
+  String get recordCancelRow;
+
+  /// No description provided for @recordEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the recording here?'**
+  String get recordEndTitle;
+
+  /// No description provided for @recordEndBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The office gets the way you drove up to here. You can record this route again at any time.'**
+  String get recordEndBody;
+
+  /// No description provided for @recordCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this recording for another time?'**
+  String get recordCancelTitle;
+
+  /// No description provided for @recordCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been recorded yet.'**
+  String get recordCancelBody;
+
+  /// No description provided for @recordCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Another time'**
+  String get recordCancelConfirm;
+
+  /// No description provided for @recordCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is taken off. You can start it again at any time.'**
+  String get recordCancelled;
+
+  /// No description provided for @recordThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. The office checks the line now.'**
+  String get recordThanks;
+
+  /// No description provided for @recordStillSending.
+  ///
+  /// In en, this message translates to:
+  /// **'The way you drove is still being sent. Please try again in a moment.'**
+  String get recordStillSending;
 }
 
 class _AppLocalizationsDelegate

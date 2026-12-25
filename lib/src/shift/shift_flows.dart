@@ -563,6 +563,7 @@ Future<void> openPhoneCheck(
     vehicleId: s.vehicleId!,
     shiftId: s.id,
     tracksShift: controller.tracksShift,
+    forRiders: controller.recording?.current == null,
     language: Localizations.localeOf(context).languageCode,
   );
   await Navigator.of(context).push(
