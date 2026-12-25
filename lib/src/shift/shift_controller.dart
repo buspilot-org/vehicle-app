@@ -1030,9 +1030,10 @@ class ShiftController extends ChangeNotifier {
   bool _changedMeanwhile = false;
 
   void _readMissedChange() {
-    if (!_changedMeanwhile || _busy || _checking) return;
+    // In the background: with [resume].
+    if (!_changedMeanwhile || _busy || _checking || _inBackground || _disposed) return;
     _changedMeanwhile = false;
-    if (shift != null && !_inBackground) unawaited(checkShift());
+    if (shift != null) unawaited(checkShift());
   }
 
   Future<void> _readAfterGone(String id) async {
@@ -1110,7 +1111,10 @@ class ShiftController extends ChangeNotifier {
     if (_sender.waiting) unawaited(sendWaiting());
     if (shift == null) unawaited(_watchIdle().then((_) => _checkInAgain()));
     if (shift == null || phase != ShiftPhase.inShift) return;
-    if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
+    if (_changedMeanwhile || _checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) {
+      _changedMeanwhile = _busy || _checking;
+      checkShift();
+    }
     if (_poll == null) _startPolling();
   }
 
