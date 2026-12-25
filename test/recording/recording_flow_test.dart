@@ -186,7 +186,8 @@ void main() {
   testWidgets('during a trip the row waits', (tester) async {
     roadApi.tripNow = demoTrip(standing: true);
     await startShift(tester);
-    controller.recording!.anyToRecord = true;
+    await controller.recording!.readToRecord();
+    await tester.pump();
     await tap(tester, 'road-shift-details');
     expect(tester.widget<ListTile>(find.byKey(const Key('record-route'))).enabled, isFalse);
     expect(findText('You can start when this trip is over.'), findsOneWidget);

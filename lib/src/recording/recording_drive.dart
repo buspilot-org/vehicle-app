@@ -34,8 +34,9 @@ class RecordingDrive extends ChangeNotifier {
   /// How often [anyToRecord] is read while the bus has no trip.
   static const readEvery = Duration(minutes: 5);
 
-  /// Whether there are patterns without a line.
-  bool anyToRecord = false;
+  /// Whether there are patterns without a line, as read in this shift.
+  bool get anyToRecord => _anyToRecord && _of == _key;
+  bool _anyToRecord = false;
   DateTime? _readAt;
 
   RouteRecording? _current;
@@ -69,8 +70,11 @@ class RecordingDrive extends ChangeNotifier {
   /// may start, or goes on after another trip.
   bool get follows => tracking.recording != null || current != null || (_waiting != null && _of == _key);
 
-  /// A recording that is over, for the thank-you until it is closed.
-  RouteRecording? done;
+  /// A recording that is over, for the thank-you until it is closed. Only in
+  /// its own shift: the next driver on this phone did not drive it
+  /// (vehicle-app#234).
+  RouteRecording? get done => _of == _key ? _done : null;
+  RouteRecording? _done;
 
   /// The bus stands at the last stop of the running recording, as the engine
   /// says: it has the whole way.
@@ -86,8 +90,8 @@ class RecordingDrive extends ChangeNotifier {
   }
 
   void _offer(bool any) {
-    if (anyToRecord == any) return;
-    anyToRecord = any;
+    if (_anyToRecord == any) return;
+    _anyToRecord = any;
     _notify();
   }
 
@@ -111,7 +115,7 @@ class RecordingDrive extends ChangeNotifier {
     final key = _key;
     final tripId = await api.start(patternId: route.patternId, vehicleId: vehicleId);
     if (_key != key) return;
-    done = null;
+    _done = null;
     _known[tripId] = _current = RouteRecording(tripId: tripId, status: RecordingStatus.recording, patternId: route.patternId, route: route.route);
     _of = key;
     _atLastStop = false;
@@ -124,7 +128,7 @@ class RecordingDrive extends ChangeNotifier {
   }
 
   void dismissDone() {
-    done = null;
+    _done = null;
     _notify();
   }
 
@@ -197,7 +201,7 @@ class RecordingDrive extends ChangeNotifier {
     }
     _seenAt = _clock();
     if (started(trip)) {
-      done = null;
+      _done = null;
       await _set(s.tracks ? trip.id : null);
     }
   }
@@ -221,7 +225,7 @@ class RecordingDrive extends ChangeNotifier {
     } else {
       _startedHere = null;
       _known.remove(before);
-      if (r != null && r.status != RecordingStatus.discarded) done = r;
+      if (r != null && r.status != RecordingStatus.discarded) _done = r;
     }
     _current = null;
     _atLastStop = false;
@@ -242,8 +246,8 @@ class RecordingDrive extends ChangeNotifier {
     _seenAt = null;
     _known.clear();
     _waiting = null;
-    done = null;
-    anyToRecord = false;
+    _done = null;
+    _anyToRecord = false;
     _readAt = null;
   }
 
