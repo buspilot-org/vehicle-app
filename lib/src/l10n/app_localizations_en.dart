@@ -3063,6 +3063,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordThanks => 'Thank you. The office checks the line now.';
 
   @override
-  String get recordStillSending =>
-      'The way you drove is still being sent. Please try again in a moment.';
+  String get recordSendingTitle => 'The way is still being sent';
+
+  @override
+  String get recordSendingBody =>
+      'If you finish now, a part may be missing. You can also leave it: the recording finishes by itself when the bus leaves the last stop.';
+
+  @override
+  String get recordSendingWait => 'Wait';
+
+  @override
+  String get recordSendingAnyway => 'Finish now';
+
+  @override
+  String get recordBeginsByItself =>
+      'The recording begins by itself. If another trip is planned now, it begins after that trip.';
 }

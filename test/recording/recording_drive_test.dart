@@ -18,7 +18,7 @@ void main() {
   setUp(() {
     api = FakeRecordingApi();
     tracking = FakeTracking();
-    shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v1', tracks: true);
+    shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v1', tracks: true, drives: true);
     now = DateTime(2026, 12, 25, 9);
     drive = RecordingDrive(api: api, tracking: tracking, shift: () => shift, clock: () => now);
   });
@@ -91,6 +91,33 @@ void main() {
     expect(tracking.recording, 'other');
   });
 
+  test('it gives way to another trip: followed until it goes on, or is cancelled', () async {
+    api.set('rec', RecordingStatus.recording);
+    await drive.tripSeen(recordingTrip(id: 'rec'), known: true);
+    expect(tracking.recording, 'rec');
+    await drive.tripSeen(demoTrip(), known: true);
+    expect(tracking.recording, isNull);
+    expect(drive.follows, isTrue);
+    final asked = api.calls.length;
+    await drive.tripSeen(demoTrip(), known: true);
+    expect(api.calls, hasLength(asked), reason: 'nothing to ask while the other trip runs');
+    now = now.add(const Duration(hours: 1));
+    await drive.tripSeen(null, known: true);
+    expect(drive.follows, isTrue, reason: 'the engine needs a moment');
+    await drive.tripSeen(recordingTrip(id: 'rec'), known: true);
+    expect(tracking.recording, 'rec');
+    await drive.tripSeen(demoTrip(), known: true);
+    api.set('rec', RecordingStatus.discarded);
+    await drive.tripSeen(null, known: true);
+    expect(drive.follows, isFalse);
+  });
+
+  test('an assistant is offered nothing', () async {
+    shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v1', tracks: false, drives: false);
+    await drive.tripSeen(null, known: true);
+    expect(api.calls, isEmpty);
+  });
+
   test('no answer (no signal): everything stays', () async {
     await drive.start(hillRoute);
     await drive.tripSeen(recordingTrip(), known: true);
@@ -128,14 +155,14 @@ void main() {
 
   test('another bus in the same shift: the usual pace', () async {
     await drive.start(hillRoute);
-    shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v2', tracks: true);
+    shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v2', tracks: true, drives: true);
     expect(drive.current, isNull);
     await drive.tripSeen(null, known: true);
     expect(tracking.recording, isNull);
   });
 
   test('another phone sends the positions: this one changes nothing', () async {
-    shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v1', tracks: false);
+    shift = (shiftId: 's1', operatorId: operatorId, vehicleId: 'v1', tracks: false, drives: true);
     await drive.start(hillRoute);
     await drive.tripSeen(recordingTrip(), known: true);
     expect(tracking.recordings, isEmpty);
@@ -150,11 +177,11 @@ void main() {
   test('the routes without a line are read at most every few minutes', () async {
     await drive.tripSeen(null, known: true);
     await drive.tripSeen(null, known: true);
-    expect(api.calls, ['routes']);
-    expect(drive.toRecord, [hillRoute]);
+    expect(api.calls, ['any']);
+    expect(drive.anyToRecord, isTrue);
     now = now.add(RecordingDrive.readEvery);
     await drive.tripSeen(null, known: true);
-    expect(api.calls, ['routes', 'routes']);
+    expect(api.calls, ['any', 'any']);
   });
 
   test('the shift ends at the last stop: the recording is ended too; before it, not', () async {

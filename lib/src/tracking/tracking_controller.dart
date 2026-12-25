@@ -128,12 +128,16 @@ class TrackingController extends ChangeNotifier {
     if (await store.serviceVersion() == null) await _removeVersion1Leftovers();
     config = await store.load();
     _recording = await store.recording();
-    if (_recording?.forgotten(DateTime.now()) ?? false) await _setRecording(null);
+    final kept = _recording;
+    if (kept?.forgotten(DateTime.now()) ?? false) _recording = null;
     if (configValid) {
       try {
         // Installs the SDK's tracker with our settings unless it is already
         // running in this process (for example started after a reboot).
         await _sdk.init(_sdkConfig(config!));
+        // That one may have the other pace (the app was closed in between).
+        if (kept != null) await _sdk.setConfig(_sdkConfig(config!));
+        if (kept != null && _recording == null) await store.setRecording(null);
       } on PlatformException catch (e) {
         startError = appL10n().errSetupFailed(e.message ?? e.code);
       }
@@ -368,7 +372,10 @@ class TrackingController extends ChangeNotifier {
     if (known?.tripId == tripId) {
       if (known == null || at.difference(known.seenAt).abs() < KeptRecording.seenEvery) return;
       // The background service gave up on it meanwhile: again from the start.
-      if (await store.recording() != null) return _setRecording(KeptRecording(known.tripId, at));
+      final stored = await store.recording();
+      // A stop was faster.
+      if (!identical(_recording, known)) return;
+      if (stored != null) return _setRecording(KeptRecording(known.tripId, at));
     }
     while (_busy) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -376,9 +383,13 @@ class TrackingController extends ChangeNotifier {
     // Another call, or a stop, was faster.
     if (!identical(_recording, known)) return;
     await _guard(() async {
-      await _setRecording(tripId == null ? null : KeptRecording(tripId, at));
       try {
+        // Kept first and forgotten last: an app killed in between sets the
+        // pace again at its next start.
+        _recording = tripId == null ? null : KeptRecording(tripId, at);
+        if (tripId != null) await store.setRecording(_recording);
         await _applyConfig();
+        if (tripId == null) await store.setRecording(null);
       } on PlatformException catch (e) {
         // As before; the next call tries again.
         await _setRecording(known);

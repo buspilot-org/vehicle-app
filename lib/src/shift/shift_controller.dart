@@ -75,7 +75,7 @@ class ShiftController extends ChangeNotifier {
     final s = shift;
     return s == null || phase != ShiftPhase.inShift
         ? null
-        : (shiftId: s.id, operatorId: setup.operatorId, vehicleId: s.vehicleId, tracks: tracksShift);
+        : (shiftId: s.id, operatorId: setup.operatorId, vehicleId: s.vehicleId, tracks: tracksShift, drives: crewRole == CrewRole.driver);
   }
 
   /// News of the plan came while [busy]: read when that is over

@@ -33,7 +33,7 @@ List<Widget> recordingNotices(BuildContext context, ShiftController c, RoadContr
     if (now != null && started)
       Notice(
         key: const Key('recording-on'),
-        text: '${recordingHeading(l, now, lang)}\n${l.recordHow}\n${l.recordHowRiders}',
+        text: [recordingHeading(l, now, lang), l.recordHow, if (trip?.active != true) l.recordBeginsByItself, l.recordHowRiders].join('\n'),
         icon: Icons.route,
       )
     else if (now != null)
@@ -54,7 +54,7 @@ List<Widget> recordingNotices(BuildContext context, ShiftController c, RoadContr
 Widget? recordRouteRow(BuildContext context, ShiftController c, RoadController? road) {
   final recording = c.recording;
   if (recording == null || c.crewRole != CrewRole.driver || c.shift?.vehicleId == null) return null;
-  if (recording.current != null || (recording.toRecord ?? const []).isEmpty) return null;
+  if (recording.current != null || !recording.anyToRecord) return null;
   final l = context.l10n;
   // A trip that runs keeps the bus: the recording would wait for its end.
   final onTrip = road?.trip?.active == true;

@@ -2574,5 +2574,17 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get recordThanks => _p(super.recordThanks);
 
   @override
-  String get recordStillSending => _p(super.recordStillSending);
+  String get recordSendingTitle => _p(super.recordSendingTitle);
+
+  @override
+  String get recordSendingBody => _p(super.recordSendingBody);
+
+  @override
+  String get recordSendingWait => _p(super.recordSendingWait);
+
+  @override
+  String get recordSendingAnyway => _p(super.recordSendingAnyway);
+
+  @override
+  String get recordBeginsByItself => _p(super.recordBeginsByItself);
 }

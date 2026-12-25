@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/recording/recording_api.dart';
 import 'package:buspilot_vehicle/src/road/road_trip.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
@@ -26,6 +28,9 @@ class FakeRecordingApi implements RecordingApi {
   void set(String tripId, RecordingStatus status) =>
       recordings[tripId] = RouteRecording(tripId: tripId, status: status, patternId: hillRoute.patternId, route: hillRoute.route);
 
+  /// While set, a start waits for it.
+  Completer<void>? hold;
+
   @override
   Future<List<RouteToRecord>> routesToRecord(String operatorId) async {
     calls.add('routes');
@@ -34,8 +39,16 @@ class FakeRecordingApi implements RecordingApi {
   }
 
   @override
+  Future<bool> anyToRecord(String operatorId) async {
+    calls.add('any');
+    if (fail != null) throw fail!;
+    return routes.isNotEmpty;
+  }
+
+  @override
   Future<String> start({required String patternId, required String vehicleId}) async {
     calls.add('start $patternId $vehicleId');
+    await hold?.future;
     if (fail != null) throw fail!;
     set(roadTripId, RecordingStatus.recording);
     return roadTripId;

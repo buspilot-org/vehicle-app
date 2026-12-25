@@ -13,9 +13,11 @@ import 'recording_api.dart';
 import 'recording_texts.dart';
 
 /// "Record a route" (vehicle-app#228): the routes without a line, then how
-/// it works. Both open only while the bus stands, and close when it drives.
+/// it works. The app does not follow the bus without a running trip, so the
+/// driver is asked first whether it stands ([standsStill]); the pages close
+/// when a trip drives.
 Future<void> openRecordRoute(BuildContext context, ShiftController controller, RoadController? road) async {
-  if (!await standsStill(context, controller, road) || !context.mounted) return;
+  if (!await standsStill(context, controller, road, askWithoutTrip: true) || !context.mounted) return;
   final started = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       builder: (_) => WhileStanding(
@@ -29,9 +31,10 @@ Future<void> openRecordRoute(BuildContext context, ShiftController controller, R
 }
 
 /// How it works, for the drive [route] (one the office planned, or picked
-/// from the list), with the button that starts it. True when it started.
-Future<bool> openRecordRouteStart(BuildContext context, ShiftController controller, RoadController? road, RouteToRecord route) async {
-  if (!await standsStill(context, controller, road) || !context.mounted) return false;
+/// from the list: [asked] there already), with the button that starts it.
+/// True when it started.
+Future<bool> openRecordRouteStart(BuildContext context, ShiftController controller, RoadController? road, RouteToRecord route, {bool asked = false}) async {
+  if (!await standsStill(context, controller, road, askWithoutTrip: !asked) || !context.mounted) return false;
   final started = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       builder: (_) => WhileStanding(
@@ -75,7 +78,7 @@ class _RecordRouteScreenState extends State<RecordRouteScreen> {
   }
 
   Future<void> _open(RouteToRecord r) async {
-    final started = await openRecordRouteStart(context, widget.controller, widget.road, r);
+    final started = await openRecordRouteStart(context, widget.controller, widget.road, r, asked: true);
     if (started && mounted) Navigator.of(context).pop(true);
   }
 

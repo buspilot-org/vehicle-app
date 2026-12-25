@@ -2836,7 +2836,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recordCancelHint => 'まだ記録は始まっていません';
 
   @override
-  String get recordCancelRow => '記録を別の日にする';
+  String get recordCancelRow => '今回は記録しない';
 
   @override
   String get recordEndTitle => 'ここで記録を終えますか？';
@@ -2845,13 +2845,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recordEndBody => 'ここまで走った道が事務所に届きます。この経路は、いつでももう一度記録できます。';
 
   @override
-  String get recordCancelTitle => 'この記録を別の日にしますか？';
+  String get recordCancelTitle => '今回は記録しませんか？';
 
   @override
   String get recordCancelBody => 'まだ何も記録していません。';
 
   @override
-  String get recordCancelConfirm => '別の日にする';
+  String get recordCancelConfirm => '記録しない';
 
   @override
   String get recordCancelled => '記録を取りやめました。いつでももう一度始められます。';
@@ -2860,5 +2860,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recordThanks => 'ありがとうございました。これから事務所が線を確認します。';
 
   @override
-  String get recordStillSending => '走った道をまだ送っています。少し待ってから、もう一度押してください。';
+  String get recordSendingTitle => '走った道を送っています';
+
+  @override
+  String get recordSendingBody =>
+      '今終えると、一部が届かないことがあります。このままでも、バスが最後の停留所を出ると、記録は自動で終わります。';
+
+  @override
+  String get recordSendingWait => '待つ';
+
+  @override
+  String get recordSendingAnyway => '今終える';
+
+  @override
+  String get recordBeginsByItself =>
+      '記録は自動で始まります。今の時間に別の便の予定があるときは、その便のあとに始まります。';
 }

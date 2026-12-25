@@ -1015,5 +1015,9 @@
   "recordCancelConfirm": "Another time",
   "recordCancelled": "The recording is taken off. You can start it again at any time.",
   "recordThanks": "Thank you. The office checks the line now.",
-  "recordStillSending": "The way you drove is still being sent. Please try again in a moment."
+  "recordSendingTitle": "The way is still being sent",
+  "recordSendingBody": "If you finish now, a part may be missing. You can also leave it: the recording finishes by itself when the bus leaves the last stop.",
+  "recordSendingWait": "Wait",
+  "recordSendingAnyway": "Finish now",
+  "recordBeginsByItself": "The recording begins by itself. If another trip is planned now, it begins after that trip."
 }

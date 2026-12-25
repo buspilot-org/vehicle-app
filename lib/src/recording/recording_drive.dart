@@ -6,7 +6,8 @@ import '../shift/shift_tracking.dart';
 import 'recording_api.dart';
 
 /// The bus of the shift, for [RecordingDrive].
-typedef RecordingShift = ({String shiftId, String operatorId, String? vehicleId, bool tracks});
+/// [drives]: this phone's person is the driver, who may start one.
+typedef RecordingShift = ({String shiftId, String operatorId, String? vehicleId, bool tracks, bool drives});
 
 /// Follows drives that record a route's line (vehicle-app#228): started here
 /// or planned in Office, they are trips of the bus like any other. While one
@@ -26,14 +27,15 @@ class RecordingDrive extends ChangeNotifier {
   final DateTime Function() _clock;
 
   /// How long a drive that was started counts while the engine does not show
-  /// it: it learns of a new trip within seconds.
-  static const unseenFor = Duration(minutes: 5);
+  /// it: it learns of a new trip within seconds, or, while its change log is
+  /// down, with its next reload (every 5 minutes).
+  static const unseenFor = Duration(minutes: 12);
 
-  /// How often [toRecord] is read while the bus has no trip.
+  /// How often [anyToRecord] is read while the bus has no trip.
   static const readEvery = Duration(minutes: 5);
 
-  /// The patterns without a line; null: not read yet.
-  List<RouteToRecord>? toRecord;
+  /// Whether there are patterns without a line.
+  bool anyToRecord = false;
   DateTime? _readAt;
 
   RouteRecording? _current;
@@ -45,10 +47,27 @@ class RecordingDrive extends ChangeNotifier {
   /// The recording that [trip] is, or null.
   RouteRecording? ofTrip(RoadTrip? trip) => trip != null && current?.tripId == trip.id ? current : null;
 
+  /// Whether the trip [tripId] is a recording; false when nobody can tell.
+  Future<bool> isRecording(String tripId) async {
+    if (current?.tripId == tripId) return true;
+    try {
+      return await api.ofTrip(tripId).timeout(const Duration(seconds: 5)) != null;
+    } on Exception {
+      return false;
+    }
+  }
+
   /// Whether the person started [trip] on this phone, or it runs: nothing
   /// left to tap.
   bool started(RoadTrip trip) => trip.active || _startedHere == trip.id || tracking.recording == trip.id;
   String? _startedHere;
+
+  /// A recording that gave way to another trip: it goes on after that one.
+  String? _waiting;
+
+  /// The trip must be followed behind another app too: a recording runs,
+  /// may start, or goes on after another trip.
+  bool get follows => tracking.recording != null || current != null || (_waiting != null && _of == _key);
 
   /// A recording that is over, for the thank-you until it is closed.
   RouteRecording? done;
@@ -66,14 +85,19 @@ class RecordingDrive extends ChangeNotifier {
     return s == null ? null : (shiftId: s.shiftId, vehicleId: s.vehicleId);
   }
 
-  /// Reads the patterns without a line again.
+  void _offer(bool any) {
+    if (anyToRecord == any) return;
+    anyToRecord = any;
+    _notify();
+  }
+
+  /// Reads the patterns without a line, for the driver to choose from.
   Future<List<RouteToRecord>> readToRecord() async {
     final s = shift();
     if (s == null) return const [];
     _readAt = _clock();
     final list = await api.routesToRecord(s.operatorId);
-    toRecord = list;
-    _notify();
+    _offer(list.isNotEmpty);
     return list;
   }
 
@@ -110,11 +134,9 @@ class RecordingDrive extends ChangeNotifier {
   /// The bus's trip as the engine says now, null when there is none.
   /// [known]: false while it gives no answer.
   Future<void> tripSeen(RoadTrip? trip, {required bool known, bool atLastStop = false}) async {
-    if (!known) {
-      // The app still looks after it.
-      if (tracking.recording != null) await tracking.setRecording(tracking.recording);
-      return;
-    }
+    // Without an answer it is not noted as seen either: the background
+    // service ends the faster pace after a long time (KeptRecording.keptFor).
+    if (!known) return;
     _next = (trip: trip, atLastStop: atLastStop);
     if (_working) return;
     _working = true;
@@ -144,14 +166,19 @@ class RecordingDrive extends ChangeNotifier {
       if (_of != null || _current == null) _forget();
       _of = key;
     }
-    final before = _current?.tripId ?? tracking.recording;
+    final waiting = _waiting;
+    // The other trip runs still: nothing to ask.
+    final before = _current?.tripId ?? tracking.recording ?? (trip == null ? waiting : null);
     if (trip == null || trip.id != before) {
       if (before != null && !await _over(before, trip, key)) return;
       if (_key != key) return;
     }
     if (trip == null) {
       final at = _readAt;
-      if (s.vehicleId != null && (at == null || _clock().difference(at).abs() >= readEvery)) await readToRecord();
+      if (s.drives && s.vehicleId != null && (at == null || _clock().difference(at).abs() >= readEvery)) {
+        _readAt = _clock();
+        _offer(await api.anyToRecord(s.operatorId));
+      }
       return;
     }
     // A recording has no planned times: no question for any other trip.
@@ -160,6 +187,7 @@ class RecordingDrive extends ChangeNotifier {
     if (_key != key) return;
     final r = _known[trip.id];
     if (r == null) return;
+    _waiting = null;
     if (_current?.tripId != r.tripId || _atLastStop != atLastStop) {
       _current = r;
       _atLastStop = trip.active && atLastStop;
@@ -179,9 +207,15 @@ class RecordingDrive extends ChangeNotifier {
     if (_key != key) return false;
     // Started again meanwhile.
     if ((_current?.tripId ?? before) != before) return false;
+    String? waits;
     if (r?.status == RecordingStatus.recording) {
-      final seen = _seenAt ??= _clock();
-      if (now == null && _clock().difference(seen).abs() < unseenFor) return false;
+      if (now != null) {
+        waits = before;
+        // After the other trip the engine may need a moment again.
+        _seenAt = null;
+      } else if (_clock().difference(_seenAt ??= _clock()).abs() < unseenFor) {
+        return false;
+      }
     } else {
       _startedHere = null;
       _known.remove(before);
@@ -189,6 +223,7 @@ class RecordingDrive extends ChangeNotifier {
     }
     _current = null;
     _atLastStop = false;
+    _waiting = waits;
     _notify();
     await _set(null);
     return true;
@@ -204,8 +239,9 @@ class RecordingDrive extends ChangeNotifier {
     _startedHere = null;
     _seenAt = null;
     _known.clear();
+    _waiting = null;
     done = null;
-    toRecord = null;
+    anyToRecord = false;
     _readAt = null;
   }
 

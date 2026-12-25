@@ -202,12 +202,24 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   /// The app is behind another one, or the screen is off.
   bool _behind = false;
 
-  bool get _recordingRuns => _c.tracking.recording != null;
+  /// A drive that records a route's line must be followed here too: when it
+  /// starts the positions come more often, and when it ends no longer
+  /// (vehicle-app#228).
+  bool get _followsBehind => _c.recording?.follows ?? false;
+
+  void _followBehind() {
+    final road = _road;
+    if (road == null) return;
+    if (!road.polling) road.start();
+    road.followBehind();
+  }
 
   void _syncRoad() {
     _messagesChanged();
     _closeAfterIdleSignOut();
     _sync(rebuild: true);
+    // Its start was answered after the app went behind another one.
+    if (_behind && _followsBehind && !(_road?.polling ?? true)) _followBehind();
   }
 
   /// A shared phone signed out by itself (vehicle-app#204): what that person
@@ -278,7 +290,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
               atLastStop: view?.ring == RingMode.lastStop,
             )
             .then((_) {
-              if (_behind && !_recordingRuns) _road?.pause();
+              if (_behind && !_followsBehind) _road?.pause();
             }),
       );
     }
@@ -402,9 +414,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       // driver's screen shows it (vehicle-app#152), and the car has power.
       if (carScreen) return;
       _behind = true;
-      // Positions come more often while a route's line is recorded: its end
-      // must be noticed here too (vehicle-app#228).
-      _recordingRuns ? _road?.followBehind() : _road?.pause();
+      _followsBehind ? _followBehind() : _road?.pause();
     }
   }
 

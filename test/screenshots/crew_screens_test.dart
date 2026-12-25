@@ -355,6 +355,7 @@ void main() {
 
         await shot(tester, '50-record-row');
         await tap('record-route');
+        await tap('bus-stands');
         await shot(tester, '51-record-list');
         await tap('record-p1');
         await shot(tester, '52-record-how');

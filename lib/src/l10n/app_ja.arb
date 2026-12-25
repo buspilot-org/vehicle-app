@@ -867,13 +867,17 @@
   "recordEnd": "記録を終える",
   "recordEndHint": "最後の停留所に着いたとき、または途中でやめるとき",
   "recordCancelHint": "まだ記録は始まっていません",
-  "recordCancelRow": "記録を別の日にする",
+  "recordCancelRow": "今回は記録しない",
   "recordEndTitle": "ここで記録を終えますか？",
   "recordEndBody": "ここまで走った道が事務所に届きます。この経路は、いつでももう一度記録できます。",
-  "recordCancelTitle": "この記録を別の日にしますか？",
+  "recordCancelTitle": "今回は記録しませんか？",
   "recordCancelBody": "まだ何も記録していません。",
-  "recordCancelConfirm": "別の日にする",
+  "recordCancelConfirm": "記録しない",
   "recordCancelled": "記録を取りやめました。いつでももう一度始められます。",
   "recordThanks": "ありがとうございました。これから事務所が線を確認します。",
-  "recordStillSending": "走った道をまだ送っています。少し待ってから、もう一度押してください。"
+  "recordSendingTitle": "走った道を送っています",
+  "recordSendingBody": "今終えると、一部が届かないことがあります。このままでも、バスが最後の停留所を出ると、記録は自動で終わります。",
+  "recordSendingWait": "待つ",
+  "recordSendingAnyway": "今終える",
+  "recordBeginsByItself": "記録は自動で始まります。今の時間に別の便の予定があるときは、その便のあとに始まります。"
 }

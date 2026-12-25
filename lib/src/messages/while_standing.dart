@@ -16,10 +16,12 @@ bool heldWhileDriving(ShiftController c, RoadController? road) => c.crewRole == 
 bool drivingUnknown(ShiftController c, RoadController? road) => c.crewRole == CrewRole.driver && road != null && road.movingUnknown;
 
 /// Whether a message page may open now. The driver is asked where the app
-/// cannot tell that the bus stands.
-Future<bool> standsStill(BuildContext context, ShiftController c, RoadController? road) async {
+/// cannot tell that the bus stands; with [askWithoutTrip] also while no trip
+/// runs, when the app does not follow the bus at all.
+Future<bool> standsStill(BuildContext context, ShiftController c, RoadController? road, {bool askWithoutTrip = false}) async {
   if (heldWhileDriving(c, road)) return false;
-  if (!drivingUnknown(c, road)) return true;
+  final noTrip = askWithoutTrip && c.crewRole == CrewRole.driver && road?.trip?.active != true;
+  if (!drivingUnknown(c, road) && !noTrip) return true;
   final yes = await showDialog<bool>(
     context: context,
     builder: (_) => WhileStanding(

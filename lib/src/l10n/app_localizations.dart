@@ -5219,11 +5219,35 @@ abstract class AppLocalizations {
   /// **'Thank you. The office checks the line now.'**
   String get recordThanks;
 
-  /// No description provided for @recordStillSending.
+  /// No description provided for @recordSendingTitle.
   ///
   /// In en, this message translates to:
-  /// **'The way you drove is still being sent. Please try again in a moment.'**
-  String get recordStillSending;
+  /// **'The way is still being sent'**
+  String get recordSendingTitle;
+
+  /// No description provided for @recordSendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you finish now, a part may be missing. You can also leave it: the recording finishes by itself when the bus leaves the last stop.'**
+  String get recordSendingBody;
+
+  /// No description provided for @recordSendingWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait'**
+  String get recordSendingWait;
+
+  /// No description provided for @recordSendingAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish now'**
+  String get recordSendingAnyway;
+
+  /// No description provided for @recordBeginsByItself.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording begins by itself. If another trip is planned now, it begins after that trip.'**
+  String get recordBeginsByItself;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'package:buspilot_vehicle/src/config/config_store.dart';
 import 'package:buspilot_vehicle/src/config/tracking_config.dart';
 import 'package:buspilot_vehicle/src/shift/shift_tracking.dart';
+import 'package:buspilot_vehicle/src/tracking/companion_task_handler.dart';
 import 'package:buspilot_vehicle/src/tracking/traccar_config.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
 import 'package:flutter/services.dart';
@@ -151,6 +152,8 @@ void main() {
     final again = await open();
     expect(again.recording, isNull);
     expect(await store.recording(), isNull);
+    // The SDK ran on with the faster pace.
+    expect(traccar.interval, 10);
   });
 
   test('the background service gave up meanwhile: again from the start', () async {
@@ -163,5 +166,27 @@ void main() {
     await controller.setRecording('t1', now: DateTime(2026, 12, 25, 9, 6));
     expect(traccar.configs.length, n + 1);
     expect(await store.recording(), isNotNull);
+  });
+
+  test('closed on the way: the background service goes back after some hours, not before', () async {
+    final sent = <Object?>[];
+    messenger.setMockMethodCallHandler(const MethodChannel('traccar_client_sdk'), (call) async {
+      if (call.method == 'setConfig') sent.add(((call.arguments as Map)['location'] as Map)['intervalSeconds']);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(const MethodChannel('traccar_client_sdk'), null));
+    await store.save(const TrackingConfig(serverUrl: url, deviceId: id));
+    final start = DateTime.now();
+    await store.setRecording(KeptRecording('t1', start.subtract(const Duration(hours: 1))));
+    final service = CompanionTaskHandler();
+    service.onRepeatEvent(start);
+    await pumpEventQueue();
+    expect(sent, isEmpty);
+    expect(await store.recording(), isNotNull);
+    await store.setRecording(KeptRecording('t1', start.subtract(KeptRecording.keptFor)));
+    service.onRepeatEvent(start.add(KeptRecording.seenEvery));
+    await pumpEventQueue();
+    expect(sent, [10]);
+    expect(await store.recording(), isNull);
   });
 }

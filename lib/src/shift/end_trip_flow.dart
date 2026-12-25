@@ -52,25 +52,45 @@ Future<void> endTripFlow(BuildContext context, ShiftController controller, RoadC
   // Back in signal, the way driven without it goes out first: what comes
   // after the end may no longer count for the line.
   if (recorded && running && (await road.countPositions?.call().catchError((_) => null) ?? 0) > maxUnsentAtRecordingEnd) {
-    messenger.showSnackBar(SnackBar(content: Text(l.recordStillSending)));
-    return;
+    if (!context.mounted) return;
+    final anyway = await showDialog<bool>(context: context, builder: (_) => const _StillSendingDialog());
+    if (anyway != true) return;
   }
   try {
     final status = await controller.endTripEarly(trip.id, reason: choice.reason?.wire);
     road.tripEnded(trip.id);
-    messenger.showSnackBar(SnackBar(content: Text(switch (status) {
-      'cancelled' when recorded && !running => l.recordCancelled,
-      _ when recorded => l.recordThanks,
-      'cancelled' => l.endTripDoneCancelled,
-      'completed' => l.endTripDoneCompleted,
-      'already_ended' => l.endTripAlreadyEnded,
-      _ => l.endTripDoneEnded,
-    })));
+    // The shift screen says thanks for a recording (RecordingDrive.done).
+    if (!(recorded && const {'ended', 'completed'}.contains(status))) {
+      messenger.showSnackBar(SnackBar(content: Text(switch (status) {
+        'cancelled' when recorded => l.recordCancelled,
+        'cancelled' => l.endTripDoneCancelled,
+        'completed' => l.endTripDoneCompleted,
+        'already_ended' => l.endTripAlreadyEnded,
+        _ => l.endTripDoneEnded,
+      })));
+    }
   } on ShiftApiException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.error == ShiftApiError.notAllowed ? l.endTripNotAllowed : apiErrorText(l, e))));
   }
   // The trip is over (or the engine says what it is now).
   await road.refresh();
+}
+
+class _StillSendingDialog extends StatelessWidget {
+  const _StillSendingDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.recordSendingTitle),
+      content: Text(l.recordSendingBody),
+      actions: [
+        TextButton(key: const Key('record-end-anyway'), onPressed: () => Navigator.pop(context, true), child: Text(l.recordSendingAnyway)),
+        FilledButton(key: const Key('record-wait'), onPressed: () => Navigator.pop(context, false), child: Text(l.recordSendingWait)),
+      ],
+    );
+  }
 }
 
 class _EndRecordingDialog extends StatelessWidget {

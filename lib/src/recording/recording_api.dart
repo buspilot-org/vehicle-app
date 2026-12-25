@@ -81,6 +81,9 @@ abstract class RecordingApi {
   /// The operator's patterns without a line, by route.
   Future<List<RouteToRecord>> routesToRecord(String operatorId);
 
+  /// Whether there is one at all: a small question, asked now and then.
+  Future<bool> anyToRecord(String operatorId);
+
   /// Starts the drive (`start_route_recording`); the trip's ID. Asked again
   /// while it is planned or runs, the server answers with the same one.
   /// [ShiftApiError.refused]: this pattern cannot be recorded (any more).
@@ -108,7 +111,7 @@ class SupabaseRecordingApi implements RecordingApi {
         .isFilter('archived_at', null)
         .eq('route.active', true)
         .order('name', ascending: true)
-        .limit(100);
+        .limit(1000);
     int order(Map<String, dynamic> r) => ((r['route'] as Map)['sort_order'] as num?)?.toInt() ?? 0;
     // Stable for the same place in the office's order.
     final sorted = [for (final (i, r) in rows.indexed) (i, r)]
@@ -117,6 +120,20 @@ class SupabaseRecordingApi implements RecordingApi {
         return byRoute != 0 ? byRoute : a.$1.compareTo(b.$1);
       });
     return [for (final (_, r) in sorted) ?RouteToRecord.fromRow(r)];
+  });
+
+  @override
+  Future<bool> anyToRecord(String operatorId) => _call(() async {
+    final rows = await _client
+        .from('trip_pattern')
+        .select('id,route!inner(active),pattern_stop!inner(stop_sequence)')
+        .eq('operator_id', operatorId)
+        .isFilter('shape_id', null)
+        .isFilter('archived_at', null)
+        .eq('route.active', true)
+        .limit(1, referencedTable: 'pattern_stop')
+        .limit(1);
+    return rows.isNotEmpty;
   });
 
   @override

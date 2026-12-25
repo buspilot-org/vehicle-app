@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:buspilot_vehicle/src/recording/recording_api.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
@@ -32,7 +34,7 @@ void main() {
     now = DateTime(2026, 11, 30, 7, 40);
   });
 
-  Future<void> startShift(WidgetTester tester, {String lang = 'en'}) async {
+  Future<void> startShift(WidgetTester tester, {String lang = 'en', int? unsent}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -41,7 +43,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      localizedApp(ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi), branded: true, locale: Locale(lang)),
+      localizedApp(ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi, countPositions: unsent == null ? null : () async => unsent), branded: true, locale: Locale(lang)),
     );
     await tester.pumpAndSettle();
     await tester.tap(findText('Bus 2'));
@@ -55,6 +57,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// No trip runs, so the driver says that the bus stands.
+  Future<void> openList(WidgetTester tester) async {
+    await tap(tester, 'record-route');
+    await tap(tester, 'bus-stands');
+  }
+
+  void behind(WidgetTester tester) {
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+  }
+
+  Future<void> inFront(WidgetTester tester) async {
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pumpAndSettle();
+  }
+
   Future<void> wait(WidgetTester tester, int seconds) async {
     for (var i = 0; i < seconds ~/ 15; i++) {
       now = now.add(const Duration(seconds: 15));
@@ -65,7 +86,7 @@ void main() {
 
   testWidgets('from the list to the thanks', (tester) async {
     await startShift(tester, lang: 'ja');
-    await tap(tester, 'record-route');
+    await openList(tester);
     expect(findText('坂の上線'), findsOneWidget);
     await tap(tester, 'record-p1');
     expect(findText('最初の停留所から最後の停留所まで、いつもの道を一度走ってください。'), findsOneWidget);
@@ -79,7 +100,7 @@ void main() {
     expect(tracking.recording, roadTripId);
     expect(find.byKey(const Key('recording-on')), findsOneWidget);
     expect(find.byKey(const Key('record-route')), findsNothing);
-    expect(findText('記録を別の日にする'), findsOneWidget);
+    expect(findText('今回は記録しない'), findsOneWidget);
 
     roadApi
       ..tripNow = recordingTrip()
@@ -115,6 +136,7 @@ void main() {
     expect(find.byKey(const Key('recording-planned')), findsOneWidget);
     await tester.tap(findText('See how it works'));
     await tester.pumpAndSettle();
+    await tap(tester, 'bus-stands');
     await tap(tester, 'record-start');
     expect(recordings.calls, contains('start p1 v2'));
     expect(tracking.recording, roadTripId);
@@ -123,7 +145,7 @@ void main() {
 
   testWidgets('no signal at the start, or the office took the route away: said calmly, nothing starts', (tester) async {
     await startShift(tester);
-    await tap(tester, 'record-route');
+    await openList(tester);
     await tap(tester, 'record-p1');
     recordings.fail = const ShiftApiException(ShiftApiError.network);
     await tap(tester, 'record-start');
@@ -134,7 +156,7 @@ void main() {
     expect(tracking.recordings, isEmpty);
   });
 
-  testWidgets('no route without a line: no row; during a trip it waits', (tester) async {
+  testWidgets('no route without a line: no row', (tester) async {
     recordings.routes = [];
     await startShift(tester);
     expect(find.byKey(const Key('record-route')), findsNothing);
@@ -142,13 +164,11 @@ void main() {
 
   testWidgets('behind another app, the end of the recording is still noticed', (tester) async {
     await startShift(tester);
-    await tap(tester, 'record-route');
+    await openList(tester);
     await tap(tester, 'record-p1');
     roadApi.tripNow = recordingTrip();
     await tap(tester, 'record-start');
-    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
-      tester.binding.handleAppLifecycleStateChanged(s);
-    }
+    behind(tester);
     await wait(tester, 60);
     expect(tracking.recording, roadTripId);
     recordings.set(roadTripId, RecordingStatus.review);
@@ -159,16 +179,74 @@ void main() {
     roadApi.calls.clear();
     await wait(tester, 300);
     expect(roadApi.calls, isEmpty);
-    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
-      tester.binding.handleAppLifecycleStateChanged(s);
-    }
-    await tester.pumpAndSettle();
+    await inFront(tester);
     expect(roadApi.calls, isNotEmpty);
+  });
+
+  testWidgets('during a trip the row waits', (tester) async {
+    roadApi.tripNow = demoTrip(standing: true);
+    await startShift(tester);
+    controller.recording!.anyToRecord = true;
+    await tap(tester, 'road-shift-details');
+    expect(tester.widget<ListTile>(find.byKey(const Key('record-route'))).enabled, isFalse);
+    expect(findText('You can start when this trip is over.'), findsOneWidget);
+  });
+
+  testWidgets('planned in Office, and it starts behind another app: more often all the same', (tester) async {
+    recordings.set(roadTripId, RecordingStatus.recording);
+    roadApi
+      ..tripNow = recordingTrip(status: 'planned', reached: 0)
+      ..tripStatus = 'due';
+    await startShift(tester);
+    behind(tester);
+    roadApi
+      ..tripNow = recordingTrip()
+      ..tripStatus = 'running';
+    await wait(tester, 75);
+    expect(tracking.recording, roadTripId);
+    await inFront(tester);
+  });
+
+  testWidgets('the start is answered behind another app: its end is noticed all the same', (tester) async {
+    await startShift(tester);
+    await openList(tester);
+    await tap(tester, 'record-p1');
+    recordings.hold = Completer<void>();
+    await tester.tap(find.byKey(const Key('record-start')));
+    await tester.pump();
+    behind(tester);
+    roadApi.tripNow = recordingTrip();
+    recordings.hold!.complete();
+    await wait(tester, 30);
+    expect(tracking.recording, roadTripId);
+    recordings.set(roadTripId, RecordingStatus.review);
+    roadApi.tripNow = null;
+    await wait(tester, 75);
+    expect(tracking.recording, isNull);
+    await inFront(tester);
+  });
+
+  testWidgets('much of the way is not sent yet: the driver may wait or finish', (tester) async {
+    await startShift(tester, unsent: 300);
+    await openList(tester);
+    await tap(tester, 'record-p1');
+    roadApi.tripNow = recordingTrip(reached: 5, standing: true);
+    await tap(tester, 'record-start');
+    await tap(tester, 'road-finish-recording');
+    await tap(tester, 'end-trip-confirm');
+    await tap(tester, 'record-wait');
+    expect(shiftApi.calls.where((c) => c.startsWith('endTrip')), isEmpty);
+    await tap(tester, 'road-finish-recording');
+    await tap(tester, 'end-trip-confirm');
+    recordings.set(roadTripId, RecordingStatus.review);
+    roadApi.tripNow = null;
+    await tap(tester, 'record-end-anyway');
+    expect(find.byKey(const Key('recording-done')), findsOneWidget);
   });
 
   testWidgets('the shift ends: the usual pace; a new one does not take it over', (tester) async {
     await startShift(tester);
-    await tap(tester, 'record-route');
+    await openList(tester);
     await tap(tester, 'record-p1');
     await tap(tester, 'record-start');
     await controller.endShift();
