@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../check/system_check.dart';
 import '../car/car_screen.dart';
@@ -13,6 +12,7 @@ import '../tracking/permission_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'assistants_page.dart';
 import 'change_bus_screen.dart';
 import 'end_trip_flow.dart';
 import 'shift_controller.dart';
@@ -21,7 +21,7 @@ import 'shift_models.dart';
 import 'shift_texts.dart';
 
 /// During the shift: vehicle, since when, whether this phone sends
-/// positions, checklists, the join code for assistants, and the end.
+/// positions, checklists, the assistants and their join code, and the end.
 /// How soon after the start of a drive the automatic phone check counts the
 /// bus as standing (vehicle-app#122).
 const justStartedWithin = Duration(minutes: 2);
@@ -87,29 +87,6 @@ class ShiftScreen extends StatelessWidget {
     }
     controller.openSignIn();
   }
-
-  void _showJoinCode(BuildContext context, Shift shift) => showDialog<void>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(c.l10n.joinCodeTitle),
-      content: SizedBox(
-        width: 260,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Dark on white for any scanner, whatever the theme.
-            ColoredBox(
-              color: Colors.white,
-              child: QrImageView(data: JoinCode(shift.id).encode(), size: 240, padding: const EdgeInsets.all(12)),
-            ),
-            const SizedBox(height: 12),
-            Text(c.l10n.joinCodeBody, style: Theme.of(c).textTheme.bodyLarge),
-          ],
-        ),
-      ),
-      actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(c.l10n.closeButton))],
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -265,15 +242,7 @@ class ShiftScreen extends StatelessWidget {
                           MaterialPageRoute<bool>(builder: (_) => ChangeBusScreen(controller: c, permissions: permissions)),
                         ),
                       ),
-                    // Nobody can join a shift the server does not know yet.
-                    if (driver && !c.startWaiting)
-                      ListTile(
-                        leading: const TintIcon(Icons.qr_code),
-                        title: Text(l.joinCodeButton),
-                        subtitle: Text(l.joinCodeHint),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _showJoinCode(context, s),
-                      ),
+                    ...assistantRows(context, c, road),
                   ],
                 ),
               ),

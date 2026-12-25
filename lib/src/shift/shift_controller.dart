@@ -18,6 +18,7 @@ import 'shift_stream.dart';
 import 'shift_tracking.dart';
 import 'staff_card.dart' show CardSession;
 
+part 'shift_controller_assistants.dart';
 part 'shift_controller_outbox.dart';
 part 'shift_controller_session.dart';
 part 'shift_controller_shared.dart';
@@ -579,7 +580,12 @@ class ShiftController extends ChangeNotifier {
       }
       // Ended while the app was closed (or this person left its crew);
       // _ended also loads the check-in.
-      await _ended(s, byMe: false);
+      // Taken off the shift by its driver (server#35), an assistant no longer
+      // reads it: then the copy on the phone says which bus it was.
+      final user = api.userId;
+      final kept = s == null && user != null ? await _keptOpenShift(user) : null;
+      if (_entered != entered) return true;
+      await _ended(s ?? kept?.$1, byMe: false);
       return true;
     }
     final mine = await api.openShift(setup.operatorId);
@@ -736,6 +742,7 @@ class ShiftController extends ChangeNotifier {
     lastCheckOk = null;
     shift = null;
     crewRole = null;
+    assistants = const [];
     shiftKept = false;
     signInNeeded = false;
     trackingError = null;
@@ -909,11 +916,18 @@ class ShiftController extends ChangeNotifier {
     return r;
   });
 
-  /// Joins a shift as an assistant (scanned from the driver's phone).
-  Future<void> join(String shiftId) => _guarded(() async {
+  /// Who rides along on the driver's shift, as last read (server#35).
+  List<ShiftAssistant> assistants = const [];
+
+  /// Counts the reads of [assistants]: only the newest one is shown.
+  int _assistantReads = 0;
+
+  /// Joins a shift as an assistant: picked from [shiftsToJoin], or with the
+  /// [code] scanned from the driver's phone.
+  Future<void> join(String shiftId, {String? code}) => _guarded(() async {
     // A leave that waits goes first, so it never takes out this new join.
     await _sendBeforeStart();
-    final s = await api.joinShift(shiftId);
+    final s = await api.joinShift(shiftId, code: code);
     endedElsewhere = null;
     // The driver who scans their own code stays the driver.
     CrewRole role;
@@ -927,7 +941,10 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> _enterShift(Shift s, CrewRole r, {required bool resume}) async {
     _entered++;
-    if (shift?.id != s.id) lastCheckOk = null;
+    if (shift?.id != s.id) {
+      lastCheckOk = null;
+      assistants = const [];
+    }
     final unsent = await outbox.waitingStart(s.id) != null;
     // A shift started or joined here, not one restored after an app restart.
     // Without signal there is nothing to check yet.
@@ -961,6 +978,7 @@ class ShiftController extends ChangeNotifier {
     _startPolling();
     if (_held != null) unawaited(_releasePositions());
     unawaited(_keepEndChecklists(s));
+    if (!unsent) unawaited(readAssistants());
     notifyListeners();
   }
 
@@ -993,6 +1011,9 @@ class ShiftController extends ChangeNotifier {
     if (shift?.id != id || _inBackground) return;
     switch (e) {
       case ShiftStreamEvent.changed:
+        // A read or an action is on its way: read again after it, so that
+        // the second of two quick changes is not missed.
+        _changedMeanwhile = _busy || _checking;
         checkShift();
         unawaited(messages?.refresh());
       case ShiftStreamEvent.gone:
@@ -1004,6 +1025,15 @@ class ShiftController extends ChangeNotifier {
       case ShiftStreamEvent.down:
         break;
     }
+  }
+
+  bool _changedMeanwhile = false;
+
+  void _readMissedChange() {
+    // In the background: with [resume].
+    if (!_changedMeanwhile || _busy || _checking || _inBackground || _disposed) return;
+    _changedMeanwhile = false;
+    if (shift != null) unawaited(checkShift());
   }
 
   Future<void> _readAfterGone(String id) async {
@@ -1081,7 +1111,10 @@ class ShiftController extends ChangeNotifier {
     if (_sender.waiting) unawaited(sendWaiting());
     if (shift == null) unawaited(_watchIdle().then((_) => _checkInAgain()));
     if (shift == null || phase != ShiftPhase.inShift) return;
-    if (_checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) checkShift();
+    if (_changedMeanwhile || _checkedAt == null || _clock().difference(_checkedAt!) >= checkOnResumeAfter) {
+      _changedMeanwhile = _busy || _checking;
+      checkShift();
+    }
     if (_poll == null) _startPolling();
   }
 
@@ -1143,6 +1176,7 @@ class ShiftController extends ChangeNotifier {
         // the server answers (again at the next read if that fails).
         if (staff == null) await _loadStaff();
         unawaited(_keepEndChecklists(now));
+        unawaited(readAssistants());
         _tellServiceAppWatches();
         if (tracksShift && !tracking.running && trackingError == null) {
           if (!await tracking.start(serverUrl: _positionsUrl, deviceId: await deviceId())) {
@@ -1160,6 +1194,7 @@ class ShiftController extends ChangeNotifier {
       _checking = false;
     }
     notifyListeners();
+    _readMissedChange();
   }
 
   /// Ends the shift (the driver) or leaves it (an assistant). Run the
@@ -1252,6 +1287,7 @@ class ShiftController extends ChangeNotifier {
     if (tracking.running || tracksShift) await tracking.stop();
     shift = null;
     crewRole = null;
+    assistants = const [];
     shiftKept = false;
     signInNeeded = false;
     trackingError = null;
@@ -1327,6 +1363,7 @@ class ShiftController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      _readMissedChange();
       if (_planNewsWaits) unawaited(_planNews());
     }
   }

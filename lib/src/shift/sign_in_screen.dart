@@ -343,7 +343,10 @@ class EndedNotice extends StatelessWidget {
     final l = context.l10n;
     final s = shift;
     final at = s.endedAt == null ? '' : clockTime(context, s.endedAt!);
+    // Still running, without this person: the driver took them off
+    // (server#35), or they left on another phone.
     final text = switch (s.endedHow) {
+      _ when s.endedAt == null => l.shiftNoLongerOn(s.vehicleName),
       EndedHow.automatic => l.shiftEndedAutomatically(s.vehicleName, at),
       EndedHow.takeover => l.shiftEndedTakeover(s.vehicleName, at),
       _ => l.shiftEndedElsewhere(s.vehicleName, at),

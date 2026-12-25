@@ -285,7 +285,7 @@
     },
     {
       "entry_point": "code for assistants",
-      "parameter": "shift",
+      "parameter": "shift, code",
       "attacker_controllable": "yes",
       "component": "shift-app",
       "caller_must_enforce": "none — server checks join_shift",

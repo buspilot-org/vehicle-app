@@ -7,12 +7,12 @@ import '../l10n/l10n.dart';
 import '../messages/message_rows.dart';
 import '../messages/my_shifts_page.dart';
 import '../messages/notices_page.dart';
-import '../setup/qr_scan_screen.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../update/update_available_notice.dart';
 import 'booking_log_screen.dart';
+import 'join_shift_screen.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
 import 'shift_flows.dart';
@@ -41,35 +41,8 @@ class CheckInScreen extends StatelessWidget {
   Future<void> _start(BuildContext context, Vehicle v, {String? plannedShiftId}) =>
       startShiftFlow(context, controller: controller, vehicle: v, plannedShiftId: plannedShiftId, permissions: permissions);
 
-  Future<void> _join(BuildContext context) async {
-    if (controller.startInProgress || controller.busy) return;
-    controller.startInProgress = true;
-    try {
-      await _joinFlow(context);
-    } finally {
-      controller.startInProgress = false;
-    }
-  }
-
-  Future<void> _joinFlow(BuildContext context) async {
-    final l = context.l10n;
-    final text = await (scan ?? _openScanner)(context);
-    if (text == null || !context.mounted) return;
-    final code = JoinCode.tryParse(text);
-    if (code == null) {
-      showError(context, l.joinNotJoinCode);
-      return;
-    }
-    try {
-      await controller.join(code.shiftId);
-    } on ShiftApiException catch (e) {
-      // join_shift refuses an ended shift with P0001.
-      if (context.mounted) showError(context, e.error == ShiftApiError.refused ? l.errShiftNotOpen : apiErrorText(l, e));
-    }
-  }
-
-  static Future<String?> _openScanner(BuildContext context) => Navigator.of(context).push<String>(
-    MaterialPageRoute(builder: (c) => QrScanScreen(title: c.l10n.joinScanTitle, hint: c.l10n.joinScanHint)),
+  Future<void> _join(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => JoinShiftScreen(controller: controller, scan: scan)),
   );
 
   @override
@@ -227,9 +200,9 @@ class CheckInScreen extends StatelessWidget {
                 // A newer build is in the store (vehicle-app#103): a calm
                 // line after today's choices, never during a shift.
                 const UpdateAvailableNotice(),
-                // Joining scans the driver's QR code; a car screen has no
-                // camera and is the bus's own screen (vehicle-app#150), like
-                // a bus screen (vehicle-app#154).
+                // An assistant joins with a phone, their own or a shared one;
+                // a car screen is the bus's own screen (vehicle-app#150),
+                // like a bus screen (vehicle-app#154).
                 if (!carScreen && !c.busScreen) ...[
                   const SizedBox(height: 12),
                   SectionTitle(l.joinTitle),
@@ -240,7 +213,7 @@ class CheckInScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.qr_code_scanner),
+                      icon: const Icon(Icons.people_outline),
                       label: Text(l.joinButton),
                       onPressed: busy ? null : () => _join(context),
                     ),

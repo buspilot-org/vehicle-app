@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:76415764b5656c7cd9574a615cd96d55baa1fc72e9710ecd3bed9bf994386b74
+prose_version: threat-model.md@sha256:ee9fabdd17bf8ed8b20296adc86f7976afe162af249f73f77ca0ddf6402e50d0
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -298,7 +298,7 @@ entry_points:
 - id: code for assistants
   component: shift-app
   parameters:
-  - name: shift
+  - name: shift, code
     attacker_controllable: true
     control_kinds:
     - resource-name
@@ -1084,7 +1084,7 @@ outputs:
   invariants: []
   downstream_must_not_assume:
   - id: nma-code-for-assistants-qr-on-the-driver-s-p
-    statement: that it is secret
+    statement: that only the assistant it is shown to can use it
     provenance:
       kind: documented
       source: README "Code for a phone that stays in one bus"

@@ -11,6 +11,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 const operatorId = '11111111-1111-4111-8111-111111111111';
 const shiftId = '22222222-2222-4222-8222-222222222222';
+const joinCodeText = '33333333-3333-4333-8333-333333333333';
 const bus1 = Vehicle(id: 'v1', name: 'Bus 1');
 const bus2 = Vehicle(id: 'v2', name: 'Bus 2');
 const trackerBus = Vehicle(id: 'v3', name: 'Bus 3', signInRequired: false);
@@ -472,8 +473,65 @@ class FakeShiftApi implements ShiftApi {
   }
 
   @override
-  Future<Shift> joinShift(String id) async {
+  Future<List<JoinableShift>> shiftsToJoin(String operatorId) async {
+    calls.add('shiftsToJoin');
+    _needSession();
     _maybeFail();
+    await joinableGate?.future;
+    return joinable;
+  }
+
+  /// Holds [shiftsToJoin] until completed.
+  Completer<void>? joinableGate;
+
+  /// The answer of [shiftsToJoin].
+  List<JoinableShift> joinable = const [];
+
+  /// The code the server knows for each shift ([joinCode]).
+  String currentJoinCode = joinCodeText;
+
+  /// The code each join came with (null: picked from the list).
+  final List<(String, String?)> joins = [];
+
+  @override
+  Future<String> joinCode(String shiftId) async {
+    _needSession();
+    _maybeFail();
+    return currentJoinCode;
+  }
+
+  /// Who rides along ([assistants]), and who was taken off.
+  List<ShiftAssistant> riding = const [];
+  final List<String> removed = [];
+  int assistantsCalls = 0;
+
+  /// Holds [assistants] until completed.
+  Completer<void>? assistantsGate;
+
+  @override
+  Future<List<ShiftAssistant>> assistants(String shiftId) async {
+    assistantsCalls++;
+    _needConnection();
+    final answer = riding;
+    await assistantsGate?.future;
+    return answer;
+  }
+
+  @override
+  Future<void> removeAssistant(String shiftId, String userId) async {
+    _needSession();
+    _maybeFail();
+    removed.add(userId);
+    riding = [
+      for (final a in riding)
+        if (a.userId != userId) a,
+    ];
+  }
+
+  @override
+  Future<Shift> joinShift(String id, {String? code}) async {
+    _maybeFail();
+    joins.add((id, code));
     final s = shifts[id] ?? testShift(id: id, device: 'bpv-otherphone000000000000000000000000');
     shifts[id] = s;
     crew[id] ??= CrewRole.assistant;
