@@ -9,7 +9,7 @@ import 'package:buspilot_vehicle/src/map/geo_point.dart';
 import 'package:buspilot_vehicle/src/check/system_check.dart' show EngineCheckException;
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
-import 'package:buspilot_vehicle/src/shift/shift_api.dart' show MyShift;
+import 'package:buspilot_vehicle/src/shift/shift_api.dart' show MyShift, ShiftApiError, ShiftApiException;
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_home.dart';
 import 'package:buspilot_vehicle/src/shift/shift_models.dart';
@@ -218,6 +218,25 @@ void main() {
     expect(text('Start the drive on Bus 1'), findsNothing);
     // Nor in what is kept for a start without signal.
     expect(await SetupStore().keptCheckIn('u1'), allOf(isNotNull, isNot(contains('"id":"a"'))));
+  });
+
+  testWidgets('another plan while a start is on its way, which is then refused: read after it (vehicle-app#224)', (tester) async {
+    shiftApi.plans = [PlannedShift(id: 'a', startsAt: DateTime(2026, 11, 30, 8, 30), endsAt: DateTime(2026, 11, 30, 12), vehicle: bus1)];
+    api.shiftList = [testUpcoming('a')];
+    await pump(tester);
+    shiftApi.holdStarts();
+    final start = controller.requestStart(bus1, plannedShiftId: 'a').then<Object?>((r) => r, onError: (Object e) => e);
+    await tester.pump();
+    expect(controller.busy, isTrue);
+    shiftApi.plans = [];
+    api.shiftList = [];
+    await messages.shifts.refresh();
+    expect(controller.plans, isNotEmpty);
+    shiftApi.startGate!.completeError(const ShiftApiException(ShiftApiError.notAllowed));
+    await start;
+    await tester.pumpAndSettle();
+    expect(controller.phase, ShiftPhase.checkIn);
+    expect(controller.plans, isEmpty);
   });
 
   testWidgets('a tapped reminder reads the plan first: an old start page is brought up to date', (tester) async {

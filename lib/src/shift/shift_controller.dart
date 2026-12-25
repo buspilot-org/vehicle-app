@@ -57,9 +57,16 @@ class ShiftController extends ChangeNotifier {
        _deviceId = busScreenDeviceId,
        busScreen = busScreenDeviceId != null,
        outbox = outbox ?? ShiftOutbox(null, clock) {
-    messages?.onPlanNews = () async {
-      if (phase == ShiftPhase.checkIn && !busy) await _readAgain();
-    };
+    messages?.onPlanNews = _planNews;
+  }
+
+  /// News of the plan came while [busy]: read when that is over
+  /// (vehicle-app#224).
+  bool _planNewsWaits = false;
+
+  Future<void> _planNews() async {
+    _planNewsWaits = busy;
+    if (!_disposed && phase == ShiftPhase.checkIn && !busy) await _readAgain();
   }
 
   final ShiftApi api;
@@ -1320,6 +1327,7 @@ class ShiftController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      if (_planNewsWaits) unawaited(_planNews());
     }
   }
 

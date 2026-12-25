@@ -56,6 +56,23 @@ void main() {
     expect(told, 2);
   });
 
+  test('my shifts opened before the first answer is there: told when it is another plan', () async {
+    var told = 0;
+    m.onPlanNews = () async => told++;
+    api.shiftList = [testUpcoming('a')];
+    final first = api.shiftsGate = Completer<void>();
+    m.signedIn('u1');
+    await settle();
+    api
+      ..shiftsGate = null
+      ..shiftList = [testUpcoming('b')];
+    await m.shifts.refresh();
+    first.complete();
+    await settle();
+    expect(told, 1);
+    expect(m.shifts.shifts.single.id, 'b');
+  });
+
   test('the first read after one that failed counts as another plan', () async {
     var told = 0;
     m.onPlanNews = () async => told++;

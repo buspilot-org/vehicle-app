@@ -92,7 +92,8 @@ class CrewMessages extends ChangeNotifier {
 
   /// [userId] is signed in and works at the operator; called on every load.
   void signedIn(String userId) {
-    if (_user != userId) {
+    final other = _user != userId;
+    if (other) {
       // Until now nobody was known (the app just started, maybe without
       // signal): a tap on the notification and a note typed meanwhile are
       // this person's.
@@ -106,7 +107,8 @@ class CrewMessages extends ChangeNotifier {
       shifts.signedIn();
       notifyListeners();
     }
-    unawaited(refresh());
+    // The start page is read with the sign-in.
+    unawaited(refresh(startPageToo: other));
     unawaited(_register());
   }
 

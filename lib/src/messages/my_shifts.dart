@@ -135,8 +135,7 @@ class MyShifts extends ChangeNotifier {
     try {
       final v = await api.myShifts(operatorId);
       if (_turn != turn || _reads != read || _disposed) return;
-      // The first read after the sign-in comes with the start page's own.
-      final other = !startPageToo && (loaded || notLoaded) && !setEquals(_plan(shifts), _plan(v));
+      final other = !startPageToo && !setEquals(_plan(shifts), _plan(v));
       shifts = _unseen(v);
       loaded = true;
       notLoaded = false;
