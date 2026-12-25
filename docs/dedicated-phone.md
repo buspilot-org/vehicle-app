@@ -169,6 +169,7 @@ source, temperature, health as Android reports it, voltage, and charge cycles
 | 100 % on power for a long time | 6 hours |
 | Battery health not "good" | overheat, dead, over voltage, failure, cold |
 
-Thresholds are in `lib/src/device/device_health_config.dart`. Sending the
-warnings and battery values to the server is planned but not built yet. The
-battery values contain no personal data.
+Thresholds are in `lib/src/device/device_health_config.dart`. A phone that
+stays in one bus doesn't send the warnings and battery values to the server yet;
+a driver's phone does during a shift (README, "What runs in the background").
+The battery values contain no personal data.

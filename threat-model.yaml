@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:e73e82ae367d95b914a8a1bbc1692accdf6b23faa12bb9f1f5764e8fadf845a9
+prose_version: threat-model.md@sha256:8bd1d0a9b9e4d095735610534ac46da137ba748e37537e9c27058fa7b4723b52
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -534,7 +534,7 @@ contract_dimensions:
 - component: staff-sign-in
   dimension: reference-lifecycle
   status: claimed
-  conditions: a shelf phone signs out at the end of each shift; "set up again" signs out and forgets the operator
+  conditions: a shelf phone signs out at the end of each shift (up to 15 minutes later while photos are sent); "set up again" signs out and forgets the operator
   property_id: P-SHELF-PHONE-SIGNS-OUT
   provenance:
     kind: documented
@@ -1622,7 +1622,7 @@ properties_claimed:
   - info-leak
   provenance:
     kind: documented
-    source: 'lib/src/setup/service_config.dart comment: "must be for that service, its project and its engine"; lib/src/check/system_check.dart:493'
+    source: 'lib/src/setup/service_config.dart comment: "must be for that service, its project and its engine"; lib/src/check/system_check.dart:516'
 - id: P-DEVICE-ID-RANDOM
   kind: authentication
   components:
@@ -1659,7 +1659,7 @@ properties_claimed:
   - bus-screen
   - phone-setup
   tier: security-critical
-  conditions: a shelf phone signs out after each shift and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out
+  conditions: a shelf phone signs out after each shift (up to 15 minutes later while photos are sent) and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out
     and forgets a shared phone's secret
   violation_symptoms:
   - x-session-left-behind
@@ -1846,7 +1846,7 @@ properties_disclaimed:
   - shift-app
   - staff-sign-in
   statement: 'authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until
-    the shift ends on a shelf phone (or 15 minutes after the sign-in without one) and until "sign out" on a personal one; a checklist answer, the alcohol check included,
+    the shift ends on a shelf phone (or 15 minutes after the sign-in without one; P-SHELF-PHONE-SIGNS-OUT says when the sign-out can come later) and until "sign out" on a personal one; a checklist answer, the alcohol check included,
     names the signed-in person'
   conditions: 'shift-app, staff-sign-in. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical

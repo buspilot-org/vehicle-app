@@ -599,7 +599,7 @@
       "severity_tier": "security",
       "conditions": "in a build with a service, setup codes, typed setups and bus phone codes must name the service's Supabase and engine origins; the access token goes only to the service's engine; a changed position or engine address on the settings screen must be the service's engine (buspilot-org/vehicle-app#169)",
       "provenance": "documented",
-      "source": "lib/src/setup/service_config.dart comment: \"must be for that service, its project and its engine\"; lib/src/check/system_check.dart:493"
+      "source": "lib/src/setup/service_config.dart comment: \"must be for that service, its project and its engine\"; lib/src/check/system_check.dart:516"
     },
     {
       "property": "P-DEVICE-ID-RANDOM",
@@ -621,7 +621,7 @@
       "property": "P-SHELF-PHONE-SIGNS-OUT",
       "violation_symptom": "x-session-left-behind",
       "severity_tier": "security",
-      "conditions": "a shelf phone signs out after each shift and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out and forgets a shared phone's secret",
+      "conditions": "a shelf phone signs out after each shift (up to 15 minutes later while photos are sent) and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out and forgets a shared phone's secret",
       "provenance": "documented",
       "source": "README \"Shifts\", **Sign-in**; README \"First start: sign in first\", **Set up again**; lib/src/shift/bus_screen_api.dart header"
     },
