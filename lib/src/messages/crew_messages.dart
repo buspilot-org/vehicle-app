@@ -17,7 +17,9 @@ import 'push_service.dart';
 /// Everything is kept in memory only and dropped when the person signs out.
 class CrewMessages extends ChangeNotifier {
   CrewMessages({required this.api, required this.operatorId, required this.push, DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
-    shifts.addListener(notifyListeners);
+    shifts
+      ..addListener(notifyListeners)
+      ..onOtherPlan = () => unawaited(onPlanNews?.call());
     unawaited(_listen());
   }
 
@@ -30,8 +32,8 @@ class CrewMessages extends ChangeNotifier {
   final DateTime Function() _clock;
   final List<StreamSubscription<void>> _subs = [];
 
-  /// A push about the person's shifts came while the app is in front, or
-  /// they tapped one: today's plan may be another one. Done when it is read.
+  /// A push about the person's shifts came while the app is in front, they
+  /// tapped one, or [shifts] read another plan than before: today's plan may be another one. Done when it is read.
   Future<void> Function()? onPlanNews;
 
   Future<void> _listen() async {
@@ -40,7 +42,7 @@ class CrewMessages extends ChangeNotifier {
     _subs
       ..add(
         s.arrived.listen((news) {
-          unawaited(refresh());
+          unawaited(refresh(startPageToo: news == PushNews.plan));
           if (news == PushNews.plan) unawaited(onPlanNews?.call());
         }),
       )
@@ -55,7 +57,7 @@ class CrewMessages extends ChangeNotifier {
     if (_user == null && (_forgot || _left)) return;
     final turn = _turn;
     final known = _user != null;
-    unawaited(refresh());
+    unawaited(refresh(startPageToo: news != PushNews.notice));
     if (news != PushNews.notice) {
       final read = onPlanNews?.call();
       // Where a reminder leads depends on whether the shift is today.
@@ -90,7 +92,8 @@ class CrewMessages extends ChangeNotifier {
 
   /// [userId] is signed in and works at the operator; called on every load.
   void signedIn(String userId) {
-    if (_user != userId) {
+    final other = _user != userId;
+    if (other) {
       // Until now nobody was known (the app just started, maybe without
       // signal): a tap on the notification and a note typed meanwhile are
       // this person's.
@@ -104,7 +107,8 @@ class CrewMessages extends ChangeNotifier {
       shifts.signedIn();
       notifyListeners();
     }
-    unawaited(refresh());
+    // The start page is read with the sign-in.
+    unawaited(refresh(startPageToo: other));
     unawaited(_register());
   }
 
@@ -230,11 +234,11 @@ class CrewMessages extends ChangeNotifier {
   }
 
   /// Something changed (the shift's stream, a push, the app came back):
-  /// reads what is shown again.
-  Future<void> refresh() async {
+  /// reads what is shown again. [startPageToo]: see [MyShifts.refresh].
+  Future<void> refresh({bool startPageToo = false}) async {
     await Future.wait([
       _readNotices(),
-      shifts.refresh(),
+      shifts.refresh(startPageToo: startPageToo),
       _read(() => api.lateMessagesOn(operatorId), (v) => lateOn = v),
       if (_lateTrip case final trip?) _readLate(trip),
       if (_notesOf case final shift?) loadNotes(shift),

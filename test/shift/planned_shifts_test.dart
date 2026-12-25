@@ -1,4 +1,5 @@
 import 'package:buspilot_vehicle/src/shift/shift_api.dart';
+import 'package:buspilot_vehicle/src/shift/shift_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -37,6 +38,34 @@ void main() {
     expect(q['operator_id'], 'eq.op1');
     expect(q['user_id'], 'eq.u1');
     expect(q.containsKey('service_date'), isFalse);
+  });
+
+  test('the earliest first, checklists in the order of the office (vehicle-app#224)', () async {
+    // The client sorts descending unless it is told otherwise.
+    final asked = <Uri>[];
+    final client = SupabaseClient(
+      'https://db.example.org',
+      'key',
+      httpClient: MockClient((r) async {
+        asked.add(r.url);
+        return http.Response('[]', 200, request: r, headers: {'content-type': 'application/json'});
+      }),
+    );
+    addTearDown(client.dispose);
+    final api = _SignedIn(client);
+    final now = DateTime(2026, 11, 27, 8);
+    Future<String?> order(Future<Object?> Function() read) async {
+      asked.clear();
+      await read();
+      return asked.single.queryParameters['order'];
+    }
+
+    expect(await order(() => api.plannedShifts('op1', now)), 'starts_at.asc.nullslast');
+    expect(await order(() => api.bookings('op1', now)), 'starts_at.asc.nullslast');
+    const lists = 'sort_order.asc.nullslast,id.asc.nullslast';
+    expect(await order(() => api.checklistsById(['c1'])), lists);
+    expect(await order(() => api.checklistsFor('op1', 'v1', ChecklistMoment.shiftStart)), lists);
+    expect(await order(() => api.shiftChecklists('op1')), lists);
   });
 }
 

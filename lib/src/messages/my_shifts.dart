@@ -93,6 +93,10 @@ class MyShifts extends ChangeNotifier {
   /// Changes the person has not seen.
   int get changes => shifts.where((s) => s.change != null).length;
 
+  /// The plan is another one than at the last read: the start page shows
+  /// today's too (vehicle-app#224).
+  void Function()? onOtherPlan;
+
   /// Null until read.
   PushKinds? kinds;
 
@@ -122,16 +126,20 @@ class MyShifts extends ChangeNotifier {
     _saving = 0;
   }
 
-  Future<void> refresh() async {
+  /// [startPageToo]: the start page is read anyway, so [onOtherPlan] is not
+  /// called.
+  Future<void> refresh({bool startPageToo = false}) async {
     if (!_signedIn) return;
     final turn = _turn;
     final read = ++_reads;
     try {
       final v = await api.myShifts(operatorId);
       if (_turn != turn || _reads != read || _disposed) return;
+      final other = !startPageToo && !setEquals(_plan(shifts), _plan(v));
       shifts = _unseen(v);
       loaded = true;
       notLoaded = false;
+      if (other) onOtherPlan?.call();
     } on ShiftApiException catch (e) {
       if (_turn != turn || _reads != read || _disposed) return;
       notLoaded = true;
@@ -139,6 +147,12 @@ class MyShifts extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  /// What is planned, without what was cancelled and the marks.
+  static Set<Object> _plan(List<UpcomingShift> all) => {
+    for (final s in all)
+      if (!s.cancelled) (s.id, s.startsAt, s.endsAt, s.vehicleName, s.note),
+  };
 
   /// The changes [ids] were on the screen. Without signal they stay marked,
   /// until the next look.
