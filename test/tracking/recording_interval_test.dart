@@ -148,6 +148,8 @@ void main() {
   test('forgotten by an app that was closed hours ago', () async {
     final t = await open();
     await t.start(serverUrl: url, deviceId: id);
+    await t.setRecording('t1');
+    expect(traccar.interval, 2);
     await store.setRecording(KeptRecording('t1', DateTime.now().subtract(KeptRecording.keptFor)));
     final again = await open();
     expect(again.recording, isNull);

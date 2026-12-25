@@ -235,12 +235,13 @@ void main() {
     await tap(tester, 'road-finish-recording');
     await tap(tester, 'end-trip-confirm');
     await tap(tester, 'record-wait');
-    expect(shiftApi.calls.where((c) => c.startsWith('endTrip')), isEmpty);
+    expect(shiftApi.tripsEnded, isEmpty);
     await tap(tester, 'road-finish-recording');
     await tap(tester, 'end-trip-confirm');
     recordings.set(roadTripId, RecordingStatus.review);
     roadApi.tripNow = null;
     await tap(tester, 'record-end-anyway');
+    expect(shiftApi.tripsEnded, hasLength(1));
     expect(find.byKey(const Key('recording-done')), findsOneWidget);
   });
 

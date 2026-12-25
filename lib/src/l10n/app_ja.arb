@@ -870,7 +870,7 @@
   "recordCancelRow": "今回は記録しない",
   "recordEndTitle": "ここで記録を終えますか？",
   "recordEndBody": "ここまで走った道が事務所に届きます。この経路は、いつでももう一度記録できます。",
-  "recordCancelTitle": "今回は記録しませんか？",
+  "recordCancelTitle": "今回は記録をやめますか？",
   "recordCancelBody": "まだ何も記録していません。",
   "recordCancelConfirm": "記録しない",
   "recordCancelled": "記録を取りやめました。いつでももう一度始められます。",

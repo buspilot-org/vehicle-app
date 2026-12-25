@@ -208,7 +208,7 @@ Roles, as this model uses them *(maintainer, 2026-12)*:
 | Family | Representative entry point | Touches outside the process | In model |
 | --- | --- | --- | --- |
 | `staff-sign-in` | `lib/src/shift/sign_in_screen.dart` (email code), `lib/src/shift/staff_card.dart` and `lib/src/shift/staff_card_sign_in.dart` (staff card and PIN on a registered shared phone), `lib/src/shift/staff_card_pin_change.dart` and `lib/src/shift/change_pin_screen.dart` (change the PIN), `lib/src/setup/account_sign_in_screen.dart` (sign in first), `lib/src/shift/review_sign_in_screen.dart`, the captcha web view (`lib/src/ui/captcha_view.dart`); the session kept by `supabase_flutter` | Supabase Auth; the `card-sign-in` Edge Function; the captcha page and Cloudflare's challenge frames | yes |
-| `shift-app` | `lib/src/shift/` (check-in, takeover, checklists with the alcohol check, assistants joining, end of shift), `lib/src/road/` and `lib/src/check/` (the Engine's trip and system-check reads), `lib/src/update/` (the minimum build) | the Supabase project (Data API, RPCs), the Engine's `/v1/live/…` and `/v1/staff/…` routes, the map hosts | yes |
+| `shift-app` | `lib/src/shift/` (check-in, takeover, checklists with the alcohol check, assistants joining, end of shift), `lib/src/road/` and `lib/src/check/` (the Engine's trip and system-check reads), `lib/src/recording/` (starting a drive that records a route's line), `lib/src/update/` (the minimum build) | the Supabase project (Data API, RPCs), the Engine's `/v1/live/…` and `/v1/staff/…` routes, the map hosts | yes |
 | `phone-setup` | `lib/src/setup/` (the setup code, the build's service, the bus phone code, typing by hand), `lib/src/config/` (the settings), the QR scanner | the setup's Supabase project, only to register a shared phone (`register-shared-phone`); else none at setup; the values decide every later connection | yes |
 | `position-sending` | `lib/src/tracking/` (the Traccar Client SDK, the app's own background service, the shift watch, the permission screen) | the Engine's `/v1/positions`; Supabase `tracking_shift_open` | yes |
 | `bus-screen` | `lib/src/shift/bus_screen.dart`, `lib/src/shift/bus_screen_api.dart`: the code from Office, today's crew list, the `bus_*` functions | the build's Supabase project (`bus-screen-sign-in`, `bus_*` RPCs) | yes |
@@ -248,7 +248,7 @@ Roles, as this model uses them *(maintainer, 2026-12)*:
   "What it does (planned)"; README "Shifts", **Tracking ID**)*: the
   tag events on the Engine (its vehicle event route takes only a shift
   phone's health, server#35), trips started from the schedule,
-  recording a route, the boarding check with Bluetooth tags, iPhone builds
+  the boarding check with Bluetooth tags, iPhone builds
   (buspilot-org/vehicle-app#24). A report about them is a §1.16 trigger once they exist.
 - **The rights of the operator's own staff towards the operator**: which
   person gets which role, and who is planned on which bus, is the operator's
@@ -393,7 +393,7 @@ modeled tree.
   also after a sign-out it keeps that a person's start check failed, which
   counts for 24 hours (`lib/src/shift/kept_check_in.dart`); the SDK's
   SQLite position buffer; the event queue file in the app support folder
-  (`lib/src/tracking/companion_task_handler.dart:112`); the kiosk flag in the
+  (`lib/src/tracking/companion_task_handler.dart:113`); the kiosk flag in the
   native preferences `buspilot_device`; on a car screen the map style and
   tile cache in the app's cache folder *(documented,
   `lib/src/setup/setup_store.dart` header; `lib/src/events/jsonl_queue.dart`
@@ -795,7 +795,7 @@ Revise the model when any of these happens:
   check of the hosts in builds without a service, on the setup screens or
   the settings screen.
 - Tag events on the Engine's vehicle event route, tag scanning for the boarding check,
-  trips started from the schedule, route recording.
+  trips started from the schedule.
 - A new platform: an iPhone build, a car screen on Play or in production.
 - A change to the release path: branch protection, a release workflow, a
   second uploader, a new track.

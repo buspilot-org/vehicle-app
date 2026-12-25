@@ -2845,7 +2845,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recordEndBody => 'ここまで走った道が事務所に届きます。この経路は、いつでももう一度記録できます。';
 
   @override
-  String get recordCancelTitle => '今回は記録しませんか？';
+  String get recordCancelTitle => '今回は記録をやめますか？';
 
   @override
   String get recordCancelBody => 'まだ何も記録していません。';

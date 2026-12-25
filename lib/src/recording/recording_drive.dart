@@ -167,6 +167,8 @@ class RecordingDrive extends ChangeNotifier {
       _of = key;
     }
     final waiting = _waiting;
+    // After this trip the engine may need a moment again.
+    if (trip != null && waiting != null) _seenAt = null;
     // The other trip runs still: nothing to ask.
     final before = _current?.tripId ?? tracking.recording ?? (trip == null ? waiting : null);
     if (trip == null || trip.id != before) {

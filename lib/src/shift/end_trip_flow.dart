@@ -4,6 +4,7 @@ import '../l10n/l10n.dart';
 import '../road/road_controller.dart';
 import 'shift_api.dart';
 import 'shift_controller.dart';
+import 'shift_models.dart' show CrewRole;
 import 'shift_texts.dart';
 
 /// Why the crew ends a trip early; the server's `trip_end_reason`.
@@ -44,24 +45,29 @@ Future<void> endTripFlow(BuildContext context, ShiftController controller, RoadC
   if (choice == null) return;
   // The trip started, ended or changed while the dialog was open: what it
   // said no longer holds. Nothing is ended; the driver looks again.
-  final now = road.trip;
-  if (now == null || now.id != trip.id || now.active != running) {
+  bool changed() {
+    final now = road.trip;
+    if (now != null && now.id == trip.id && now.active == running) return false;
     messenger.showSnackBar(SnackBar(content: Text(l.endTripChanged)));
-    return;
+    return true;
   }
+
+  if (changed()) return;
   // Back in signal, the way driven without it goes out first: what comes
   // after the end may no longer count for the line.
   if (recorded && running && (await road.countPositions?.call().catchError((_) => null) ?? 0) > maxUnsentAtRecordingEnd) {
     if (!context.mounted) return;
     final anyway = await showDialog<bool>(context: context, builder: (_) => const _StillSendingDialog());
-    if (anyway != true) return;
+    if (anyway != true || changed()) return;
   }
   try {
     final status = await controller.endTripEarly(trip.id, reason: choice.reason?.wire);
     road.tripEnded(trip.id);
-    // The shift screen says thanks for a recording (RecordingDrive.done).
-    if (!(recorded && const {'ended', 'completed'}.contains(status))) {
+    final thanks = recorded && const {'ended', 'completed'}.contains(status);
+    // The driver's shift screen says it (recordingNotices).
+    if (!thanks || controller.crewRole != CrewRole.driver) {
       messenger.showSnackBar(SnackBar(content: Text(switch (status) {
+        _ when thanks => l.recordThanks,
         'cancelled' when recorded => l.recordCancelled,
         'cancelled' => l.endTripDoneCancelled,
         'completed' => l.endTripDoneCompleted,

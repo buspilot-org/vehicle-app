@@ -107,6 +107,12 @@ void main() {
     await drive.tripSeen(recordingTrip(id: 'rec'), known: true);
     expect(tracking.recording, 'rec');
     await drive.tripSeen(demoTrip(), known: true);
+    // Two other trips with a moment between them.
+    await drive.tripSeen(null, known: true);
+    await drive.tripSeen(demoTrip(), known: true);
+    now = now.add(const Duration(hours: 1));
+    await drive.tripSeen(null, known: true);
+    expect(drive.follows, isTrue);
     api.set('rec', RecordingStatus.discarded);
     await drive.tripSeen(null, known: true);
     expect(drive.follows, isFalse);
