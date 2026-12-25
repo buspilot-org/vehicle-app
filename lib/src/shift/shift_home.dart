@@ -18,6 +18,7 @@ import '../road/kept_trip.dart';
 import '../road/on_road_screen.dart';
 import '../road/road_api.dart';
 import '../road/road_controller.dart';
+import '../road/road_trip.dart' show RingMode;
 import '../setup/setup_payload.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/crew_menu.dart';
@@ -27,6 +28,7 @@ import '../update/update_gate.dart';
 import '../update/whats_new.dart';
 import 'change_pin_screen.dart';
 import 'check_in_screen.dart';
+import 'end_trip_flow.dart';
 import 'name_dialog.dart';
 import 'shift_api.dart';
 import 'shift_flows.dart' show openPhoneCheck, showError;
@@ -197,10 +199,27 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     });
   }
 
+  /// The app is behind another one, or the screen is off.
+  bool _behind = false;
+
+  /// A drive that records a route's line must be followed here too: when it
+  /// starts the positions come more often, and when it ends no longer
+  /// (vehicle-app#228).
+  bool get _followsBehind => _c.recording?.follows ?? false;
+
+  void _followBehind() {
+    final road = _road;
+    if (road == null) return;
+    if (!road.polling) road.start();
+    road.followBehind();
+  }
+
   void _syncRoad() {
     _messagesChanged();
     _closeAfterIdleSignOut();
     _sync(rebuild: true);
+    // Its start was answered after the app went behind another one.
+    if (_behind && _followsBehind && !(_road?.polling ?? true)) _followBehind();
   }
 
   /// A shared phone signed out by itself (vehicle-app#204): what that person
@@ -260,6 +279,21 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   void _roadChanged() {
     final road = _road;
+    final recording = _c.recording;
+    if (road != null && recording != null) {
+      final view = road.view;
+      unawaited(
+        recording
+            .tripSeen(
+              road.trip,
+              known: !road.offline && road.check != null && road.keptAt == null,
+              atLastStop: view?.ring == RingMode.lastStop,
+            )
+            .then((_) {
+              if (_behind && !_followsBehind) _road?.pause();
+            }),
+      );
+    }
     _c.messages?.showTrip(road?.trip?.id);
     final check = road?.check;
     if (check != null && !identical(check, _toldCheck)) {
@@ -370,6 +404,7 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _behind = false;
       _c.resume();
       _road?.start();
     }
@@ -377,7 +412,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
       _c.pause();
       // A car screen keeps following the trip behind another app: the
       // driver's screen shows it (vehicle-app#152), and the car has power.
-      if (!carScreen) _road?.pause();
+      if (carScreen) return;
+      _behind = true;
+      _followsBehind ? _followBehind() : _road?.pause();
     }
   }
 
@@ -596,6 +633,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
           ShiftPhase.inShift when _showRoad => OnRoadScreen(
             key: const Key('on-road'),
             controller: _road!,
+            recording: _c.recording?.ofTrip(_road!.trip),
+            onFinishRecording: _c.crewRole == CrewRole.driver ? () => endTripFlow(context, _c, _road!) : null,
             keepScreenOn: widget.keepScreenOn,
             dimScreen: widget.dimScreen,
             charging: widget.charging,

@@ -224,6 +224,7 @@ class SystemCheckRunner extends ChangeNotifier {
     this.shiftId,
     this.atStop = false,
     this.practice = false,
+    this.recording,
     DateTime Function()? clock,
     this.pollInterval = const Duration(seconds: 3),
     this.receiveTimeout = const Duration(seconds: 20),
@@ -249,6 +250,10 @@ class SystemCheckRunner extends ChangeNotifier {
   /// tell before a drive (location, connection, battery). No test position,
   /// nothing about a trip or riders, nothing saved.
   final bool practice;
+
+  /// Whether a trip is a drive that records a route's line
+  /// (vehicle-app#228): riders never see it, and nothing is to be fixed.
+  final Future<bool> Function(String tripId)? recording;
   final String language;
   final DateTime Function() _clock;
   final Duration pollInterval;
@@ -386,7 +391,10 @@ class SystemCheckRunner extends ChangeNotifier {
         case 'visible':
           _set(CheckItem.riders, CheckState.ok);
         case 'not_visible':
-          _set(CheckItem.riders, CheckState.warn, problem: CheckProblem.ridersCantSee);
+          final id = engine.tripInstanceId;
+          final hidden = id != null && (await recording?.call(id) ?? false);
+          if (_disposed) return;
+          _set(CheckItem.riders, hidden ? CheckState.skipped : CheckState.warn, problem: hidden ? null : CheckProblem.ridersCantSee);
         default:
           // No trip, or the engine cannot tell right now.
           _set(CheckItem.riders, CheckState.skipped);

@@ -3002,4 +3002,128 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signInNoteWaits =>
       'A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days.';
+
+  @override
+  String get recordRow => 'Record a route';
+
+  @override
+  String get recordRowHint => 'Drive once so that the line shows on the map';
+
+  @override
+  String get recordRowAfterTrip => 'You can start when this trip is over.';
+
+  @override
+  String get recordTitle => 'Record a route';
+
+  @override
+  String get recordListBody =>
+      'These routes have no line on the map yet. Which one do you drive?';
+
+  @override
+  String get recordListEmpty =>
+      'Every route has its line on the map. There is nothing to record.';
+
+  @override
+  String get recordInReview => 'Already driven. The office checks the line.';
+
+  @override
+  String recordFromTo(String first, String last) {
+    return 'From $first to $last';
+  }
+
+  @override
+  String get recordHow =>
+      'Drive your usual way once, from the first stop to the last.';
+
+  @override
+  String get recordHowPace =>
+      'Drive as you always do. You can stop and wait whenever you need to.';
+
+  @override
+  String get recordHowRiders => 'Riders don\'t see this drive.';
+
+  @override
+  String get recordHowSignal =>
+      'Without signal, this phone keeps the way and sends it later.';
+
+  @override
+  String get recordStart => 'Start recording';
+
+  @override
+  String get recordStartHint => 'Tap it before you leave the first stop.';
+
+  @override
+  String recordHeading(String route) {
+    return 'Route recording: $route';
+  }
+
+  @override
+  String get recordHeadingOnly => 'Route recording';
+
+  @override
+  String get recordPlanned =>
+      'The office has planned a route recording for this bus.';
+
+  @override
+  String get recordPlannedOpen => 'See how it works';
+
+  @override
+  String get recordNoLonger =>
+      'This route can\'t be recorded right now. Please ask the office.';
+
+  @override
+  String get recordNeedsSignal =>
+      'Starting needs signal. Please try again where there is signal.';
+
+  @override
+  String get recordEnd => 'Finish the recording';
+
+  @override
+  String get recordEndHint => 'At the last stop, or whenever you want to stop';
+
+  @override
+  String get recordCancelHint => 'The recording has not begun yet';
+
+  @override
+  String get recordCancelRow => 'Record it another time';
+
+  @override
+  String get recordEndTitle => 'Finish the recording here?';
+
+  @override
+  String get recordEndBody =>
+      'The office gets the way you drove up to here. You can record this route again at any time.';
+
+  @override
+  String get recordCancelTitle => 'Leave this recording for another time?';
+
+  @override
+  String get recordCancelBody => 'Nothing has been recorded yet.';
+
+  @override
+  String get recordCancelConfirm => 'Another time';
+
+  @override
+  String get recordCancelled =>
+      'The recording is taken off. You can start it again at any time.';
+
+  @override
+  String get recordThanks => 'Thank you. The office checks the line now.';
+
+  @override
+  String get recordSendingTitle => 'The way is still being sent';
+
+  @override
+  String get recordSendingBody =>
+      'If you finish now, a part may be missing. You can also leave it: the recording finishes by itself when the bus leaves the last stop.';
+
+  @override
+  String get recordSendingWait => 'Wait';
+
+  @override
+  String get recordSendingAnyway => 'Finish now';
+
+  @override
+  String get recordBeginsByItself =>
+      'The recording begins by itself. If another trip is planned now, it begins after that trip.';
 }

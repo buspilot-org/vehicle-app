@@ -575,6 +575,7 @@ Future<void> openPhoneCheck(
     vehicleId: s.vehicleId!,
     shiftId: s.id,
     tracksShift: controller.tracksShift,
+    recording: controller.recording?.isRecording,
     language: Localizations.localeOf(context).languageCode,
   );
   await Navigator.of(context).push(

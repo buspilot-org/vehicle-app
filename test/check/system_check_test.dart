@@ -190,6 +190,28 @@ void main() {
       expect(r.row(CheckItem.riders).problem, CheckProblem.ridersCantSee);
     });
 
+    test('riders do not see a drive that records a line: nothing to fix (vehicle-app#228)', () async {
+      for (final (known, state) in [(true, CheckState.skipped), (false, CheckState.warn)]) {
+        final r = SystemCheckRunner(
+          api: FakeCheckApi([
+            EngineCheck.fromJson(const {
+              'vehicle': {
+                'trip': {'status': 'due', 'tripInstanceId': 't1'},
+                'riders': {'status': 'not_visible'},
+              },
+            }, 'ja'),
+          ]),
+          phone: FakePhone(),
+          vehicleId: 'v1',
+          tracksShift: false,
+          language: 'ja',
+          recording: (id) async => known && id == 't1',
+        );
+        await r.run();
+        expect(r.row(CheckItem.riders).state, state);
+      }
+    });
+
     test('crew mode, the bus phone is quiet: ask the driver', () async {
       final r = runner(FakeCheckApi([engine(position: 'none', from: null)]), FakePhone(), tracks: false);
       await r.run();

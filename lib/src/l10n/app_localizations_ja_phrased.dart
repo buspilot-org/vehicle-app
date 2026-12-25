@@ -2521,4 +2521,112 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get signInNoteWaits => _p(super.signInNoteWaits);
+
+  @override
+  String get recordRow => _p(super.recordRow);
+
+  @override
+  String get recordRowHint => _p(super.recordRowHint);
+
+  @override
+  String get recordRowAfterTrip => _p(super.recordRowAfterTrip);
+
+  @override
+  String get recordTitle => _p(super.recordTitle);
+
+  @override
+  String get recordListBody => _p(super.recordListBody);
+
+  @override
+  String get recordListEmpty => _p(super.recordListEmpty);
+
+  @override
+  String get recordInReview => _p(super.recordInReview);
+
+  @override
+  String recordFromTo(String first, String last) => _p(super.recordFromTo(first, last));
+
+  @override
+  String get recordHow => _p(super.recordHow);
+
+  @override
+  String get recordHowPace => _p(super.recordHowPace);
+
+  @override
+  String get recordHowRiders => _p(super.recordHowRiders);
+
+  @override
+  String get recordHowSignal => _p(super.recordHowSignal);
+
+  @override
+  String get recordStart => _p(super.recordStart);
+
+  @override
+  String get recordStartHint => _p(super.recordStartHint);
+
+  @override
+  String recordHeading(String route) => _p(super.recordHeading(route));
+
+  @override
+  String get recordHeadingOnly => _p(super.recordHeadingOnly);
+
+  @override
+  String get recordPlanned => _p(super.recordPlanned);
+
+  @override
+  String get recordPlannedOpen => _p(super.recordPlannedOpen);
+
+  @override
+  String get recordNoLonger => _p(super.recordNoLonger);
+
+  @override
+  String get recordNeedsSignal => _p(super.recordNeedsSignal);
+
+  @override
+  String get recordEnd => _p(super.recordEnd);
+
+  @override
+  String get recordEndHint => _p(super.recordEndHint);
+
+  @override
+  String get recordCancelHint => _p(super.recordCancelHint);
+
+  @override
+  String get recordCancelRow => _p(super.recordCancelRow);
+
+  @override
+  String get recordEndTitle => _p(super.recordEndTitle);
+
+  @override
+  String get recordEndBody => _p(super.recordEndBody);
+
+  @override
+  String get recordCancelTitle => _p(super.recordCancelTitle);
+
+  @override
+  String get recordCancelBody => _p(super.recordCancelBody);
+
+  @override
+  String get recordCancelConfirm => _p(super.recordCancelConfirm);
+
+  @override
+  String get recordCancelled => _p(super.recordCancelled);
+
+  @override
+  String get recordThanks => _p(super.recordThanks);
+
+  @override
+  String get recordSendingTitle => _p(super.recordSendingTitle);
+
+  @override
+  String get recordSendingBody => _p(super.recordSendingBody);
+
+  @override
+  String get recordSendingWait => _p(super.recordSendingWait);
+
+  @override
+  String get recordSendingAnyway => _p(super.recordSendingAnyway);
+
+  @override
+  String get recordBeginsByItself => _p(super.recordBeginsByItself);
 }

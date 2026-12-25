@@ -20,6 +20,8 @@ class ConfigStore {
   static const _kDistance = 'tracking.distanceFilterMeters';
   static const _kEnabled = 'tracking.enabled';
   static const _kServiceVersion = 'tracking.serviceVersion';
+  static const _kRecordingTrip = 'tracking.recordingTrip';
+  static const _kRecordingSeen = 'tracking.recordingSeenAt';
   static const _kAccuracy = 'tracking.accuracy';
   static const _kStopDetection = 'tracking.stopDetection';
   static const _kStopTimeout = 'tracking.stopTimeoutSeconds';
@@ -94,10 +96,47 @@ class ConfigStore {
   Future<void> setTrackingEnabled(bool enabled) =>
       _prefs.setBool(_kEnabled, enabled);
 
+  /// The drive that records a route's line, while this phone sends its
+  /// positions more often for it (vehicle-app#228), and when the app last
+  /// looked after it. Not one of the settings: those stay as they are.
+  Future<KeptRecording?> recording() async {
+    final trip = await _prefs.getString(_kRecordingTrip);
+    if (trip == null) return null;
+    return KeptRecording(trip, DateTime.fromMillisecondsSinceEpoch(await _prefs.getInt(_kRecordingSeen) ?? 0));
+  }
+
+  Future<void> setRecording(KeptRecording? r) async {
+    if (r == null) {
+      await _prefs.remove(_kRecordingTrip);
+      await _prefs.remove(_kRecordingSeen);
+      return;
+    }
+    // The time first: a trip without one would count as long forgotten.
+    await _prefs.setInt(_kRecordingSeen, r.seenAt.millisecondsSinceEpoch);
+    await _prefs.setString(_kRecordingTrip, r.tripId);
+  }
+
   /// Version of the background service setup that was last started (see
   /// `TrackingController`); null before this was recorded.
   Future<int?> serviceVersion() => _prefs.getInt(_kServiceVersion);
 
   Future<void> setServiceVersion(int version) =>
       _prefs.setInt(_kServiceVersion, version);
+}
+
+/// See [ConfigStore.recording].
+class KeptRecording {
+  const KeptRecording(this.tripId, this.seenAt);
+
+  final String tripId;
+  final DateTime seenAt;
+
+  /// The app writes [seenAt] again at most this often.
+  static const seenEvery = Duration(minutes: 5);
+
+  /// Without the app (closed on the way) nobody learns that the drive is
+  /// over: after this long the positions come at the usual pace again.
+  static const keptFor = Duration(hours: 3);
+
+  bool forgotten(DateTime now) => now.difference(seenAt).abs() >= keptFor;
 }

@@ -20,6 +20,7 @@ import 'check/system_check.dart';
 import 'check/system_check_api.dart';
 import 'device/device_channel.dart';
 import 'device/sending_info.dart';
+import 'recording/recording_api.dart';
 import 'road/kept_trip.dart';
 import 'road/road_api.dart';
 import 'setup/account_sign_in_screen.dart';
@@ -276,6 +277,7 @@ class _AppHomeState extends State<AppHome> {
         operatorId: setup.operatorId,
         push: _push,
       ),
+      recordings: SupabaseRecordingApi(Supabase.instance.client, tokens: tokens),
       askShiftOpen: ShiftWatch(setup: _store, config: widget.trackingController.store).check,
       shiftFollowed: _shiftFollowed(setup),
       stream: _shiftStream(setup, tokens),
