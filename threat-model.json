@@ -599,7 +599,7 @@
       "severity_tier": "security",
       "conditions": "in a build with a service, setup codes, typed setups and bus phone codes must name the service's Supabase and engine origins; the access token goes only to the service's engine; a changed position or engine address on the settings screen must be the service's engine (buspilot-org/vehicle-app#169)",
       "provenance": "documented",
-      "source": "lib/src/setup/service_config.dart comment: \"must be for that service, its project and its engine\"; lib/src/check/system_check.dart:493"
+      "source": "lib/src/setup/service_config.dart comment: \"must be for that service, its project and its engine\"; lib/src/check/system_check.dart:516"
     },
     {
       "property": "P-DEVICE-ID-RANDOM",

@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:b01c3b5c4c2c2c381957540170bf4c73c1546cf12e6d5ea55763689bfbcfcd47
+prose_version: threat-model.md@sha256:8bd1d0a9b9e4d095735610534ac46da137ba748e37537e9c27058fa7b4723b52
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -1622,7 +1622,7 @@ properties_claimed:
   - info-leak
   provenance:
     kind: documented
-    source: 'lib/src/setup/service_config.dart comment: "must be for that service, its project and its engine"; lib/src/check/system_check.dart:493'
+    source: 'lib/src/setup/service_config.dart comment: "must be for that service, its project and its engine"; lib/src/check/system_check.dart:516'
 - id: P-DEVICE-ID-RANDOM
   kind: authentication
   components:
@@ -1846,7 +1846,7 @@ properties_disclaimed:
   - shift-app
   - staff-sign-in
   statement: 'authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until
-    the shift ends on a shelf phone (up to 15 minutes later while photos of a check are sent, or 15 minutes after the sign-in without a shift) and until "sign out" on a personal one; a checklist answer, the alcohol check included,
+    the shift ends on a shelf phone (or 15 minutes after the sign-in without one; P-SHELF-PHONE-SIGNS-OUT says when the sign-out can come later) and until "sign out" on a personal one; a checklist answer, the alcohol check included,
     names the signed-in person'
   conditions: 'shift-app, staff-sign-in. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical
