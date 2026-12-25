@@ -1,7 +1,7 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:9b552f102466c5fa677e6c4e245d52764c7f520067432e7d4944cdc12eeb9723
+prose_version: threat-model.md@sha256:6d37cd1e2bd956591b67f59ebadf705fd32d3180fccdfb8949e54debee808df7
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -534,7 +534,7 @@ contract_dimensions:
 - component: staff-sign-in
   dimension: reference-lifecycle
   status: claimed
-  conditions: a shelf phone signs out at the end of each shift; "set up again" signs out and forgets the operator
+  conditions: a shelf phone signs out at the end of each shift (up to 15 minutes later while photos are sent); "set up again" signs out and forgets the operator
   property_id: P-SHELF-PHONE-SIGNS-OUT
   provenance:
     kind: documented
@@ -1659,7 +1659,7 @@ properties_claimed:
   - bus-screen
   - phone-setup
   tier: security-critical
-  conditions: a shelf phone signs out after each shift and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out
+  conditions: a shelf phone signs out after each shift (up to 15 minutes later while photos are sent) and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out
     and forgets a shared phone's secret
   violation_symptoms:
   - x-session-left-behind
@@ -1846,7 +1846,7 @@ properties_disclaimed:
   - shift-app
   - staff-sign-in
   statement: 'authentication of the person at a phone that is signed in: whoever holds it acts as the person signed in, until
-    the shift ends on a shelf phone (or 15 minutes after the sign-in without one) and until "sign out" on a personal one; a checklist answer, the alcohol check included,
+    the shift ends on a shelf phone (up to 15 minutes later while photos of a check are sent, or 15 minutes after the sign-in without a shift) and until "sign out" on a personal one; a checklist answer, the alcohol check included,
     names the signed-in person'
   conditions: 'shift-app, staff-sign-in. Basis: stated, by maintainer ruling 2026-12'
   tier: security-critical

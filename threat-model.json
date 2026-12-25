@@ -621,7 +621,7 @@
       "property": "P-SHELF-PHONE-SIGNS-OUT",
       "violation_symptom": "x-session-left-behind",
       "severity_tier": "security",
-      "conditions": "a shelf phone signs out after each shift and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out and forgets a shared phone's secret",
+      "conditions": "a shelf phone signs out after each shift (up to 15 minutes later while photos are sent) and when none starts within 15 minutes after the sign-in; a bus screen forgets the person picked; set up again signs out and forgets a shared phone's secret",
       "provenance": "documented",
       "source": "README \"Shifts\", **Sign-in**; README \"First start: sign in first\", **Set up again**; lib/src/shift/bus_screen_api.dart header"
     },
