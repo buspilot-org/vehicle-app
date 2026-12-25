@@ -45,6 +45,16 @@ class FakeShiftApi implements ShiftApi {
   List<StartShiftResult Function(StartCall call)> startAnswers = [];
   final List<StartCall> startCalls = [];
 
+  /// Holds the answers of [openShift] until completed.
+  Completer<void> holdOpenShift() => _openShiftGate = Completer<void>();
+  Completer<void>? _openShiftGate;
+
+  /// Thrown by [submitChecklist], when set.
+  ShiftApiException? submitError;
+
+  /// From now on [startShift] never answers.
+  void holdStarts() => startGate = Completer<void>();
+
   /// Holds the answers of [startShift] until completed.
   Completer<void>? startGate;
   final List<String> givenUpSessions = [];
@@ -95,6 +105,9 @@ class FakeShiftApi implements ShiftApi {
   /// work (a reply lost on the way back).
   bool loseNextReply = false;
 
+  /// The shift each run ID was sent with.
+  final Map<String, String?> runShifts = {};
+
   /// Results of submit_checklist by run ID (sent again: the first one).
   final Map<String, ChecklistResult> _runs = {};
 
@@ -116,6 +129,19 @@ class FakeShiftApi implements ShiftApi {
     if (offline && user != null) throw const ShiftApiException(ShiftApiError.network);
     if (user == null || sessionRefused) throw const ShiftApiException(ShiftApiError.signedOut);
   }
+
+  /// As the real server: a shift it does not know is refused, and the ID made
+  /// on the phone becomes the shift's.
+  bool strict = false;
+  void _needShift(String? id) {
+    if (strict && id != null && !shifts.containsKey(id)) throw ShiftApiException(ShiftApiError.refused, 'shift $id not found');
+  }
+
+  /// Refuses starts with a time ([StartCall.startedAt]).
+  ShiftApiException? lateStartError;
+
+  /// Every write that arrived, in order: `start`, `check`, `end`, `note`.
+  final List<String> arrived = [];
 
   void _maybeFail() {
     if (offline) throw const ShiftApiException(ShiftApiError.network);
@@ -256,11 +282,25 @@ class FakeShiftApi implements ShiftApi {
   @override
   Future<List<Vehicle>> vehicles(String operatorId, StaffRole role) async {
     if (sessionRefused) _needSession();
+    _needConnection();
     return vehicleList;
   }
 
+  void _needConnection() {
+    if (offline) throw const ShiftApiException(ShiftApiError.network);
+  }
+
   @override
-  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now) async => plans;
+  Future<List<Checklist>> shiftChecklists(String operatorId) async {
+    _needConnection();
+    return checklists.where((c) => c.moment != ChecklistMoment.beforeTrip).toList();
+  }
+
+  @override
+  Future<List<PlannedShift>> plannedShifts(String operatorId, DateTime now) async {
+    _needConnection();
+    return plans;
+  }
 
   /// The person's bookings (`vehicle_booking`); [bookingsError] fails the
   /// read.
@@ -293,19 +333,40 @@ class FakeShiftApi implements ShiftApi {
   }
 
   @override
-  Future<StartShiftResult> startShift({required String vehicleId, String? deviceId, String? plannedShiftId, bool takeover = false}) async {
+  Future<StartShiftResult> startShift({
+    required String vehicleId,
+    String? deviceId,
+    String? plannedShiftId,
+    bool takeover = false,
+    String? clientId,
+    DateTime? startedAt,
+  }) async {
     _maybeFail();
-    final call = StartCall(vehicleId, deviceId, plannedShiftId, takeover);
+    final call = StartCall(vehicleId, deviceId, plannedShiftId, takeover, clientId: clientId, startedAt: startedAt);
     startCalls.add(call);
     await startGate?.future;
+    final known = strict ? shifts[clientId] : null;
+    if (known != null) return ShiftStarted(known);
+    if (startedAt != null) {
+      if (lateStartError case final e?) throw e;
+      final name = vehicleList.where((v) => v.id == vehicleId).map((v) => v.name).firstOrNull ?? '';
+      final s = Shift(id: clientId!, vehicleId: vehicleId, vehicleName: name, trackingDeviceId: deviceId, startedAt: startedAt);
+      shifts[clientId] = s;
+      crew[clientId] = CrewRole.driver;
+      arrived.add('start');
+      _maybeLoseReply();
+      return ShiftStarted(s);
+    }
     final i = startCalls.length - 1;
     final answer = startAnswers.isEmpty ? null : startAnswers[i < startAnswers.length ? i : startAnswers.length - 1];
     final name = vehicleList.where((v) => v.id == vehicleId).map((v) => v.name).firstOrNull ?? 'Bus 2';
-    final r = answer?.call(call) ?? ShiftStarted(testShift(vehicleId: vehicleId, name: name, device: deviceId));
+    final r = answer?.call(call) ?? ShiftStarted(testShift(id: strict ? clientId! : shiftId, vehicleId: vehicleId, name: name, device: deviceId));
     if (r is ShiftStarted) {
+      arrived.add('start');
       shifts[r.shift.id] = r.shift;
       crew[r.shift.id] = CrewRole.driver;
       alreadyEnded.remove(r.shift.id);
+      _maybeLoseReply();
     }
     return r;
   }
@@ -369,7 +430,9 @@ class FakeShiftApi implements ShiftApi {
       endShiftFailures--;
       throw const ShiftApiException(ShiftApiError.network);
     }
+    _needShift(id);
     calls.add('endShift $id');
+    arrived.add('end');
     if (alreadyEnded.contains(id)) return 'already_ended';
     ended.add(id);
     endedAts.add(endedAt);
@@ -401,7 +464,9 @@ class FakeShiftApi implements ShiftApi {
     _maybeFail();
     final e = noteError;
     if (e != null) throw e;
+    _needShift(shiftId);
     calls.add('note $body');
+    arrived.add('note');
     notes[id] = (shiftId: shiftId, body: body, writtenAt: writtenAt);
     _maybeLoseReply();
   }
@@ -443,7 +508,11 @@ class FakeShiftApi implements ShiftApi {
   }
 
   @override
-  Future<MyShift?> openShift(String operatorId) async => open;
+  Future<MyShift?> openShift(String operatorId) async {
+    final answer = open;
+    await _openShiftGate?.future;
+    return answer;
+  }
 
   @override
   Future<List<Checklist>> checklistsById(List<String> ids) async => checklists.where((c) => ids.contains(c.id)).toList();
@@ -487,15 +556,24 @@ class FakeShiftApi implements ShiftApi {
     String? clientId,
     DateTime? checkedAt,
   }) async {
+    if (submitError case final e?) throw e;
     _needSession();
     _maybeFail();
     calls.add('submitChecklist $checklistId');
     final first = clientId == null ? null : _runs[clientId];
-    if (first != null) return first;
+    if (first != null) {
+      if (strict && shiftId != runShifts[clientId]) throw const ShiftApiException(ShiftApiError.alreadySaved, 'checklist run ID already used');
+      return first;
+    }
+    _needShift(shiftId);
+    arrived.add('check');
     submitted.add((checklistId, answers, shiftId));
     submittedRuns.add((clientId: clientId, checkedAt: checkedAt));
     final r = onSubmit?.call(checklistId, answers) ?? ChecklistResult(id: 'r${submitted.length}', passed: true, blockingFailed: false);
-    if (clientId != null) _runs[clientId] = r;
+    if (clientId != null) {
+      _runs[clientId] = r;
+      runShifts[clientId] = shiftId;
+    }
     _maybeLoseReply();
     return r;
   }
@@ -516,11 +594,13 @@ class ChangeCall {
 }
 
 class StartCall {
-  const StartCall(this.vehicleId, this.deviceId, this.plannedShiftId, this.takeover);
+  const StartCall(this.vehicleId, this.deviceId, this.plannedShiftId, this.takeover, {this.clientId, this.startedAt});
   final String vehicleId;
   final String? deviceId;
   final String? plannedShiftId;
   final bool takeover;
+  final String? clientId;
+  final DateTime? startedAt;
 }
 
 class FakeTracking implements ShiftTracking {
@@ -548,8 +628,18 @@ class FakeTracking implements ShiftTracking {
   @override
   Future<void> init() async {}
 
+  /// Where positions go: the last address given.
+  String? address;
+
+  @override
+  Future<void> sendTo({required String serverUrl, required String deviceId}) async {
+    address = serverUrl;
+    log.add('sendTo');
+  }
+
   @override
   Future<bool> start({required String serverUrl, required String deviceId}) async {
+    address = serverUrl;
     log.add('start $deviceId');
     running = startOk;
     error = startOk ? null : 'no permission';
@@ -558,6 +648,7 @@ class FakeTracking implements ShiftTracking {
 
   @override
   Future<void> resume({required String serverUrl, required String deviceId}) async {
+    address = serverUrl;
     log.add('resume $deviceId');
     if (resumeStarts) running = true;
   }

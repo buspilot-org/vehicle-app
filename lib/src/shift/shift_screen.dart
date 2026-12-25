@@ -206,8 +206,9 @@ class ShiftScreen extends StatelessWidget {
                 ),
               ),
               // Started without connection from the shift kept on the phone
-              // (vehicle-app#187): calm, nothing to do.
-              if (c.shiftKept && !c.signInNeeded) Notice(key: const Key('shift-kept'), text: l.shiftKeptOffline, icon: Icons.cloud_off),
+              // (vehicle-app#187): calm, nothing to do. While the start itself
+              // is not sent, its own line says so.
+              if (c.shiftKept && !c.signInNeeded && !c.startWaiting && !c.startRefused) Notice(key: const Key('shift-kept'), text: l.shiftKeptOffline, icon: Icons.cloud_off),
               // The session is gone, the shift is not (vehicle-app#186): the
               // sign-in waits until after the drive. A bus screen has none.
               if (c.signInNeeded)
@@ -220,13 +221,15 @@ class ShiftScreen extends StatelessWidget {
                 ),
               if (positionsKeptText(l, road) case final kept?) Notice(key: const Key('positions-kept'), text: kept, icon: Icons.save_outlined),
               ...noteNotices(l, c),
-              Notice(
-                text: trackingText,
-                tone: trackingTone,
-                icon: trackingOk ? Icons.gps_fixed : (s.trackingDeviceId == null ? Icons.cell_tower : Icons.gps_off),
-                action: tracking && !trackingOk ? l.fixButton : null,
-                onAction: c.busy ? null : () => _fixTracking(context),
-              ),
+              // Started without signal a moment ago: tracking is just starting.
+              if (!(c.busy && c.startWaiting && tracking && !trackingOk))
+                Notice(
+                  text: trackingText,
+                  tone: trackingTone,
+                  icon: trackingOk ? Icons.gps_fixed : (s.trackingDeviceId == null ? Icons.cell_tower : Icons.gps_off),
+                  action: tracking && !trackingOk ? l.fixButton : null,
+                  onAction: c.busy ? null : () => _fixTracking(context),
+                ),
               const SizedBox(height: 6),
               if (c.messages != null) MessageRows(controller: c, road: road),
               Card(
@@ -262,7 +265,8 @@ class ShiftScreen extends StatelessWidget {
                           MaterialPageRoute<bool>(builder: (_) => ChangeBusScreen(controller: c, permissions: permissions)),
                         ),
                       ),
-                    if (driver)
+                    // Nobody can join a shift the server does not know yet.
+                    if (driver && !c.startWaiting)
                       ListTile(
                         leading: const TintIcon(Icons.qr_code),
                         title: Text(l.joinCodeButton),

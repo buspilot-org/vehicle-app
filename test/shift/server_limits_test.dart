@@ -38,7 +38,7 @@ void main() {
         expect(e.unreachable, isTrue, reason: code);
       }
       expect(map('400', 'x').error, ShiftApiError.other);
-      expect(map('23505', 'checklist run ID already used').error, ShiftApiError.other);
+      expect(map('23505', 'checklist run ID already used').error, ShiftApiError.alreadySaved);
       expect(map('22023', 'checklist is not active').unreachable, isFalse);
     });
 
@@ -59,7 +59,7 @@ void main() {
       expect(map('P0001', 'vehicle is not active').error, ShiftApiError.refused);
       expect(map('PGRST301', 'JWT expired').error, ShiftApiError.signedOut);
       expect(map('PGRST303', 'JWT expired').error, ShiftApiError.signedOut);
-      expect(map('23505', 'duplicate key').error, ShiftApiError.other);
+      expect(map('23505', 'duplicate key').error, ShiftApiError.alreadySaved);
     });
   });
 

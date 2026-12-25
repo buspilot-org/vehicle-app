@@ -3416,6 +3416,54 @@ abstract class AppLocalizations {
   /// **'No connection. Your shift as last loaded; the screen updates by itself.'**
   String get shiftKeptOffline;
 
+  /// No description provided for @checkInKeptOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection right now. This is what was last loaded on this phone.'**
+  String get checkInKeptOnly;
+
+  /// No description provided for @errStartNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'This works once the start of your drive has been sent. You can drive on as usual.'**
+  String get errStartNotSent;
+
+  /// No description provided for @checkInKept.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection right now. This is what was last loaded on this phone. You can start driving as usual; it will be sent when there is signal.'**
+  String get checkInKept;
+
+  /// No description provided for @checkInNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection right now. Your buses are not on this phone yet. They appear here once there is signal.'**
+  String get checkInNotLoaded;
+
+  /// No description provided for @startNeedsSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection right now. The checks for this bus are not on this phone yet. The drive can start once there is signal.'**
+  String get startNeedsSignal;
+
+  /// No description provided for @shiftStartWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drive has started. It will be sent when there is signal.'**
+  String get shiftStartWaiting;
+
+  /// No description provided for @shiftStartRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The office needs to look at the record of one of your drives. It is kept on this phone. Please mention it to the office after the drive.'**
+  String get shiftStartRefused;
+
+  /// No description provided for @shiftStartUndelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'A drive you started without signal could not be sent. Please tell the office.'**
+  String get shiftStartUndelivered;
+
   /// No description provided for @shiftEndWaiting.
   ///
   /// In en, this message translates to:
@@ -3431,7 +3479,7 @@ abstract class AppLocalizations {
   /// No description provided for @endCheckUndelivered.
   ///
   /// In en, this message translates to:
-  /// **'Your end-of-drive check could not be sent. Please tell the office.'**
+  /// **'One of your checks could not be sent. Please tell the office.'**
   String get endCheckUndelivered;
 
   /// No description provided for @checklistFailedQueuedNote.

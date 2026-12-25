@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/config_store.dart';
 import '../setup/setup_store.dart';
+import '../shift/shift_outbox.dart';
 
 /// What the background service learned about this phone's shift.
 enum ShiftWatchResult {
@@ -35,14 +36,16 @@ enum ShiftWatchResult {
 /// Phones that stay in one bus (dedicated mode) have no shift and are never
 /// stopped here.
 class ShiftWatch {
-  ShiftWatch({SetupStore? setup, ConfigStore? config, http.Client? client, DateTime Function()? clock, this.interval = const Duration(minutes: 5)})
+  ShiftWatch({SetupStore? setup, ConfigStore? config, ShiftOutbox? outbox, http.Client? client, DateTime Function()? clock, this.interval = const Duration(minutes: 5)})
     : _setup = setup ?? SetupStore(),
       _config = config ?? ConfigStore(),
+      _outbox = outbox ?? ShiftOutbox(),
       _client = client ?? http.Client(),
       _clock = clock ?? DateTime.now;
 
   final SetupStore _setup;
   final ConfigStore _config;
+  final ShiftOutbox _outbox;
   final http.Client _client;
   final DateTime Function() _clock;
 
@@ -51,6 +54,9 @@ class ShiftWatch {
 
   DateTime? _lastAsked;
   bool _asking = false;
+
+  /// How long a shift whose start waits to be sent goes on without the app.
+  static const unsentFor = Duration(hours: 20);
 
   /// How long the app's word counts ([appWatches]).
   static const appWordFor = Duration(minutes: 3);
@@ -91,6 +97,11 @@ class ShiftWatch {
     final setup = await _setup.load();
     final shiftId = await _setup.currentShiftId();
     if (setup == null || shiftId == null) return ShiftWatchResult.notWatching;
+    // Started without signal and not sent yet (vehicle-app#220): the server
+    // does not know it, so its "no" would say nothing. Not without end: a
+    // drive that nobody ended is over after [unsentFor].
+    final start = await _outbox.waitingStart(shiftId);
+    if (start != null) return _clock().difference(start.at) < unsentFor ? ShiftWatchResult.unknown : ShiftWatchResult.ended;
     final deviceId = await _setup.deviceId();
     // The SDK must be sending as this phone's shift ID (not some other ID
     // typed into the settings).

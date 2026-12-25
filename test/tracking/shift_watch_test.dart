@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:buspilot_vehicle/src/config/config_store.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/shift_outbox.dart';
 import 'package:buspilot_vehicle/src/tracking/shift_watch.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -59,6 +60,19 @@ void main() {
     await trackingShiftPhone();
     answer = false;
     expect(await ShiftWatch(client: client()).check(), ShiftWatchResult.ended);
+  });
+
+  test('a shift started without signal and not sent yet: keeps sending, the server is not asked', () async {
+    await trackingShiftPhone();
+    answer = false;
+    final id = (await SetupStore().currentShiftId())!;
+    await ShiftOutbox().addStart(
+      OutboxItem(kind: OutboxKind.start, userId: 'u1', shiftId: id, clientId: id, at: DateTime.now(), vehicleId: 'v1'),
+      const [],
+    );
+    expect(await ShiftWatch(client: client()).check(), ShiftWatchResult.unknown);
+    expect(await ShiftWatch(client: client(), clock: () => DateTime.now().add(const Duration(hours: 21))).check(), ShiftWatchResult.ended);
+    expect(requests, isEmpty);
   });
 
   test('a new shift started while asking: the old "ended" is ignored', () async {

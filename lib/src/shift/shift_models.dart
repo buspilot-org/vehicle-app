@@ -100,6 +100,10 @@ class Vehicle {
   /// False for a vehicle with an installed tracker or a dedicated phone: the
   /// person checks in without sending positions from this phone.
   final bool signInRequired;
+
+  /// The vehicle as kept on the phone for a start without signal
+  /// (vehicle-app#220); read back with [Vehicle.fromJson].
+  Map<String, dynamic> toKept() => {'id': id, 'name': name, 'sign_in_required': signInRequired};
 }
 
 /// Today's plan for the person ("Bus 2, 7:40–12:00").
@@ -125,6 +129,16 @@ class PlannedShift {
   /// inactive.
   final Vehicle? vehicle;
   final String? note;
+
+  /// The plan as kept on the phone (vehicle-app#220); read back with
+  /// [PlannedShift.fromJson].
+  Map<String, dynamic> toKept() => {
+    'id': id,
+    'starts_at': startsAt.toUtc().toIso8601String(),
+    'ends_at': endsAt.toUtc().toIso8601String(),
+    'vehicle': vehicle?.toKept(),
+    'note': note,
+  };
 }
 
 /// One of the person's vehicle bookings for today (server#156,
@@ -571,7 +585,7 @@ enum AlcoholCheckKind {
 }
 
 class Checklist {
-  const Checklist({required this.id, required this.name, required this.moment, required this.items, this.template, this.templateKind});
+  const Checklist({required this.id, required this.name, required this.moment, required this.items, this.template, this.templateKind, this.vehicleIds = const []});
 
   factory Checklist.fromJson(Map<String, dynamic> j) {
     final items = [for (final i in (j['checklist_item'] as List?) ?? const []) i as Map<String, dynamic>]
@@ -587,6 +601,10 @@ class Checklist {
       items: [for (final i in items) ChecklistItem.fromJson(i)],
       template: j['template'] as String?,
       templateKind: j['template_kind'] as String?,
+      vehicleIds: [
+        for (final v in (j['checklist_vehicle'] as List?) ?? const [])
+          if (v is Map && v['vehicle_id'] is String) v['vehicle_id'] as String,
+      ],
     );
   }
 
@@ -601,16 +619,22 @@ class Checklist {
   /// `short` or `full` for the alcohol check.
   final String? templateKind;
 
+  /// The vehicles it is for; empty: all.
+  final List<String> vehicleIds;
+
+  bool appliesTo(String vehicleId) => vehicleIds.isEmpty || vehicleIds.contains(vehicleId);
+
   ChecklistItem? itemByKey(String key) => items.where((i) => i.key == key).firstOrNull;
 
-  /// The checklist as kept on the phone for an end without signal
-  /// (vehicle-app#189); read back with [Checklist.fromJson].
+  /// The checklist as kept on the phone for a start (vehicle-app#220) or an
+  /// end without signal (vehicle-app#189); read back with [Checklist.fromJson].
   Map<String, dynamic> toKept() => {
     'id': id,
     'name': name,
     'moment': momentName(moment),
     'template': template,
     'template_kind': templateKind,
+    if (vehicleIds.isNotEmpty) 'checklist_vehicle': [for (final v in vehicleIds) {'vehicle_id': v}],
     'checklist_item': [for (var i = 0; i < items.length; i++) items[i].toKept(i)],
   };
 

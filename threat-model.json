@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Buspilot Crew, the staff app in the bus (Flutter, Android; a reduced build for a car's centre screen): staff sign in with an email code, run shifts with their checklists (the alcohol check among them), and the driver's phone sends the bus's positions to the Engine with the Traccar Client SDK, identified only by a random device ID. It also runs as a phone that stays in one bus and as a bus screen signed in as its bus. Every request to Supabase runs with the person's or the bus account's own session, so the server decides what they may do.",
   "confidence": {
-    "documented": 241,
+    "documented": 242,
     "inferred": 0
   },
   "components": [

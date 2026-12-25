@@ -97,6 +97,12 @@ class CarScreenTracking implements ShiftTracking {
   @override
   Future<void> resume({required String serverUrl, required String deviceId}) => start(serverUrl: serverUrl, deviceId: deviceId);
 
+  /// Nothing is kept here: only a running sender changes its address.
+  @override
+  Future<void> sendTo({required String serverUrl, required String deviceId}) async {
+    if (running) await start(serverUrl: serverUrl, deviceId: deviceId);
+  }
+
   @override
   Future<void> stop() => _serial(_stop);
 

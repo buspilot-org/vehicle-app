@@ -52,17 +52,34 @@ class SupabaseSystemCheckApi implements SystemCheckApi {
 
   Future<String?> _token({required bool refresh}) => _tokens.token(refresh: refresh);
 
-  Future<http.Response> _get(String vehicleId, String? token) async {
+  Future<http.Response> _get(String vehicleId, String? token, {String? shiftId}) async {
     if (token == null) throw const EngineCheckException(401);
     try {
       return await _http
-          .get(Uri.parse('$_engine/v1/staff/vehicles/${Uri.encodeComponent(vehicleId)}/check'), headers: {'Authorization': 'Bearer $token'})
+          .get(Uri.parse('$_engine/v1/staff/vehicles/${Uri.encodeComponent(vehicleId)}/check${shiftId == null ? '' : '?shift=${Uri.encodeComponent(shiftId)}'}'), headers: {'Authorization': 'Bearer $token'})
           .timeout(const Duration(seconds: 8));
     } on EngineCheckException {
       rethrow;
     } on Object {
       // Offline, TLS failure (captive portals), timeout.
       throw const EngineCheckException(null);
+    }
+  }
+
+  /// Whether the engine takes the positions of [shiftId]'s phone (server
+  /// `GET /v1/staff/vehicles/:id/check?shift=`): the shift is open, or ended
+  /// within a day. Null without a clear answer. An engine that does not say
+  /// (an older one) counts as yes.
+  Future<bool?> shiftFollowed(String vehicleId, String shiftId) async {
+    if (_engine.isEmpty) return true;
+    try {
+      var res = await _get(vehicleId, await _token(refresh: false), shiftId: shiftId);
+      if (res.statusCode == 401) res = await _get(vehicleId, await _token(refresh: true), shiftId: shiftId);
+      if (res.statusCode != 200) return null;
+      final body = jsonDecode(utf8.decode(res.bodyBytes));
+      return body is Map ? body['shiftFollowed'] != false : null;
+    } on Object {
+      return null;
     }
   }
 

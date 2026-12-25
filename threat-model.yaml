@@ -1,11 +1,11 @@
 # threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: buspilot-crew
-prose_version: threat-model.md@sha256:01866364afe7f8bf6a3a78a3add427e3c943d62aa8b93cb6ac534b065bec9f14
+prose_version: threat-model.md@sha256:4406698adfb2082ed471c2f0c4ab9247afd509798ddac2b9c024f741898e0596
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 189
+  documented: 190
   maintainer: 52
   inferred: 0
   assumption: 0
@@ -561,7 +561,9 @@ contract_dimensions:
 - component: shift-app
   dimension: failure-atomicity
   status: claimed
-  conditions: a shift start, takeover or end is one server call; a blocking check stops the start until the office confirms
+  conditions: a shift start, takeover or end is one server call, also a start made without signal, which waits on the phone
+    and is sent with the ID made there, so it counts once; a blocking check stops the start until the office confirms, without
+    signal on that phone for 24 hours (a help only, D-CLIENT-CHECKS-ADVISORY)
   property_id: P-SESSION-OWN-RIGHTS
   provenance:
     kind: documented
@@ -599,7 +601,7 @@ contract_dimensions:
 - component: shift-app
   dimension: concurrency-reentrancy
   status: claimed
-  conditions: takeovers ask first; the server settles them
+  conditions: takeovers ask first; the server settles them; a start sent later takes nothing over
   property_id: P-SESSION-OWN-RIGHTS
   provenance:
     kind: documented
@@ -794,7 +796,7 @@ contract_dimensions:
   property_id: P-BUS-SCREEN-BUILD-SERVICE-ONLY
   provenance:
     kind: documented
-    source: lib/src/shift/bus_screen_api.dart:419
+    source: lib/src/shift/bus_screen_api.dart:465
 - component: bus-screen
   dimension: reference-lifecycle
   status: disclaimed
@@ -1608,7 +1610,9 @@ properties_claimed:
   - shift-app
   - car-screen
   tier: security-critical
-  conditions: positions only during a shift and only from the driver's phone; a shift the server ended stops tracking
+  conditions: positions only during a shift and only from the driver's phone; a shift started without signal counts from the
+    driver's start, and while it is not sent and the app is closed tracking stops 20 hours after it; a shift the server ended
+    stops tracking
   violation_symptoms:
   - x-tracking-outside-shift
   provenance:
@@ -1844,8 +1848,8 @@ properties_disclaimed:
 - id: D-POSITIONS-BUFFERED
   components:
   - position-sending
-  statement: 'deletion of unsent positions: the SDK keeps them on the phone while offline and sends them later, also after
-    the shift has ended on the server'
+  statement: 'deletion of unsent positions: the SDK keeps them on the phone while offline, and those of a shift started without
+    signal until the Engine knows the shift, and sends them later, also after the shift has ended on the server'
   conditions: 'position-sending. Basis: stated'
   tier: correctness-only
   false_friend: false
