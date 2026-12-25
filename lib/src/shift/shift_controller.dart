@@ -325,12 +325,15 @@ class ShiftController extends ChangeNotifier {
   Future<void> _load() async {
     if (_loading) return;
     _loading = true;
+    final userId = api.userId;
     try {
       await _loadInner();
     } finally {
       _loading = false;
       await _watchIdle();
     }
+    // Someone else signed in meanwhile: their own load did not start.
+    if (!_disposed && api.userId != null && api.userId != userId) await _load();
   }
 
   Future<void> _loadInner() async {
@@ -587,14 +590,19 @@ class ShiftController extends ChangeNotifier {
     return false;
   }
 
+  /// Counts the reads of the check-in: only the newest one is shown and kept.
+  int _checkInReads = 0;
+
   /// [refresh]: the start page is open and read again. False when the answer
-  /// came too late: a shift began meanwhile, or the person signed out.
+  /// came too late: a shift began or a newer read meanwhile, or the person
+  /// signed out.
   Future<bool> _loadCheckIn({bool refresh = false}) async {
     final r = role;
     if (r == null) return false;
     final today = _clock();
     final userId = api.userId;
-    bool late() => api.userId != userId || (refresh && (phase != ShiftPhase.checkIn || shift != null));
+    final read = ++_checkInReads;
+    bool late() => api.userId != userId || read != _checkInReads || (refresh && (phase != ShiftPhase.checkIn || shift != null));
     final List<Object?> results;
     try {
       results = await Future.wait([
@@ -609,6 +617,7 @@ class ShiftController extends ChangeNotifier {
       if (e.error != ShiftApiError.signedOut && userId != null) {
         _useKeptBookings(await _keptBookings(userId));
         if (e.unreachable && await _useKeptCheckIn(userId)) _watchKeptCheckIn();
+        if (late()) return false;
       }
       rethrow;
     }
@@ -617,12 +626,14 @@ class ShiftController extends ChangeNotifier {
     vehicles = sortVehicles(results[0] as List<Vehicle>, lastVehicleId);
     plans = results[1] as List<PlannedShift>;
     checkInKept = false;
+    loadError = null;
     final loaded = results[2] as List<VehicleBooking>?;
     final lists = results[3] as List<Checklist>?;
     if (userId != null) {
       // Without the checklists the earlier copy stays, all of one time.
       if (lists != null) {
         await KeptCheckIn(at: today, role: r, vehicles: vehicles, plans: plans, checklists: lists).save(store, userId: userId, operatorId: setup.operatorId);
+        if (late()) return false;
       }
       if (loaded != null) {
         bookings = loaded;
@@ -691,6 +702,10 @@ class ShiftController extends ChangeNotifier {
       _markAgain();
       if (await _sendWaiting()) return;
     } on ShiftApiException catch (e) {
+      if (e.error == ShiftApiError.signedOut) {
+        staff = null;
+        await _forgetKept();
+      }
       _onError(e);
     }
     notifyListeners();
