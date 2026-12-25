@@ -432,7 +432,7 @@
     "assumes": [
       "**Background**: two foreground services in the app's process (the SDK's and the app's own), restarted after a reboot or an update; the SDK keeps unsent positions in SQLite and the app keeps unsent vehicle events in a file.",
       "**Concurrency**: one shift per phone; the server settles takeovers and concurrent ends.",
-      "**Device storage**: `shared_preferences` (keys `setup.*`, `shift.*`, `intro.*`, the tracking settings, the Supabase session); the SDK's SQLite position buffer; the event queue file in the app support folder (`lib/src/tracking/companion_task_handler.dart:87`); the kiosk flag in the native preferences `buspilot_device`; on a car screen the map style and tile cache in the app's cache folder.",
+      "**Device storage**: `shared_preferences` (keys `setup.*`, `shift.*`, `intro.*`, the tracking settings, the Supabase session); `shift.*` holds the check-in as last loaded, for one person, until the sign-out, and the starts, check answers (the alcohol check among them), ends and notes that wait to be sent, for at most 7 days while the phone reaches the server; also after a sign-out it keeps that a person's start check failed, which counts for 24 hours (`lib/src/shift/kept_check_in.dart`); the SDK's SQLite position buffer; the event queue file in the app support folder (`lib/src/tracking/companion_task_handler.dart:112`); the kiosk flag in the native preferences `buspilot_device`; on a car screen the map style and tile cache in the app's cache folder.",
       "**Sensors and radios**: location in the background, physical activity (stop detection), Bluetooth scanning for tags, the battery."
     ],
     "does_not": [
@@ -440,7 +440,7 @@
       "**Transport**: HTTPS to Supabase and the Engine in release builds; debug builds accept `http`. TLS is the platform's, with no pinning.",
       "**Storage**: the setup, the shift state and the settings are in `shared_preferences`, which is app-private storage; the Supabase session is in the same store under Supabase's own key. Nothing is encrypted by the app. Backups are off and the data extraction rules exclude every storage domain, so none of it goes into Android's cloud backup or to a new phone in a device transfer.",
       "**Dedicated phones**: no screen lock, ideally the app as device owner, kiosk mode on.",
-      "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` Edge Function, `register-shared-phone` when a shared phone is set up and `card-sign-in` on such a phone, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, and `/v1/vehicle-events` on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker; Firebase Cloud Messaging and Firebase Installations (Google), only after sign-in and only if notifications are allowed; the push says only what kind of news there is, never a notice's text or anything about a shift. No analytics or crash reporting: `grep -rniE 'sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
+      "**Outbound network**: the Supabase project of the setup (Auth, Data API, RPCs, the `bus-screen-sign-in` Edge Function, `register-shared-phone` when a shared phone is set up and `card-sign-in` on such a phone, the `app_version_policy` read, `tracking_shift_open`); the Engine (`/v1/positions` through the SDK and on a car screen, `/v1/live/trips/…`, `/v1/staff/vehicles/…/check`, `/v1/vehicle-events` with a shift phone's health, and on a dedicated phone with an engine URL set); the captcha page loaded as `https://buspilot.org/` with Cloudflare's challenge frames; the map style and its tile hosts; the Play listing and the \"what's new\" page, opened in the phone's browser; on a car screen the KUKSA Databroker; Firebase Cloud Messaging and Firebase Installations (Google), only after sign-in and only if notifications are allowed, where the push says only what kind of news there is, never a notice's text or anything about a shift. No analytics or crash reporting: `grep -rniE 'sentry|crashlytics|analytics' lib pubspec.yaml android/app/build.gradle.kts` — 0 hits.",
       "**Device administration**: device owner only when set with `adb`; the app requests no device-admin policy.",
       "**Child processes, servers, scheduled jobs**: none in the app; timers only while a screen or the background service runs.",
       "**Logs**: `debugPrint` of errors only, no token or ID by the app's own code: `grep -rnE 'debugPrint|developer\\.log' lib` — error texts of the theme store, the Japanese phrase model, the captcha, the road map, the car map and car positions, and the car route (errors, and the name of a stop it left out). The SDK's log is shown on the tracking screen."
@@ -661,9 +661,9 @@
       "property": "P-EVENTS-NO-PERSONAL-DATA",
       "violation_symptom": "info-leak",
       "severity_tier": "security",
-      "conditions": "vehicle events carry only tag IDs with RSSI and battery values; none in shift mode",
+      "conditions": "vehicle events carry only tag IDs with RSSI and battery values; a shift phone's carry only battery and health values, and a bus screen sends none",
       "provenance": "documented",
-      "source": "lib/src/events/vehicle_event.dart comment: \"never names, MAC\"; lib/src/shift/shift_tracking.dart comment: \"No vehicle events in shift mode\""
+      "source": "lib/src/events/vehicle_event.dart comment: \"never names, MAC\"; README \"What runs in the background\"; test/events/shift_event_sender_test.dart"
     },
     {
       "property": "P-NO-BACKUP",

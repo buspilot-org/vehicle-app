@@ -13,6 +13,10 @@ import 'vehicle_event.dart';
 class EventSendException implements Exception {
   EventSendException(this.message, {this.unauthorized = false});
 
+  /// Nothing went wrong that anyone should see: the events cannot go now
+  /// (nobody signed in, the app closed) and are tried again later.
+  EventSendException.later() : message = '', unauthorized = false;
+
   /// Shown in the app's status card (see [HttpEventSender.l10n]).
   final String message;
 
@@ -125,15 +129,20 @@ class Backoff {
 /// pauses sending for [unauthorizedPause] (fixing the token in the settings
 /// restarts the service, which retries at once).
 ///
-/// Without a [sender] (no engine URL configured, as in shift mode) new events
+/// Without a [sender] (no engine URL configured, or a bus screen) new events
 /// are not kept: they would only pile up, and might later go out for another
 /// vehicle (vehicle-app#186).
+///
+/// With [only], other events are neither kept nor sent, and with [maxAge]
+/// neither are older ones (a shift phone: health only, a day; server#35).
 class EventUploader {
   EventUploader({
     required this.queue,
     required this.deviceId,
     this.sender,
     this.batchSize = 100,
+    this.only,
+    this.maxAge,
     Backoff? backoff,
     this.unauthorizedPause = const Duration(hours: 1),
     DateTime Function()? clock,
@@ -146,6 +155,12 @@ class EventUploader {
   final String deviceId;
   final EventSender? sender;
   final int batchSize;
+
+  /// The one [VehicleEvent.type] taken; null: all.
+  final String? only;
+
+  /// Events older than this are dropped instead of sent; null: never.
+  final Duration? maxAge;
   final Backoff backoff;
   final Duration unauthorizedPause;
   final DateTime Function() _clock;
@@ -187,9 +202,14 @@ class EventUploader {
   /// Queues [event] and sends it right away unless waiting for a backoff;
   /// nothing without a [sender].
   Future<void> record(VehicleEvent event) async {
-    if (!configured) return;
+    if (!configured || !_takes(event)) return;
     await queue.add(event);
     unawaited(flushIfDue());
+  }
+
+  bool _takes(VehicleEvent e) {
+    final maxAge = this.maxAge;
+    return (only == null || e.type == only) && (maxAge == null || _clock().difference(e.time) <= maxAge);
   }
 
   /// Sends queued events unless not configured or waiting for a backoff.
@@ -206,13 +226,22 @@ class EventUploader {
   Future<void> _flush() async {
     final sender = this.sender;
     if (sender == null) return;
+    if (only != null || maxAge != null) {
+      try {
+        await queue.removeWhere((e) => !_takes(e));
+      } on Exception catch (e) {
+        lastError = _l10n.errQueueUpdate('$e');
+        _nextAttempt = _clock().add(backoff.next());
+        return;
+      }
+    }
     while (!_stopped) {
       final batch = queue.peek(batchSize);
       if (batch.isEmpty) return;
       try {
         await sender.send(deviceId, batch);
       } on EventSendException catch (e) {
-        lastError = e.message;
+        lastError = e.message.isEmpty ? null : e.message;
         _nextAttempt = _clock().add(
           e.unauthorized ? unauthorizedPause : backoff.next(),
         );

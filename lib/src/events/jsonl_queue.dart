@@ -113,6 +113,14 @@ class JsonlQueue<T> {
     if (changed) await _rewrite();
   });
 
+  /// Removes every record that matches [test]; the file is rewritten only
+  /// when there is one.
+  Future<void> removeWhere(bool Function(T record) test) => _synchronized(() async {
+    final before = _items.length;
+    _items.removeWhere(test);
+    if (_items.length != before) await _rewrite();
+  });
+
   void _dropOldest(int count) {
     final n = count > _items.length ? _items.length : count;
     for (var i = 0; i < n; i++) {

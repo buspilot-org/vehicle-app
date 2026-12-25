@@ -10,6 +10,7 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 import '../config/config_store.dart';
 import '../config/tracking_config.dart';
 import '../device/device_channel.dart';
+import '../events/shift_event_sender.dart';
 import '../l10n/l10n.dart';
 import 'companion_status.dart';
 import 'companion_task_handler.dart';
@@ -74,6 +75,10 @@ class TrackingController extends ChangeNotifier {
   String? startError;
   List<sdk.LogEntry> logs = const [];
   Completer<void>? _tripEnded;
+
+  /// Where the background service may send a shift phone's health and the
+  /// signed-in driver's token for it (server#35); null: nowhere.
+  Future<EventAccess?> Function({required bool refresh})? eventAccess;
   bool _busy = false;
 
   bool get busy => _busy;
@@ -180,10 +185,19 @@ class TrackingController extends ChangeNotifier {
       _tripEnded = null;
       return;
     }
+    if (data is Map && data['type'] == EventAccessRequests.requestType) {
+      unawaited(_answerEventAccess(data));
+      return;
+    }
     final s = CompanionStatus.fromMessage(data);
     if (s == null) return;
     companion = s;
     notifyListeners();
+  }
+
+  Future<void> _answerEventAccess(Object request) async {
+    final answer = await EventAccessRequests.answer(request, eventAccess);
+    if (answer != null) FlutterForegroundTask.sendDataToTask(answer);
   }
 
   /// Reads the SDK's diagnostic log (newest last).
