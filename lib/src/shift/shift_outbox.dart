@@ -246,6 +246,12 @@ class ShiftOutbox {
   Future<OutboxItem?> waitingStart(String shiftId) async =>
       (await items()).where((i) => i.kind == OutboxKind.start && i.shiftId == shiftId).firstOrNull;
 
+  /// Whether a start or an end of [userId] waits here (null: anyone's). Until
+  /// it is sent, the server's shift is not the one that was driven, and it
+  /// would leave out phone health from it for good (server#35).
+  Future<bool> startOrEndWaits(String? userId) async =>
+      (await items()).any((i) => (i.kind == OutboxKind.start || i.kind == OutboxKind.end) && (userId == null || i.userId == userId));
+
   Future<void> _setRefused(String clientId) => _locked(() async {
     final all = await items();
     if (!all.any((i) => i.clientId == clientId && !i.refused)) return;
