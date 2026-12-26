@@ -17,7 +17,7 @@ String? stopsText(AppLocalizations l, RouteToRecord r, String lang) {
   return first.isEmpty || last.isEmpty ? null : l.recordFromTo(first, last);
 }
 
-/// "In use from Mon, Jan 4. …"; null for a way in use already.
+/// "For the new timetable from Mon, Jan 4. …"; null for a way in use already.
 String? startsText(AppLocalizations l, RouteToRecord r, String lang) => switch (r.startsOn) {
   final day? => l.recordStartsOn(DateFormat.MMMEd(lang).format(day)),
   null => null,

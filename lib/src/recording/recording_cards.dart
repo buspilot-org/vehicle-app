@@ -43,7 +43,7 @@ List<Widget> recordingNotices(BuildContext context, ShiftController c, RoadContr
         icon: Icons.route,
         action: heldWhileDriving(c, road) || now.patternId == null ? null : l.recordPlannedOpen,
         onAction: () async {
-          final route = RouteToRecord(patternId: now.patternId!, route: now.route, name: '');
+          final route = RouteToRecord(patternId: now.patternId!, route: now.route, name: '', startsOn: firstDayAhead(now.validFrom, c.now));
           if (await openRecordRouteStart(context, c, road, route)) await road?.expectTrip();
         },
       ),

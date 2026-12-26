@@ -134,16 +134,19 @@ void main() {
     ];
     await startShift(tester, lang: 'ja');
     await openList(tester);
-    expect(findTextContaining('1月4日(月)から使う経路です。その前に走っておけます。'), findsOneWidget);
+    expect(recordings.today, now, reason: 'the routes of this day');
+    expect(findTextContaining('1月4日(月)からの新しい時刻表で使います。その前に走ってもかまいません。'), findsOneWidget);
     expect(findText('夕便\n走行済みです。事務所が線を確認しています。'), findsOneWidget, reason: 'driven already: no hint to drive it');
     await tap(tester, 'record-p2');
-    expect(findTextContaining('1月4日(月)から使う経路です。その前に走っておけます。'), findsOneWidget);
+    expect(findTextContaining('1月4日(月)からの新しい時刻表で使います。その前に走ってもかまいません。'), findsOneWidget);
     await tap(tester, 'record-start');
     expect(recordings.calls, contains(startsWith('start p2 ')));
   });
 
   testWidgets('planned in Office: said with how it works; the same start', (tester) async {
-    recordings.set(roadTripId, RecordingStatus.recording);
+    recordings.recordings[roadTripId] = RouteRecording(
+      tripId: roadTripId, status: RecordingStatus.recording, patternId: 'p1', route: hillRoute.route, validFrom: DateTime(2027, 1, 4),
+    );
     roadApi
       ..tripNow = recordingTrip(status: 'planned', reached: 0)
       ..tripStatus = 'due';
@@ -153,6 +156,7 @@ void main() {
     await tester.tap(findText('See how it works'));
     await tester.pumpAndSettle();
     await tap(tester, 'bus-stands');
+    expect(findTextContaining('For the new timetable from Mon, Jan 4. You can drive it before then.'), findsOneWidget);
     await tap(tester, 'record-start');
     expect(recordings.calls, contains('start p1 v2'));
     expect(tracking.recording, roadTripId);

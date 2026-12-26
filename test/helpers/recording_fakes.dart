@@ -22,6 +22,9 @@ class FakeRecordingApi implements RecordingApi {
   final Map<String, RouteRecording> recordings = {};
   final List<String> calls = [];
 
+  /// The day of the last question for routes.
+  DateTime? today;
+
   /// Thrown by the next calls while set.
   ShiftApiException? fail;
 
@@ -34,6 +37,7 @@ class FakeRecordingApi implements RecordingApi {
   @override
   Future<List<RouteToRecord>> routesToRecord(String operatorId, {required DateTime today}) async {
     calls.add('routes');
+    this.today = today;
     if (fail != null) throw fail!;
     return routes;
   }
@@ -41,6 +45,7 @@ class FakeRecordingApi implements RecordingApi {
   @override
   Future<bool> anyToRecord(String operatorId, {required DateTime today}) async {
     calls.add('any');
+    this.today = today;
     if (fail != null) throw fail!;
     return routes.isNotEmpty;
   }

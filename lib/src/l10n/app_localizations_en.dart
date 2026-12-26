@@ -3033,7 +3033,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recordStartsOn(String date) {
-    return 'In use from $date. You can drive it before then.';
+    return 'For the new timetable from $date. You can drive it before then.';
   }
 
   @override
