@@ -99,8 +99,8 @@ class RecordingDrive extends ChangeNotifier {
   Future<List<RouteToRecord>> readToRecord() async {
     final s = shift();
     if (s == null) return const [];
-    _readAt = _clock();
-    final list = await api.routesToRecord(s.operatorId);
+    final now = _readAt = _clock();
+    final list = await api.routesToRecord(s.operatorId, today: now);
     _offer(list.isNotEmpty);
     return list;
   }
@@ -182,8 +182,8 @@ class RecordingDrive extends ChangeNotifier {
     if (trip == null) {
       final at = _readAt;
       if (s.drives && s.vehicleId != null && (at == null || _clock().difference(at).abs() >= readEvery)) {
-        _readAt = _clock();
-        _offer(await api.anyToRecord(s.operatorId));
+        final now = _readAt = _clock();
+        _offer(await api.anyToRecord(s.operatorId, today: now));
       }
       return;
     }

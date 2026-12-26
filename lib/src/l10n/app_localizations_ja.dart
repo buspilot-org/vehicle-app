@@ -2831,6 +2831,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String recordStartsOn(String date) {
+    return '$dateからの新しい時刻表で使います。その前に走ってもかまいません。';
+  }
+
+  @override
   String get recordHow => '最初の停留所から最後の停留所まで、いつもの道を一度走ってください。';
 
   @override

@@ -235,8 +235,9 @@ void main() {
     Map<String, dynamic> row(List<Map<String, dynamic>> stops) => {
       'id': 'p', 'name': 'n', 'route': {'name': {'ja': 'r'}}, 'pattern_stop': stops, 'route_recording': [{'status': 'review'}],
     };
-    expect(RouteToRecord.fromRow(row([stop(1, 'a')])), isNull);
-    final r = RouteToRecord.fromRow(row([stop(3, 'c'), stop(1, 'a'), stop(2, 'b')]))!;
+    final today = DateTime(2026, 12, 26, 9);
+    expect(RouteToRecord.fromRow(row([stop(1, 'a')]), today: today), isNull);
+    final r = RouteToRecord.fromRow(row([stop(3, 'c'), stop(1, 'a'), stop(2, 'b')]), today: today)!;
     expect((r.firstStop, r.lastStop).toString(), ({'ja': 'a'}, {'ja': 'c'}).toString());
     expect(r.inReview, isTrue);
   });

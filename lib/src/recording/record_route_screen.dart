@@ -111,7 +111,7 @@ class _RecordRouteScreenState extends State<RecordRouteScreen> {
                       key: Key('record-${r.patternId}'),
                       leading: const TintIcon(Icons.route),
                       title: Text(i18nText(r.route, lang)),
-                      subtitle: Text([r.name, ?stopsText(l, r, lang), if (r.inReview) l.recordInReview].where((t) => t.isNotEmpty).join('\n')),
+                      subtitle: Text([r.name, ?stopsText(l, r, lang), if (r.inReview) l.recordInReview else ?startsText(l, r, lang)].where((t) => t.isNotEmpty).join('\n')),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _open(r),
                     ),
@@ -169,7 +169,7 @@ class _RecordRouteStartScreenState extends State<RecordRouteStartScreen> {
     final lang = Localizations.localeOf(context).languageCode;
     final theme = Theme.of(context);
     final r = widget.route;
-    final under = [r.name, ?stopsText(l, r, lang)].where((t) => t.isNotEmpty).join('\n');
+    final under = [r.name, ?stopsText(l, r, lang), ?startsText(l, r, lang)].where((t) => t.isNotEmpty).join('\n');
     Widget line(IconData icon, String text) => Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Row(

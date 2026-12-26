@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart' show DateFormat;
+
 import '../l10n/l10n.dart';
 import '../shift/shift_models.dart' show i18nText;
 import 'recording_api.dart';
@@ -14,3 +16,9 @@ String? stopsText(AppLocalizations l, RouteToRecord r, String lang) {
   final last = i18nText(r.lastStop, lang);
   return first.isEmpty || last.isEmpty ? null : l.recordFromTo(first, last);
 }
+
+/// "For the new timetable from Mon, Jan 4. …"; null for a way in use already.
+String? startsText(AppLocalizations l, RouteToRecord r, String lang) => switch (r.startsOn) {
+  final day? => l.recordStartsOn(DateFormat.MMMEd(lang).format(day)),
+  null => null,
+};
