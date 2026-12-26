@@ -18,7 +18,7 @@ Android has (vehicle-app#150):
   local stack). The real car screen signs in as its bus (vehicle-app#154);
 - no "phone that stays in one bus" setup;
 - the language, and with it the map's labels, comes from the system's `LANGUAGE`, `LC_ALL`,
-  `LC_MESSAGES` and `LANG`. ivi-homescreen passes them to Flutter since v3.2.0; on an older version
+  `LC_MESSAGES` and `LANG`. ivi-homescreen has passed them to Flutter since v3.2.0; with an older version,
   Crew is always in English (vehicle-app#241).
 
 ## The map
@@ -113,8 +113,8 @@ Everything runs in maplibre-ivi's development container (`spike/wl-server` there
 headless outputs, with the CPU drawing (llvmpipe).
 
 1. **The container and the cluster.** Set up the container and build the plugin and the example
-   app as maplibre-ivi's `docs/texture-plugin.md` says, with maplibre-ivi checked out at
-   `/work/maplibre-ivi` (else set `MAPLIBRE_IVI`). Publish two VNC ports when you create the
+   app as maplibre-ivi's `docs/texture-plugin.md` says, with ivi-homescreen v3.2.0 or newer (for
+   Crew's language) and maplibre-ivi checked out at `/work/maplibre-ivi` (else set `MAPLIBRE_IVI`). Publish two VNC ports when you create the
    container, on the host's loopback only: `-p 127.0.0.1:5901:5900 -p 127.0.0.1:5902:5901`. The plugin must have its own C++ runtime
    (maplibre-ivi#72); with an older one Crew stops within minutes when map fonts fail to load.
 2. **A bus to drive.** On the project Crew connects to, the Tokyo demo operator from the server's
