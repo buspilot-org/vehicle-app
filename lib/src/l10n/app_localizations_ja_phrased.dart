@@ -2547,6 +2547,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String recordFromTo(String first, String last) => _p(super.recordFromTo(first, last));
 
   @override
+  String recordStartsOn(String date) => _p(super.recordStartsOn(date));
+
+  @override
   String get recordHow => _p(super.recordHow);
 
   @override

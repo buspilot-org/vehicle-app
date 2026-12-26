@@ -3032,6 +3032,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recordStartsOn(String date) {
+    return 'In use from $date. You can drive it before then.';
+  }
+
+  @override
   String get recordHow =>
       'Drive your usual way once, from the first stop to the last.';
 

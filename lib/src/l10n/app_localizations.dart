@@ -5165,6 +5165,12 @@ abstract class AppLocalizations {
   /// **'From {first} to {last}'**
   String recordFromTo(String first, String last);
 
+  /// No description provided for @recordStartsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'In use from {date}. You can drive it before then.'**
+  String recordStartsOn(String date);
+
   /// No description provided for @recordHow.
   ///
   /// In en, this message translates to:

@@ -32,14 +32,14 @@ class FakeRecordingApi implements RecordingApi {
   Completer<void>? hold;
 
   @override
-  Future<List<RouteToRecord>> routesToRecord(String operatorId) async {
+  Future<List<RouteToRecord>> routesToRecord(String operatorId, {required DateTime today}) async {
     calls.add('routes');
     if (fail != null) throw fail!;
     return routes;
   }
 
   @override
-  Future<bool> anyToRecord(String operatorId) async {
+  Future<bool> anyToRecord(String operatorId, {required DateTime today}) async {
     calls.add('any');
     if (fail != null) throw fail!;
     return routes.isNotEmpty;

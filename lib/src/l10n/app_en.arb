@@ -1006,6 +1006,8 @@
   "recordInReview": "Already driven. The office checks the line.",
   "recordFromTo": "From {first} to {last}",
   "@recordFromTo": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "recordStartsOn": "In use from {date}. You can drive it before then.",
+  "@recordStartsOn": {"placeholders": {"date": {"type": "String"}}},
   "recordHow": "Drive your usual way once, from the first stop to the last.",
   "recordHowPace": "Drive as you always do. You can stop and wait whenever you need to.",
   "recordHowRiders": "Riders don't see this drive.",

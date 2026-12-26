@@ -866,6 +866,7 @@
   "recordListEmpty": "どの経路も、地図に線があります。記録するものはありません。",
   "recordInReview": "走行済みです。事務所が線を確認しています。",
   "recordFromTo": "{first}から{last}まで",
+  "recordStartsOn": "{date}から使う経路です。その前に走っておけます。",
   "recordHow": "最初の停留所から最後の停留所まで、いつもの道を一度走ってください。",
   "recordHowPace": "いつもどおりの運転で大丈夫です。途中で止まったり待ったりしてもかまいません。",
   "recordHowRiders": "この走行は、利用者には表示されません。",
