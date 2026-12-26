@@ -17,9 +17,9 @@ Android has (vehicle-app#150):
 - no web view, so no captcha: the email sign-in only works against a project without captcha (a
   local stack). The real car screen signs in as its bus (vehicle-app#154);
 - no "phone that stays in one bus" setup;
-- the language comes from the system (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`, read as glibc
-  does), and with it the map's labels. ivi-homescreen tells Flutter only its built-in en-US, so Crew
-  reads them itself while that is all the embedder reports (vehicle-app#177).
+- the language, and with it the map's labels, comes from the system's `LANGUAGE`, `LC_ALL`,
+  `LC_MESSAGES` and `LANG`. ivi-homescreen passes them to Flutter since v3.2.0; on an older version
+  Crew is always in English (vehicle-app#241).
 
 ## The map
 

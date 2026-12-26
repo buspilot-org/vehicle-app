@@ -12,8 +12,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Phone behaviour on every host, also on Linux CI; the car screen's own
   // tests turn it on (vehicle-app#150).
   carScreenOverride = false;
-  // No language from the machine's LANG (vehicle-app#177).
-  systemEnvOverride = const {};
   await loadJaPhrases();
   await testMain();
 }
