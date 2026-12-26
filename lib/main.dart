@@ -105,7 +105,7 @@ class _BuspilotVehicleAppState extends State<BuspilotVehicleApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
       // All preferred locales, as appL10n() for the background texts.
-      localeListResolutionCallback: (locales, _) => resolveAppLocales(appLocales(locales)),
+      localeListResolutionCallback: (locales, _) => resolveAppLocales(locales),
       builder: (context, child) =>
           SplashFrame(splash: _splash, ready: _loaded, onDone: () => setState(() => _splash = false), child: child),
       home: AppHome(
