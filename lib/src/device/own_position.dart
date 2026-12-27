@@ -51,7 +51,7 @@ class OwnPosition extends ValueNotifier<OwnFix?> with WidgetsBindingObserver {
       ? const EventChannel('org.buspilot.vehicle/ownPosition').receiveBroadcastStream()
       : const Stream.empty();
 
-  /// Android gave no positions (no permission, location off): asked again
+  /// Android gave no positions (no permission, no such provider): asked again
   /// only after this.
   static const retryAfter = Duration(seconds: 30);
 
