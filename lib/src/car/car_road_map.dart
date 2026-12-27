@@ -4,7 +4,7 @@ import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_ivi/maplibre_ivi.dart' as ivi;
 import 'package:path_provider/path_provider.dart';
@@ -12,12 +12,16 @@ import 'package:path_provider/path_provider.dart';
 import '../map/geo_point.dart';
 import '../map/map_style.dart';
 import '../map/road_map_data.dart';
+import '../map/road_map_layer.dart' show RoadMapBuilder;
 import '../ui/theme.dart';
+import 'car_positions.dart';
 
 /// [RoadMapBuilder] for a car screen (vehicle-app#153): MapLibre Native
 /// through dkastl/maplibre-ivi, as `maplibre_gl` has no Linux version.
-/// Draws what the phone's map draws, in the same colours.
-Widget carRoadMap(BuildContext context, RoadMapData data) => CarRoadMap(data: data);
+/// Draws what the phone's map draws, in the same colours, and the bus where
+/// [car] says it is ([CarRoadMap.car]).
+RoadMapBuilder carRoadMap(ValueListenable<CarFix?>? car) =>
+    (context, data) => CarRoadMap(data: data, car: car);
 
 /// Whether the map's native library loads (`MAPLIBRE_IVI_LIBRARY`, else
 /// `libmaplibre_ivi.so` on the library path) and has every call the map
@@ -258,9 +262,14 @@ double _sinh(double x) => (math.exp(x) - math.exp(-x)) / 2;
 /// The route line, the stops and the bus; the camera follows the bus. No
 /// gestures: nothing to pan or zoom while driving.
 class CarRoadMap extends StatefulWidget {
-  const CarRoadMap({super.key, required this.data});
+  const CarRoadMap({super.key, required this.data, this.car});
 
   final RoadMapData data;
+
+  /// Where the car itself says it is (vehicle-app#245); null, or a null
+  /// value: not known now, then the bus is where the engine last saw it, up
+  /// to half a minute ago.
+  final ValueListenable<CarFix?>? car;
 
   /// As on the phone: close enough to read the streets around the bus.
   static const followZoom = 16.0;
@@ -295,6 +304,11 @@ class _CarRoadMapState extends State<CarRoadMap> {
 
   /// Tries left when the map refused the data (not created yet).
   int _tries = 0;
+
+  GeoPoint? get _bus {
+    final fix = widget.car?.value;
+    return fix == null ? widget.data.bus : GeoPoint(fix.lat, fix.lon);
+  }
 
   void _loadStyle(String url, CarMapColours colours) {
     final want = '$url ${colours.primary} ${colours.accent} ${colours.unknown}';
@@ -353,8 +367,9 @@ class _CarRoadMapState extends State<CarRoadMap> {
     }
     final stopsKey = [for (final s in d.stops) '${s.sequence}:${s.kind.name}:${s.point.lat},${s.point.lon}'].join(' ');
     if (stopsKey != _drawnStops && put(_srcStops, roadStopsGeoJson(d))) _drawnStops = stopsKey;
-    if ((!_busDrawn || d.bus != _drawnBus) && put(_srcBus, roadBusGeoJson(d.bus))) {
-      _drawnBus = d.bus;
+    final bus = _bus;
+    if ((!_busDrawn || bus != _drawnBus) && put(_srcBus, roadBusGeoJson(bus))) {
+      _drawnBus = bus;
       _busDrawn = true;
     }
     _moveCamera(d);
@@ -367,7 +382,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
   }
 
   void _moveCamera(RoadMapData d) {
-    final bus = d.bus;
+    final bus = _bus;
     if (bus != null) {
       if (bus == _cameraAt) return;
       final first = _cameraAt == null;
@@ -386,13 +401,24 @@ class _CarRoadMapState extends State<CarRoadMap> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    widget.car?.addListener(_draw);
+  }
+
+  @override
   void didUpdateWidget(CarRoadMap old) {
     super.didUpdateWidget(old);
+    if (old.car != widget.car) {
+      old.car?.removeListener(_draw);
+      widget.car?.addListener(_draw);
+    }
     _draw();
   }
 
   @override
   void dispose() {
+    widget.car?.removeListener(_draw);
     _retry?.cancel();
     super.dispose();
   }
@@ -405,7 +431,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
     final style = _style;
     if (style == null) return const SizedBox.expand();
     final d = widget.data;
-    final start = d.bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
+    final start = _bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
     // The map is created on the first layout; draw once it is there.
     WidgetsBinding.instance.addPostFrameCallback((_) => _draw());
     return LayoutBuilder(

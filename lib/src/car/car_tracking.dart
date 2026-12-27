@@ -21,6 +21,10 @@ import 'car_positions.dart';
 /// When the car writes nothing, there is no broker, or no position has come
 /// yet, nothing is sent and [silent] says so: the bus then shows as
 /// "position missing" in Office, as a phone without GPS would.
+///
+/// On this screen the car's position does not take the way through the
+/// engine (vehicle-app#245): the map draws [position], and the trip is asked
+/// for right after each position that was [sent].
 class CarScreenTracking implements ShiftTracking {
   CarScreenTracking({
     CarPositions Function()? positions,
@@ -39,6 +43,18 @@ class CarScreenTracking implements ShiftTracking {
   final Duration every;
 
   final _changes = _Changes();
+  final _sent = _Changes();
+  final _position = ValueNotifier<CarFix?>(null);
+
+  /// Where the car is, for this screen's map: at most every [shownEvery],
+  /// null while the car is [silent] or nothing is tracked.
+  ValueListenable<CarFix?> get position => _position;
+  static const shownEvery = Duration(seconds: 1);
+  DateTime? _shownAt;
+
+  /// Notifies when the engine has taken a position.
+  Listenable get sent => _sent;
+
   CarPositions? _source;
   StreamSubscription<CarFix>? _sub;
   Timer? _timer;
@@ -83,7 +99,10 @@ class CarScreenTracking implements ShiftTracking {
       final source = _positions();
       _source = source;
       _sub = source.fixes.listen((fix) {
-        if (run == _run) _last = fix;
+        if (run != _run) return;
+        _last = fix;
+        final at = _shownAt;
+        if (!_silent && (at == null || _now().difference(at).abs() >= shownEvery)) _showPosition();
       }, onError: (_) {});
     } catch (e) {
       // A wrong KUKSA_ADDRESS: the shift runs, the car stays silent.
@@ -117,6 +136,7 @@ class CarScreenTracking implements ShiftTracking {
     _source = null;
     _last = null;
     _silent = false;
+    _showPosition();
     _changes.notify();
     await source?.close().catchError((_) {});
   }
@@ -143,7 +163,13 @@ class CarScreenTracking implements ShiftTracking {
   void _setSilent(bool silent) {
     if (silent == _silent) return;
     _silent = silent;
+    _showPosition();
     _changes.notify();
+  }
+
+  void _showPosition() {
+    _shownAt = _now();
+    _position.value = _silent ? null : _last;
   }
 
   Future<void> _tick(int run) async {
@@ -173,9 +199,10 @@ class CarScreenTracking implements ShiftTracking {
     final id = _deviceId;
     if (server == null || id == null || run != _run) return;
     try {
-      await _client
+      final res = await _client
           .post(server, headers: {'content-type': 'application/x-www-form-urlencoded'}, body: osmAndBody(id, fix, at))
           .timeout(every);
+      if (run == _run && res.statusCode < 300) _sent.notify();
     } catch (_) {
       // Offline or the engine is busy: the next tick sends a newer one.
     }
