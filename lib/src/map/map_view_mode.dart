@@ -141,6 +141,23 @@ GeoPoint _offset(GeoPoint p, double metres, double degrees) {
 /// Metres on the ground per logical pixel (512 px tiles, as in MapLibre).
 double _metresPerPixel(double lat, double zoom) => 40075016.686 * math.cos(lat * math.pi / 180) / (512 * math.pow(2, zoom));
 
+/// Where the bus is and its direction.
+typedef BusPose = ({GeoPoint at, double? heading});
+
+/// The bus on its way between two positions, [t] from 0 to 1; it turns the
+/// shorter way.
+BusPose poseBetween(BusPose a, BusPose b, double t) {
+  final from = a.heading, to = b.heading;
+  return (
+    at: GeoPoint(a.at.lat + (b.at.lat - a.at.lat) * t, a.at.lon + (b.at.lon - a.at.lon) * t),
+    heading: from == null || to == null ? to : (from + ((to - from + 540) % 360 - 180) * t) % 360,
+  );
+}
+
+/// Whether the map lets the bus glide from [a] to [b]: a step while driving,
+/// not a jump to another place.
+bool glides(GeoPoint a, GeoPoint b) => _metres(a, b) < 100;
+
 typedef FollowCamera = ({GeoPoint target, double zoom, double bearing, double pitch});
 
 /// The camera that follows [bus] in [mode] on a map [height] logical pixels

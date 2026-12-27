@@ -323,11 +323,18 @@ class _CarRoadMapState extends State<CarRoadMap> {
   List<GeoPoint>? _drawnLine;
   bool? _drawnStraight;
   String? _drawnStops;
-  GeoPoint? _drawnBus;
   bool _busDrawn = false;
+
+  /// The bus as the map has it, what it was last asked to show, and the way
+  /// from one to the other.
+  BusPose? _shown;
+  ({GeoPoint? bus, double? heading, MapViewMode? mode})? _wanted;
+  Timer? _glide;
+
+  /// How long the camera and the bus take to the next position.
+  static const _step = Duration(seconds: 1);
   int _drawnGeneration = -1;
   final _heading = BusHeading();
-  String? _drawnArrow;
 
   /// What the camera follows: the bus, its direction, the view and the
   /// map's height; null: it does not follow.
@@ -376,7 +383,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
       _drawnStraight = null;
       _drawnStops = null;
       _busDrawn = false;
-      _drawnArrow = null;
+      _glide?.cancel();
       _cameraAt = null;
       _framed = false;
       _drawnGeneration = _c.generation;
@@ -401,14 +408,33 @@ class _CarRoadMapState extends State<CarRoadMap> {
     final view = carMapView(d, fix);
     final bus = view.bus;
     final heading = _heading.update(bus, fix == null ? d.heading : fix.headingDeg, speedKmh: fix?.speedKmh);
-    if ((!_busDrawn || bus != _drawnBus) && put(_srcBus, roadBusGeoJson(bus))) {
-      _drawnBus = bus;
-      _busDrawn = true;
-    }
     // The arrow has its size at the zoom the camera follows with.
-    final arrow = busArrowGeoJson(view.follow ? bus : null, heading, d.mode);
-    final arrowKey = jsonEncode(arrow);
-    if (arrowKey != _drawnArrow && put(_srcArrow, arrow)) _drawnArrow = arrowKey;
+    final want = (bus: bus, heading: heading, mode: view.follow ? d.mode : null);
+    if (!_busDrawn || want != _wanted) {
+      _glide?.cancel();
+      final from = _shown;
+      final to = bus == null ? null : (at: bus, heading: heading);
+      // With the camera, which takes the same time: else the bus would hop
+      // ahead on the screen once a second and drift back.
+      if (_busDrawn && _cameraAt != null && view.follow && from != null && to != null && from.at != to.at && glides(from.at, to.at)) {
+        _wanted = want;
+        final clock = Stopwatch()..start();
+        _glide = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+          final t = math.min(1.0, clock.elapsedMicroseconds / _step.inMicroseconds);
+          if (!_c.isReady || !_putBus(poseBetween(from, to, t), want.mode)) {
+            timer.cancel();
+            _busDrawn = false; // drawn anew with the next change
+          } else if (t == 1) {
+            timer.cancel();
+          }
+        });
+      } else if (_putBus(to, want.mode)) {
+        _wanted = want;
+        _busDrawn = true;
+      } else {
+        missed = true;
+      }
+    }
     _moveCamera(view, heading);
     if (!missed) {
       _tries = 0;
@@ -416,6 +442,14 @@ class _CarRoadMapState extends State<CarRoadMap> {
       // About half a minute; after that the next change tries again.
       Future<void>.delayed(const Duration(milliseconds: 500), _draw);
     }
+  }
+
+  bool _putBus(BusPose? pose, MapViewMode? mode) {
+    final ok =
+        _c.setGeoJson(_srcBus, jsonEncode(roadBusGeoJson(pose?.at))) &&
+        _c.setGeoJson(_srcArrow, jsonEncode(busArrowGeoJson(pose?.at, pose?.heading, mode)));
+    if (ok) _shown = pose;
+    return ok;
   }
 
   void _moveCamera(({GeoPoint? bus, bool follow, List<GeoPoint> frame}) view, double? heading) {
@@ -429,7 +463,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
       _framed = false;
       final c = mode == null ? (target: bus, zoom: CarRoadMap.followZoom, bearing: 0.0, pitch: 0.0) : followCamera(bus, heading, mode, _size.height);
       final camera = ivi.MapCamera(latitude: c.target.lat, longitude: c.target.lon, zoom: c.zoom, bearing: c.bearing, pitch: c.pitch);
-      first ? _c.jumpTo(camera) : _c.easeTo(camera, const Duration(milliseconds: 1000));
+      first ? _c.jumpTo(camera) : _c.easeTo(camera, _step);
       return;
     }
     // Once, and again when the bus is not in the picture (its place became
@@ -463,6 +497,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
   void dispose() {
     widget.car?.removeListener(_draw);
     _retry?.cancel();
+    _glide?.cancel();
     super.dispose();
   }
 

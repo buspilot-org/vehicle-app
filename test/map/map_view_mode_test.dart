@@ -72,6 +72,19 @@ void main() {
     }
   });
 
+  test('between two positions the bus moves evenly and turns the shorter way', () {
+    final to = (at: GeoPoint(bus.lat + 0.0001, bus.lon - 0.0002), heading: 10.0 as double?);
+    final half = poseBetween((at: bus, heading: 350), to, 0.5);
+    expect(half.at.lat, closeTo(bus.lat + 0.00005, 1e-9));
+    expect(half.at.lon, closeTo(bus.lon - 0.0001, 1e-9));
+    expect(half.heading, closeTo(0, 1e-6));
+    expect(poseBetween((at: bus, heading: 350), to, 1).heading, closeTo(10, 1e-6));
+    expect(poseBetween(to, (at: bus, heading: 350), 1).heading, closeTo(350, 1e-6));
+    expect(poseBetween((at: bus, heading: null), to, 0.1).heading, 10);
+    expect(glides(bus, up(20)), isTrue);
+    expect(glides(bus, up(300)), isFalse);
+  });
+
   test('the arrow points where the bus goes; none on phones', () {
     final f = (busArrowGeoJson(bus, 90, MapViewMode.northUp)['features']! as List).single as Map;
     final ring = ((f['geometry'] as Map)['coordinates'] as List).single as List;
