@@ -32,7 +32,8 @@ plain data as on phones (`RoadMapData`, `roadLineGeoJson` and the other two):
   relative URLs absolute and loads it from a file in the app's cache folder. Without a connection
   it tries again every 30 s; meanwhile the map column stays empty. A new style (theme, language)
   is set on the same map once it is ready;
-- the bus is drawn where the car says it is, once a second, so that Crew's map and the driver's
+- the bus is drawn where the car says it is (a new place once a second, to which it glides with
+  the camera, so it is up to a second behind), so that Crew's map and the driver's
   screen show the same place (vehicle-app#245). While the car sends nothing, it is drawn where the
   engine last saw it, as on phones, so it may move back a little when the car falls silent;
 - on the trip the camera follows the bus; before it, or off the route, it shows the whole line
