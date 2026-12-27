@@ -94,6 +94,15 @@ void main() {
     expect(carMapView(const RoadMapData(line: line, stops: [], offline: true), fix).follow, isTrue);
   });
 
+  test('a bus that drives out of the picture: seen on each side', () {
+    const frame = [GeoPoint(34.68, 135.17), GeoPoint(34.70, 135.21)];
+    expect(outsideOf(const GeoPoint(34.69, 135.18), frame), isFalse);
+    expect(outsideOf(frame.first, frame), isFalse);
+    for (final p in const [GeoPoint(34.67, 135.18), GeoPoint(34.71, 135.18), GeoPoint(34.69, 135.16), GeoPoint(34.69, 135.22)]) {
+      expect(outsideOf(p, frame), isTrue);
+    }
+  });
+
   test('the map draws the same GeoJSON as the phone', () {
     const d = RoadMapData(
       line: [GeoPoint(34.68, 135.17), GeoPoint(34.70, 135.21)],

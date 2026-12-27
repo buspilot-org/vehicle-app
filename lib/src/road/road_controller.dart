@@ -95,18 +95,23 @@ class RoadController extends ChangeNotifier {
   /// A trip is shown and the engine has just worked the bus's position in:
   /// asks now instead of at the next poll, so that the stops keep up with
   /// the bus.
-  /// After calls that failed for want of a connection, it says that there is
-  /// one again. Not more calls while the engine is in trouble, or with the
+  /// After calls that failed for want of a connection, it says once that
+  /// there is one again. Not more calls while the engine is in trouble, or with the
   /// app in the background.
   void _askSoon() {
     if (trip == null || _behind || _soon || !(_poll?.isActive ?? false)) return;
     if (_failures > 0) {
-      if (!_engineTrouble) _connectionIsBack(hint: true);
+      if (_engineTrouble || _refused || _saidBack) return;
+      _saidBack = true;
+      _connectionIsBack(hint: true);
       return;
     }
     _poll!.cancel();
     unawaited(_cycle(_run));
   }
+
+  /// [_askSoon] brought a call forward since the last one that went through.
+  bool _saidBack = false;
 
   /// Whether the shift has lost its session (`ShiftController.signInNeeded`).
   final bool Function()? signInNeeded;
@@ -702,6 +707,7 @@ class RoadController extends ChangeNotifier {
       } else {
         _headingLost = false;
         _refused = false;
+        _saidBack = false;
         keptPositions = null;
       }
       // An answer (a trip, none, or a refusal): no longer the kept copy.

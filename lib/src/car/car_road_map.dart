@@ -269,6 +269,14 @@ ivi.MapCamera fitCamera(List<GeoPoint> points, Size size, {double padding = 40, 
   return (bus: bus, follow: follow, frame: follow || d.framed.isEmpty ? const [] : [...d.framed, ?bus]);
 }
 
+/// Whether [p] lies outside the box around [points].
+@visibleForTesting
+bool outsideOf(GeoPoint p, List<GeoPoint> points) =>
+    points.every((q) => q.lat < p.lat) ||
+    points.every((q) => q.lat > p.lat) ||
+    points.every((q) => q.lon < p.lon) ||
+    points.every((q) => q.lon > p.lon);
+
 double _sinh(double x) => (math.exp(x) - math.exp(-x)) / 2;
 
 /// The route line, the stops and the bus; the camera follows the bus. No
@@ -312,7 +320,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
   int _drawnGeneration = -1;
   GeoPoint? _cameraAt;
   bool _framed = false;
-  bool _framedBus = false;
+  List<GeoPoint> _framedPoints = const [];
   Size _size = Size.zero;
 
   /// Tries left when the map refused the data (not created yet).
@@ -401,13 +409,14 @@ class _CarRoadMapState extends State<CarRoadMap> {
       first ? _c.jumpTo(camera) : _c.easeTo(camera, const Duration(milliseconds: 800));
       return;
     }
-    // Once, and again when the bus's place becomes known.
-    if (_framed && _cameraAt == null && (_framedBus || bus == null)) return;
+    // Once, and again when the bus is not in the picture (its place became
+    // known, or it drove away from the line).
+    if (_framed && _cameraAt == null && (bus == null || !outsideOf(bus, _framedPoints))) return;
     _cameraAt = null;
     final points = view.frame;
     if (points.isEmpty || _size.isEmpty) return;
     _framed = true;
-    _framedBus = bus != null;
+    _framedPoints = points;
     _c.jumpTo(fitCamera(points, _size, maxZoom: CarRoadMap.followZoom));
   }
 

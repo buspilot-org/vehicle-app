@@ -112,11 +112,16 @@ void main() {
         // No connection: the position that went through says it is back.
         api.fail = const EngineCheckException(null);
         async.elapse(const Duration(seconds: 60));
-        api.fail = null;
         api.calls.clear();
         sent.value++;
         async.elapse(const Duration(seconds: 4));
-        expect(api.calls, isNotEmpty);
+        expect(api.calls, hasLength(1));
+        // Failed again: once is enough, the longer wait goes on.
+        sent.value++;
+        async.elapse(const Duration(seconds: 4));
+        expect(api.calls, hasLength(1));
+        api.fail = null;
+        async.elapse(const Duration(seconds: 60));
         expect(c.offline, isFalse);
 
         c.pause();
