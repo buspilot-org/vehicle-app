@@ -28,15 +28,20 @@ maplibre-ivi's `MapLibreMap` (`lib/src/car/car_road_map.dart`, vehicle-app#153),
 plain data as on phones (`RoadMapData`, `roadLineGeoJson` and the other two):
 
 - maplibre-ivi takes its sources from the style, so Crew fetches the map style once, adds the
-  route's three GeoJSON sources and the layers in the phone's colours on top, makes the style's
+  route's GeoJSON sources and the layers in the phone's colours on top, makes the style's
   relative URLs absolute and loads it from a file in the app's cache folder. Without a connection
   it tries again every 30 s; meanwhile the map column stays empty. A new style (theme, language)
   is set on the same map once it is ready;
-- the bus is drawn where the car says it is, once a second, so that Crew's map and the driver's
+- the bus is drawn where the car says it is (a new place once a second, to which it glides with
+  the camera, so it is up to a second behind), so that Crew's map and the driver's
   screen show the same place (vehicle-app#245). While the car sends nothing, it is drawn where the
   engine last saw it, as on phones, so it may move back a little when the car falls silent;
-- on the trip the bus is followed at zoom 16; before it, or off the route, the camera shows the
-  whole line with the bus;
+- on the trip the camera follows the bus; before it, or off the route, it shows the whole line
+  with the bus, flat and north up;
+- a button on the map changes how it follows (`MapViewMode`, vehicle-app#247; tablets have it too,
+  phones do not): direction of travel up (the default), north up, 3D wide and 3D close. The choice
+  is kept on the device. An arrow on the bus shows its direction; while the bus stands, the map
+  keeps the last one;
 - no gestures; the attribution of the style's sources is shown in a small line;
 - the tile cache is a file in the app's cache folder (per user, `XDG_CACHE_HOME`);
 - the native library comes from `MAPLIBRE_IVI_LIBRARY`, else `libmaplibre_ivi.so` on the library

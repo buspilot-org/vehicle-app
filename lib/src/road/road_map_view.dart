@@ -1,16 +1,20 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../map/map_view_mode.dart';
 import '../map/road_map_data.dart';
 import '../map/road_map_layer.dart';
 import '../ui/theme.dart';
-import 'on_road_screen.dart' show openStopNames, stopName;
+import 'on_road_screen.dart' show openStopNames, roadColumns, stopName;
 import 'road_controller.dart';
 import 'road_trip.dart';
 
 /// The third view of the on-the-road screen (vehicle-app#127): the route
 /// line, the bus and the next stops. The map follows the bus; nothing to
-/// pan or zoom. The next stops' names stand above the map in the app's own
+/// pan or zoom. On large screens a button changes how it follows
+/// (vehicle-app#247). The next stops' names stand above the map in the app's own
 /// type, so that they read the same on every map.
 class RoadMapView extends StatefulWidget {
   const RoadMapView({super.key, required this.view, required this.controller, required this.map});
@@ -27,9 +31,18 @@ class RoadMapView extends StatefulWidget {
 }
 
 class _RoadMapViewState extends State<RoadMapView> {
+  final _choice = MapViewChoice();
+
+  @override
+  void dispose() {
+    _choice.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    unawaited(_choice.load());
     // The line is loaded only once the map is shown (once per trip).
     widget.controller.wantLine();
   }
@@ -47,7 +60,12 @@ class _RoadMapViewState extends State<RoadMapView> {
     final bp = context.brand;
     final theme = Theme.of(context);
     final view = widget.view;
-    final data = RoadMapData.of(view, widget.controller.tripLine, offline: widget.controller.offline);
+    // Tablets and car screens; phones keep the plain map.
+    final large = roadColumns(MediaQuery.sizeOf(context), map: true) > 1;
+    RoadMapData dataIn(MapViewMode? mode) => RoadMapData.of(view, widget.controller.tripLine, offline: widget.controller.offline, mode: mode);
+    final data = dataIn(null);
+    // The whole line (before the trip, off the route) has only one view.
+    final follows = data.bus != null || data.offline;
     final stops = view.trip.stops;
     final next = view.ringStop;
     // The stops in any order stand below a line that says so
@@ -130,7 +148,18 @@ class _RoadMapViewState extends State<RoadMapView> {
           ),
         Expanded(
           child: data.drawable
-              ? ExcludeSemantics(child: KeyedSubtree(key: const Key('road-map'), child: widget.map(context, data)))
+              ? ValueListenableBuilder(
+                  valueListenable: _choice,
+                  builder: (context, mode, _) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ExcludeSemantics(
+                        child: KeyedSubtree(key: const Key('road-map'), child: widget.map(context, large ? dataIn(mode) : data)),
+                      ),
+                      if (large && follows) Positioned(left: 12, bottom: 28, right: 12, child: _ViewButton(mode: mode, onNext: _choice.showNext)),
+                    ],
+                  ),
+                )
               : Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -139,6 +168,69 @@ class _RoadMapViewState extends State<RoadMapView> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Shows how the map follows the bus; a tap goes to the next view.
+class _ViewButton extends StatelessWidget {
+  const _ViewButton({required this.mode, required this.onNext});
+
+  final MapViewMode mode;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final bp = context.brand;
+    final (icon, label) = switch (mode) {
+      MapViewMode.headingUp => (Icons.navigation, l.roadMapHeadingUp),
+      MapViewMode.northUp => (Icons.explore, l.roadMapNorthUp),
+      MapViewMode.overview => (Icons.terrain, l.roadMapOverview),
+      MapViewMode.close => (Icons.view_in_ar, l.roadMapClose),
+    };
+    return Align(
+      alignment: Alignment.bottomLeft,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.5,
+        child: Semantics(
+          button: true,
+          label: l.roadMapView(label),
+          onTap: onNext,
+          excludeSemantics: true,
+          child: Material(
+            color: bp.surface,
+            elevation: 2,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('road-map-view-button'),
+              onTap: onNext,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: bp.primary),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: bp.text),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

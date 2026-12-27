@@ -2267,6 +2267,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadMapNone => 'No map for this trip.';
 
   @override
+  String get roadMapHeadingUp => 'Direction of travel up';
+
+  @override
+  String get roadMapNorthUp => 'North up';
+
+  @override
+  String get roadMapOverview => '3D, wide';
+
+  @override
+  String get roadMapClose => '3D, close';
+
+  @override
+  String roadMapView(String view) {
+    return 'Map view: $view. Tap for the next one.';
+  }
+
+  @override
   String otherBusTripsBody(String vehicle) {
     return 'Today\'s trips are on $vehicle. Drive $vehicle?';
   }

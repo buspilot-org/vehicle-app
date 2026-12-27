@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/map/geo_point.dart';
+import 'package:buspilot_vehicle/src/map/map_view_mode.dart';
 import 'package:buspilot_vehicle/src/map/road_map_data.dart';
 import 'package:buspilot_vehicle/src/road/on_road_screen.dart';
 import 'package:buspilot_vehicle/src/road/road_api.dart';
@@ -228,6 +229,38 @@ void main() {
       await tester.tap(find.byKey(const Key('road-page-dot-2')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('fake-map')), findsOneWidget);
+    });
+
+    testWidgets('a large screen: a button changes how the map follows; none on phones', (tester) async {
+      final button = find.byKey(const Key('road-map-view-button'));
+      await pumpRoad(tester, liveTrip());
+      await tester.tap(find.byKey(const Key('road-page-dot-2')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fake-map')), findsOneWidget);
+      expect(button, findsNothing);
+      expect(drawn.last.mode, isNull);
+      for (final size in const [Size(1280, 800), Size(800, 1280)]) {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      }
+      expect(drawn.last.mode, MapViewMode.headingUp);
+      expect(find.text('Direction of travel up'), findsOneWidget);
+      for (final (mode, label) in [(MapViewMode.northUp, 'North up'), (MapViewMode.overview, '3D, wide'), (MapViewMode.close, '3D, close'), (MapViewMode.headingUp, 'Direction of travel up')]) {
+        await tester.tap(button);
+        await tester.pump();
+        expect(drawn.last.mode, mode);
+        expect(find.text(label), findsOneWidget);
+        expect(find.bySemanticsLabel('Map view: $label. Tap for the next one.'), findsOneWidget);
+      }
+      // No bus to follow: the whole line, nothing to choose.
+      api.tripNow = liveTrip(bus: false);
+      await road.refresh();
+      await tester.pump();
+      expect(find.byKey(const Key('fake-map')), findsOneWidget);
+      expect(button, findsNothing);
     });
 
     testWidgets('the driving view comes back by itself, as from the stop list', (tester) async {

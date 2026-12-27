@@ -7,5 +7,6 @@ import 'road_map_data.dart';
 /// use MapLibre ([maplibreRoadMap]); the car screen (vehicle-app#137) can
 /// bring its own without changing the screens; tests use a fake.
 ///
-/// The map follows the bus by itself; it takes no pans or zooms.
+/// The map follows the bus by itself, on large screens in the view the
+/// driver chose ([RoadMapData.mode]); it takes no pans or zooms.
 typedef RoadMapBuilder = Widget Function(BuildContext context, RoadMapData data);

@@ -2119,6 +2119,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadMapNone => 'この便の地図はありません。';
 
   @override
+  String get roadMapHeadingUp => '進行方向が上';
+
+  @override
+  String get roadMapNorthUp => '北が上';
+
+  @override
+  String get roadMapOverview => '立体（広め）';
+
+  @override
+  String get roadMapClose => '立体（近く）';
+
+  @override
+  String roadMapView(String view) {
+    return '地図の見え方：$view。タップすると切り替わります。';
+  }
+
+  @override
   String otherBusTripsBody(String vehicle) {
     return '今日の便は$vehicleです。$vehicleで運転しますか？';
   }

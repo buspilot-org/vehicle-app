@@ -3869,6 +3869,36 @@ abstract class AppLocalizations {
   /// **'No map for this trip.'**
   String get roadMapNone;
 
+  /// No description provided for @roadMapHeadingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction of travel up'**
+  String get roadMapHeadingUp;
+
+  /// No description provided for @roadMapNorthUp.
+  ///
+  /// In en, this message translates to:
+  /// **'North up'**
+  String get roadMapNorthUp;
+
+  /// No description provided for @roadMapOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'3D, wide'**
+  String get roadMapOverview;
+
+  /// No description provided for @roadMapClose.
+  ///
+  /// In en, this message translates to:
+  /// **'3D, close'**
+  String get roadMapClose;
+
+  /// No description provided for @roadMapView.
+  ///
+  /// In en, this message translates to:
+  /// **'Map view: {view}. Tap for the next one.'**
+  String roadMapView(String view);
+
   /// No description provided for @otherBusTripsBody.
   ///
   /// In en, this message translates to:
