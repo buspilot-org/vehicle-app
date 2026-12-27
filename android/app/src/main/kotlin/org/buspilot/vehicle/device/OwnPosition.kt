@@ -23,7 +23,7 @@ class OwnPosition private constructor(private val context: Context) : EventChann
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
         stop()
-        val lm = context.getSystemService(LocationManager::class.java) ?: return
+        val lm = context.getSystemService(LocationManager::class.java) ?: return events.endOfStream()
         val own = Listener(events)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lm.allProviders.contains(LocationManager.FUSED_PROVIDER)) {
@@ -34,7 +34,9 @@ class OwnPosition private constructor(private val context: Context) : EventChann
             }
             listener = own
         } catch (e: RuntimeException) {
-            // No permission or no such provider: the map keeps the engine's place.
+            // No permission or no such provider: the map keeps the engine's
+            // place; the Dart side asks again later.
+            events.endOfStream()
         }
     }
 

@@ -28,9 +28,10 @@ RoadMapBuilder maplibreRoadMap(OwnPosition? own) =>
     ? (bus: d.bus, heading: d.heading, speedKmh: null)
     : (bus: own.at, heading: own.heading, speedKmh: own.speedKmh);
 
-/// Whether the map follows the bus in one of the large screens' views.
+/// Whether the map follows the bus in one of the large screens' views; also
+/// without a connection, as on the car screen.
 @visibleForTesting
-bool wantsOwnPosition(RoadMapData d) => d.mode != null && d.bus != null;
+bool wantsOwnPosition(RoadMapData d) => d.mode != null && (d.bus != null || d.offline);
 
 /// The route line, the stops and the bus; the camera follows the bus.
 /// No gestures: nothing to pan or zoom while driving.
@@ -258,6 +259,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       await c.setGeoJsonSource(_srcStops, roadStopsGeoJson(d));
       _drawnStops = stopsKey;
     }
+    if (!mounted || !identical(c, _c)) return; // gone meanwhile
     final (:bus, heading: given, :speedKmh) = roadMapBus(d, widget.own?.value);
     final heading = _heading.update(bus, given, speedKmh: speedKmh);
     final want = (bus: bus, heading: heading, mode: d.mode);

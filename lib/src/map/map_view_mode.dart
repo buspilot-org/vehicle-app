@@ -106,7 +106,7 @@ class BusHeading {
       if (heading != null && heading > 0) _degrees = heading % 360;
       return _degrees;
     }
-    final far = _metres(at, bus);
+    final far = metresBetween(at, bus);
     // Far all the same: a car that does not send its speed (0).
     if (speedKmh != null && speedKmh < slowKmh && far < movedFar) return _degrees;
     if (heading != null && heading > 0) {
@@ -123,7 +123,7 @@ class BusHeading {
 
 const _metresPerDegree = 111320.0;
 
-double _metres(GeoPoint a, GeoPoint b) {
+double metresBetween(GeoPoint a, GeoPoint b) {
   final x = (b.lon - a.lon) * _metresPerDegree * math.cos(a.lat * math.pi / 180);
   final y = (b.lat - a.lat) * _metresPerDegree;
   return math.sqrt(x * x + y * y);
@@ -158,7 +158,7 @@ BusPose poseBetween(BusPose a, BusPose b, double t) {
 
 /// Whether the map lets the bus glide from [a] to [b]: a step while driving,
 /// not a jump to another place.
-bool glides(GeoPoint a, GeoPoint b) => _metres(a, b) < 100;
+bool glides(GeoPoint a, GeoPoint b) => metresBetween(a, b) < 100;
 
 typedef FollowCamera = ({GeoPoint target, double zoom, double bearing, double pitch});
 

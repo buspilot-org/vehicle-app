@@ -82,14 +82,64 @@ void main() {
     own.want(false);
   });
 
+  testWidgets('a standing bus keeps its place while GPS wanders', (tester) async {
+    make();
+    own.want(true);
+    var told = 0;
+    own.addListener(() => told++);
+    android.add(event());
+    await tester.pump();
+    for (final m in [2, -3, 6]) {
+      android.add(event(lat: 35.68 + m / 111320, speedKmh: 0));
+      await tester.pump(const Duration(seconds: 6));
+    }
+    expect(told, 1);
+    expect(own.value!.at.lat, 35.68, reason: 'still fresh, not wandering');
+    android.add(event(lat: 35.68 + 4 / 111320, speedKmh: 15));
+    await tester.pump();
+    expect(told, 2, reason: 'it drives');
+    android.add(event(lat: 35.68 + 20 / 111320, speedKmh: 0));
+    await tester.pump();
+    expect(told, 3, reason: 'too far to be wandering');
+    own.want(false);
+  });
+
+  testWidgets('no positions from Android: asked again later, or at once after the settings', (tester) async {
+    var asked = 0;
+    final own = OwnPosition(
+      sending: () => true,
+      events: () {
+        asked++;
+        return const Stream.empty();
+      },
+    );
+    own.want(true);
+    await tester.pump();
+    own.want(true);
+    await tester.pump(const Duration(seconds: 29));
+    own.want(true);
+    expect(asked, 1);
+    await tester.pump(const Duration(seconds: 2));
+    own.want(true);
+    expect(asked, 2);
+    await tester.pump();
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    expect(asked, 3);
+    await tester.pump();
+    own.dispose();
+  });
+
   test('the map shows the own place only on a large screen, while the bus is on its trip', () {
     const engine = GeoPoint(35, 139), here = GeoPoint(35.001, 139);
     const fix = OwnFix(at: here, heading: 45, speedKmh: 30);
-    RoadMapData data({GeoPoint? bus = engine, MapViewMode? mode = MapViewMode.headingUp}) =>
-        RoadMapData(line: const [], stops: const [], bus: bus, heading: 90, mode: mode);
+    RoadMapData data({GeoPoint? bus = engine, MapViewMode? mode = MapViewMode.headingUp, bool offline = false}) =>
+        RoadMapData(line: const [], stops: const [], bus: bus, heading: 90, mode: mode, offline: offline);
     expect(roadMapBus(data(), fix), (bus: here, heading: 45.0, speedKmh: 30.0));
     expect(roadMapBus(data(), null), (bus: engine, heading: 90.0, speedKmh: null));
     expect(roadMapBus(data(mode: null), fix).bus, engine, reason: 'phones');
     expect(roadMapBus(data(bus: null), fix).bus, isNull, reason: 'not on the trip');
+    expect(roadMapBus(data(bus: null, offline: true), fix).bus, here, reason: 'no connection');
   });
 }
