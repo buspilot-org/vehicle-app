@@ -103,15 +103,22 @@ void main() {
         async.elapse(const Duration(seconds: 1));
         expect(api.calls, hasLength(2));
 
-        api.fail = const EngineCheckException(null);
-        async.elapse(const Duration(seconds: 15));
+        api.fail = const EngineCheckException(503);
+        async.elapse(const Duration(seconds: 45));
         api.calls.clear();
         sent.value++;
-        async.flushMicrotasks();
-        expect(api.calls, isEmpty, reason: 'failing calls keep their longer wait');
-
-        api.fail = null;
+        async.elapse(const Duration(seconds: 4));
+        expect(api.calls, isEmpty, reason: 'the engine is in trouble: the longer wait stays');
+        // No connection: the position that went through says it is back.
+        api.fail = const EngineCheckException(null);
         async.elapse(const Duration(seconds: 60));
+        api.fail = null;
+        api.calls.clear();
+        sent.value++;
+        async.elapse(const Duration(seconds: 4));
+        expect(api.calls, isNotEmpty);
+        expect(c.offline, isFalse);
+
         c.pause();
         api.calls.clear();
         sent.value++;

@@ -1,3 +1,4 @@
+import 'package:buspilot_vehicle/src/car/car_positions.dart';
 import 'package:buspilot_vehicle/src/car/car_road_map.dart';
 import 'package:buspilot_vehicle/src/map/geo_point.dart';
 import 'package:buspilot_vehicle/src/map/road_map_data.dart';
@@ -74,6 +75,23 @@ void main() {
     // 0.04° of longitude in 520 px: about zoom 13.
     expect(c.zoom, closeTo(13.0, 0.5));
     expect(fitCamera([line.first, line.first], const Size(600, 800)).zoom, 16);
+  });
+
+  test('the bus where the car says it is; followed on the trip, else the whole line with it', () {
+    const line = [GeoPoint(34.68, 135.17), GeoPoint(34.70, 135.21)];
+    const seen = GeoPoint(34.69, 135.18);
+    const fix = CarFix(lat: 34.695, lon: 135.19, headingDeg: 0, speedKmh: 30);
+    const own = GeoPoint(34.695, 135.19);
+    const running = RoadMapData(line: line, stops: [], bus: seen);
+    const due = RoadMapData(line: line, stops: []);
+    expect(carMapView(running, fix), (bus: own, follow: true, frame: const <GeoPoint>[]));
+    expect(carMapView(running, null).bus, seen, reason: 'the car is silent');
+    final before = carMapView(due, fix);
+    expect((before.bus, before.follow), (own, false));
+    expect(before.frame, [...line, own]);
+    expect(carMapView(due, null).frame, line);
+    expect(carMapView(due, null).bus, isNull);
+    expect(carMapView(const RoadMapData(line: line, stops: [], offline: true), fix).follow, isTrue);
   });
 
   test('the map draws the same GeoJSON as the phone', () {

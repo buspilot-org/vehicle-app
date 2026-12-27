@@ -34,8 +34,9 @@ plain data as on phones (`RoadMapData`, `roadLineGeoJson` and the other two):
   is set on the same map once it is ready;
 - the bus is drawn where the car says it is, once a second, so that Crew's map and the driver's
   screen show the same place (vehicle-app#245). While the car sends nothing, it is drawn where the
-  engine last saw it, as on phones;
-- the bus is followed at zoom 16; without a bus the camera shows the whole line;
+  engine last saw it, as on phones, so it may move back a little when the car falls silent;
+- on the trip the bus is followed at zoom 16; before it, or off the route, the camera shows the
+  whole line with the bus;
 - no gestures; the attribution of the style's sources is shown in a small line;
 - the tile cache is a file in the app's cache folder (per user, `XDG_CACHE_HOME`);
 - the native library comes from `MAPLIBRE_IVI_LIBRARY`, else `libmaplibre_ivi.so` on the library

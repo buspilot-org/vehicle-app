@@ -95,9 +95,15 @@ class RoadController extends ChangeNotifier {
   /// A trip is shown and the engine has just worked the bus's position in:
   /// asks now instead of at the next poll, so that the stops keep up with
   /// the bus.
-  /// Never more calls while they fail, or with the app in the background.
+  /// After calls that failed for want of a connection, it says that there is
+  /// one again. Not more calls while the engine is in trouble, or with the
+  /// app in the background.
   void _askSoon() {
-    if (trip == null || _behind || _soon || _failures > 0 || !(_poll?.isActive ?? false)) return;
+    if (trip == null || _behind || _soon || !(_poll?.isActive ?? false)) return;
+    if (_failures > 0) {
+      if (!_engineTrouble) _connectionIsBack(hint: true);
+      return;
+    }
     _poll!.cancel();
     unawaited(_cycle(_run));
   }

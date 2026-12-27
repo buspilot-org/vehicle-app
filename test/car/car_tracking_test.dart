@@ -196,7 +196,10 @@ void main() {
         car.controller.add(CarFix(lat: 35 + i / 100, lon: 139.75, headingDeg: 0, speedKmh: 40));
         async.flushMicrotasks();
       }
-      expect(shown, [35.1, 35.2, 35.3]);
+      expect(shown, [35.09, 35.18, 35.27]);
+      // The last one before it stands still, though it came too soon.
+      advance(async, const Duration(seconds: 7));
+      expect(shown.last, 35.3);
       car.written = false;
       advance(async, const Duration(seconds: 10));
       expect(shown.last, isNull);

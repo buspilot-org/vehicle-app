@@ -257,6 +257,18 @@ ivi.MapCamera fitCamera(List<GeoPoint> points, Size size, {double padding = 40, 
   return ivi.MapCamera(latitude: lat, longitude: (west + east) / 2, zoom: math.min(maxZoom, math.min(zx, zy)));
 }
 
+/// What the map shows: the bus, and where the camera looks. The bus is where
+/// the car itself says it is ([car]), else where the engine last saw it. The
+/// camera follows it on the trip; while the engine gives no place (the trip
+/// is only due, or the bus is off its route) it shows the whole line and the
+/// bus, so that the driver sees the way to it.
+@visibleForTesting
+({GeoPoint? bus, bool follow, List<GeoPoint> frame}) carMapView(RoadMapData d, CarFix? car) {
+  final bus = car == null ? d.bus : GeoPoint(car.lat, car.lon);
+  final follow = bus != null && (d.bus != null || d.offline);
+  return (bus: bus, follow: follow, frame: follow || d.framed.isEmpty ? const [] : [...d.framed, ?bus]);
+}
+
 double _sinh(double x) => (math.exp(x) - math.exp(-x)) / 2;
 
 /// The route line, the stops and the bus; the camera follows the bus. No
@@ -300,15 +312,11 @@ class _CarRoadMapState extends State<CarRoadMap> {
   int _drawnGeneration = -1;
   GeoPoint? _cameraAt;
   bool _framed = false;
+  bool _framedBus = false;
   Size _size = Size.zero;
 
   /// Tries left when the map refused the data (not created yet).
   int _tries = 0;
-
-  GeoPoint? get _bus {
-    final fix = widget.car?.value;
-    return fix == null ? widget.data.bus : GeoPoint(fix.lat, fix.lon);
-  }
 
   void _loadStyle(String url, CarMapColours colours) {
     final want = '$url ${colours.primary} ${colours.accent} ${colours.unknown}';
@@ -367,12 +375,13 @@ class _CarRoadMapState extends State<CarRoadMap> {
     }
     final stopsKey = [for (final s in d.stops) '${s.sequence}:${s.kind.name}:${s.point.lat},${s.point.lon}'].join(' ');
     if (stopsKey != _drawnStops && put(_srcStops, roadStopsGeoJson(d))) _drawnStops = stopsKey;
-    final bus = _bus;
+    final view = carMapView(d, widget.car?.value);
+    final bus = view.bus;
     if ((!_busDrawn || bus != _drawnBus) && put(_srcBus, roadBusGeoJson(bus))) {
       _drawnBus = bus;
       _busDrawn = true;
     }
-    _moveCamera(d);
+    _moveCamera(view);
     if (!missed) {
       _tries = 0;
     } else if (_tries++ < 60) {
@@ -381,9 +390,9 @@ class _CarRoadMapState extends State<CarRoadMap> {
     }
   }
 
-  void _moveCamera(RoadMapData d) {
-    final bus = _bus;
-    if (bus != null) {
+  void _moveCamera(({GeoPoint? bus, bool follow, List<GeoPoint> frame}) view) {
+    final bus = view.bus;
+    if (view.follow && bus != null) {
       if (bus == _cameraAt) return;
       final first = _cameraAt == null;
       _cameraAt = bus;
@@ -392,11 +401,13 @@ class _CarRoadMapState extends State<CarRoadMap> {
       first ? _c.jumpTo(camera) : _c.easeTo(camera, const Duration(milliseconds: 800));
       return;
     }
-    if (_framed && _cameraAt == null) return;
+    // Once, and again when the bus's place becomes known.
+    if (_framed && _cameraAt == null && (_framedBus || bus == null)) return;
     _cameraAt = null;
-    final points = d.framed;
+    final points = view.frame;
     if (points.isEmpty || _size.isEmpty) return;
     _framed = true;
+    _framedBus = bus != null;
     _c.jumpTo(fitCamera(points, _size, maxZoom: CarRoadMap.followZoom));
   }
 
@@ -431,7 +442,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
     final style = _style;
     if (style == null) return const SizedBox.expand();
     final d = widget.data;
-    final start = _bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
+    final start = carMapView(d, widget.car?.value).bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
     // The map is created on the first layout; draw once it is there.
     WidgetsBinding.instance.addPostFrameCallback((_) => _draw());
     return LayoutBuilder(

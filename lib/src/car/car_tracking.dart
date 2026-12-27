@@ -46,10 +46,10 @@ class CarScreenTracking implements ShiftTracking {
   final _sent = _Changes();
   final _position = ValueNotifier<CarFix?>(null);
 
-  /// Where the car is, for this screen's map: at most every [shownEvery],
+  /// Where the car is, for this screen's map: about once a second,
   /// null while the car is [silent] or nothing is tracked.
   ValueListenable<CarFix?> get position => _position;
-  static const shownEvery = Duration(seconds: 1);
+  static const shownEvery = Duration(milliseconds: 900); // a car may send once a second
   DateTime? _shownAt;
 
   /// Notifies when the engine has taken a position.
@@ -188,6 +188,9 @@ class CarScreenTracking implements ShiftTracking {
       final fix = _last;
       final live = written == true && fix != null;
       _setSilent(!live);
+      // Also the last one before the car stopped, if it came too soon after
+      // the one shown.
+      _showPosition();
       if (live) await _send(fix, _now(), run);
     } finally {
       _ticking = false;
