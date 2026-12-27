@@ -400,7 +400,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
     final fix = widget.car?.value;
     final view = carMapView(d, fix);
     final bus = view.bus;
-    final heading = _heading.update(bus, fix == null ? d.heading : fix.headingDeg);
+    final heading = _heading.update(bus, fix == null ? d.heading : fix.headingDeg, speedKmh: fix?.speedKmh);
     if ((!_busDrawn || bus != _drawnBus) && put(_srcBus, roadBusGeoJson(bus))) {
       _drawnBus = bus;
       _busDrawn = true;

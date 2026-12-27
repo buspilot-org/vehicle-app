@@ -240,7 +240,14 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       final update = CameraUpdate.newCameraPosition(
         CameraPosition(target: LatLng(v.target.lat, v.target.lon), zoom: v.zoom, bearing: v.bearing, tilt: v.pitch),
       );
-      await (first ? c.moveCamera(update) : c.animateCamera(update, duration: const Duration(milliseconds: 800)));
+      final moved = first ? c.moveCamera(update) : c.animateCamera(update, duration: const Duration(milliseconds: 800));
+      if (first || mode == null) {
+        await moved;
+      } else {
+        // Answers only once it is there: a tap for the next view does not
+        // wait for that.
+        unawaited(moved.then((_) {}, onError: (Object e) => debugPrint('road map: camera failed: $e')));
+      }
       return;
     }
     // Without a bus: the whole line, once (again when the bus goes away).

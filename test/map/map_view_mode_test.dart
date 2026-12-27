@@ -44,16 +44,32 @@ void main() {
     expect(seen.last, MapViewMode.headingUp);
   });
 
+  GeoPoint up(double metres) => GeoPoint(bus.lat + metres / 111320, bus.lon);
+
   test('a standing bus keeps its direction', () {
     final h = BusHeading();
     expect(h.update(null, null), isNull);
-    expect(h.update(bus, null), isNull);
     expect(h.update(bus, 90), 90);
-    expect(h.update(GeoPoint(bus.lat + 2 / 111320, bus.lon), 200), 90, reason: 'moved 2 m');
+    expect(h.update(up(4), 200), 90, reason: 'moved 4 m');
     // Slowly round a corner: the small steps add up.
-    expect(h.update(GeoPoint(bus.lat + 6 / 111320, bus.lon), 10), 10);
-    expect(h.update(GeoPoint(bus.lat + 20 / 111320, bus.lon), null), 10, reason: 'unknown now');
-    expect(h.update(GeoPoint(bus.lat + 40 / 111320, bus.lon), -10), 350);
+    expect(h.update(up(8), 200), 90);
+    expect(h.update(up(12), 20), 20);
+    // With the car's speed: only while it drives, then at once.
+    expect(h.update(up(40), 200, speedKmh: 3), 20);
+    expect(h.update(up(41), 30, speedKmh: 20), 30);
+  });
+
+  test('0 is no direction: the places tell it', () {
+    for (final unknown in [0.0, -1.0, null]) {
+      final h = BusHeading();
+      expect(h.update(bus, unknown), isNull);
+      expect(h.update(up(5), 90), 90, reason: 'the first one known counts at once');
+      expect(h.update(up(25), unknown), 90, reason: 'at a red light, $unknown');
+      expect(h.update(up(25), unknown, speedKmh: 0), 90);
+      // Really north, and back.
+      expect(h.update(up(60), unknown), closeTo(0, 0.01));
+      expect(h.update(up(20), unknown), closeTo(180, 0.01));
+    }
   });
 
   test('the arrow points where the bus goes; none on phones', () {

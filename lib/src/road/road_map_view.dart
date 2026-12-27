@@ -64,6 +64,8 @@ class _RoadMapViewState extends State<RoadMapView> {
     final large = roadColumns(MediaQuery.sizeOf(context), map: true) > 1;
     RoadMapData dataIn(MapViewMode? mode) => RoadMapData.of(view, widget.controller.tripLine, offline: widget.controller.offline, mode: mode);
     final data = dataIn(null);
+    // The whole line (before the trip, off the route) has only one view.
+    final follows = data.bus != null || data.offline;
     final stops = view.trip.stops;
     final next = view.ringStop;
     // The stops in any order stand below a line that says so
@@ -154,7 +156,7 @@ class _RoadMapViewState extends State<RoadMapView> {
                       ExcludeSemantics(
                         child: KeyedSubtree(key: const Key('road-map'), child: widget.map(context, large ? dataIn(mode) : data)),
                       ),
-                      if (large) Positioned(left: 12, bottom: 28, right: 12, child: _ViewButton(mode: mode, onNext: _choice.showNext)),
+                      if (large && follows) Positioned(left: 12, bottom: 28, right: 12, child: _ViewButton(mode: mode, onNext: _choice.showNext)),
                     ],
                   ),
                 )

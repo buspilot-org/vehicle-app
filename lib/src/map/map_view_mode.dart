@@ -82,18 +82,39 @@ class BusHeading {
   GeoPoint? _at;
   double? _degrees;
 
-  /// Metres the bus must have moved for a new direction to count.
-  static const moved = 5.0;
+  /// Metres the bus must have moved for a new direction to count, when its
+  /// speed is unknown.
+  static const moved = 10.0;
+
+  /// The same for the direction from one place to the next, when the bus
+  /// gives none: further than positions wander.
+  static const movedFar = 25.0;
+
+  /// Below this speed a direction does not count.
+  static const slowKmh = 5.0;
 
   /// The direction to show, now that the bus is at [bus], going [heading]
-  /// (degrees from north; null: unknown).
-  double? update(GeoPoint? bus, double? heading) {
-    if (bus == null || heading == null) return _degrees;
+  /// (degrees from north) at [speedKmh]. Null, 0 or less: unknown, as some
+  /// phones and cars send 0 until they know it; a bus that really goes
+  /// north is recognised by its places.
+  double? update(GeoPoint? bus, double? heading, {double? speedKmh}) {
+    if (bus == null) return _degrees;
     final at = _at;
-    if (at == null || _metres(at, bus) >= moved) {
+    if (at == null) {
       _at = bus;
-      _degrees = heading % 360;
+      if (heading != null && heading > 0) _degrees = heading % 360;
+      return _degrees;
     }
+    if (speedKmh != null && speedKmh < slowKmh) return _degrees;
+    final far = _metres(at, bus);
+    if (heading != null && heading > 0) {
+      if (speedKmh == null && far < moved && _degrees != null) return _degrees;
+      _degrees = heading % 360;
+    } else {
+      if (far < movedFar) return _degrees;
+      _degrees = _bearing(at, bus);
+    }
+    _at = bus;
     return _degrees;
   }
 }
@@ -105,6 +126,9 @@ double _metres(GeoPoint a, GeoPoint b) {
   final y = (b.lat - a.lat) * _metresPerDegree;
   return math.sqrt(x * x + y * y);
 }
+
+double _bearing(GeoPoint a, GeoPoint b) =>
+    math.atan2((b.lon - a.lon) * math.cos(a.lat * math.pi / 180), b.lat - a.lat) * 180 / math.pi % 360;
 
 GeoPoint _offset(GeoPoint p, double metres, double degrees) {
   final a = degrees * math.pi / 180;

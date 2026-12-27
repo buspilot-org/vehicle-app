@@ -255,6 +255,12 @@ void main() {
         expect(find.text(label), findsOneWidget);
         expect(find.bySemanticsLabel('Map view: $label. Tap for the next one.'), findsOneWidget);
       }
+      // No bus to follow: the whole line, nothing to choose.
+      api.tripNow = liveTrip(bus: false);
+      await road.refresh();
+      await tester.pump();
+      expect(find.byKey(const Key('fake-map')), findsOneWidget);
+      expect(button, findsNothing);
     });
 
     testWidgets('the driving view comes back by itself, as from the stop list', (tester) async {
