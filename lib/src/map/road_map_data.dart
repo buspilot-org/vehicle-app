@@ -1,5 +1,6 @@
 import '../road/road_trip.dart';
 import 'geo_point.dart';
+import 'map_view_mode.dart';
 
 /// How a stop shows on the map.
 enum MapStopKind {
@@ -24,7 +25,7 @@ class MapStop {
 /// What the map view draws (vehicle-app#127). Plain data, so that the
 /// phone's map and the car screen's map (vehicle-app#137) draw the same.
 class RoadMapData {
-  const RoadMapData({required this.line, required this.stops, this.lineFromStops = false, this.bus, this.heading, this.offline = false});
+  const RoadMapData({required this.line, required this.stops, this.lineFromStops = false, this.bus, this.heading, this.offline = false, this.mode});
 
   /// The route line; at least two points, or empty.
   final List<GeoPoint> line;
@@ -47,6 +48,10 @@ class RoadMapData {
   /// background either.
   final bool offline;
 
+  /// How the map follows the bus; null: flat, north up, without the arrow
+  /// (phones).
+  final MapViewMode? mode;
+
   /// What the map frames while there is no bus: the engine's line, else all
   /// the stops (also those the joined line leaves out).
   List<GeoPoint> get framed => line.isNotEmpty && !lineFromStops ? line : [for (final s in stops) s.point];
@@ -56,7 +61,7 @@ class RoadMapData {
 
   /// From the screen's view and the line the engine has for the trip
   /// (null: not loaded yet or none; the stops then stand in).
-  static RoadMapData of(RoadView view, List<GeoPoint>? line, {bool offline = false}) {
+  static RoadMapData of(RoadView view, List<GeoPoint>? line, {bool offline = false, MapViewMode? mode}) {
     final trip = view.trip;
     final next = view.ringStop?.sequence;
     final nextIndex = view.ring == RingMode.anyOrder
@@ -90,6 +95,7 @@ class RoadMapData {
       bus: trip.bus,
       heading: trip.heading,
       offline: offline,
+      mode: mode,
     );
   }
 }

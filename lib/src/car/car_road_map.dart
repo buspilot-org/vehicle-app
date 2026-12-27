@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../map/geo_point.dart';
 import '../map/map_style.dart';
+import '../map/map_view_mode.dart';
 import '../map/road_map_data.dart';
 import '../map/road_map_layer.dart' show RoadMapBuilder;
 import '../ui/theme.dart';
@@ -63,6 +64,7 @@ bool _probe() {
 const _srcLine = 'bp-line';
 const _srcStops = 'bp-stops';
 const _srcBus = 'bp-bus';
+const _srcArrow = 'bp-bus-arrow';
 
 /// White edges in both themes, as on the phone.
 const _edge = '#ffffff';
@@ -82,7 +84,7 @@ Map<String, dynamic> carMapStyle(Map<String, dynamic> style, Uri base, CarMapCol
   _absoluteUrls(style, base);
   final sources = (style['sources'] as Map<String, dynamic>?) ?? <String, dynamic>{};
   style['sources'] = sources;
-  for (final id in [_srcLine, _srcStops, _srcBus]) {
+  for (final id in [_srcLine, _srcStops, _srcBus, _srcArrow]) {
     sources[id] = {'type': 'geojson', 'data': roadBusGeoJson(null)};
   }
   final primary = _hex(colours.primary);
@@ -133,6 +135,12 @@ Map<String, dynamic> carMapStyle(Map<String, dynamic> style, Uri base, CarMapCol
       'type': 'circle',
       'source': _srcBus,
       'paint': {'circle-radius': 12, 'circle-color': primary, 'circle-stroke-color': _edge, 'circle-stroke-width': 4},
+    },
+    {
+      'id': 'bp-bus-arrow',
+      'type': 'fill',
+      'source': _srcArrow,
+      'paint': {'fill-color': _edge},
     },
   ]);
   return style;
@@ -318,7 +326,12 @@ class _CarRoadMapState extends State<CarRoadMap> {
   GeoPoint? _drawnBus;
   bool _busDrawn = false;
   int _drawnGeneration = -1;
-  GeoPoint? _cameraAt;
+  final _heading = BusHeading();
+  String? _drawnArrow;
+
+  /// What the camera follows: the bus, its direction, the view and the
+  /// map's height; null: it does not follow.
+  (GeoPoint, double?, MapViewMode?, double)? _cameraAt;
   bool _framed = false;
   List<GeoPoint> _framedPoints = const [];
   Size _size = Size.zero;
@@ -363,6 +376,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
       _drawnStraight = null;
       _drawnStops = null;
       _busDrawn = false;
+      _drawnArrow = null;
       _cameraAt = null;
       _framed = false;
       _drawnGeneration = _c.generation;
@@ -383,13 +397,19 @@ class _CarRoadMapState extends State<CarRoadMap> {
     }
     final stopsKey = [for (final s in d.stops) '${s.sequence}:${s.kind.name}:${s.point.lat},${s.point.lon}'].join(' ');
     if (stopsKey != _drawnStops && put(_srcStops, roadStopsGeoJson(d))) _drawnStops = stopsKey;
-    final view = carMapView(d, widget.car?.value);
+    final fix = widget.car?.value;
+    final view = carMapView(d, fix);
     final bus = view.bus;
+    final heading = _heading.update(bus, fix == null ? d.heading : fix.headingDeg);
     if ((!_busDrawn || bus != _drawnBus) && put(_srcBus, roadBusGeoJson(bus))) {
       _drawnBus = bus;
       _busDrawn = true;
     }
-    _moveCamera(view);
+    // The arrow has its size at the zoom the camera follows with.
+    final arrow = busArrowGeoJson(view.follow ? bus : null, heading, d.mode);
+    final arrowKey = jsonEncode(arrow);
+    if (arrowKey != _drawnArrow && put(_srcArrow, arrow)) _drawnArrow = arrowKey;
+    _moveCamera(view, heading);
     if (!missed) {
       _tries = 0;
     } else if (_tries++ < 60) {
@@ -398,15 +418,18 @@ class _CarRoadMapState extends State<CarRoadMap> {
     }
   }
 
-  void _moveCamera(({GeoPoint? bus, bool follow, List<GeoPoint> frame}) view) {
+  void _moveCamera(({GeoPoint? bus, bool follow, List<GeoPoint> frame}) view, double? heading) {
     final bus = view.bus;
     if (view.follow && bus != null) {
-      if (bus == _cameraAt) return;
+      final mode = widget.data.mode;
+      final at = (bus, heading, mode, _size.height);
+      if (at == _cameraAt) return;
       final first = _cameraAt == null;
-      _cameraAt = bus;
+      _cameraAt = at;
       _framed = false;
-      final camera = ivi.MapCamera(latitude: bus.lat, longitude: bus.lon, zoom: CarRoadMap.followZoom);
-      first ? _c.jumpTo(camera) : _c.easeTo(camera, const Duration(milliseconds: 800));
+      final c = mode == null ? (target: bus, zoom: CarRoadMap.followZoom, bearing: 0.0, pitch: 0.0) : followCamera(bus, heading, mode, _size.height);
+      final camera = ivi.MapCamera(latitude: c.target.lat, longitude: c.target.lon, zoom: c.zoom, bearing: c.bearing, pitch: c.pitch);
+      first ? _c.jumpTo(camera) : _c.easeTo(camera, const Duration(milliseconds: 1000));
       return;
     }
     // Once, and again when the bus is not in the picture (its place became

@@ -26,12 +26,12 @@ void main() {
   test('the route\'s sources and layers on top, in the phone\'s colours', () {
     final style = carMapStyle(base(), Uri.parse('https://maps.example/styles/buspilot-ja.json'), colours);
     final sources = style['sources'] as Map<String, dynamic>;
-    for (final id in ['bp-line', 'bp-stops', 'bp-bus']) {
+    for (final id in ['bp-line', 'bp-stops', 'bp-bus', 'bp-bus-arrow']) {
       expect(sources[id]['type'], 'geojson');
     }
     final layers = (style['layers'] as List).cast<Map<String, dynamic>>();
     expect(layers.first['id'], 'background');
-    expect(layers.skip(1).map((l) => l['id']), ['bp-line-casing', 'bp-line', 'bp-line-straight', 'bp-stops', 'bp-bus']);
+    expect(layers.skip(1).map((l) => l['id']), ['bp-line-casing', 'bp-line', 'bp-line-straight', 'bp-stops', 'bp-bus', 'bp-bus-arrow']);
     expect(layers.firstWhere((l) => l['id'] == 'bp-line')['paint']['line-color'], '#1b6fb5');
     expect(layers.firstWhere((l) => l['id'] == 'bp-stops')['paint']['circle-color'], ['match', ['get', 'kind'], 'next', '#f8b500', 'passed', '#8d9bb3', '#ffffff']);
   });

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show debugPrint, listEquals;
@@ -8,6 +9,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import '../ui/theme.dart';
 import 'geo_point.dart';
 import 'map_style.dart';
+import 'map_view_mode.dart';
 import 'road_map_data.dart';
 import 'style_fallback.dart';
 
@@ -31,6 +33,7 @@ class MapLibreRoadMap extends StatefulWidget {
 const _srcLine = 'bp-line';
 const _srcStops = 'bp-stops';
 const _srcBus = 'bp-bus';
+const _srcArrow = 'bp-bus-arrow';
 
 class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   MapLibreMapController? _c;
@@ -45,7 +48,13 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   String? _drawnStops;
   GeoPoint? _drawnBus;
   bool _busDrawn = false;
-  GeoPoint? _cameraAt;
+  final _heading = BusHeading();
+  String? _drawnArrow;
+  double _height = 0;
+
+  /// What the camera follows: the bus, its direction, the view and the
+  /// map's height; null: it does not follow.
+  (GeoPoint, double?, MapViewMode?, double)? _cameraAt;
   bool _framed = false;
 
   void _forget() {
@@ -54,6 +63,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     _drawnStops = null;
     _drawnBus = null;
     _busDrawn = false;
+    _drawnArrow = null;
     _cameraAt = null;
     _framed = false;
   }
@@ -117,7 +127,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       }
     }
 
-    for (final id in [_srcLine, _srcStops, _srcBus]) {
+    for (final id in [_srcLine, _srcStops, _srcBus, _srcArrow]) {
       await step('source $id', () => c.addGeoJsonSource(id, empty));
     }
     await step(
@@ -156,6 +166,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       'bus',
       () => c.addCircleLayer(_srcBus, 'bp-bus', CircleLayerProperties(circleRadius: 12, circleColor: _hex(bp.primary), circleStrokeColor: _edge, circleStrokeWidth: 4)),
     );
+    await step('bus arrow', () => c.addFillLayer(_srcArrow, 'bp-bus-arrow', const FillLayerProperties(fillColor: _edge)));
     return ok;
   }
 
@@ -202,18 +213,33 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       _drawnBus = bus;
       _busDrawn = true;
     }
-    await _moveCamera(c, d);
+    final heading = _heading.update(bus, d.heading);
+    final arrow = busArrowGeoJson(bus, heading, d.mode);
+    final arrowKey = jsonEncode(arrow);
+    if (arrowKey != _drawnArrow) {
+      await c.setGeoJsonSource(_srcArrow, arrow);
+      _drawnArrow = arrowKey;
+    }
+    await _moveCamera(c, d, heading);
   }
 
-  /// The bus in the middle; without one, the whole line (or the next stop).
-  Future<void> _moveCamera(MapLibreMapController c, RoadMapData d) async {
+  /// Follows the bus in the chosen view (phones: the bus in the middle);
+  /// without one, the whole line (or the next stop), flat and north up.
+  Future<void> _moveCamera(MapLibreMapController c, RoadMapData d, double? heading) async {
     final bus = d.bus;
     if (bus != null) {
-      if (bus == _cameraAt) return;
+      final mode = d.mode;
+      final at = (bus, heading, mode, _height);
+      if (at == _cameraAt) return;
+      // A phone's map moves only with the bus.
+      if (mode == null && _cameraAt?.$1 == bus && _cameraAt?.$3 == null) return;
       final first = _cameraAt == null;
-      _cameraAt = bus;
+      _cameraAt = at;
       _framed = false;
-      final update = CameraUpdate.newLatLngZoom(LatLng(bus.lat, bus.lon), MapLibreRoadMap.followZoom);
+      final v = mode == null ? (target: bus, zoom: MapLibreRoadMap.followZoom, bearing: 0.0, pitch: 0.0) : followCamera(bus, heading, mode, _height);
+      final update = CameraUpdate.newCameraPosition(
+        CameraPosition(target: LatLng(v.target.lat, v.target.lon), zoom: v.zoom, bearing: v.bearing, tilt: v.pitch),
+      );
       await (first ? c.moveCamera(update) : c.animateCamera(update, duration: const Duration(milliseconds: 800)));
       return;
     }
@@ -223,6 +249,12 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     final points = d.framed;
     if (points.isEmpty) return;
     _framed = true;
+    // The bounds below keep the camera's turn and tilt.
+    if (d.mode != null) {
+      await c.moveCamera(
+        CameraUpdate.newCameraPosition(CameraPosition(target: LatLng(points.first.lat, points.first.lon), zoom: MapLibreRoadMap.followZoom)),
+      );
+    }
     if (points.length == 1) {
       await c.moveCamera(CameraUpdate.newLatLngZoom(LatLng(points.first.lat, points.first.lon), MapLibreRoadMap.followZoom));
       return;
@@ -244,6 +276,19 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     final d = widget.data;
     final start = d.bus ?? (d.line.isNotEmpty ? d.line.first : (d.stops.isNotEmpty ? d.stops.first.point : const GeoPoint(35.68, 139.76)));
     final plain = _fallback.plain;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxHeight != _height) {
+          _height = constraints.maxHeight;
+          // Another size: the bus keeps its place on the map.
+          WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_draw()));
+        }
+        return _map(context, start, plain);
+      },
+    );
+  }
+
+  Widget _map(BuildContext context, GeoPoint start, bool plain) {
     return MapLibreMap(
       // Another map for the plain style: on iOS a map whose first style never
       // loads takes no other one.
