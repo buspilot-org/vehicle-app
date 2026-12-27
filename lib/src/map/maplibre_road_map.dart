@@ -1,27 +1,44 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
+import '../device/own_position.dart';
 import '../ui/theme.dart';
 import 'geo_point.dart';
 import 'map_style.dart';
 import 'map_view_mode.dart';
 import 'road_map_data.dart';
+import 'road_map_layer.dart' show RoadMapBuilder;
 import 'style_fallback.dart';
 
-/// [RoadMapBuilder] with MapLibre (Android, iOS).
-Widget maplibreRoadMap(BuildContext context, RoadMapData data) => MapLibreRoadMap(data: data);
+/// [RoadMapBuilder] with MapLibre (Android, iOS); [own] is this device's own
+/// place, for tablets.
+RoadMapBuilder maplibreRoadMap(OwnPosition? own) =>
+    (context, data) => MapLibreRoadMap(data: data, own: own);
+
+/// Where the bus is on the map: a tablet's own place while it follows the
+/// bus on its trip (vehicle-app#249), else where the engine last saw it. A
+/// phone's map ([RoadMapData.mode] null) has the engine's only.
+@visibleForTesting
+({GeoPoint? bus, double? heading, double? speedKmh}) roadMapBus(RoadMapData d, OwnFix? own) =>
+    own == null || !wantsOwnPosition(d)
+    ? (bus: d.bus, heading: d.heading, speedKmh: null)
+    : (bus: own.at, heading: own.heading, speedKmh: own.speedKmh);
+
+/// Whether the map follows the bus in one of the large screens' views.
+@visibleForTesting
+bool wantsOwnPosition(RoadMapData d) => d.mode != null && d.bus != null;
 
 /// The route line, the stops and the bus; the camera follows the bus.
 /// No gestures: nothing to pan or zoom while driving.
 class MapLibreRoadMap extends StatefulWidget {
-  const MapLibreRoadMap({super.key, required this.data});
+  const MapLibreRoadMap({super.key, required this.data, this.own});
 
   final RoadMapData data;
+  final OwnPosition? own;
 
   /// Close enough to read the streets around the bus.
   static const followZoom = 16.0;
@@ -46,10 +63,17 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   List<GeoPoint>? _drawnLine;
   bool? _drawnStraight;
   String? _drawnStops;
-  GeoPoint? _drawnBus;
   bool _busDrawn = false;
   final _heading = BusHeading();
-  String? _drawnArrow;
+
+  /// The bus as the map has it, what it was last asked to show, and the way
+  /// from one to the other.
+  BusPose? _shown;
+  ({GeoPoint? bus, double? heading, MapViewMode? mode})? _wanted;
+  Timer? _glide;
+
+  /// How long the camera and the bus take to the next position.
+  static const _step = Duration(seconds: 1);
   double _height = 0;
 
   /// What the camera follows: the bus, its direction, the view and the
@@ -61,9 +85,8 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
     _drawnLine = null;
     _drawnStraight = null;
     _drawnStops = null;
-    _drawnBus = null;
     _busDrawn = false;
-    _drawnArrow = null;
+    _glide?.cancel();
     _cameraAt = null;
     _framed = false;
   }
@@ -78,6 +101,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
 
   /// Nothing can be drawn until the next style is there.
   void _newMap() {
+    _glide?.cancel();
     _c = null;
     _ready = false;
   }
@@ -96,7 +120,28 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    widget.own?.addListener(_drawSoon);
+    _wantOwn();
+  }
+
+  void _drawSoon() => unawaited(_draw());
+
+  /// Not while building: a place that goes away tells its listeners.
+  void _wantOwn() {
+    final own = widget.own;
+    if (own == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) own.want(wantsOwnPosition(widget.data));
+    });
+  }
+
+  @override
   void dispose() {
+    _glide?.cancel();
+    widget.own?.removeListener(_drawSoon);
+    widget.own?.want(false);
     _fallback.dispose();
     super.dispose();
   }
@@ -104,6 +149,12 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   @override
   void didUpdateWidget(MapLibreRoadMap old) {
     super.didUpdateWidget(old);
+    if (old.own != widget.own) {
+      old.own?.removeListener(_drawSoon);
+      old.own?.want(false);
+      widget.own?.addListener(_drawSoon);
+    }
+    _wantOwn();
     _fallback.connection(offline: widget.data.offline);
     unawaited(_draw());
   }
@@ -207,26 +258,57 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       await c.setGeoJsonSource(_srcStops, roadStopsGeoJson(d));
       _drawnStops = stopsKey;
     }
-    final bus = d.bus;
-    if (!_busDrawn || bus != _drawnBus) {
-      await c.setGeoJsonSource(_srcBus, roadBusGeoJson(bus));
-      _drawnBus = bus;
-      _busDrawn = true;
+    final (:bus, heading: given, :speedKmh) = roadMapBus(d, widget.own?.value);
+    final heading = _heading.update(bus, given, speedKmh: speedKmh);
+    final want = (bus: bus, heading: heading, mode: d.mode);
+    if (!_busDrawn || want != _wanted) {
+      _glide?.cancel();
+      final from = _shown;
+      final to = bus == null ? null : (at: bus, heading: heading);
+      // With the camera, which takes the same time: else the bus would hop
+      // ahead on the screen with every position (as in the car's map).
+      if (d.mode != null && _busDrawn && _cameraAt != null && from != null && to != null && from.at != to.at && glides(from.at, to.at)) {
+        _startGlide(c, from, to, d.mode);
+      } else {
+        await _putBus(c, to, d.mode);
+        _busDrawn = true;
+      }
+      _wanted = want;
     }
-    final heading = _heading.update(bus, d.heading);
-    final arrow = busArrowGeoJson(bus, heading, d.mode);
-    final arrowKey = jsonEncode(arrow);
-    if (arrowKey != _drawnArrow) {
-      await c.setGeoJsonSource(_srcArrow, arrow);
-      _drawnArrow = arrowKey;
-    }
-    await _moveCamera(c, d, heading);
+    await _moveCamera(c, d, bus, heading);
+  }
+
+  void _startGlide(MapLibreMapController c, BusPose from, BusPose to, MapViewMode? mode) {
+    final clock = Stopwatch()..start();
+    var busy = false;
+    _glide = Timer.periodic(const Duration(milliseconds: 100), (timer) async {
+      if (busy) return; // the map still draws the last step
+      final t = math.min(1.0, clock.elapsedMicroseconds / _step.inMicroseconds);
+      busy = true;
+      try {
+        await _putBus(c, poseBetween(from, to, t), mode);
+      } on Object catch (e) {
+        debugPrint('road map: bus not moved: $e');
+        // A newer glide or drawing goes on without this one.
+        if (timer.isActive) _busDrawn = false;
+        timer.cancel();
+      }
+      busy = false;
+      if (t == 1) timer.cancel();
+    });
+  }
+
+  Future<void> _putBus(MapLibreMapController c, BusPose? pose, MapViewMode? mode) async {
+    _shown = pose;
+    await Future.wait([
+      c.setGeoJsonSource(_srcBus, roadBusGeoJson(pose?.at)),
+      c.setGeoJsonSource(_srcArrow, busArrowGeoJson(pose?.at, pose?.heading, mode)),
+    ]);
   }
 
   /// Follows the bus in the chosen view (phones: the bus in the middle);
   /// without one, the whole line (or the next stop), flat and north up.
-  Future<void> _moveCamera(MapLibreMapController c, RoadMapData d, double? heading) async {
-    final bus = d.bus;
+  Future<void> _moveCamera(MapLibreMapController c, RoadMapData d, GeoPoint? bus, double? heading) async {
     if (bus != null) {
       final mode = d.mode;
       final at = (bus, heading, mode, _height);
@@ -240,7 +322,12 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       final update = CameraUpdate.newCameraPosition(
         CameraPosition(target: LatLng(v.target.lat, v.target.lon), zoom: v.zoom, bearing: v.bearing, tilt: v.pitch),
       );
-      final moved = first ? c.moveCamera(update) : c.animateCamera(update, duration: const Duration(milliseconds: 800));
+      final moved = first
+          ? c.moveCamera(update)
+          : mode == null
+          ? c.animateCamera(update, duration: const Duration(milliseconds: 800))
+          // Evenly, as the bus glides.
+          : c.easeCamera(update, duration: _step, interpolation: CameraAnimationInterpolation.linear);
       if (first || mode == null) {
         await moved;
       } else {

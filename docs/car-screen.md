@@ -36,6 +36,8 @@ plain data as on phones (`RoadMapData`, `roadLineGeoJson` and the other two):
   the camera, so it is up to a second behind), so that Crew's map and the driver's
   screen show the same place (vehicle-app#245). While the car sends nothing, it is drawn where the
   engine last saw it, as on phones, so it may move back a little when the car falls silent;
+  a tablet that sends the bus's positions does the same with its own place while the trip runs
+  (`OwnPosition`, vehicle-app#249);
 - on the trip the camera follows the bus; before it, or off the route, it shows the whole line
   with the bus, flat and north up;
 - a button on the map changes how it follows (`MapViewMode`, vehicle-app#247; tablets have it too,
