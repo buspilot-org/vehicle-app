@@ -177,6 +177,66 @@ void main() {
     });
   });
 
+  // The map on this screen (vehicle-app#245).
+  test('the position for the map: the car\'s own, once a second, null while the car is silent', () {
+    fakeAsync((async) {
+      setUpTracking(async);
+      final shown = <double?>[];
+      tracking.position.addListener(() => shown.add(tracking.position.value?.lat));
+      startTracking(async);
+      car.controller.add(_fix);
+      advance(async, const Duration(seconds: 5));
+      expect(shown, isEmpty, reason: 'may be an old value until the car is seen writing');
+      advance(async, const Duration(seconds: 5));
+      expect(shown, [_fix.lat]);
+      shown.clear();
+      // 10 a second for 3 s.
+      for (var i = 1; i <= 30; i++) {
+        advance(async, const Duration(milliseconds: 100));
+        car.controller.add(CarFix(lat: 35 + i / 100, lon: 139.75, headingDeg: 0, speedKmh: 40));
+        async.flushMicrotasks();
+      }
+      expect(shown, [35.09, 35.18, 35.27]);
+      // The last one before it stands still, though it came too soon.
+      advance(async, const Duration(seconds: 7));
+      expect(shown.last, 35.3);
+      car.written = false;
+      advance(async, const Duration(seconds: 10));
+      expect(shown.last, isNull);
+      car.controller.add(_fix);
+      advance(async, const Duration(seconds: 2));
+      expect(tracking.position.value, isNull, reason: 'frozen values of a silent car');
+      car.written = true;
+      advance(async, const Duration(seconds: 10));
+      expect(tracking.position.value, isNotNull);
+      tracking.stop();
+      async.flushMicrotasks();
+      expect(tracking.position.value, isNull);
+    });
+  });
+
+  test('says when the engine has taken a position, not when it refused or could not be reached', () {
+    fakeAsync((async) {
+      var status = 200;
+      car = FakeCarPositions();
+      tracking = CarScreenTracking(
+        positions: () => car,
+        client: MockClient((r) async => status == 0 ? throw http.ClientException('offline') : http.Response('', status)),
+      );
+      var taken = 0;
+      tracking.sent.addListener(() => taken++);
+      startTracking(async);
+      car.controller.add(_fix);
+      async.elapse(const Duration(seconds: 10));
+      expect(taken, 1);
+      status = 503;
+      async.elapse(const Duration(seconds: 10));
+      status = 0;
+      async.elapse(const Duration(seconds: 10));
+      expect(taken, 1);
+    });
+  });
+
   test('a wrong broker address: the shift still starts, the car is silent', () {
     fakeAsync((async) {
       sent = [];

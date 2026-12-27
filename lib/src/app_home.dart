@@ -665,7 +665,10 @@ class _AppHomeState extends State<AppHome> {
           : (Platform.isAndroid || Platform.isIOS)
           ? maplibreRoadMap
           : carScreen && carMapAvailable
-          ? carRoadMap
+          ? carRoadMap(switch (_tracking) {
+              CarScreenTracking(:final position) => position,
+              _ => null,
+            })
           : null,
       // The intro is for one's own phone.
       intro: bus == null,

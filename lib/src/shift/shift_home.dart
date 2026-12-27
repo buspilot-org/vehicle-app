@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../car/car_route.dart';
 import '../car/car_screen.dart';
+import '../car/car_tracking.dart';
 import '../check/practice_check_page.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
@@ -253,7 +254,8 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (api != null && vehicleId != null) {
       // Another bus in the same shift: positions from before are not its own.
       final since = shiftId == wasShift && vehicleId != wasVehicle ? _c.now : _c.shift?.startedAt;
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, unsentFixes: _unsentFixes(since), signInNeeded: () => _c.signInNeeded)
+      final tracking = _c.tracking;
+      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, unsentFixes: _unsentFixes(since), signInNeeded: () => _c.signInNeeded, positionSent: tracking is CarScreenTracking ? tracking.sent : null)
         ..addListener(_roadChanged);
       if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
       // Not in the background (a shift check may notify there).

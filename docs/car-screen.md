@@ -32,7 +32,11 @@ plain data as on phones (`RoadMapData`, `roadLineGeoJson` and the other two):
   relative URLs absolute and loads it from a file in the app's cache folder. Without a connection
   it tries again every 30 s; meanwhile the map column stays empty. A new style (theme, language)
   is set on the same map once it is ready;
-- the bus is followed at zoom 16; without a bus the camera shows the whole line;
+- the bus is drawn where the car says it is, once a second, so that Crew's map and the driver's
+  screen show the same place (vehicle-app#245). While the car sends nothing, it is drawn where the
+  engine last saw it, as on phones, so it may move back a little when the car falls silent;
+- on the trip the bus is followed at zoom 16; before it, or off the route, the camera shows the
+  whole line with the bus;
 - no gestures; the attribution of the style's sources is shown in a small line;
 - the tile cache is a file in the app's cache folder (per user, `XDG_CACHE_HOME`);
 - the native library comes from `MAPLIBRE_IVI_LIBRARY`, else `libmaplibre_ivi.so` on the library
@@ -56,6 +60,8 @@ phone does: OsmAnd to `/v1/positions` with the shift's device ID, every 10 s.
 - When the car writes nothing, or there is no broker, nothing is sent. The shift screen says
   calmly that the car is not sending its location right now, and Office shows the bus as
   "position missing". It goes on by itself once the car sends again.
+- As soon as the engine has taken a position, Crew asks it for the trip: the stops then follow the
+  bus within about 10 s. The engine alone decides which stops were reached.
 - Positions that cannot be sent (offline) are not kept: the next one is newer.
 
 ## The trip on the driver's screen

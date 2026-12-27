@@ -37,11 +37,14 @@ class RoadController extends ChangeNotifier {
     this.unsentFixes,
     this.followEvery = const Duration(seconds: 10),
     this.signInNeeded,
+    this.positionSent,
     Stream<void>? connectionBack,
     double Function()? random,
   }) : _clock = clock ?? DateTime.now,
        _connectionBack = connectionBack ?? connectionBackEvents(),
-       _random = random ?? math.Random().nextDouble;
+       _random = random ?? math.Random().nextDouble {
+    positionSent?.addListener(_askSoon);
+  }
 
   final RoadApi api;
   final String vehicleId;
@@ -84,6 +87,31 @@ class RoadController extends ChangeNotifier {
   /// When the connection is back, the next call comes within this time, at
   /// random: many phones coming back together do not all call at once.
   static const spreadOver = Duration(seconds: 3);
+
+  /// Notifies when the engine has taken a position of this bus from this
+  /// screen (a car screen, vehicle-app#245); null: not known (a phone).
+  final Listenable? positionSent;
+
+  /// A trip is shown and the engine has just worked the bus's position in:
+  /// asks now instead of at the next poll, so that the stops keep up with
+  /// the bus.
+  /// After calls that failed for want of a connection, it says once that
+  /// there is one again. Not more calls while the engine is in trouble, or with the
+  /// app in the background.
+  void _askSoon() {
+    if (trip == null || _behind || _soon || !(_poll?.isActive ?? false)) return;
+    if (_failures > 0) {
+      if (_engineTrouble || _refused || _saidBack) return;
+      _saidBack = true;
+      _connectionIsBack(hint: true);
+      return;
+    }
+    _poll!.cancel();
+    unawaited(_cycle(_run));
+  }
+
+  /// [_askSoon] brought a call forward since the last one that went through.
+  bool _saidBack = false;
 
   /// Whether the shift has lost its session (`ShiftController.signInNeeded`).
   final bool Function()? signInNeeded;
@@ -679,6 +707,7 @@ class RoadController extends ChangeNotifier {
       } else {
         _headingLost = false;
         _refused = false;
+        _saidBack = false;
         keptPositions = null;
       }
       // An answer (a trip, none, or a refusal): no longer the kept copy.
@@ -702,6 +731,7 @@ class RoadController extends ChangeNotifier {
 
   @override
   void dispose() {
+    positionSent?.removeListener(_askSoon);
     _disposed = true;
     pause();
     super.dispose();

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:buspilot_vehicle/src/check/system_check.dart';
 import 'package:buspilot_vehicle/src/road/road_api.dart';
 import 'package:buspilot_vehicle/src/road/road_controller.dart';
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -79,6 +81,68 @@ void main() {
       // No trip: the check each time (at the slower idle pace).
       await c.refresh();
       expect(api.calls.first, 'check v2');
+    });
+
+    // A car screen (vehicle-app#245).
+    test('asks for the trip as soon as the engine has a new position; not without a trip, offline or paused', () {
+      fakeAsync((async) {
+        final sent = ValueNotifier(0);
+        final api = FakeRoadApi(tripNow: demoTrip());
+        final c = RoadController(api: api, vehicleId: 'v2', clock: () => t0, positionSent: sent);
+        c.start();
+        async.flushMicrotasks();
+        api.calls.clear();
+        async.elapse(const Duration(seconds: 10));
+        expect(api.calls, isEmpty);
+        sent.value++;
+        async.flushMicrotasks();
+        expect(api.calls, ['trip $roadTripId']);
+        // The next poll counts from that call.
+        async.elapse(const Duration(seconds: 14));
+        expect(api.calls, hasLength(1));
+        async.elapse(const Duration(seconds: 1));
+        expect(api.calls, hasLength(2));
+
+        api.fail = const EngineCheckException(503);
+        async.elapse(const Duration(seconds: 45));
+        api.calls.clear();
+        sent.value++;
+        async.elapse(const Duration(seconds: 4));
+        expect(api.calls, isEmpty, reason: 'the engine is in trouble: the longer wait stays');
+        // No connection: the position that went through says it is back.
+        api.fail = const EngineCheckException(null);
+        async.elapse(const Duration(seconds: 60));
+        api.calls.clear();
+        sent.value++;
+        async.elapse(const Duration(seconds: 4));
+        expect(api.calls, hasLength(1));
+        // Failed again: once is enough, the longer wait goes on.
+        sent.value++;
+        async.elapse(const Duration(seconds: 4));
+        expect(api.calls, hasLength(1));
+        api.fail = null;
+        async.elapse(const Duration(seconds: 60));
+        expect(c.offline, isFalse);
+
+        c.pause();
+        api.calls.clear();
+        sent.value++;
+        async.elapse(const Duration(seconds: 60));
+        expect(api.calls, isEmpty);
+
+        api.tripNow = null;
+        api.tripStatus = 'none';
+        c.start();
+        async.flushMicrotasks();
+        api.calls.clear();
+        sent.value++;
+        async.flushMicrotasks();
+        expect(api.calls, isEmpty, reason: 'no trip: the slow pace');
+        c.dispose();
+        sent.value++;
+        async.flushMicrotasks();
+        expect(api.calls, isEmpty);
+      });
     });
 
     test('offline while following a trip: keeps it, and asks only for the trip again', () async {
