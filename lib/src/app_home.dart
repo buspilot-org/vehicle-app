@@ -19,6 +19,7 @@ import 'device/device_status_screen.dart';
 import 'check/system_check.dart';
 import 'check/system_check_api.dart';
 import 'device/device_channel.dart';
+import 'device/own_position.dart';
 import 'device/sending_info.dart';
 import 'recording/recording_api.dart';
 import 'road/kept_trip.dart';
@@ -82,6 +83,9 @@ class AppHome extends StatefulWidget {
 class _AppHomeState extends State<AppHome> {
   late final SetupStore _store = widget.store ?? SetupStore();
   late final ShiftTracking _tracking = carScreen ? CarScreenTracking() : TrackingShiftTracking(widget.trackingController);
+
+  /// For the map on a tablet; asks Android only while that map wants it.
+  late final OwnPosition _ownPosition = OwnPosition(sending: () => _tracking.running);
   AppMode? _mode;
 
   /// Whether the welcome and privacy pages were shown on this phone.
@@ -123,6 +127,7 @@ class _AppHomeState extends State<AppHome> {
 
   @override
   void dispose() {
+    _ownPosition.dispose();
     _shift?.dispose();
     _update?.dispose();
     super.dispose();
@@ -663,7 +668,7 @@ class _AppHomeState extends State<AppHome> {
       roadMap: !mapsAvailable
           ? null
           : (Platform.isAndroid || Platform.isIOS)
-          ? maplibreRoadMap
+          ? maplibreRoadMap(_ownPosition)
           : carScreen && carMapAvailable
           ? carRoadMap(switch (_tracking) {
               CarScreenTracking(:final position) => position,
