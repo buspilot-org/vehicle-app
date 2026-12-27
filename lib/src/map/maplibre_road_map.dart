@@ -246,7 +246,10 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
       } else {
         // Answers only once it is there: a tap for the next view does not
         // wait for that.
-        unawaited(moved.then((_) {}, onError: (Object e) => debugPrint('road map: camera failed: $e')));
+        unawaited(moved.then((_) {}, onError: (Object e) {
+          debugPrint('road map: camera failed: $e');
+          _cameraAt = null; // again with the next change
+        }));
       }
       return;
     }

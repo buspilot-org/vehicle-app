@@ -55,8 +55,10 @@ void main() {
     expect(h.update(up(8), 200), 90);
     expect(h.update(up(12), 20), 20);
     // With the car's speed: only while it drives, then at once.
-    expect(h.update(up(40), 200, speedKmh: 3), 20);
-    expect(h.update(up(41), 30, speedKmh: 20), 30);
+    expect(h.update(up(30), 200, speedKmh: 3), 20);
+    expect(h.update(up(31), 30, speedKmh: 20), 30);
+    // A car that sends no speed.
+    expect(h.update(up(60), 80, speedKmh: 0), 80);
   });
 
   test('0 is no direction: the places tell it', () {

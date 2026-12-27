@@ -90,7 +90,8 @@ class BusHeading {
   /// gives none: further than positions wander.
   static const movedFar = 25.0;
 
-  /// Below this speed a direction does not count.
+  /// Below this speed a direction does not count, unless the bus moved
+  /// [movedFar] since the last one.
   static const slowKmh = 5.0;
 
   /// The direction to show, now that the bus is at [bus], going [heading]
@@ -105,8 +106,9 @@ class BusHeading {
       if (heading != null && heading > 0) _degrees = heading % 360;
       return _degrees;
     }
-    if (speedKmh != null && speedKmh < slowKmh) return _degrees;
     final far = _metres(at, bus);
+    // Far all the same: a car that does not send its speed (0).
+    if (speedKmh != null && speedKmh < slowKmh && far < movedFar) return _degrees;
     if (heading != null && heading > 0) {
       if (speedKmh == null && far < moved && _degrees != null) return _degrees;
       _degrees = heading % 360;
