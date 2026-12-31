@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../device/device_channel.dart';
@@ -66,15 +67,43 @@ class PermissionState {
 class TrackingPermissions {
   const TrackingPermissions();
 
+  /// Refused for good, or never asked for on this phone: the button offers
+  /// the settings, which always work. Only a request tells; a status check
+  /// just says "denied" (vehicle-app#278). Lasts as long as the app runs: the
+  /// next request tells again.
+  static final _noQuestion = <Permission>{};
+
+  /// Android's "no" without a question took 1.3 s on a slow emulator; a
+  /// person who reads the question usually takes longer than this. Misses are
+  /// small: a very quick answer opens the settings, too, and on a very slow
+  /// phone only the button changes and the next tap opens them.
+  static const _withoutQuestion = Duration(seconds: 2);
+
+  /// Before Android 13 there is no question about notifications at all: "no"
+  /// comes back at once.
+  static const _atOnce = Duration(milliseconds: 300);
+
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  @visibleForTesting
+  static void forgetRefusals() => _noQuestion.clear();
+
+  static Future<PermissionStatus> _status(Permission p) async {
+    final s = await p.status;
+    if (s.isGranted) _noQuestion.remove(p);
+    return s.isDenied && _noQuestion.contains(p) ? PermissionStatus.permanentlyDenied : s;
+  }
+
   Future<PermissionState> check() async => PermissionState(
-    notifications: await Permission.notification.status,
-    location: await Permission.location.status,
-    locationAlways: await Permission.locationAlways.status,
-    activityRecognition: await Permission.activityRecognition.status,
+    notifications: await _status(Permission.notification),
+    location: await _status(Permission.location),
+    locationAlways: await _status(Permission.locationAlways),
+    activityRecognition: await _status(Permission.activityRecognition),
     locationServiceOn: await Permission.location.serviceStatus.isEnabled,
     batteryOptimizationOff:
         await Permission.ignoreBatteryOptimizations.status.isGranted,
-    bluetooth: await Permission.bluetoothScan.status,
+    bluetooth: await _status(Permission.bluetoothScan),
   );
 
   Future<void> requestNotifications() => _request(Permission.notification);
@@ -100,8 +129,9 @@ class TrackingPermissions {
 
   Future<void> requestBluetooth() => _request(Permission.bluetoothScan);
 
+  /// Android can always ask for this one again.
   Future<void> requestBatteryExemption() =>
-      _request(Permission.ignoreBatteryOptimizations);
+      Permission.ignoreBatteryOptimizations.request();
 
   Future<void> openSettings() => openAppSettings();
 
@@ -115,10 +145,21 @@ class TrackingPermissions {
 
   /// Requests [p], or opens the app settings if Android will not ask again.
   static Future<void> _request(Permission p) async {
-    if (await p.status.isPermanentlyDenied) {
+    if ((await _status(p)).isPermanentlyDenied) {
       await openAppSettings();
       return;
     }
-    await p.request();
+    // True after one refusal: Android then asks a second and last time.
+    final lastQuestion = await p.shouldShowRequestRationale;
+    final asked = clock();
+    final answer = await p.request();
+    final took = clock().difference(asked);
+    // Android showed nothing, so the tap must still lead somewhere. The time
+    // is there because Android also says "refused for good" after some real
+    // questions, such as the one for the precise location: nobody is sent to
+    // the settings on top of an answer, the button offers them from then on.
+    final nothingShown = answer.isPermanentlyDenied ? !lastQuestion && took < _withoutQuestion : answer.isDenied && took < _atOnce;
+    if (nothingShown || answer.isPermanentlyDenied) _noQuestion.add(p);
+    if (nothingShown) await openAppSettings();
   }
 }
