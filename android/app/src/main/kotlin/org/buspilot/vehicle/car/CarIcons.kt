@@ -14,19 +14,16 @@ import androidx.core.graphics.drawable.IconCompat
  * see the wrong button or arrow (vehicle-app#270).
  */
 class CarIcons(private val context: Context) {
+    /** Sharp on a dense screen too, and small enough to send every second. */
+    private val size = (64 * context.resources.displayMetrics.density).toInt().coerceIn(128, 256)
     private val made = mutableMapOf<Int, CarIcon>()
 
     fun of(@DrawableRes id: Int): CarIcon = made.getOrPut(id) {
-        val picture = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val picture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         context.getDrawable(id)!!.run {
-            setBounds(0, 0, SIZE, SIZE)
+            setBounds(0, 0, size, size)
             draw(Canvas(picture))
         }
         CarIcon.Builder(IconCompat.createWithBitmap(picture)).build()
-    }
-
-    private companion object {
-        /** Sharp also on a large screen, and small enough to send every second. */
-        const val SIZE = 128
     }
 }
