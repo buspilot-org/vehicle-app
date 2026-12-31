@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../device/device_channel.dart';
@@ -142,15 +143,8 @@ class FcmPushService implements PushService {
   Stream<PushNews> get arrived => FirebaseMessaging.onMessage.expand(_news);
 
   @override
-  Stream<PushNews> get opened async* {
-    try {
-      final first = await _messaging.getInitialMessage();
-      if (first != null) yield* Stream.fromIterable(_news(first));
-    } catch (_) {
-      // Started without a notification.
-    }
-    yield* FirebaseMessaging.onMessageOpenedApp.expand(_news);
-  }
+  Stream<PushNews> get opened =>
+      tappedMessages(waiting: _messaging.getInitialMessage, tapped: FirebaseMessaging.onMessageOpenedApp).expand(_news);
 }
 
 /// Whose pushes this phone gets: the signed-in person's, nobody's after
@@ -223,4 +217,47 @@ class CrewPush {
   Future<void> _giveUp() async {
     if (await (await _service).unregister()) await _prefs.remove(key);
   }
+}
+
+/// The notifications the person tapped, each once: [tapped], and the one
+/// [waiting] that opened the phone's screen. That is not only the first
+/// screen of a run: the car may have started the app before, or kept it
+/// running (vehicle-app#254). So it is asked for each time the app comes to
+/// the front.
+@visibleForTesting
+Stream<RemoteMessage> tappedMessages({required Future<RemoteMessage?> Function() waiting, required Stream<RemoteMessage> tapped}) {
+  late final StreamController<RemoteMessage> out;
+  StreamSubscription<RemoteMessage>? sub;
+  AppLifecycleListener? front;
+  String? last;
+  void add(RemoteMessage m) {
+    // Firebase may name the same one both ways.
+    final id = m.messageId;
+    if (out.isClosed || (id != null && id == last)) return;
+    last = id;
+    out.add(m);
+  }
+
+  Future<void> ask() async {
+    try {
+      final m = await waiting();
+      if (m != null) add(m);
+    } catch (_) {
+      // Opened without a notification.
+    }
+  }
+
+  out = StreamController(
+    onListen: () {
+      sub = tapped.listen(add);
+      front = AppLifecycleListener(onResume: ask);
+      unawaited(ask());
+    },
+    onCancel: () async {
+      front?.dispose();
+      await sub?.cancel();
+      await out.close();
+    },
+  );
+  return out.stream;
 }

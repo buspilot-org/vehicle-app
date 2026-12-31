@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:buspilot_vehicle/src/app_session.dart';
 import 'package:buspilot_vehicle/src/app_home.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
@@ -185,12 +186,13 @@ void main() {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
+      final session = AppSession(trackingController: _NoTracking(), store: store, updateCheck: (_, _) => UpdateCheck(policy: _NoPolicy()));
+      addTearDown(session.dispose);
+      unawaited(session.load());
       await tester.pumpWidget(
         localizedApp(
           AppHome(
-            trackingController: _NoTracking(),
-            store: store,
-            updateCheck: (_, _) => UpdateCheck(policy: _NoPolicy()),
+            session: session,
             scan: (_) async => scan,
             registerPhone: ({required supabaseUrl, required publishableKey, required code, required operatorId}) async {
               codes.add(code);

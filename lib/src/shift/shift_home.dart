@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../car/car_route.dart';
 import '../car/car_screen.dart';
-import '../car/car_tracking.dart';
 import '../check/practice_check_page.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
@@ -14,12 +12,9 @@ import '../messages/notices_page.dart';
 import '../messages/push_service.dart' show PushNews;
 import '../messages/while_standing.dart';
 import '../onboarding/onboarding.dart';
-import '../road/followed_trip.dart' show PhoneFix;
-import '../road/kept_trip.dart';
 import '../road/on_road_screen.dart';
 import '../road/road_api.dart';
 import '../road/road_controller.dart';
-import '../road/road_trip.dart' show RingMode;
 import '../setup/setup_payload.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/crew_menu.dart';
@@ -37,6 +32,7 @@ import 'shift_texts.dart';
 import 'shift_controller.dart';
 import 'shift_models.dart' show CrewRole;
 import 'shift_screen.dart';
+import 'shift_trip.dart';
 import 'review_sign_in_screen.dart';
 import 'sign_in_screen.dart';
 import 'staff_card.dart' show StaffCardApi;
@@ -57,12 +53,10 @@ class ShiftHome extends StatefulWidget {
     this.scanCard,
     this.checkApi,
     this.phoneChecks,
+    this.trip,
     this.roadApi,
-    this.keptTrips,
-    this.carRoute,
-    this.keepScreenOn,
     this.countPositions,
-    this.unsentFixes,
+    this.keepScreenOn,
     this.dimScreen,
     this.charging,
     this.roadMap,
@@ -77,27 +71,17 @@ class ShiftHome extends StatefulWidget {
   final SystemCheckApi? checkApi;
   final PhoneChecks? phoneChecks;
 
-  /// The engine calls of the on-the-road screen (vehicle-app#19); null: not
-  /// shown (no engine address).
+  /// The trip of [controller]'s shift, held outside this screen; null: the
+  /// screen makes its own from [roadApi] (tests).
+  final ShiftTrip? trip;
+
+  /// See [ShiftTrip.roadApi] and [ShiftTrip.countPositions]; only without
+  /// [trip].
   final RoadApi? roadApi;
-
-  /// Keeps the trip on the phone for a start without connection
-  /// (vehicle-app#187); null: nothing kept (tests).
-  final KeptTrips? keptTrips;
-
-  /// Makes the trip handover to the driver's screen on a car screen; tests
-  /// give a fake one (vehicle-app#152).
-  final CarRouteHandover Function(RoadController road)? carRoute;
+  final Future<int?> Function()? countPositions;
 
   /// Keeps the phone's screen on from the on-the-road screen ([OnRoadScreen.keepsAwake]).
   final Future<void> Function(bool on)? keepScreenOn;
-
-  /// See [RoadController.countPositions].
-  final Future<int?> Function()? countPositions;
-
-  /// See [RoadController.unsentFixes]; asked only while this phone sends the
-  /// bus's positions.
-  final Future<List<PhoneFix>?> Function(DateTime after)? unsentFixes;
 
   /// See [OnRoadScreen.dimScreen].
   final Future<void> Function(bool dim)? dimScreen;
@@ -148,7 +132,7 @@ class ShiftHome extends StatefulWidget {
 
 enum _Menu { notices, myShifts, howItWorks, whatsNew, settings, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
 
-class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
+class _ShiftHomeState extends State<ShiftHome> {
   ShiftController get _c => widget.controller;
   bool _signingOut = false;
   bool _readyTold = false;
@@ -161,11 +145,10 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     if (mounted && registered != _registered) setState(() => _registered = registered);
   }
 
-  /// Follows the trip of the shift's vehicle while a shift is shown.
-  RoadController? _road;
+  late ShiftTrip _trip;
 
-  /// Hands the trip to the driver's screen on a car screen (vehicle-app#152).
-  CarRouteHandover? _carRoute;
+  /// The trip of the shift's vehicle while a shift is shown.
+  RoadController? _road;
 
   /// The trip for which the driver opened the shift details: the
   /// on-the-road screen comes back by itself with the next trip.
@@ -200,27 +183,9 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
     });
   }
 
-  /// The app is behind another one, or the screen is off.
-  bool _behind = false;
-
-  /// A drive that records a route's line must be followed here too: when it
-  /// starts the positions come more often, and when it ends no longer
-  /// (vehicle-app#228).
-  bool get _followsBehind => _c.recording?.follows ?? false;
-
-  void _followBehind() {
-    final road = _road;
-    if (road == null) return;
-    if (!road.polling) road.start();
-    road.followBehind();
-  }
-
-  void _syncRoad() {
+  void _shiftChanged() {
     _messagesChanged();
     _closeAfterIdleSignOut();
-    _sync(rebuild: true);
-    // Its start was answered after the app went behind another one.
-    if (_behind && _followsBehind && !(_road?.polling ?? true)) _followBehind();
   }
 
   /// A shared phone signed out by itself (vehicle-app#204): what that person
@@ -235,81 +200,33 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   late int _idleSignOuts = _c.idleSignOuts;
 
-  void _sync({required bool rebuild}) {
-    final api = widget.roadApi;
-    final vehicleId = _c.phase == ShiftPhase.inShift ? _c.shift?.vehicleId : null;
-    final shiftId = vehicleId == null ? null : _c.shift?.id;
-    if (_road?.vehicleId == vehicleId && _road?.shiftId == shiftId && _road?.api == api) return;
-    final wasShift = _road?.shiftId;
-    final wasVehicle = _road?.vehicleId;
-    unawaited(_carRoute?.dispose());
-    _carRoute = null;
-    _road?.removeListener(_roadChanged);
-    _road?.dispose();
-    _road = null;
-    _c.messages?.showTrip(null);
-    _toldRefusals = 0;
-    _detailsFor = null;
-    _roadOpened = false;
-    if (api != null && vehicleId != null) {
-      // Another bus in the same shift: positions from before are not its own.
-      final since = shiftId == wasShift && vehicleId != wasVehicle ? _c.now : _c.shift?.startedAt;
-      final tracking = _c.tracking;
-      _road = RoadController(api: api, vehicleId: vehicleId, clock: () => _c.now, kept: widget.keptTrips, shiftId: shiftId, countPositions: widget.countPositions, unsentFixes: _unsentFixes(since), signInNeeded: () => _c.signInNeeded, positionSent: tracking is CarScreenTracking ? tracking.sent : null)
-        ..addListener(_roadChanged);
-      if (carScreen) _carRoute = (widget.carRoute ?? CarRouteHandover.new)(_road!);
-      // Not in the background (a shift check may notify there).
-      final state = WidgetsBinding.instance.lifecycleState;
-      if (carScreen || state == null || state == AppLifecycleState.resumed) _road!.start();
-    }
-    // The builder listens to the new controller from the next build on.
-    if (rebuild && mounted) setState(() {});
-  }
-
-  /// This phone's own positions, as long as they are the bus's: from [since]
-  /// on (the queue may still hold ones from another bus).
-  Future<List<PhoneFix>?> Function(DateTime)? _unsentFixes(DateTime? since) {
-    final read = widget.unsentFixes;
-    if (read == null) return null;
-    return (after) async => _c.tracksShift ? await read(since != null && since.isAfter(after) ? since : after) : null;
-  }
-
-  /// The engine check last passed on to the shift (each answer once), and
-  /// the refusals counted so far.
-  EngineCheck? _toldCheck;
-  int _toldRefusals = 0;
-
-  void _roadChanged() {
-    final road = _road;
-    final recording = _c.recording;
-    if (road != null && recording != null) {
-      final view = road.view;
-      unawaited(
-        recording
-            .tripSeen(
-              road.trip,
-              known: !road.offline && road.check != null && road.keptAt == null,
-              atLastStop: view?.ring == RingMode.lastStop,
-            )
-            .then((_) {
-              if (_behind && !_followsBehind) _road?.pause();
-            }),
-      );
-    }
-    _c.messages?.showTrip(road?.trip?.id);
-    final check = road?.check;
-    if (check != null && !identical(check, _toldCheck)) {
-      _toldCheck = check;
-      if (check.shiftKnown) _c.engineSawShift(check.openShiftId);
-    }
-    if (road != null && road.checkRefusals != _toldRefusals) {
-      _toldRefusals = road.checkRefusals;
-      _c.engineCannotVouch();
-    }
-    if (_road?.trip == null && (_detailsFor != null || _roadOpened)) {
+  void _tripChanged() {
+    final road = _trip.road;
+    if (!identical(road, _road)) {
+      _road = road;
       _detailsFor = null;
       _roadOpened = false;
     }
+    if (road?.trip == null) {
+      _detailsFor = null;
+      _roadOpened = false;
+    }
+  }
+
+  void _follow() {
+    _trip = widget.trip ?? ShiftTrip(controller: _c, roadApi: widget.roadApi, countPositions: widget.countPositions);
+    _trip.addListener(_tripChanged);
+    _road = _trip.road;
+    _c.addListener(_shiftChanged);
+    _c.messages?.addListener(_messagesChanged);
+    if (widget.trip == null) unawaited(_trip.start());
+  }
+
+  void _unfollow(ShiftHome old) {
+    old.controller.removeListener(_shiftChanged);
+    old.controller.messages?.removeListener(_messagesChanged);
+    _trip.removeListener(_tripChanged);
+    if (old.trip == null) _trip.dispose();
   }
 
   bool get _showRoad {
@@ -370,54 +287,26 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _c.addListener(_syncRoad);
-    _c.messages?.addListener(_messagesChanged);
-    _sync(rebuild: false);
+    _follow();
     _readRegistered();
-    _c.init();
   }
 
   @override
   void didUpdateWidget(ShiftHome old) {
     super.didUpdateWidget(old);
-    if (old.controller != widget.controller) {
-      old.controller.removeListener(_syncRoad);
-      widget.controller.addListener(_syncRoad);
-      old.controller.messages?.removeListener(_messagesChanged);
-      widget.controller.messages?.addListener(_messagesChanged);
-      _idleSignOuts = widget.controller.idleSignOuts;
-      _readRegistered();
-    }
-    if (old.controller != widget.controller || old.roadApi != widget.roadApi) _syncRoad();
+    if (old.controller == widget.controller && old.trip == widget.trip && old.roadApi == widget.roadApi) return;
+    _unfollow(old);
+    _follow();
+    _detailsFor = null;
+    _roadOpened = false;
+    _idleSignOuts = _c.idleSignOuts;
+    _readRegistered();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _c.removeListener(_syncRoad);
-    _c.messages?.removeListener(_messagesChanged);
-    unawaited(_carRoute?.dispose());
-    _road?.removeListener(_roadChanged);
-    _road?.dispose();
+    _unfollow(widget);
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _behind = false;
-      _c.resume();
-      _road?.start();
-    }
-    if (state == AppLifecycleState.paused) {
-      _c.pause();
-      // A car screen keeps following the trip behind another app: the
-      // driver's screen shows it (vehicle-app#152), and the car has power.
-      if (carScreen) return;
-      _behind = true;
-      _followsBehind ? _followBehind() : _road?.pause();
-    }
   }
 
   List<Widget> _menu(BuildContext context) {
@@ -594,10 +483,10 @@ class _ShiftHomeState extends State<ShiftHome> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    _road?.language = Localizations.localeOf(context).languageCode;
+    _trip.language = Localizations.localeOf(context).languageCode;
     _c.messages?.setLanguage(Localizations.localeOf(context).languageCode, context.l10n.pushChannelName);
     return ListenableBuilder(
-      listenable: Listenable.merge([_c, ?_road, ?_c.messages]),
+      listenable: Listenable.merge([_c, _trip, ?_c.messages]),
       builder: (context, _) {
         final menu = _menu(context);
         final intro = _c.phase == ShiftPhase.checkIn ? _intro(context, menu) : null;

@@ -44,7 +44,7 @@ class DeviceState {
   final String? appVersion;
 }
 
-/// Talks to `DeviceChannel.kt` (activity engine only) and to the
+/// Talks to `DeviceChannel.kt` (the app's engine only) and to the
 /// `buspilot_battery` plugin (every engine, including the background service).
 class DeviceChannel {
   DeviceChannel({
@@ -67,7 +67,7 @@ class DeviceChannel {
     return BatterySnapshot.fromMap(map, _clock());
   }
 
-  /// Activity engine only (throws [MissingPluginException] elsewhere).
+  /// The app's engine only (throws [MissingPluginException] elsewhere).
   Future<DeviceState> readDeviceState() async {
     final map = await _channel.invokeMapMethod<Object?, Object?>(
       'getDeviceState',
@@ -130,7 +130,7 @@ class DeviceChannel {
       _channel.invokeMethod<void>('createNoticeChannel', {'id': 'office_notices', 'name': name});
 
   /// Deletes one of the app's notification channels (cleanup after an
-  /// update). Activity engine only.
+  /// update). The app's engine only.
   Future<void> deleteNotificationChannel(String id) =>
       _channel.invokeMethod<void>('deleteNotificationChannel', {'id': id});
 }
