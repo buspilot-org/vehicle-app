@@ -86,11 +86,12 @@ void main() {
   });
 
   test('a station rotary: in, round, out; never the other way', () {
-    // Round a smaller one, the way in is too short to be told.
-    for (final radius in [15.0, 20.0, 25.0, 30.0]) {
+    for (final radius in [12.0, 15.0, 20.0, 25.0, 30.0]) {
       final t = kinds(of(path([(-60, 8), (300, radius), (-60, 8)], gap: 3)..removeLast()));
-      expect(t.first, TurnKind.left, reason: '$radius m $t');
-      expect(t[1], TurnKind.right, reason: '$radius m $t');
+      // Round a small one, the way in is too short to be told.
+      final round = radius < 20 && t.first == TurnKind.right ? t : t.sublist(1);
+      if (round != t) expect(t.first, TurnKind.left, reason: '$radius m $t');
+      expect(round.first, TurnKind.right, reason: '$radius m $t');
       expect(t, isNot(contains(TurnKind.around)), reason: '$radius m');
       expect(t.length, inInclusiveRange(2, 4), reason: '$radius m $t');
     }
