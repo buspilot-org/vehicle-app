@@ -2968,7 +2968,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String testDriveStops(int count) {
-    return '$count 停留所';
+    return '停留所 $countか所';
   }
 
   @override

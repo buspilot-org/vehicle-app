@@ -10,6 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/drive_fakes.dart';
 
 /// Recording a drive with its stops, and keeping it (vehicle-app#259).
+/// A full phone: nothing new can be written.
+class _FullStore extends DriveStore {
+  _FullStore(super.root);
+  @override
+  Future<void> save(RecordedDrive d) async => throw const FileSystemException('no space');
+}
+
 void main() {
   test('a stop has the time the bus came to it, not that of the tap', () {
     final d = recordedOutAndBack();
@@ -114,6 +121,16 @@ void main() {
       await store.save(d);
       await store.saveDraft(d.renamed(null));
       expect((await store.load()).single.name, 'Whole');
+    });
+
+    test('a full phone: the drive cut off and the others are still there', () async {
+      final d = recordedOutAndBack();
+      final j = d.toJson();
+      await store.save(RecordedDrive.fromJson({...j, 'id': 'other'}));
+      await store.saveDraft(d);
+      final full = _FullStore(() async => root);
+      expect([for (final o in await full.load()) o.id], unorderedEquals([d.id, 'other']));
+      expect(File('${root.path}/test_drives/draft.json').existsSync(), isFalse, reason: 'the next recording does not replace it');
     });
 
     test('a file that cannot be read hides no others', () async {

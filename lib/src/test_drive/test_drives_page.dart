@@ -42,9 +42,12 @@ Future<bool> mayUsePosition(BuildContext context, TrackingPermissions permission
 /// "Test drives" in the menu (vehicle-app#259): record a drive anywhere, then
 /// drive it again as a test, or let it play.
 class TestDrivesPage extends StatefulWidget {
-  const TestDrivesPage({super.key, required this.drives, required this.onTest, this.permissions = const TrackingPermissions(), this.keepScreenOn});
+  const TestDrivesPage({super.key, required this.drives, required this.onTest, this.may, this.permissions = const TrackingPermissions(), this.keepScreenOn});
 
   final TestDrives drives;
+
+  /// False during a shift: then nothing is recorded.
+  final bool Function()? may;
 
   /// Shows the test drive; this page has closed by then.
   final void Function(TestDrive test) onTest;
@@ -71,13 +74,13 @@ class _TestDrivesPageState extends State<TestDrivesPage> {
       if (widget.drives.recorder == null) {
         if (!await mayUsePosition(context, widget.permissions) || !mounted) return;
         final l = context.l10n;
-        await widget.drives.record(title: l.testDriveRecording, text: l.testDriveNoticeText);
-        if (!mounted) return;
+        await widget.drives.record(title: l.testDriveRecording, text: l.testDriveNoticeText, may: widget.may);
+        if (!mounted || widget.drives.recorder == null) return;
       }
       final d = await Navigator.of(context).push<RecordedDrive>(
         MaterialPageRoute(builder: (_) => RecordDrivePage(drives: widget.drives, keepScreenOn: widget.keepScreenOn)),
       );
-      if (d != null && mounted) _open(d);
+      if (d != null && mounted && (widget.may?.call() ?? true)) _open(d);
     } finally {
       if (mounted) setState(() => _starting = false);
     }

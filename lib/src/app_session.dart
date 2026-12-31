@@ -355,6 +355,7 @@ class AppSession extends ChangeNotifier {
   Future<void> forgetSetup() async {
     // The loading screen while tearing down: no screen of the old setup stays usable.
     mode = null;
+    unawaited(testDrives?.endNow());
     notifyListeners();
     await store.forgetPhoneSecret();
     final c = shift;

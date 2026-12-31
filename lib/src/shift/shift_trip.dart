@@ -65,7 +65,7 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
   void startTest(TestDrive t) {
     if (_disposed || controller.phase == ShiftPhase.inShift || controller.shift != null) return t.dispose();
     _dropTest();
-    _test = t;
+    _test = t..addListener(_testMoved);
     final road = _testRoad = RoadController(
       api: t,
       vehicleId: t.tripId,
@@ -76,6 +76,15 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
     )..addListener(notifyListeners);
     if (!_behind || _inCar) road.start();
     notifyListeners();
+  }
+
+  /// A forgotten test ends by itself. Not while it is telling its listeners.
+  void _testMoved() {
+    final t = _test;
+    if (t == null || !t.forgotten) return;
+    scheduleMicrotask(() {
+      if (identical(_test, t)) endTest();
+    });
   }
 
   void endTest() {

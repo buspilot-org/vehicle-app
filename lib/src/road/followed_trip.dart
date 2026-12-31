@@ -316,7 +316,7 @@ class TripFollower {
       _farthest = _apart(here, _sureAt);
     }
 
-    if (_standing && (_stopM[_base] ?? double.infinity) + _leftBeyond < _progress && !_stillAtStop(here)) {
+    if (_standing && (_stopM[_base] ?? double.infinity) + _leftBeyond < _progress) {
       _stops[_base] = _stops[_base].at(StopState.departed, fix.time);
       _standing = false;
     }
@@ -350,13 +350,6 @@ class TripFollower {
     if (before == null) return m;
     final here = _places(p, _xs, _ys, _m, m, m).firstOrNull;
     return here == null || before.$2 <= here.$2 + _asWell ? before.$1 : m;
-  }
-
-  /// Along the line it may look gone, but it is still at the stop: the line
-  /// turns back there.
-  bool _stillAtStop((double, double) here) {
-    final at = _exact ? _stops[_base].location : null;
-    return at != null && _apart(here, _flat(line.first, at)) <= _asWell;
   }
 
   /// [_run] with one more position on the line.

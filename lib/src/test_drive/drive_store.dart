@@ -22,15 +22,20 @@ class DriveStore {
     final dir = await _dir();
     if (!await dir.exists()) return [];
     final draft = File('${dir.path}/$_draft');
-    if (await draft.exists()) {
-      final cutOff = await _read(draft);
-      // Not over the whole one, when only the draft was left to delete.
-      if (cutOff != null && !await File('${dir.path}/${cutOff.id}.json').exists()) await save(cutOff);
-      await draft.delete();
+    try {
+      if (await draft.exists()) {
+        final cutOff = await _read(draft);
+        final whole = File('${dir.path}/${cutOff?.id}.json');
+        // Not over the whole one, when only the draft was left to delete.
+        // Renamed, as a full phone could not write it again.
+        cutOff == null || await whole.exists() ? await draft.delete() : await draft.rename(whole.path);
+      }
+    } on Object catch (e) {
+      debugPrint('Draft not taken over (${e.runtimeType})');
     }
     final drives = <RecordedDrive>[];
     await for (final f in dir.list()) {
-      if (f is! File || !f.path.endsWith('.json')) continue;
+      if (f is! File || !f.path.endsWith('.json') || f.path.endsWith('/$_draft')) continue;
       final d = await _read(f);
       if (d != null) drives.add(d);
     }

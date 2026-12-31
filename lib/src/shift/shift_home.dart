@@ -195,8 +195,14 @@ class _ShiftHomeState extends State<ShiftHome> {
 
   void _shiftChanged() {
     // A shift comes first; what was recorded up to here is kept.
-    if (_c.phase == ShiftPhase.inShift && widget.testDrives?.recorder != null) {
-      unawaited(widget.testDrives!.finish().then<void>((_) {}, onError: (Object _) {}));
+    if (_c.phase == ShiftPhase.inShift) {
+      unawaited(widget.testDrives?.endNow());
+      if (_testDrivesOpen) {
+        _testDrivesOpen = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+        });
+      }
     }
     _messagesChanged();
     _closeAfterIdleSignOut();
@@ -215,6 +221,13 @@ class _ShiftHomeState extends State<ShiftHome> {
   late int _idleSignOuts = _c.idleSignOuts;
 
   bool _testing = false;
+
+  /// The pages about test drives are open, on top of this screen.
+  bool _testDrivesOpen = false;
+
+  /// Someone records a drive or drives a test: a shared phone does not sign
+  /// out for lack of a shift then.
+  bool _inUse() => widget.testDrives?.recorder != null || _trip.test != null;
 
   void _tripChanged() {
     final testing = _trip.test != null;
@@ -236,6 +249,7 @@ class _ShiftHomeState extends State<ShiftHome> {
     _trip = widget.trip ?? ShiftTrip(controller: _c, roadApi: widget.roadApi, countPositions: widget.countPositions);
     _trip.addListener(_tripChanged);
     _testing = _trip.test != null;
+    _c.inUse = _inUse;
     widget.testDrives?.addListener(_messagesChanged);
     _road = _trip.road;
     _c.addListener(_shiftChanged);
@@ -246,6 +260,7 @@ class _ShiftHomeState extends State<ShiftHome> {
   void _unfollow(ShiftHome old) {
     old.testDrives?.removeListener(_messagesChanged);
     old.controller.removeListener(_shiftChanged);
+    old.controller.inUse = null;
     old.controller.messages?.removeListener(_messagesChanged);
     _trip.removeListener(_tripChanged);
     if (old.trip == null) _trip.dispose();
@@ -363,9 +378,11 @@ class _ShiftHomeState extends State<ShiftHome> {
             case _Menu.testDrives:
               // A shift may have started while the menu was open.
               if (shiftMayBeRunning(_c)) return;
+              _testDrivesOpen = true;
               await Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => TestDrivesPage(
+                    may: () => !shiftMayBeRunning(_c),
                     drives: widget.testDrives!,
                     permissions: widget.permissions,
                     keepScreenOn: widget.keepScreenOn,
@@ -373,6 +390,7 @@ class _ShiftHomeState extends State<ShiftHome> {
                   ),
                 ),
               );
+              _testDrivesOpen = false;
             case _Menu.whatsNew:
               // A shift may have started while the menu was open.
               if (shiftMayBeRunning(_c)) return;

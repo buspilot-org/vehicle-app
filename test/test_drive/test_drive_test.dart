@@ -75,7 +75,8 @@ void main() {
 
   test('with other GPS noise, too: no stop is missed or comes early', () async {
     final missed = <String>[];
-    for (var seed = 0; seed < 300; seed++) {
+    // The last two need [TripFollower]'s rule for standing at the next stop.
+    for (final seed in [for (var i = 0; i < 300; i++) i, 639, 750]) {
       final bus = FakeBus(DateTime(2026, 12, 31, 14), seed: seed + 1000)..noise = 4;
       final positions = StreamController<DriveFix>(sync: true);
       final t = TestDrive.driven(recordedOutAndBack(noise: 4, seed: seed), positions.stream, clock: () => bus.now);
@@ -100,6 +101,24 @@ void main() {
     expect(trip.stops[1].arrivedAt!.isAfter(trip.stops[1].scheduledArrival!), isTrue);
     expect(trip.stops[2].eta!.isAfter(trip.stops[2].scheduledArrival!), isTrue);
     expect(trip.stops.every((s) => s.scheduledDeparture == null), isTrue, reason: 'nothing to wait for');
+  });
+
+  test('forgotten after 30 minutes without moving, and only then', () {
+    fakeAsync((time) {
+      final start = DateTime(2026, 12, 31, 14);
+      final t = TestDrive.driven(drive, positions.stream, clock: () => start.add(time.elapsed));
+      void at(double x) => positions.add(DriveFix(point: place(x, 0), time: start.add(time.elapsed), accuracy: 5, speedKmh: 0));
+      at(0);
+      time.elapse(const Duration(minutes: 29));
+      at(100);
+      time.elapse(const Duration(minutes: 29));
+      at(103);
+      expect(t.forgotten, isFalse);
+      time.elapse(const Duration(minutes: 2));
+      expect(t.forgotten, isTrue);
+      expect(positions.hasListener, isFalse, reason: 'the position is not used on and on');
+      t.dispose();
+    });
   });
 
   test('off the route and back', () async {

@@ -82,13 +82,20 @@ class FakeDriveStore implements DriveStore {
   final Map<String, RecordedDrive> kept = {};
   RecordedDrive? draft;
   bool full = false;
+  int loads = 0;
 
   void _write() {
     if (full) throw const FileSystemException('no space');
   }
 
   @override
-  Future<List<RecordedDrive>> load() async => [...kept.values];
+  Future<List<RecordedDrive>> load() async {
+    loads++;
+    if (draft case final d?) kept.putIfAbsent(d.id, () => d);
+    draft = null;
+    return [...kept.values];
+  }
+
   @override
   Future<void> save(RecordedDrive d) async {
     _write();

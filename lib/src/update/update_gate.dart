@@ -25,12 +25,18 @@ bool shiftMayBeRunning(ShiftController c) => c.phase == ShiftPhase.loading || c.
 /// foreground ([UpdateCheck] reads at most once an hour). Without a [check]
 /// (no server known yet, a phone fixed in one bus) it shows [child].
 class UpdateGate extends StatefulWidget {
-  const UpdateGate({super.key, required this.check, this.shift, this.onShown, this.openStore = openPlayListing, required this.child});
+  const UpdateGate({super.key, required this.check, this.shift, this.waits, this.waitsFor = const [], this.onShown, this.openStore = openPlayListing, required this.child});
 
   final UpdateCheck? check;
 
   /// The shift state, in shift mode.
   final ShiftController? shift;
+
+  /// True while a test drive or its recording is on (vehicle-app#259): the
+  /// update screen would hide what ends it, so it waits. Asked again when one
+  /// of [waitsFor] changes.
+  final bool Function()? waits;
+  final List<Listenable> waitsFor;
 
   /// Called after the update screen showed (the splash may end).
   final VoidCallback? onShown;
@@ -76,10 +82,10 @@ class _UpdateGateState extends State<UpdateGate> {
     final check = widget.check;
     final shift = widget.shift;
     return ListenableBuilder(
-      listenable: Listenable.merge([?check, ?shift, ?shift?.tracking.changes]),
+      listenable: Listenable.merge([?check, ?shift, ?shift?.tracking.changes, ...widget.waitsFor]),
       builder: (context, child) {
         final noShift = shift == null || !shiftMayBeRunning(shift);
-        final show = check != null && check.updateRequired && noShift;
+        final show = check != null && check.updateRequired && noShift && !(widget.waits?.call() ?? false);
         final available = check != null && !check.updateRequired && check.updateAvailable && noShift;
         if (show && !_shown) {
           WidgetsBinding.instance.addPostFrameCallback((_) {

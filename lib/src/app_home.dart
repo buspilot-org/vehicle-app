@@ -295,6 +295,8 @@ class _AppHomeState extends State<AppHome> {
       // nothing is known yet.
       check: mode == AppMode.none || mode == AppMode.shifts || mode == AppMode.busScreen ? _session.update : null,
       shift: mode == AppMode.shifts || mode == AppMode.busScreen ? _session.shift : null,
+      waits: () => _session.testDrives?.recorder != null || _session.trip?.test != null,
+      waitsFor: [?_session.testDrives, ?_session.trip],
       onShown: widget.onLoaded,
       child: _screen(context),
     );

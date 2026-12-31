@@ -46,6 +46,9 @@ class DriveRecorder extends ChangeNotifier {
   int get stopCount => _stops.length;
   Duration get since => _clock().difference(startedAt);
 
+  /// How long the bus has not moved on.
+  Duration get rests => _points.isEmpty ? since : since - _times.last;
+
   /// Positions come now.
   bool get located => _last != null && _clock().difference(_last!.time).abs() < fixFresh;
 

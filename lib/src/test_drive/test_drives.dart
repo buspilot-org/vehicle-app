@@ -22,6 +22,9 @@ class TestDrives extends ChangeNotifier {
   /// Newest first; null until read.
   List<RecordedDrive>? drives;
 
+  /// [drives] is what is on the phone.
+  bool _loaded = false;
+
   /// The recording that is on.
   DriveRecorder? get recorder => _recorder;
   DriveRecorder? _recorder;
@@ -30,6 +33,9 @@ class TestDrives extends ChangeNotifier {
 
   /// What is recorded is kept at least this often, should the phone go out.
   static const keepEvery = Duration(seconds: 30);
+
+  /// Not moved for this long: forgotten. It ends by itself and is kept.
+  static const forgottenAfter = Duration(minutes: 30);
 
   /// File work, one after the other.
   Future<void> _work = Future.value();
@@ -42,12 +48,12 @@ class TestDrives extends ChangeNotifier {
 
   Future<void> load() async {
     // The draft on the phone is this recording's: not a drive cut off.
-    if (_recorder != null || drives != null) return;
+    if (_recorder != null || _loaded) return;
     try {
       drives = await _then(_store.load);
+      _loaded = true;
     } on Object catch (e) {
       debugPrint('Recorded drives not read (${e.runtimeType})');
-      drives ??= [];
     }
     _notify();
   }
@@ -57,14 +63,15 @@ class TestDrives extends ChangeNotifier {
       .where((f) => f != null)
       .cast<DriveFix>();
 
-  /// Starts recording; [title] and [text] are for Android's notification.
-  Future<void> record({required String title, required String text}) async {
+  /// Starts recording, if it still [may] by then; [title] and [text] are for
+  /// Android's notification.
+  Future<void> record({required String title, required String text, bool Function()? may}) async {
     if (_recorder != null) return;
     await load();
-    if (_recorder != null || _disposed) return;
+    if (_recorder != null || _disposed || !(may?.call() ?? true)) return;
     final r = _recorder = DriveRecorder(clock: _clock);
     _sub = _positions(title, text).listen(r.add, onError: (Object e) => debugPrint('recording: $e'));
-    _keep = Timer.periodic(keepEvery, (_) => unawaited(_keepDraft()));
+    _keep = Timer.periodic(keepEvery, (_) => unawaited(r.rests >= forgottenAfter ? endNow() : _keepDraft()));
     _notify();
   }
 
@@ -94,7 +101,7 @@ class TestDrives extends ChangeNotifier {
     if (!identical(_recorder, r)) return d;
     _recorder = null;
     _stopRecording();
-    if (d != null) drives = [d, ...?drives];
+    if (d != null) drives = [d, for (final o in drives ?? <RecordedDrive>[]) if (o.id != d.id) o];
     _notify();
     r.dispose();
     try {
@@ -103,6 +110,29 @@ class TestDrives extends ChangeNotifier {
       debugPrint('Draft not deleted (${e.runtimeType})');
     }
     return d;
+  }
+
+  /// Ends the recording at once, whatever comes of keeping it: a shift begins,
+  /// or nobody is there to end it. On a full phone it is kept up to its last
+  /// draft, which the next [load] takes over.
+  Future<void> endNow() async {
+    final r = _recorder;
+    if (r == null) return;
+    final d = r.drive();
+    _recorder = null;
+    _stopRecording();
+    _notify();
+    r.dispose();
+    if (d == null) return;
+    try {
+      await _then(() => _store.save(d));
+      drives = [d, for (final o in drives ?? <RecordedDrive>[]) if (o.id != d.id) o];
+      _notify();
+      await _then(_store.forgetDraft);
+    } on Object catch (e) {
+      debugPrint('Recording not kept whole (${e.runtimeType})');
+      _loaded = false;
+    }
   }
 
   void _stopRecording() {

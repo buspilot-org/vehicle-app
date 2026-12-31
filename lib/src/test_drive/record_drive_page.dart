@@ -102,7 +102,8 @@ class _RecordDrivePageState extends State<RecordDrivePage> {
     setState(() => _finishing = true);
     try {
       final d = await widget.drives.finish();
-      if (mounted) Navigator.of(context).pop(d);
+      // Not when it closed meanwhile (a shift began).
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop(d);
     } on Object {
       if (!mounted) return;
       setState(() => _finishing = false);

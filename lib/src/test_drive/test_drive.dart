@@ -19,6 +19,8 @@ class TestDrive extends ChangeNotifier implements RoadApi {
   /// Drives [drive] again, with the phone's own [positions].
   TestDrive.driven(this.drive, Stream<DriveFix> positions, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now, plays = false {
     _sub = positions.listen(_add, onError: (Object e) => debugPrint('test drive: $e'));
+    _movedAt = _clock();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _lookIfForgotten());
   }
 
   /// Plays [drive] by itself, at the pace it was driven, without long waits.
@@ -47,6 +49,24 @@ class TestDrive extends ChangeNotifier implements RoadApi {
   /// As the engine: no position for this long, and the trip is stale.
   static const _staleAfter = Duration(minutes: 2);
 
+  /// Not moved for this long, a driven test is forgotten: the phone's position
+  /// is not used on and on.
+  static const forgottenAfter = Duration(minutes: 30);
+  static const _movedBy = 50.0;
+  late DateTime _movedAt;
+  GeoPoint? _movedFrom;
+
+  bool get forgotten => _forgotten;
+  bool _forgotten = false;
+
+  void _lookIfForgotten() {
+    if (_forgotten || _clock().difference(_movedAt) < forgottenAfter) return;
+    _forgotten = true;
+    unawaited(_sub?.cancel());
+    _timer?.cancel();
+    notifyListeners();
+  }
+
   DriveFix? _last;
   DateTime? _atStartSince;
   DateTime? _startedAt;
@@ -69,6 +89,10 @@ class TestDrive extends ChangeNotifier implements RoadApi {
   void _add(DriveFix fix) {
     if ((fix.accuracy ?? 0) > 50) return;
     _last = fix;
+    if (!plays && (_movedFrom == null || metresApart(_movedFrom!, fix.point) > _movedBy)) {
+      _movedFrom = fix.point;
+      _movedAt = _clock();
+    }
     if (_startedAt == null) _waitForStart(fix);
     if (_startedAt != null) _follow(fix);
     notifyListeners();

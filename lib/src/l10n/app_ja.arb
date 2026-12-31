@@ -907,7 +907,7 @@
   "testDrivesRecorded": "記録した走行",
   "testDriveOf": "{date}の走行",
   "testDriveKm": "{km} km",
-  "testDriveStops": "{count} 停留所",
+  "testDriveStops": "停留所 {count}か所",
   "testDriveMinutes": "{count} 分",
   "testDriveNeedsPosition": "スマホの位置情報が必要です。許可して、オンにしてください。",
   "testDriveRecording": "走行を記録中",
