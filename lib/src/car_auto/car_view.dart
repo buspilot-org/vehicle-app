@@ -124,6 +124,7 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
     },
     'stop': driving ? mark(under) : '',
     'stopName': name,
+    'stopUnderTurn': [if (time.isNotEmpty) time, if (test) l.testDriveOn, name].join(' · '),
     'guiding': !trip.over && !lost && view.ring != RingMode.toFirstStop && view.ring != RingMode.lastStop,
     if (d.line.length >= 2) 'line': (line ?? CarLine()).of(d),
     if (d.stops.isNotEmpty) 'stops': jsonEncode(roadStopsGeoJson(d)),

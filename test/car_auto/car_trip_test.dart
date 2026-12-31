@@ -148,7 +148,7 @@ void main() {
       expect([for (final t in turns) t['kind']], ['right', 'left']);
       expect(turns.first['metres'], closeTo(183, 15));
       expect(turns.first['soon'], '200 m · Turn right');
-      expect(last()['stop'], 'Sannomiya · departs 07:44', reason: 'the stop stays in view');
+      expect(last()['stopUnderTurn'], 'departs 07:44 · Sannomiya', reason: 'the stop stays in view; a long name may be cut, the time not');
     });
 
     testWidgets('one that comes later waits', (tester) async {

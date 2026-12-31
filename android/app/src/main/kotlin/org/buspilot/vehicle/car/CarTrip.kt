@@ -22,6 +22,9 @@ class CarTrip(private val m: Map<*, *>) {
     val stop = text("stop")
     val stopName = text("stopName")
 
+    /** The same with the time first: under a turn the car cuts it to one line. */
+    val stopUnderTurn = text("stopUnderTurn")
+
     /** Crew guides now: other navigation apps in the car make way. */
     val guiding = m["guiding"] == true
     val trip = m["trip"] as? String

@@ -106,7 +106,7 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
                 else -> Maneuver.TYPE_U_TURN_RIGHT to R.drawable.car_around
             }
             // The stop and its time stay in view under the first one.
-            step(if (i == 0) "${turn.text}\n$stop" else turn.text, type, icon) to turn.metres
+            step(if (i == 0) "${turn.text}\n${t.stopUnderTurn}" else turn.text, type, icon) to turn.metres
         } + (step(stop, Maneuver.TYPE_DESTINATION, R.drawable.car_stop) to metres)
     }
 
@@ -134,7 +134,7 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
         }
         // Near a turn, it comes first: another app is in front then.
         val turn = t.turns.firstOrNull()?.takeIf { it.metres < NEAR }
-        if (turn == null) note(t.title, t.text) else note(turn.soon, t.stop.ifEmpty { t.title })
+        if (turn == null) note(t.title, t.text) else note(turn.soon, t.stopUnderTurn)
     }
 
     private fun note(title: String, text: String) {
