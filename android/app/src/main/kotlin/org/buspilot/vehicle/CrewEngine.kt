@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import io.flutter.FlutterInjector
+import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.EventChannel
@@ -35,10 +36,11 @@ object CrewEngine {
     private var carEvents: EventChannel.EventSink? = null
 
     /** The engine for a phone screen that opens. */
-    fun open(activity: Activity): FlutterEngine {
+    fun open(activity: FlutterActivity): FlutterEngine {
         screens.remove(activity)
         screens.add(activity)
-        return engine ?: start(activity)
+        // `flutter run` passes its options with the activity.
+        return engine ?: start(activity, activity.flutterEngineFlags.toTypedArray())
     }
 
     /** That screen lets go of the engine. */
@@ -78,10 +80,10 @@ object CrewEngine {
         carEvents?.success(cars > 0)
     }
 
-    private fun start(context: Context): FlutterEngine {
+    private fun start(context: Context, flags: Array<String>? = null): FlutterEngine {
         val app = context.applicationContext
         // Also registers the plugins.
-        val new = FlutterEngine(app)
+        val new = FlutterEngine(app, flags)
         engine = new
         DeviceChannel.register(new, app) { screens.lastOrNull() }
         connectionBack = ConnectionBack.register(new, app)

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'car/car_screen.dart';
 import 'car/car_tracking.dart';
+import 'l10n/l10n.dart' show appL10n;
 import 'messages/crew_messages.dart';
 import 'messages/messages_api.dart';
 import 'messages/push_service.dart';
@@ -321,6 +322,9 @@ class AppSession extends ChangeNotifier {
   }
 
   void _followTrip() {
+    // The phone's language until its screen says which one it shows.
+    final l = appL10n();
+    shift!.messages?.setLanguage(l.localeName, l.pushChannelName);
     trip = ShiftTrip(
       controller: shift!,
       roadApi: roadApi,
