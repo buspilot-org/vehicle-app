@@ -2766,6 +2766,12 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get carNoShiftHint => _p(super.carNoShiftHint);
 
   @override
+  String get carSendsOnly => _p(super.carSendsOnly);
+
+  @override
+  String get carSendsOnlyHint => _p(super.carSendsOnlyHint);
+
+  @override
   String get carNoTrip => _p(super.carNoTrip);
 
   @override

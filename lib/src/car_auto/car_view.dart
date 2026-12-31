@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart' show Brightness;
 
 import '../l10n/l10n.dart';
@@ -21,6 +22,9 @@ enum CarIdle {
 
   /// A shift, but no trip runs or is due.
   noTrip,
+
+  /// The phone stays in one bus and only sends its place: no shifts, no trips.
+  sendsOnly,
 }
 
 /// What `CarTrip.kt` reads: the texts and the map of the car's screen
@@ -33,18 +37,36 @@ Map<String, Object?> carIdleView(CarIdle why, AppLocalizations l, {GeoPoint? bus
     CarIdle.loading => l.carLoading,
     CarIdle.noShift => l.carNoShift,
     CarIdle.noTrip => l.carNoTrip,
+    CarIdle.sendsOnly => l.carSendsOnly,
   },
   'text': switch (why) {
     CarIdle.loading => '',
     CarIdle.noShift => l.carNoShiftHint,
     CarIdle.noTrip => l.carNoTripHint,
+    CarIdle.sendsOnly => l.carSendsOnlyHint,
   },
   if (bus != null) ...{'lat': bus.lat, 'lon': bus.lon},
 };
 
+/// The line as the map takes it, written anew only when it changes: the bus
+/// moves every second.
+class CarLine {
+  (List<GeoPoint>, bool)? _for;
+  String _json = '';
+
+  String of(RoadMapData d) {
+    final old = _for;
+    if (old == null || old.$2 != d.lineFromStops || !listEquals(old.$1, d.line)) {
+      _for = (d.line, d.lineFromStops);
+      _json = jsonEncode(roadLineGeoJson(d));
+    }
+    return _json;
+  }
+}
+
 /// [own] is where this phone is, when it is the one in the bus; else the
 /// trip's own place counts.
-Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPoint? own, double? heading, AlongLine? along, bool test = false}) {
+Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPoint? own, double? heading, AlongLine? along, CarLine? line, bool test = false}) {
   final view = road.view!;
   final trip = view.trip;
   final lang = l.localeName;
@@ -65,8 +87,9 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
 
   final driving = view.ring == RingMode.driving;
   final lost = trip.offRoute && view.onTheWay;
-  final metres = !driving || lost || bus == null ? null : along?.toStop(bus, index);
-  final arrives = stop?.eta ?? comes;
+  final metres = !driving || lost || bus == null ? null : along?.toStop(bus, index, heading: heading);
+  // As planned, like the texts; the expected time only where there is no plan.
+  final arrives = comes ?? stop?.eta;
 
   final (title, text) = switch (view.ring) {
     _ when lost => (l.carOffRoute, name),
@@ -92,7 +115,7 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
     'stop': driving ? mark(under) : '',
     'stopName': name,
     'guiding': !trip.over && !lost && view.ring != RingMode.toFirstStop && view.ring != RingMode.lastStop,
-    if (d.line.length >= 2) 'line': jsonEncode(roadLineGeoJson(d)),
+    if (d.line.length >= 2) 'line': (line ?? CarLine()).of(d),
     if (d.stops.isNotEmpty) 'stops': jsonEncode(roadStopsGeoJson(d)),
     if (bus != null) ...{'lat': bus.lat, 'lon': bus.lon, 'heading': ?heading},
     if (framed.isNotEmpty) 'bounds': _bounds(framed),

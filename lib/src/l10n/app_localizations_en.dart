@@ -3288,6 +3288,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get carNoShiftHint => 'Start your shift on the phone.';
 
   @override
+  String get carSendsOnly => 'No trips here';
+
+  @override
+  String get carSendsOnlyHint => 'This phone only sends the bus\'s location.';
+
+  @override
   String get carNoTrip => 'No trip right now';
 
   @override

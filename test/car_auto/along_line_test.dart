@@ -32,4 +32,23 @@ void main() {
     final a = AlongLine([at(0, 0), at(500, 0), at(500, 0), at(1000, 0)], [at(0, 0), at(500, 0), at(1000, 0)]);
     expect(a.toStop(at(520, 0), 1), closeTo(0, 1));
   });
+
+  test('out and back without a stop at the end: the direction tells which way, without it no number', () {
+    final a = AlongLine([at(0, 0), at(1000, 0), at(200, 0)], [at(0, 0), at(200, 0)]);
+    expect(a.toStop(at(500, 5), 1, heading: 90), isNull, reason: 'the line passes the stop twice');
+    final b = AlongLine([at(0, 0), at(1000, 0), at(200, 0), at(200, 500)], [at(0, 0), at(200, 500)]);
+    expect(b.toStop(at(500, 5), 1, heading: 92), closeTo(1800, 5));
+    expect(b.toStop(at(500, 5), 1, heading: 268), closeTo(800, 5));
+    expect(b.toStop(at(500, 5), 1), isNull);
+  });
+
+  test('a stop served only on the way back, across the road: no number rather than a wrong one', () {
+    final a = AlongLine([at(0, 0), at(1000, 0), at(0, 0)], [at(0, 0), at(500, 10), at(0, 0)]);
+    expect(a.toStop(at(300, 0), 1, heading: 90), isNull);
+    expect(a.toStop(at(300, 0), 2, heading: 270), closeTo(300, 5));
+  });
+
+  test('no such stop', () {
+    expect(AlongLine([at(0, 0), at(1000, 0)], []).toStop(at(1, 0), -1), isNull);
+  });
 }

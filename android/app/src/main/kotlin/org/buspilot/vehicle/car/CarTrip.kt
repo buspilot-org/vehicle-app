@@ -53,16 +53,18 @@ object CarTripFeed {
     fun register(engine: FlutterEngine) {
         MethodChannel(engine.dartExecutor.binaryMessenger, NAME).setMethodCallHandler { call, result ->
             if (call.method == "show") {
-                now = CarTrip(call.arguments as Map<*, *>)
                 result.success(null)
-                onChange?.invoke()
+                // On its way while the car was unplugged: old by the next time.
+                val tell = onChange ?: return@setMethodCallHandler
+                now = CarTrip(call.arguments as Map<*, *>)
+                tell()
             } else {
                 result.notImplemented()
             }
         }
     }
 
-    /** The engine is gone, and with it what was known. */
+    /** The car or the engine is gone, and with it what was known. */
     fun ended() {
         now = null
         onChange?.invoke()

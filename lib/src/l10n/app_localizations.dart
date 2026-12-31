@@ -5603,6 +5603,18 @@ abstract class AppLocalizations {
   /// **'Start your shift on the phone.'**
   String get carNoShiftHint;
 
+  /// No description provided for @carSendsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips here'**
+  String get carSendsOnly;
+
+  /// No description provided for @carSendsOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone only sends the bus\'s location.'**
+  String get carSendsOnlyHint;
+
   /// No description provided for @carNoTrip.
   ///
   /// In en, this message translates to:

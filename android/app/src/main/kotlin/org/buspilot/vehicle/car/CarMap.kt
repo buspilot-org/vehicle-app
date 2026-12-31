@@ -89,6 +89,7 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     /** The style that is shown or on its way; "" for the plain one. */
     private var wanted: String? = null
     private val giveUp = Runnable { plain() }
+    private var failures = 0
     private val tryAgain = Runnable { load() }
 
     init {
@@ -247,12 +248,15 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
         forget()
         val ground = if (car.isDarkMode) "#1b2226" else "#f2f1ec"
         m.setStyle(Style.Builder().fromJson("""{"version":8,"sources":{},"layers":[{"id":"ground","type":"background","paint":{"background-color":"$ground"}}]}""")) { loaded(it, "") }
-        main.postDelayed(tryAgain, RETRY_MS)
+        // Each try stops the bus on the map until a style is there: less and less often.
+        main.postDelayed(tryAgain, RETRY_MS shl failures.coerceAtMost(3))
+        failures++
     }
 
     private fun loaded(s: Style, url: String) {
         if (url != wanted) return
         main.removeCallbacks(giveUp)
+        if (url.isNotEmpty()) failures = 0
         safely("layers") {
             addLayers(s)
             style = s
@@ -386,6 +390,8 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
             run()
         } catch (e: RuntimeException) {
             Log.w(TAG, "map: $what failed", e)
+        } catch (e: LinkageError) {
+            Log.w(TAG, "map: $what failed", e) // its native library did not load
         }
     }
 

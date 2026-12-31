@@ -327,7 +327,7 @@ class AppSession extends ChangeNotifier {
     mode = m;
     // Not awaited: the screen shows that the shift is loading.
     if (m == AppMode.shifts || m == AppMode.busScreen) unawaited(trip?.start());
-    _inCar?.follow(trip, loaded: true);
+    _inCar?.follow(trip, loaded: true, sendsOnly: m == AppMode.dedicated);
     notifyListeners();
   }
 

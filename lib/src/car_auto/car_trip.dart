@@ -43,15 +43,19 @@ class CarTripShow {
   /// Reading how the phone is set up is over; [trip] is null when it is not
   /// set up for shifts.
   bool _loaded = false;
+  bool _sendsOnly = false;
 
   AlongLine? _along;
   Object? _alongFor;
   Object? _lineOf;
+  final _line = CarLine();
   BusHeading _heading = BusHeading();
   String? _headingFor;
 
-  void follow(ShiftTrip? trip, {required bool loaded}) {
+  /// [sendsOnly]: the phone stays in one bus ("phone that stays in one bus").
+  void follow(ShiftTrip? trip, {required bool loaded, bool sendsOnly = false}) {
     _loaded = loaded;
+    _sendsOnly = sendsOnly;
     if (!identical(trip, _trip)) {
       _trip?.removeListener(_show);
       _trip?.controller.removeListener(_show);
@@ -85,7 +89,7 @@ class CarTripShow {
     if (road == null || view == null) {
       final c = trip?.controller;
       show = carIdleView(
-        !_loaded || c?.phase == ShiftPhase.loading ? CarIdle.loading : c?.phase == ShiftPhase.inShift ? CarIdle.noTrip : CarIdle.noShift,
+        !_loaded || c?.phase == ShiftPhase.loading ? CarIdle.loading : _sendsOnly ? CarIdle.sendsOnly : c?.phase == ShiftPhase.inShift ? CarIdle.noTrip : CarIdle.noShift,
         l,
         bus: own?.at,
       );
@@ -95,7 +99,7 @@ class CarTripShow {
         _lineOf = (road, view.trip.id);
         road.wantLine();
       }
-      show = carTripView(road, l, own: own?.at, heading: _headingOf(road, own), along: _alongOf(road), test: trip?.test != null);
+      show = carTripView(road, l, own: own?.at, heading: _headingOf(road, own), along: _alongOf(road), line: _line, test: trip?.test != null);
     }
     unawaited(send(show).catchError((Object e) => debugPrint('car screen: $e')));
   }
@@ -118,7 +122,7 @@ class CarTripShow {
     final key = (line, [for (final s in stops) s.sequence].join(','));
     if (key != _alongFor) {
       _alongFor = key;
-      _along = AlongLine(line, [for (final s in stops) s.location]);
+      _along = AlongLine(line, [for (final s in stops) s.anyOrder ? null : s.location]);
     }
     return _along;
   }

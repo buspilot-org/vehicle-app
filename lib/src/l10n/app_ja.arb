@@ -939,6 +939,8 @@
   "carLoading": "準備しています",
   "carNoShift": "勤務の開始前です",
   "carNoShiftHint": "スマホで勤務を始めてください。",
+  "carSendsOnly": "運行は表示されません",
+  "carSendsOnlyHint": "このスマホは、バスの位置を送るだけです。",
   "carNoTrip": "いまは運行がありません",
   "carNoTripHint": "時間になると、ここに表示されます。",
   "carOffRoute": "いつものルートの外です",

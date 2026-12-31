@@ -24,9 +24,11 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
     /** What the template says, to send a new one only when it changes. */
     private var said: List<Any?>? = null
 
+    private val onChange = ::changed
+
     init {
         lifecycle.addObserver(this)
-        CarTripFeed.onChange = ::changed
+        CarTripFeed.onChange = onChange
         changed()
     }
 
@@ -34,7 +36,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         val t = CarTripFeed.now
         map.show(t)
         guide.show(t)
-        val say = t?.run { listOf(title, text, metres?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, stop) }
+        val say = t?.run { listOf(title, text, metres?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, stop, guiding) }
         if (say == said && t != null) return
         said = say
         invalidate()
@@ -43,7 +45,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
     fun darkChanged() = map.darkChanged()
 
     override fun onDestroy(owner: LifecycleOwner) {
-        CarTripFeed.onChange = null
+        if (CarTripFeed.onChange === onChange) CarTripFeed.onChange = null
         guide.close()
     }
 
@@ -51,14 +53,15 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         val t = CarTripFeed.now
         val b = NavigationTemplate.Builder()
         val metres = t?.metres
+        val paused = guide.paused && t?.guiding == true
         when {
             t == null -> b.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
-            guide.paused -> b.setNavigationInfo(message(t.label("paused"), t.stop.ifEmpty { t.title }))
+            paused -> b.setNavigationInfo(message(t.label("paused"), t.stop.ifEmpty { t.title }))
             metres != null -> b.setNavigationInfo(RoutingInfo.Builder().setCurrentStep(guide.step(t), carDistance(metres)).build())
             else -> b.setNavigationInfo(message(t.title, t.text))
         }
         val strip = ActionStrip.Builder()
-        if (t != null && guide.paused) {
+        if (t != null && paused) {
             strip.addAction(Action.Builder().setTitle(t.label("goOn")).setOnClickListener { guide.goOn() }.build())
         }
         strip.addAction(

@@ -83,7 +83,8 @@ shift and checklists stay on the phone.
   `android/app/build.gradle.kts` the same as the one `maplibre_gl` uses (`gradlew :app:dependencies`).
 - `CarGuide.kt` tells the car the next stop, for the screen behind the steering wheel and as a
   notification while another app is in front, and pauses when another app starts guiding.
-- The distance follows the trip's line (`along_line.dart`). Off the line there is none, rather than a wrong one.
+- The distance follows the trip's line (`along_line.dart`). Off the line, or where the
+  line passes the same place twice and it is not clear which time it is, there is none.
 
 To try it, use Google's [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu) with a
 phone or an emulator that has Android Auto: turn on its developer mode, "Start head unit server", then

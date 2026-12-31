@@ -1,9 +1,8 @@
 package org.buspilot.vehicle.car
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.car.app.CarContext
@@ -19,6 +18,7 @@ import androidx.car.app.navigation.model.TravelEstimate
 import androidx.car.app.navigation.model.Trip
 import androidx.car.app.notification.CarAppExtender
 import androidx.car.app.notification.CarPendingIntent
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -40,6 +40,9 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
     private val nav = car.getCarService(NavigationManager::class.java)
     private val notifications = NotificationManagerCompat.from(car)
     private var guiding = false
+
+    /** The car was told that there is no way to show now. */
+    private var waiting = false
     private var trip: CarTrip? = null
     private var noted: Pair<String, String>? = null
 
@@ -49,7 +52,6 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
 
     init {
         nav.setNavigationManagerCallback(this)
-        forgetNote() // of a Crew that was killed
     }
 
     fun show(t: CarTrip?) {
@@ -60,6 +62,7 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
         if (!guiding) {
             guiding = true
             nav.navigationStarted()
+            waiting = false
         }
         tell(t)
     }
@@ -79,7 +82,6 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
     }
 
     private fun stop() {
-        paused = false
         if (!guiding) return
         guiding = false
         nav.navigationEnded()
@@ -113,14 +115,20 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
                     .addStep(step(t), estimate)
                     .build(),
             )
+            waiting = false
+        } else if (!waiting) {
+            // At a stop, or off the line: else the last distance would stay.
+            nav.updateTrip(Trip.Builder().setLoading(true).build())
+            waiting = true
         }
-        note(t.title, t.stop.ifEmpty { t.text })
+        note(t.title, t.text)
     }
 
     private fun note(title: String, text: String) {
         if (noted == title to text || !notifications.areNotificationsEnabled()) return
-        car.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, trip?.label("channel")?.ifEmpty { null } ?: "Android Auto", NotificationManager.IMPORTANCE_LOW),
+        notifications.createNotificationChannel(
+            NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName(trip?.label("channel")?.ifEmpty { null } ?: "Android Auto").build(),
         )
         val open = CarPendingIntent.getCarApp(car, 1, Intent(Intent.ACTION_VIEW).setComponent(ComponentName(car, CrewCarAppService::class.java)), PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(car, CHANNEL)
@@ -143,8 +151,11 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
         notifications.cancel(ID)
     }
 
-    private companion object {
-        const val CHANNEL = "car_trip"
-        const val ID = 0x7AC2
+    companion object {
+        private const val CHANNEL = "car_trip"
+        private const val ID = 0x7AC2
+
+        /** The notification of a Crew that was killed. */
+        fun clearOld(context: Context) = NotificationManagerCompat.from(context).cancel(ID)
     }
 }

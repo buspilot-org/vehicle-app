@@ -9,6 +9,8 @@ import 'package:buspilot_vehicle/src/road/road_trip.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_trip.dart';
+import 'package:buspilot_vehicle/src/test_drive/recorded_drive.dart';
+import 'package:buspilot_vehicle/src/test_drive/test_drive.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -26,6 +28,7 @@ void main() {
   late StreamController<Object?> gps;
   late List<Map<String, Object?>> sent;
   late String language;
+  late ShiftTrip shiftTrip;
 
   setUp(() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
@@ -47,6 +50,7 @@ void main() {
     await c.init();
     if (shift) await c.requestStart(bus2);
     final t = ShiftTrip(controller: c, roadApi: roadApi, carShown: car);
+    shiftTrip = t;
     final s = CarTripShow(shown: car, send: (v) async => sent.add(v), positions: () => gps.stream, texts: () => lookupAppLocalizations(Locale(language)));
     addTearDown(() {
       s.dispose();
@@ -204,5 +208,81 @@ void main() {
     expect(gps.hasListener, isTrue);
     await fix(tester, demoStopPlace(1.8));
     expect(last()['lat'], demoStopPlace(1.8).lat);
+  });
+
+  testWidgets('off the usual route: said calmly, no number, no guidance', (tester) async {
+    roadApi.tripNow = demoTrip(located: true, offRoute: true);
+    await show(tester);
+    expect((last()['title'], last()['text']), ('Off the usual route', 'Sannomiya'));
+    expect(last()['metres'], isNull);
+    expect(last()['guiding'], isFalse);
+  });
+
+  testWidgets('a trip without stops does not stop the screen', (tester) async {
+    roadApi.tripNow = demoTrip(names: const [], reached: 0);
+    await show(tester);
+    await fix(tester, demoStopPlace(1));
+    expect(last()['trip'], roadTripId);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the last stops in any order: none is named, no number', (tester) async {
+    final t = demoTrip(located: true);
+    roadApi.tripNow = t.followed(
+      stale: false,
+      stops: [
+        for (final s in t.stops)
+          s.sequence < 3
+              ? s
+              : RoadStop(sequence: s.sequence, name: s.name, location: s.location, scheduledArrival: s.scheduledArrival, anyOrder: true),
+      ],
+    );
+    await show(tester);
+    expect((last()['title'], last()['text']), ('Next stops', 'In any order'));
+    expect(last()['metres'], isNull);
+  });
+
+  testWidgets('the shift ends while the car shows Crew: the trip and the GPS go', (tester) async {
+    final s = await show(tester);
+    expect(gps.hasListener, isTrue);
+    s.follow(null, loaded: true);
+    expect(last()['title'], 'No shift yet');
+    expect(last()['trip'], isNull);
+    expect(gps.hasListener, isFalse);
+  });
+
+  testWidgets('a phone that stays in one bus is not told to start a shift', (tester) async {
+    final s = CarTripShow(shown: car, send: (v) async => sent.add(v), positions: () => gps.stream, texts: () => lookupAppLocalizations(const Locale('en')));
+    addTearDown(s.dispose);
+    s.follow(null, loaded: true, sendsOnly: true);
+    expect((last()['title'], last()['text']), ('No trips here', "This phone only sends the bus's location."));
+  });
+
+  testWidgets('a test drive is marked as one and leaves this GPS alone', (tester) async {
+    await show(tester, shift: false);
+    final line = demoLine(3);
+    shiftTrip.startTest(
+      TestDrive.played(
+        RecordedDrive(
+          id: '1',
+          recordedAt: now,
+          points: line,
+          times: [for (var i = 0; i < line.length; i++) Duration(seconds: 20 * i)],
+          stops: [const RecordedStop(index: 0), RecordedStop(index: line.length - 1)],
+        ),
+        clock: () => now,
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      now = now.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(last()['trip'], 'test-1');
+    expect('${last()['stop']} ${last()['text']}', contains('Test drive'));
+    expect(last()['lat'], isNotNull);
+    expect(gps.hasListener, isFalse);
+    shiftTrip.endTest();
+    await tester.pump();
+    expect(last()['title'], 'No shift yet');
   });
 }

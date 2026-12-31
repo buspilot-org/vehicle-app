@@ -3067,6 +3067,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carNoShiftHint => 'スマホで勤務を始めてください。';
 
   @override
+  String get carSendsOnly => '運行は表示されません';
+
+  @override
+  String get carSendsOnlyHint => 'このスマホは、バスの位置を送るだけです。';
+
+  @override
   String get carNoTrip => 'いまは運行がありません';
 
   @override
