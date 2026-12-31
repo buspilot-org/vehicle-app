@@ -72,6 +72,13 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> start() async {
     if (_started || _disposed) return;
     _started = true;
+    // "Detached" is an app the car started: there is no phone screen. When
+    // the phone's opens, "resumed" follows.
+    _behind = switch (WidgetsBinding.instance.lifecycleState) {
+      null || AppLifecycleState.resumed || AppLifecycleState.inactive => false,
+      _ => !carScreen,
+    };
+    if (_behind && !_inCar) controller.pause();
     WidgetsBinding.instance.addObserver(this);
     controller.addListener(_shiftChanged);
     carShown?.addListener(_carChanged);
@@ -79,7 +86,7 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
     await controller.init();
   }
 
-  /// The phone's screen is behind another app, or off.
+  /// The phone's screen is behind another app, off, or was never open.
   bool _behind = false;
 
   bool get _inCar => carShown?.value ?? false;
@@ -167,8 +174,7 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
       )..addListener(_roadChanged);
       if (carScreen) _carRoute = (carRoute ?? CarRouteHandover.new)(road);
       // Not in the background (a shift check may notify there).
-      final state = WidgetsBinding.instance.lifecycleState;
-      if (carScreen || _inCar || state == null || state == AppLifecycleState.resumed) road.start();
+      if (!_behind || _inCar) road.start();
     }
     notifyListeners();
   }

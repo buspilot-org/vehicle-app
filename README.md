@@ -56,6 +56,25 @@ accept `http://`.
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
 
+### Without the phone's screen
+
+The car's screen (Android Auto, vehicle-app#253) needs the shift and its trip also when the phone's
+screen is locked, behind another app, or was never opened. So neither lives in a widget:
+
+- `AppSession` (`lib/src/app_session.dart`) reads the setup, signs in and restores the open shift.
+  `main()` starts it.
+- `ShiftTrip` (`lib/src/shift/shift_trip.dart`) follows the trip of the shift's bus while the phone's or the
+  car's screen shows it, and rests otherwise. Every screen reads the trip from there.
+- `CrewEngine.kt` holds the one Flutter engine for both. It ends with the last screen that uses it.
+
+There is no car screen in the app yet. In debug builds a service stands in for one:
+
+```sh
+adb shell cmd deviceidle tempwhitelist -d 600000 org.buspilot.vehicle   # lets a service start from the background
+adb shell am start-service -n org.buspilot.vehicle/.CarStandInService   # the car shows Crew
+adb shell am stopservice -n org.buspilot.vehicle/.CarStandInService     # no longer
+```
+
 ### Shifts
 
 Staff sign in on any phone and start a **shift** on a vehicle (concept: internal `concept/drivers-vehicles-shifts.md`; server: `start_shift`, `end_shift`, `join_shift`, `submit_checklist` in the server repository). Positions are sent only during a shift, and only by the driver's phone.

@@ -82,6 +82,23 @@ void main() {
     expect(await callsInAMinute(tester), greaterThanOrEqualTo(4));
   });
 
+  testWidgets('started by the car, whose word comes after the shift is there', (tester) async {
+    await openShift(tester);
+    phone(tester, front: false);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    addTearDown(() => phone(tester, front: true));
+    final (c, t) = make();
+    await t.start();
+    await tester.pump();
+    expect(c.phase, ShiftPhase.inShift);
+    expect(await callsInAMinute(tester), 0);
+    expect(c.polling, isFalse);
+    car.value = true;
+    expect(c.polling, isTrue);
+    expect(await callsInAMinute(tester), greaterThanOrEqualTo(4));
+    expect(t.road?.trip, isNotNull);
+  });
+
   testWidgets('started by the phone, which leaves first: the car goes on; then the car leaves: it rests', (tester) async {
     await openShift(tester);
     final (c, t) = make();
