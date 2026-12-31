@@ -83,12 +83,12 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
 
     /** Google Maps is not cut off: the driver says when Crew goes on. */
     private fun comeBack(t: CarTrip) {
-        CarToast.makeText(car, t.label("back"), CarToast.LENGTH_LONG).show()
-        if (!withMaps) return
+        val maps = withMaps
         withMaps = false
+        if (!maps || !noteBack(t)) CarToast.makeText(car, t.label("back"), CarToast.LENGTH_LONG).show()
+        if (!maps) return
         paused = true
         back = true
-        noteBack(t)
         changed()
     }
 
@@ -187,12 +187,12 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     }
 
     /** Google Maps is on the car's screen then: this one comes up over it, once. */
-    private fun noteBack(t: CarTrip) {
-        if (!notifications.areNotificationsEnabled()) return
+    private fun noteBack(t: CarTrip): Boolean {
+        if (!notifications.areNotificationsEnabled()) return false
         notifications.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL_BACK, NotificationManagerCompat.IMPORTANCE_HIGH).setName(t.label("back").ifEmpty { "Android Auto" }).build(),
         )
-        post(ID_BACK, CHANNEL_BACK, t.label("back"), t.label("backHint"), GO_ON, NotificationManagerCompat.IMPORTANCE_HIGH)
+        return post(ID_BACK, CHANNEL_BACK, t.label("back"), t.label("backHint"), GO_ON, NotificationManagerCompat.IMPORTANCE_HIGH)
     }
 
     /** A tap on it in the car opens Crew with [action]. */

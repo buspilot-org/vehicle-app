@@ -91,6 +91,18 @@ shift and checklists stay on the phone.
   Round an island of less than about 20 m radius, the short way in may be left out. A line that only joins the
   stops gives no turns, and a
   recorded drive with poor GPS can show one too many.
+- **Off the route** (vehicle-app#257), **Way back** opens Google Maps on the phone, to the stop the bus goes to
+  next; Crew does not know the roads. Back on the route Crew says so and waits for a tap, so that it does not
+  cut Google Maps off; without Google Maps it goes on by itself.
+- **Another place asked for** ("navigate to …", by voice or from another app): a message says that Crew only
+  guides along the trip, with a button for Google Maps on the phone. The trip goes on. `OtherPlace.kt` has the
+  message, `NavRequest.kt` reads the request (test: `cd android && ./gradlew :app:testDebugUnitTest --tests
+  '*NavRequestTest'`; the pull request check does not run it). The few texts Android itself shows are in
+  `res/values*/strings.xml`.
+- **Demo drive** (vehicle-app#257): on the car's screen while no shift is on, also without a sign-in or signal. It
+  plays the sample trip in `demo_drive.dart`, marked "Demo drive"; a shift ends it. Android Auto lets it start
+  only while parked and says so otherwise. Google's own test starts it too:
+  `adb shell dumpsys activity service <app ID>/org.buspilot.vehicle.car.CrewCarAppService AUTO_DRIVE`.
 
 To try it, use Google's [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu) with a
 phone or an emulator that has Android Auto: turn on its developer mode, "Start head unit server", then
@@ -102,6 +114,8 @@ adb forward tcp:5277 tcp:5277
 
 A build that does not come from Google Play shows up in the car only with "Unknown sources" on in Android
 Auto's developer settings.
+Android Auto takes the car as driving while the phone's own position is moving; for "parked", let the phone
+(or the emulator's position) stand still.
 
 ### Test drives
 
@@ -652,6 +666,17 @@ password; the server refuses passwords for every other account
   for the demo operator, the sign-in screen's menu (⋮) still offers the same
   entry (after signing out, for example). It is never shown for an
   operator's own setup.
+- **Android Auto: steps for the reviewer** (vehicle-app#257). For Play Console, next to the account:
+  1. Connect the phone to the car or the Desktop Head Unit, parked. Nobody has to be signed in, and no shift
+     may be on.
+  2. Open Buspilot Crew on the car's screen. It says "No shift yet".
+  3. Tap **Demo drive**. If the button is hidden, tap the map once. "Not available while driving" means that the
+     car or the phone is moving.
+  4. The bus moves at once along a sample route in Kobe: turns, stops, distance and planned times. It takes
+     about 13 minutes; **End demo** stops it.
+  5. Ask for another place during the drive ("Navigate to Kobe Station"): Crew says that it only guides along
+     the trip and offers Google Maps on the phone.
+  6. With the review sign-in the demo works the same way, as long as no shift is started.
 - **The account and its password** are set on the server side (server
   README, "Sign-in for app review"). The password is only in the team
   password manager and Play Console.

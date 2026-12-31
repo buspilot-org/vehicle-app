@@ -32,18 +32,18 @@ class OtherPlace(private val car: CarContext) {
     }
 
     /** After a template with the map has reached the car. */
-    fun tell(guiding: Boolean) {
+    fun tell(guiding: Boolean, narrow: Boolean) {
         val request = asked ?: return
         asked = null
         if (SystemClock.elapsedRealtime() - request.at > KEPT) return
         // Alerts came with this version.
         if (car.carAppApiLevel < 5) return sayShort(request)
-        val alert = Alert.Builder(++alerts, CarText.create(car.getString(R.string.other_place_title)), if (guiding) 10_000L else 30_000L)
+        val alert = Alert.Builder(++alerts, CarText.create(car.getString(R.string.other_place_title)), if (guiding && !narrow) 10_000L else 30_000L)
             .setSubtitle(CarText.create(car.getString(R.string.other_place_text)))
             .setCallback(object : AlertCallback {
                 override fun onCancel(reason: Int) {
                     if (reason != AlertCallback.REASON_NOT_SUPPORTED) return
-                    // Crew is small beside another app: the button once it is large.
+                    // The button comes once the car can show it.
                     sayShort(request)
                     if (asked == null) asked = request
                 }
@@ -54,6 +54,8 @@ class OtherPlace(private val car: CarContext) {
             alert.addAction(Action.Builder().setTitle(car.getString(R.string.google_maps)).setOnClickListener { openMaps(request.to) }.build())
         }
         car.getCarService(AppManager::class.java).showAlert(alert.build())
+        // Unseen in the small tile, until the driver opens Crew.
+        if (narrow) sayShort(request)
     }
 
     fun openMaps(to: String?): Boolean {

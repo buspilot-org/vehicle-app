@@ -70,7 +70,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
 
     override fun onGetTemplate(): Template {
         val t = CarTripFeed.now
-        if (other.waiting) main.post { other.tell(guiding = t?.guiding == true) }
+        if (other.waiting) main.post { other.tell(guiding = t?.guiding == true, narrow = map.narrow) }
         val b = NavigationTemplate.Builder()
         val metres = t?.metres
         val paused = guide.paused && t?.guiding == true
