@@ -294,7 +294,7 @@ void main() {
     await d.record(title: '', text: '');
     final check = UpdateCheck(policy: _TooOld(), buildNumber: () async => 1, platform: 'android');
     addTearDown(check.dispose);
-    await tester.pumpWidget(localizedApp(UpdateGate(check: check, waits: () => d.recorder != null, waitsFor: [d], child: const Text('App'))));
+    await tester.pumpWidget(localizedApp(UpdateGate(check: check, waits: () => d.recorder != null, waitsFor: [d], child: const Text('App')), branded: true));
     await tester.pump();
     await tester.pump();
     expect(check.updateRequired, isTrue);
