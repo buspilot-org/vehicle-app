@@ -66,7 +66,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         }
         strip.addAction(
             Action.Builder().setIcon(icon(R.drawable.car_info))
-                .setOnClickListener(ParkedOnlyOnClickListener.create { screenManager.push(MapCredits(carContext, CarTripFeed.now?.label("aboutMap").orEmpty())) })
+                .setOnClickListener(ParkedOnlyOnClickListener.create { screenManager.push(MapCredits(carContext, CarTripFeed.now?.label("aboutMap").orEmpty(), map.credits)) })
                 .build(),
         )
         return b.setActionStrip(strip.build())
@@ -88,8 +88,8 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
 }
 
 /** Whose map it is: the car's map has no room for it. */
-private class MapCredits(carContext: CarContext, private val title: String) : Screen(carContext) {
+private class MapCredits(carContext: CarContext, private val title: String, private val credits: String) : Screen(carContext) {
     override fun onGetTemplate(): Template =
-        LongMessageTemplate.Builder("© OpenStreetMap contributors\n© OpenMapTiles\nMapLibre")
+        LongMessageTemplate.Builder("$credits\nMapLibre")
             .setTitle(title.ifEmpty { "Buspilot" }).setHeaderAction(Action.BACK).build()
 }

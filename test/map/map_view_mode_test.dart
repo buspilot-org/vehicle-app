@@ -74,6 +74,44 @@ void main() {
     }
   });
 
+  test('a phone that keeps saying north while the bus goes elsewhere: the places tell it', () {
+    final h = BusHeading();
+    GeoPoint? at;
+    double? go(double north, double east, double said) {
+      final from = at ?? bus;
+      at = GeoPoint(from.lat + north / 111320, from.lon + east / (111320 * math.cos(from.lat * math.pi / 180)));
+      return h.update(at, said, speedKmh: 34);
+    }
+
+    double? last;
+    for (var i = 0; i < 12; i++) {
+      last = go(-9, 0, 356);
+    }
+    expect(last, closeTo(180, 1));
+    for (var i = 0; i < 12; i++) {
+      last = go(0, -9, 356);
+    }
+    expect(last, closeTo(270, 1));
+    // It works again: at once from the next piece of way.
+    for (var i = 0; i < 6; i++) {
+      last = go(0, -9, 268);
+    }
+    expect(last, 268);
+  });
+
+  test('a phone that says the right direction is followed at once, also round a corner', () {
+    final h = BusHeading();
+    var at = bus;
+    for (var i = 0; i < 8; i++) {
+      at = GeoPoint(at.lat - 9 / 111320, at.lon);
+      expect(h.update(at, 180, speedKmh: 34), 180);
+    }
+    for (var i = 0; i < 8; i++) {
+      at = GeoPoint(at.lat, at.lon - 9 / (111320 * math.cos(at.lat * math.pi / 180)));
+      expect(h.update(at, 270, speedKmh: 34), 270, reason: 'step $i');
+    }
+  });
+
   test('between two positions the bus moves evenly and turns the shorter way', () {
     final to = (at: GeoPoint(bus.lat + 0.0001, bus.lon - 0.0002), heading: 10.0 as double?);
     final half = poseBetween((at: bus, heading: 350), to, 0.5);

@@ -82,6 +82,13 @@ class BusHeading {
   GeoPoint? _at;
   double? _degrees;
 
+  /// Where the last piece of way began, and the direction given there.
+  GeoPoint? _from;
+  double? _fromHeading;
+
+  /// The directions given do not fit the way the bus takes.
+  bool _wrong = false;
+
   /// Metres the bus must have moved for a new direction to count, when its
   /// speed is unknown.
   static const moved = 10.0;
@@ -94,12 +101,23 @@ class BusHeading {
   /// [movedFar] since the last one.
   static const slowKmh = 5.0;
 
+  /// A direction this far from the way the bus took does not fit (degrees).
+  static const _misfit = 50.0;
+
+  /// A longer piece of way can have bends in it and proves nothing (m).
+  static const _pieceAtMost = 60.0;
+
   /// The direction to show, now that the bus is at [bus], going [heading]
   /// (degrees from north) at [speedKmh]. Null, 0 or less: unknown, as some
   /// phones and cars send 0 until they know it; a bus that really goes
   /// north is recognised by its places.
+  ///
+  /// Some phones keep sending one direction whichever way they go: when it
+  /// fits neither the start nor the end of the last piece of way, the places
+  /// tell the direction until it fits again. At a corner it fits one of them.
   double? update(GeoPoint? bus, double? heading, {double? speedKmh}) {
     if (bus == null) return _degrees;
+    if (_misfits(bus, heading, speedKmh)) heading = null;
     final at = _at;
     if (at == null) {
       _at = bus;
@@ -119,6 +137,24 @@ class BusHeading {
     _at = bus;
     return _degrees;
   }
+
+  bool _misfits(GeoPoint bus, double? heading, double? speedKmh) {
+    final from = _from;
+    final way = from == null ? 0.0 : metresBetween(from, bus);
+    if (from != null && way < movedFar) return _wrong;
+    final began = _fromHeading;
+    if (from != null && way <= _pieceAtMost && (speedKmh == null || speedKmh >= slowKmh)) {
+      if (heading != null && heading > 0 && began != null && began > 0) {
+        final went = _bearing(from, bus);
+        _wrong = _apart(went, heading) > _misfit && _apart(went, began) > _misfit;
+      }
+    }
+    _from = bus;
+    _fromHeading = heading;
+    return _wrong;
+  }
+
+  static double _apart(double a, double b) => ((a - b + 540) % 360 - 180).abs();
 }
 
 const _metresPerDegree = 111320.0;

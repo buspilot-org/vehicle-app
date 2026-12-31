@@ -15,6 +15,7 @@ import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
+import androidx.core.text.HtmlCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -91,6 +92,18 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     private val giveUp = Runnable { plain() }
     private var failures = 0
     private val tryAgain = Runnable { load() }
+
+    /** Whose map it is, as its sources say; they are known only once they loaded. */
+    val credits: String
+        get() {
+            var said = ""
+            safely("credits") {
+                said = style?.sources.orEmpty().mapNotNull { it.attribution }
+                    .map { HtmlCompat.fromHtml(it, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim() }
+                    .filter { it.isNotEmpty() }.distinct().joinToString("\n")
+            }
+            return said.ifEmpty { "© OpenStreetMap contributors\n© OpenMapTiles" }
+        }
 
     init {
         lifecycle.addObserver(this)
