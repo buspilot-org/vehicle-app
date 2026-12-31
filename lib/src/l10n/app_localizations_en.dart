@@ -3277,4 +3277,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get testDriveEnd => 'End test';
+
+  @override
+  String get carLoading => 'Getting ready';
+
+  @override
+  String get carNoShift => 'No shift yet';
+
+  @override
+  String get carNoShiftHint => 'Start your shift on the phone.';
+
+  @override
+  String get carSendsOnly => 'No trips here';
+
+  @override
+  String get carSendsOnlyHint => 'This phone only sends the bus\'s location.';
+
+  @override
+  String get carNoTrip => 'No trip right now';
+
+  @override
+  String get carNoTripHint => 'Your trip appears here when it is due.';
+
+  @override
+  String get carOffRoute => 'Off the usual route';
+
+  @override
+  String get carPaused => 'Guidance is paused';
+
+  @override
+  String get carGoOn => 'Continue';
+
+  @override
+  String get carAboutMap => 'About the map';
+
+  @override
+  String get carChannel => 'Trip on the car\'s screen';
 }

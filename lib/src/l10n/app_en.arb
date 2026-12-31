@@ -1082,5 +1082,17 @@
   "testDriveDeleteBody": "It is only on this phone and can't be brought back.",
   "testDriveOn": "Test drive",
   "testDriveOver": "Test drive: last stop reached",
-  "testDriveEnd": "End test"
+  "testDriveEnd": "End test",
+  "carLoading": "Getting ready",
+  "carNoShift": "No shift yet",
+  "carNoShiftHint": "Start your shift on the phone.",
+  "carSendsOnly": "No trips here",
+  "carSendsOnlyHint": "This phone only sends the bus's location.",
+  "carNoTrip": "No trip right now",
+  "carNoTripHint": "Your trip appears here when it is due.",
+  "carOffRoute": "Off the usual route",
+  "carPaused": "Guidance is paused",
+  "carGoOn": "Continue",
+  "carAboutMap": "About the map",
+  "carChannel": "Trip on the car's screen"
 }

@@ -3056,4 +3056,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get testDriveEnd => '試走を終える';
+
+  @override
+  String get carLoading => '準備しています';
+
+  @override
+  String get carNoShift => '勤務の開始前です';
+
+  @override
+  String get carNoShiftHint => 'スマホで勤務を始めてください。';
+
+  @override
+  String get carSendsOnly => '運行は表示されません';
+
+  @override
+  String get carSendsOnlyHint => 'このスマホは、バスの位置を送るだけです。';
+
+  @override
+  String get carNoTrip => 'いまは運行がありません';
+
+  @override
+  String get carNoTripHint => '時間になると、ここに表示されます。';
+
+  @override
+  String get carOffRoute => 'いつものルートの外です';
+
+  @override
+  String get carPaused => '案内を止めています';
+
+  @override
+  String get carGoOn => '続ける';
+
+  @override
+  String get carAboutMap => '地図について';
+
+  @override
+  String get carChannel => '車の画面の運行案内';
 }

@@ -54,6 +54,7 @@ accept `http://`.
 | `lib/src/messages/` | Messages between the office, the crew and the riders: notices with push, telling riders about a delay, notes to the office |
 | `lib/src/recording/` | Recording a route's line by driving it once |
 | `lib/src/test_drive/` | Test drives: record any drive with its stops, then drive or play it as a test |
+| `lib/src/car_auto/` | The car's screen (Android Auto): what it shows |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
 
@@ -68,13 +69,33 @@ screen is locked, behind another app, or was never opened. So neither lives in a
   car's screen shows it, and rests otherwise. Every screen reads the trip from there.
 - `CrewEngine.kt` holds the one Flutter engine for both. It ends with the last screen that uses it.
 
-There is no car screen in the app yet. In debug builds a service stands in for one:
+### The car's screen (Android Auto)
+
+Crew is a navigation app for Android Auto (vehicle-app#255): the trip's line, its stops and the bus on
+a map, the next stop with its departure time, the wait at a stop, the last stop. Signing in, starting a
+shift and checklists stay on the phone.
+
+- `lib/src/car_auto/` decides what is shown and sends it as finished texts (`car_view.dart`), so that
+  they come from the same ARB files as the phone's. `car_trip.dart` follows the shift and moves the bus
+  with the phone's own position about once a second; between trips it does so too, in a shift only.
+- `android/.../car/` draws it. `CarMap.kt` uses the MapLibre library that `maplibre_gl` brings to the
+  phone's map: an ordinary map view on a virtual display over the surface the car gives. Keep its version in
+  `android/app/build.gradle.kts` the same as the one `maplibre_gl` uses (`gradlew :app:dependencies`).
+- `CarGuide.kt` tells the car the next stop, for the screen behind the steering wheel and as a
+  notification while another app is in front, and pauses when another app starts guiding.
+- The distance follows the trip's line (`along_line.dart`). Off the line, or where the
+  line passes the same place twice and it is not clear which time it is, there is none.
+
+To try it, use Google's [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu) with a
+phone or an emulator that has Android Auto: turn on its developer mode, "Start head unit server", then
 
 ```sh
-adb shell cmd deviceidle tempwhitelist -d 600000 org.buspilot.vehicle   # lets a service start from the background
-adb shell am start-service -n org.buspilot.vehicle/.CarStandInService   # the car shows Crew
-adb shell am stopservice -n org.buspilot.vehicle/.CarStandInService     # no longer
+adb forward tcp:5277 tcp:5277
+"$ANDROID_HOME/extras/google/auto/desktop-head-unit"
 ```
+
+A build that does not come from Google Play shows up in the car only with "Unknown sources" on in Android
+Auto's developer settings.
 
 ### Test drives
 

@@ -9,6 +9,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.EventChannel
+import org.buspilot.vehicle.car.CarGuide
+import org.buspilot.vehicle.car.CarTripFeed
 import org.buspilot.vehicle.device.ConnectionBack
 import org.buspilot.vehicle.device.DeviceChannel
 import org.buspilot.vehicle.device.DrivePosition
@@ -29,6 +31,7 @@ object CrewEngine {
     private var connectionBack: ConnectionBack? = null
     private var ownPosition: OwnPosition? = null
     private var drivePosition: DrivePosition? = null
+    private var carPosition: OwnPosition? = null
 
     /** The phone's screens that use the engine, the newest last. */
     private val screens = mutableListOf<Activity>()
@@ -75,6 +78,7 @@ object CrewEngine {
         if (cars == 0) return
         cars--
         tellCar()
+        if (cars == 0) CarTripFeed.ended()
         if (cars == 0 && screens.isEmpty()) engine?.destroy()
     }
 
@@ -91,6 +95,9 @@ object CrewEngine {
         connectionBack = ConnectionBack.register(new, app)
         ownPosition = OwnPosition.register(new, app)
         drivePosition = DrivePosition.register(new, app)
+        carPosition = OwnPosition.register(new, app, OwnPosition.CAR)
+        CarTripFeed.register(new)
+        CarGuide.clearOld(app)
         EventChannel(new.dartExecutor.binaryMessenger, CAR_SHOWN).setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -121,6 +128,9 @@ object CrewEngine {
         ownPosition = null
         drivePosition?.stop()
         drivePosition = null
+        carPosition?.stop()
+        carPosition = null
+        CarTripFeed.ended()
         carEvents = null
         engine = null
     }

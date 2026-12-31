@@ -5584,6 +5584,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End test'**
   String get testDriveEnd;
+
+  /// No description provided for @carLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready'**
+  String get carLoading;
+
+  /// No description provided for @carNoShift.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift yet'**
+  String get carNoShift;
+
+  /// No description provided for @carNoShiftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your shift on the phone.'**
+  String get carNoShiftHint;
+
+  /// No description provided for @carSendsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips here'**
+  String get carSendsOnly;
+
+  /// No description provided for @carSendsOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone only sends the bus\'s location.'**
+  String get carSendsOnlyHint;
+
+  /// No description provided for @carNoTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'No trip right now'**
+  String get carNoTrip;
+
+  /// No description provided for @carNoTripHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your trip appears here when it is due.'**
+  String get carNoTripHint;
+
+  /// No description provided for @carOffRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the usual route'**
+  String get carOffRoute;
+
+  /// No description provided for @carPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Guidance is paused'**
+  String get carPaused;
+
+  /// No description provided for @carGoOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get carGoOn;
+
+  /// No description provided for @carAboutMap.
+  ///
+  /// In en, this message translates to:
+  /// **'About the map'**
+  String get carAboutMap;
+
+  /// No description provided for @carChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip on the car\'s screen'**
+  String get carChannel;
 }
 
 class _AppLocalizationsDelegate

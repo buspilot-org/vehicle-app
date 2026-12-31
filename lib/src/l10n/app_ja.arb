@@ -935,5 +935,17 @@
   "testDriveDeleteBody": "このスマホの中だけにあり、元に戻せません。",
   "testDriveOn": "試走中",
   "testDriveOver": "試走中：終点に着きました",
-  "testDriveEnd": "試走を終える"
+  "testDriveEnd": "試走を終える",
+  "carLoading": "準備しています",
+  "carNoShift": "勤務の開始前です",
+  "carNoShiftHint": "スマホで勤務を始めてください。",
+  "carSendsOnly": "運行は表示されません",
+  "carSendsOnlyHint": "このスマホは、バスの位置を送るだけです。",
+  "carNoTrip": "いまは運行がありません",
+  "carNoTripHint": "時間になると、ここに表示されます。",
+  "carOffRoute": "いつものルートの外です",
+  "carPaused": "案内を止めています",
+  "carGoOn": "続ける",
+  "carAboutMap": "地図について",
+  "carChannel": "車の画面の運行案内"
 }

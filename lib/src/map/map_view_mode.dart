@@ -82,6 +82,16 @@ class BusHeading {
   GeoPoint? _at;
   double? _degrees;
 
+  /// Where the last piece of way began, and the direction given there.
+  GeoPoint? _from;
+  double? _fromHeading;
+
+  /// The directions given do not fit the way the bus takes.
+  bool _wrong = false;
+
+  /// Pieces of way in a row that they did not fit.
+  int _odd = 0;
+
   /// Metres the bus must have moved for a new direction to count, when its
   /// speed is unknown.
   static const moved = 10.0;
@@ -94,12 +104,27 @@ class BusHeading {
   /// [movedFar] since the last one.
   static const slowKmh = 5.0;
 
+  /// A direction this far from the way the bus took does not fit (degrees).
+  static const _misfit = 50.0;
+
+  /// Given at both ends of a piece of way, these are the same direction: in
+  /// a loop or a U-turn a right one changes (degrees).
+  static const _same = 30.0;
+
+  /// A longer piece of way can have bends in it and proves nothing (m).
+  static const _pieceAtMost = 60.0;
+
   /// The direction to show, now that the bus is at [bus], going [heading]
   /// (degrees from north) at [speedKmh]. Null, 0 or less: unknown, as some
   /// phones and cars send 0 until they know it; a bus that really goes
   /// north is recognised by its places.
+  ///
+  /// Some phones keep sending one direction whichever way they go: when the
+  /// same one fits neither end of three pieces of way in a row, the places tell
+  /// the direction until it fits again.
   double? update(GeoPoint? bus, double? heading, {double? speedKmh}) {
     if (bus == null) return _degrees;
+    if (_misfits(bus, heading, speedKmh)) heading = null;
     final at = _at;
     if (at == null) {
       _at = bus;
@@ -119,6 +144,31 @@ class BusHeading {
     _at = bus;
     return _degrees;
   }
+
+  bool _misfits(GeoPoint bus, double? heading, double? speedKmh) {
+    final from = _from;
+    final way = from == null ? 0.0 : metresBetween(from, bus);
+    if (from != null && way < movedFar) return _wrong;
+    final began = _fromHeading;
+    if (from != null && (speedKmh == null || speedKmh >= slowKmh)) {
+      if (heading != null && heading > 0 && began != null && began > 0) {
+        final went = _bearing(from, bus);
+        if (_apart(went, heading) <= _misfit || _apart(went, began) <= _misfit) {
+          _wrong = false;
+          _odd = 0;
+        } else if (way <= _pieceAtMost && _apart(began, heading) < _same) {
+          if (++_odd > 2) _wrong = true; // two: one GPS jump, there and back
+        } else {
+          _odd = 0;
+        }
+      }
+    }
+    _from = bus;
+    _fromHeading = heading;
+    return _wrong;
+  }
+
+  static double _apart(double a, double b) => ((a - b + 540) % 360 - 180).abs();
 }
 
 const _metresPerDegree = 111320.0;

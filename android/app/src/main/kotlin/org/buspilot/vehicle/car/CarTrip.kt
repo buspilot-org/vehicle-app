@@ -1,0 +1,72 @@
+package org.buspilot.vehicle.car
+
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * What the car's screen shows now, as lib/src/car_auto/car_view.dart decides
+ * it. Nothing is worked out here.
+ */
+class CarTrip(private val m: Map<*, *>) {
+    val title = text("title")
+    val text = text("text")
+
+    /** To the next stop, on the way there; null: only [title] and [text]. */
+    val metres = (m["metres"] as? Number)?.toDouble()
+    val arrives = (m["arrives"] as? Number)?.toLong()
+
+    /** The next stop with its departure time. */
+    val stop = text("stop")
+    val stopName = text("stopName")
+
+    /** Crew guides now: other navigation apps in the car make way. */
+    val guiding = m["guiding"] == true
+    val trip = m["trip"] as? String
+
+    val line = m["line"] as? String
+    val stops = m["stops"] as? String
+    val lat = (m["lat"] as? Number)?.toDouble()
+    val lon = (m["lon"] as? Number)?.toDouble()
+    val heading = (m["heading"] as? Number)?.toDouble()
+
+    /** south, west, north, east of the trip. */
+    val bounds = (m["bounds"] as? List<*>)?.map { (it as Number).toDouble() }
+
+    val styleLight = text("styleLight")
+    val styleDark = text("styleDark")
+
+    /** The fixed texts of the screen, in the app's language. */
+    fun label(key: String) = ((m["labels"] as? Map<*, *>)?.get(key) as? String).orEmpty()
+
+    private fun text(key: String) = (m[key] as? String).orEmpty()
+}
+
+/** The latest [CarTrip] from the Dart side, for the car's screen. */
+object CarTripFeed {
+    private const val NAME = "org.buspilot.vehicle/carTrip"
+
+    /** Null until Dart has said something. */
+    var now: CarTrip? = null
+        private set
+    var onChange: (() -> Unit)? = null
+
+    fun register(engine: FlutterEngine) {
+        MethodChannel(engine.dartExecutor.binaryMessenger, NAME).setMethodCallHandler { call, result ->
+            if (call.method == "show") {
+                result.success(null)
+                // On its way while the car was unplugged: old by the next time.
+                val tell = onChange ?: return@setMethodCallHandler
+                now = CarTrip(call.arguments as Map<*, *>)
+                tell()
+            } else {
+                result.notImplemented()
+            }
+        }
+    }
+
+    /** The car or the engine is gone, and with it what was known. */
+    fun ended() {
+        now = null
+        onChange?.invoke()
+    }
+}

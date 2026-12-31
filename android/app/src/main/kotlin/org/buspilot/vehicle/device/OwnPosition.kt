@@ -81,11 +81,14 @@ class OwnPosition internal constructor(private val context: Context) : EventChan
 
     companion object {
         private const val NAME = "org.buspilot.vehicle/ownPosition"
+
+        /** The same for the car's screen (vehicle-app#255), which may listen at the same time. */
+        const val CAR = "org.buspilot.vehicle/carPosition"
         private const val INTERVAL_MS = 1000L
 
-        fun register(engine: FlutterEngine, context: Context): OwnPosition {
+        fun register(engine: FlutterEngine, context: Context, name: String = NAME): OwnPosition {
             val handler = OwnPosition(context.applicationContext)
-            EventChannel(engine.dartExecutor.binaryMessenger, NAME).setStreamHandler(handler)
+            EventChannel(engine.dartExecutor.binaryMessenger, name).setStreamHandler(handler)
             return handler
         }
     }
