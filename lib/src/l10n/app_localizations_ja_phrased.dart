@@ -2647,4 +2647,112 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get recordBeginsByItself => _p(super.recordBeginsByItself);
+
+  @override
+  String get testDrivesTitle => _p(super.testDrivesTitle);
+
+  @override
+  String get testDrivesBody => _p(super.testDrivesBody);
+
+  @override
+  String get testDriveRecord => _p(super.testDriveRecord);
+
+  @override
+  String get testDriveBackToRecording => _p(super.testDriveBackToRecording);
+
+  @override
+  String get testDrivesRecorded => _p(super.testDrivesRecorded);
+
+  @override
+  String testDriveOf(String date) => _p(super.testDriveOf(date));
+
+  @override
+  String testDriveKm(String km) => _p(super.testDriveKm(km));
+
+  @override
+  String testDriveStops(int count) => _p(super.testDriveStops(count));
+
+  @override
+  String testDriveMinutes(int count) => _p(super.testDriveMinutes(count));
+
+  @override
+  String get testDriveNeedsPosition => _p(super.testDriveNeedsPosition);
+
+  @override
+  String get testDriveRecording => _p(super.testDriveRecording);
+
+  @override
+  String get testDriveNoticeText => _p(super.testDriveNoticeText);
+
+  @override
+  String get testDriveFirstLast => _p(super.testDriveFirstLast);
+
+  @override
+  String get testDriveLocating => _p(super.testDriveLocating);
+
+  @override
+  String get testDriveStopHere => _p(super.testDriveStopHere);
+
+  @override
+  String get testDriveWhenStanding => _p(super.testDriveWhenStanding);
+
+  @override
+  String get testDriveStopMarked => _p(super.testDriveStopMarked);
+
+  @override
+  String get testDriveStopAlready => _p(super.testDriveStopAlready);
+
+  @override
+  String get testDriveFinish => _p(super.testDriveFinish);
+
+  @override
+  String get testDriveShortTitle => _p(super.testDriveShortTitle);
+
+  @override
+  String get testDriveShortBody => _p(super.testDriveShortBody);
+
+  @override
+  String get testDriveGoOn => _p(super.testDriveGoOn);
+
+  @override
+  String get testDriveShortEnd => _p(super.testDriveShortEnd);
+
+  @override
+  String get testDriveNotSaved => _p(super.testDriveNotSaved);
+
+  @override
+  String get testDriveAgain => _p(super.testDriveAgain);
+
+  @override
+  String get testDriveAgainHint => _p(super.testDriveAgainHint);
+
+  @override
+  String get testDrivePlay => _p(super.testDrivePlay);
+
+  @override
+  String get testDrivePlayHint => _p(super.testDrivePlayHint);
+
+  @override
+  String get testDriveStopNames => _p(super.testDriveStopNames);
+
+  @override
+  String get testDriveRename => _p(super.testDriveRename);
+
+  @override
+  String get testDriveDelete => _p(super.testDriveDelete);
+
+  @override
+  String get testDriveDeleteTitle => _p(super.testDriveDeleteTitle);
+
+  @override
+  String get testDriveDeleteBody => _p(super.testDriveDeleteBody);
+
+  @override
+  String get testDriveOn => _p(super.testDriveOn);
+
+  @override
+  String get testDriveOver => _p(super.testDriveOver);
+
+  @override
+  String get testDriveEnd => _p(super.testDriveEnd);
 }

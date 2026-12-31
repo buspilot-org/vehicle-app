@@ -16,6 +16,9 @@ import '../road/on_road_screen.dart';
 import '../road/road_api.dart';
 import '../road/road_controller.dart';
 import '../setup/setup_payload.dart';
+import '../test_drive/test_drive_screen.dart';
+import '../test_drive/test_drives.dart';
+import '../test_drive/test_drives_page.dart';
 import '../tracking/tracking_permissions.dart';
 import '../ui/crew_menu.dart';
 import '../ui/theme.dart' show BuspilotTheme;
@@ -60,6 +63,7 @@ class ShiftHome extends StatefulWidget {
     this.dimScreen,
     this.charging,
     this.roadMap,
+    this.testDrives,
     this.intro = false,
     this.reviewSignIn = false,
     this.onReady,
@@ -88,6 +92,10 @@ class ShiftHome extends StatefulWidget {
 
   /// See [OnRoadScreen.charging].
   final Future<bool> Function()? charging;
+
+  /// Recording a drive and driving it again as a test (vehicle-app#259);
+  /// null: not on this device.
+  final TestDrives? testDrives;
 
   /// Draws the on-the-road map view (vehicle-app#127); null: none.
   final RoadMapBuilder? roadMap;
@@ -130,7 +138,7 @@ class ShiftHome extends StatefulWidget {
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { notices, myShifts, howItWorks, whatsNew, settings, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
+enum _Menu { notices, myShifts, howItWorks, testDrives, whatsNew, settings, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> {
   ShiftController get _c => widget.controller;
@@ -162,6 +170,8 @@ class _ShiftHomeState extends State<ShiftHome> {
   /// known who is signed in. Not while the bus drives: then the dot is there at
   /// the next stop.
   void _messagesChanged() {
+    // Not over a test drive or a recording: it opens after them.
+    if (_trip.test != null || widget.testDrives?.recorder != null) return;
     if (_c.phase != ShiftPhase.checkIn && _c.phase != ShiftPhase.inShift) return;
     final news = _c.messages?.takeOpen();
     if (news == null || heldWhileDriving(_c, _road) || drivingUnknown(_c, _road)) return;
@@ -184,6 +194,10 @@ class _ShiftHomeState extends State<ShiftHome> {
   }
 
   void _shiftChanged() {
+    // A shift comes first; what was recorded up to here is kept.
+    if (_c.phase == ShiftPhase.inShift && widget.testDrives?.recorder != null) {
+      unawaited(widget.testDrives!.finish().then<void>((_) {}, onError: (Object _) {}));
+    }
     _messagesChanged();
     _closeAfterIdleSignOut();
   }
@@ -200,7 +214,12 @@ class _ShiftHomeState extends State<ShiftHome> {
 
   late int _idleSignOuts = _c.idleSignOuts;
 
+  bool _testing = false;
+
   void _tripChanged() {
+    final testing = _trip.test != null;
+    if (_testing && !testing) _messagesChanged();
+    _testing = testing;
     final road = _trip.road;
     if (!identical(road, _road)) {
       _road = road;
@@ -216,6 +235,8 @@ class _ShiftHomeState extends State<ShiftHome> {
   void _follow() {
     _trip = widget.trip ?? ShiftTrip(controller: _c, roadApi: widget.roadApi, countPositions: widget.countPositions);
     _trip.addListener(_tripChanged);
+    _testing = _trip.test != null;
+    widget.testDrives?.addListener(_messagesChanged);
     _road = _trip.road;
     _c.addListener(_shiftChanged);
     _c.messages?.addListener(_messagesChanged);
@@ -223,6 +244,7 @@ class _ShiftHomeState extends State<ShiftHome> {
   }
 
   void _unfollow(ShiftHome old) {
+    old.testDrives?.removeListener(_messagesChanged);
     old.controller.removeListener(_shiftChanged);
     old.controller.messages?.removeListener(_messagesChanged);
     _trip.removeListener(_tripChanged);
@@ -294,7 +316,7 @@ class _ShiftHomeState extends State<ShiftHome> {
   @override
   void didUpdateWidget(ShiftHome old) {
     super.didUpdateWidget(old);
-    if (old.controller == widget.controller && old.trip == widget.trip && old.roadApi == widget.roadApi) return;
+    if (old.controller == widget.controller && old.trip == widget.trip && old.roadApi == widget.roadApi && old.testDrives == widget.testDrives) return;
     _unfollow(old);
     _follow();
     _detailsFor = null;
@@ -338,6 +360,19 @@ class _ShiftHomeState extends State<ShiftHome> {
               await openMyShifts(context, _c, road: _road);
             case _Menu.howItWorks:
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowItWorksScreen()));
+            case _Menu.testDrives:
+              // A shift may have started while the menu was open.
+              if (shiftMayBeRunning(_c)) return;
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TestDrivesPage(
+                    drives: widget.testDrives!,
+                    permissions: widget.permissions,
+                    keepScreenOn: widget.keepScreenOn,
+                    onTest: _trip.startTest,
+                  ),
+                ),
+              );
             case _Menu.whatsNew:
               // A shift may have started while the menu was open.
               if (shiftMayBeRunning(_c)) return;
@@ -381,6 +416,9 @@ class _ShiftHomeState extends State<ShiftHome> {
               CrewMenuEntry(value: _Menu.notices, icon: Icons.mail_outline, label: l.noticesTitle),
             ],
             CrewMenuEntry(value: _Menu.howItWorks, icon: Icons.help_outline, label: l.howItWorksMenu),
+            // A real trip comes first: not during a shift.
+            if (widget.testDrives != null && !shiftMayBeRunning(_c))
+              CrewMenuEntry(value: _Menu.testDrives, icon: Icons.science_outlined, label: l.testDrivesTitle),
             // Only when no shift may be running (the rule of the update
             // screen): out of the way while driving (vehicle-app#104).
             // Decided when the menu opens, since positions that still go out
@@ -488,6 +526,19 @@ class _ShiftHomeState extends State<ShiftHome> {
     return ListenableBuilder(
       listenable: Listenable.merge([_c, _trip, ?_c.messages]),
       builder: (context, _) {
+        final test = _trip.test;
+        if (test != null) {
+          _tellReady();
+          return TestDriveScreen(
+            test: test,
+            road: _trip.road!,
+            onEnd: _trip.endTest,
+            keepScreenOn: widget.keepScreenOn,
+            dimScreen: widget.dimScreen,
+            charging: widget.charging,
+            map: widget.roadMap,
+          );
+        }
         final menu = _menu(context);
         final intro = _c.phase == ShiftPhase.checkIn ? _intro(context, menu) : null;
         if (_c.phase != ShiftPhase.loading && (intro == null || intro is AfterSignInIntro)) _tellReady();

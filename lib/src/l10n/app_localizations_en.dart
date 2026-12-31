@@ -3148,4 +3148,133 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recordBeginsByItself =>
       'The recording begins by itself. If another trip is planned now, it begins after that trip.';
+
+  @override
+  String get testDrivesTitle => 'Test drives';
+
+  @override
+  String get testDrivesBody =>
+      'Drive any way once and mark the stops. Then drive it again as a test, or let it play by itself. It stays on this phone: riders and the office don\'t see it.';
+
+  @override
+  String get testDriveRecord => 'Record a drive';
+
+  @override
+  String get testDriveBackToRecording => 'Back to the recording';
+
+  @override
+  String get testDrivesRecorded => 'Recorded drives';
+
+  @override
+  String testDriveOf(String date) {
+    return 'Drive on $date';
+  }
+
+  @override
+  String testDriveKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String testDriveStops(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stops',
+      one: '1 stop',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String testDriveMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get testDriveNeedsPosition =>
+      'This needs the phone\'s location. Please allow it and switch it on.';
+
+  @override
+  String get testDriveRecording => 'Recording a drive';
+
+  @override
+  String get testDriveNoticeText => 'Your location stays on this phone.';
+
+  @override
+  String get testDriveFirstLast =>
+      'The first and the last stop are added by themselves.';
+
+  @override
+  String get testDriveLocating =>
+      'Looking for your location. It is quicker outdoors.';
+
+  @override
+  String get testDriveStopHere => 'Stop here';
+
+  @override
+  String get testDriveWhenStanding => 'When the bus has stopped';
+
+  @override
+  String get testDriveStopMarked => 'Stop added.';
+
+  @override
+  String get testDriveStopAlready => 'There is a stop here already.';
+
+  @override
+  String get testDriveFinish => 'Finish the recording';
+
+  @override
+  String get testDriveShortTitle => 'This drive is still very short';
+
+  @override
+  String get testDriveShortBody =>
+      'A drive needs at least 200 m. If you finish now, it is not kept.';
+
+  @override
+  String get testDriveGoOn => 'Go on';
+
+  @override
+  String get testDriveShortEnd => 'Finish without keeping it';
+
+  @override
+  String get testDriveNotSaved =>
+      'The phone could not save this. Please try again.';
+
+  @override
+  String get testDriveAgain => 'Drive it as a test';
+
+  @override
+  String get testDriveAgainHint => 'It begins when you leave the first stop.';
+
+  @override
+  String get testDrivePlay => 'Let it play';
+
+  @override
+  String get testDrivePlayHint => 'Without driving, to look at it or show it.';
+
+  @override
+  String get testDriveStopNames => 'Stops';
+
+  @override
+  String get testDriveRename => 'Name of this drive';
+
+  @override
+  String get testDriveDelete => 'Delete this drive';
+
+  @override
+  String get testDriveDeleteTitle => 'Delete this drive?';
+
+  @override
+  String get testDriveDeleteBody =>
+      'It is only on this phone and can\'t be brought back.';
+
+  @override
+  String get testDriveOn => 'Test drive';
+
+  @override
+  String get testDriveOver => 'Test drive: last stop reached';
+
+  @override
+  String get testDriveEnd => 'End test';
 }

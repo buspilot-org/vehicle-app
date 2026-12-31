@@ -46,9 +46,13 @@ class OnRoadScreen extends StatefulWidget {
     this.newNotices = false,
     this.recording,
     this.onFinishRecording,
+    this.test = false,
   });
 
   final RoadController controller;
+
+  /// A test drive (vehicle-app#259): the screen says nothing about riders.
+  final bool test;
 
   /// The trip records a route's line (vehicle-app#228): the screen names the
   /// route, and says nothing about riders.
@@ -468,7 +472,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
                             children: [
                               Semantics(
                                 explicitChildNodes: true,
-                                child: _RoadBody(view: view, controller: widget.controller, onDash: _onDash, recording: widget.recording, onFinishRecording: widget.onFinishRecording),
+                                child: _RoadBody(view: view, controller: widget.controller, onDash: _onDash, recording: widget.recording, onFinishRecording: widget.onFinishRecording, test: widget.test),
                               ),
                               Semantics(
                                 explicitChildNodes: true,
@@ -532,7 +536,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
       _back?.cancel();
       _back = null;
     }
-    final driving = _RoadBody(view: view, controller: widget.controller, onDash: _onDash, recording: widget.recording, onFinishRecording: widget.onFinishRecording);
+    final driving = _RoadBody(view: view, controller: widget.controller, onDash: _onDash, recording: widget.recording, onFinishRecording: widget.onFinishRecording, test: widget.test);
     final stops = StopListView(view: view, onDetails: _onDetails);
     final map = widget.map;
     final views = <(int, Widget)>[
@@ -581,7 +585,9 @@ const double roadTwoColumns = 720;
 const double roadThreeColumns = 1100;
 
 class _RoadBody extends StatefulWidget {
-  const _RoadBody({required this.view, required this.controller, this.onDash, this.recording, this.onFinishRecording});
+  const _RoadBody({required this.view, required this.controller, this.onDash, this.recording, this.onFinishRecording, this.test = false});
+
+  final bool test;
 
   final RouteRecording? recording;
   final VoidCallback? onFinishRecording;
@@ -662,7 +668,7 @@ class _RoadBodyState extends State<_RoadBody> {
           child: FilledButton(key: const Key('road-finish-recording'), onPressed: widget.onFinishRecording, child: Text(l.recordEnd)),
         ),
     ];
-    final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash, showRiders: recording == null);
+    final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash, showRiders: recording == null && !widget.test);
     final noticeBox = notice == null ? null : Notice(text: notice, tone: NoticeTone.attention, margin: EdgeInsets.only(top: _tall ? 4 : 12, bottom: _tall ? 8 : 0));
     final noticeTop = _tall ? noticeBox : null;
     final noticeEnd = _tall ? null : noticeBox;

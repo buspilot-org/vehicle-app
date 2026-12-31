@@ -5,7 +5,7 @@ import 'road_trip.dart';
 
 /// One position of this phone that is not sent yet (vehicle-app#186).
 class PhoneFix {
-  const PhoneFix({required this.point, required this.time, this.accuracy, this.bearing});
+  const PhoneFix({required this.point, required this.time, this.accuracy, this.bearing, this.speed});
 
   /// From `DeviceChannel.kt`; null when it cannot be read.
   static PhoneFix? fromMap(Object? m) {
@@ -32,6 +32,10 @@ class PhoneFix {
 
   /// Degrees from north, clockwise; null when unknown.
   final double? bearing;
+
+  /// m/s, as the phone measured it; null when unknown. With positions a second
+  /// apart, the way between two says little: GPS alone moves as far.
+  final double? speed;
 }
 
 /// Standing this near to a stop, along the line, is an arrival (m).
@@ -68,6 +72,10 @@ const _goneOn = 50.0;
 /// Away from the line for longer than this, every way back to it farther on
 /// is a jump.
 const _awayAfter = Duration(seconds: 25);
+
+/// Two places on the line that differ by less than this in how near they are
+/// fit about as well (m): GPS cannot tell them apart.
+const _asWell = 20.0;
 
 /// Moved less than this between two positions: may be GPS alone (m).
 const _jitter = 20.0;
@@ -133,7 +141,7 @@ DateTime? followFrom(RoadTrip t) {
 ///
 /// Keeps its state: [follow] works through each position once.
 class TripFollower {
-  TripFollower._(this.trip, this.line, this._xs, this._ys, this._m, this._stopM, this._unsure)
+  TripFollower._(this.trip, this.line, this._xs, this._ys, this._m, this._stopM, this._unsure, {this._exact = false})
     : _from = followFrom(trip)!,
       _stops = [...trip.stops],
       _base = lastReached(trip) {
@@ -146,13 +154,18 @@ class TripFollower {
   }
 
   /// Null when [trip] does not run, or cannot be followed on [line].
-  static TripFollower? of(RoadTrip trip, List<GeoPoint>? line) {
+  /// [stopPoints]: which point of [line] each stop is at, where that is known
+  /// (a recorded drive, vehicle-app#259); else it is worked out.
+  static TripFollower? of(RoadTrip trip, List<GeoPoint>? line, {List<int>? stopPoints}) {
     if (!trip.active || followFrom(trip) == null || line == null || line.length < 2) return null;
     final xs = <double>[0], ys = <double>[0], m = <double>[0];
+    // How far along each point of the line is.
+    final along = <double>[0];
     for (final p in line.skip(1)) {
       final (x, y) = _flat(line.first, p);
       final x0 = xs.last, y0 = ys.last, m0 = m.last;
       final len = _hypot(x - x0, y - y0);
+      along.add(m0 + len);
       if (len == 0) continue;
       final pieces = (len / _piece).ceil();
       for (var i = 1; i <= pieces; i++) {
@@ -163,6 +176,7 @@ class TripFollower {
       }
     }
     if (m.length < 2) return null;
+    if (stopPoints != null) return TripFollower._(trip, line, xs, ys, m, [for (final i in stopPoints) along[i]], const {}, exact: true);
     final placed = _placeStops(trip.stops, line.first, xs, ys, m);
     return placed == null ? null : TripFollower._(trip, line, xs, ys, m, placed.$1, placed.$2);
   }
@@ -179,6 +193,9 @@ class TripFollower {
   /// The stops the line comes by more than once in their order: [_stopM] is
   /// the last time.
   final Set<int> _unsure;
+
+  /// [_stopM] is where the stops are for sure, not worked out.
+  final bool _exact;
 
   final DateTime _from;
   final List<RoadStop> _stops;
@@ -253,13 +270,16 @@ class TripFollower {
     final moved = _apart(here, was);
     final gap = fix.time.difference(_time);
     // Over a gap: still where it stood (one position every 15 min then).
-    _slow = gap <= _longestGap ? moved / (gap.inMilliseconds / 1000) < _standingSpeed : moved <= _onLine;
+    final speed = fix.speed;
+    _slow = speed != null
+        ? speed < _standingSpeed
+        : gap <= _longestGap ? moved / (gap.inMilliseconds / 1000) < _standingSpeed : moved <= _onLine;
     _at = here;
     _time = fix.time;
 
     final gone = _apart(here, _sureAt);
     _farthest = math.max(_farthest, gone);
-    final m = _along(here, _progress - _behind, _progress + _ahead + _search * _farthest);
+    final m = _place(here, _progress - _behind, _progress + _ahead + _search * _farthest);
     final before = _before;
     _before = m;
     if (m == null) {
@@ -275,7 +295,12 @@ class TripFollower {
     final run = _run = _goOn(m, here);
     if (before == null) return;
     final sure = math.min(before, m);
-    if (sure > _progress) {
+    // Standing at the next stop, with the bus known to be just before it.
+    // Where the road ends there and the bus turns back, GPS alone can look
+    // like driving back already.
+    final next = _base + 1 < _stopM.length ? _stopM[_base + 1] : null;
+    final atNext = _slow && next != null && next <= _progress + _near && (next - m).abs() <= _arrivedWithin && (next - sure).abs() <= _arrivedWithin;
+    if (sure > _progress && !atNext) {
       // Along the line's way (not against it, on the road back), and not
       // farther than it moved.
       if (run.back || m - before > _detour * moved + _onLine) return;
@@ -291,7 +316,7 @@ class TripFollower {
       _farthest = _apart(here, _sureAt);
     }
 
-    if (_standing && (_stopM[_base] ?? double.infinity) + _leftBeyond < _progress) {
+    if (_standing && (_stopM[_base] ?? double.infinity) + _leftBeyond < _progress && !_stillAtStop(here)) {
       _stops[_base] = _stops[_base].at(StopState.departed, fix.time);
       _standing = false;
     }
@@ -310,6 +335,28 @@ class TripFollower {
     }
     // At the stop it stands at, only once the next one is nearer.
     if (stop != null && (!_standing || off(stop) < off(_base))) _reachStop(stop, StopState.arrived, fix.time);
+  }
+
+  /// [_along], but before the next stop as long as that fits about as well:
+  /// near a dead end, the way out and the way back are the same place.
+  double? _place((double, double) p, double min, double max) {
+    final m = _along(p, min, max);
+    final next = _exact && _base + 1 < _stopM.length ? _stopM[_base + 1] : null;
+    if (m == null || next == null || m <= next || next <= min) return m;
+    (double, double)? before;
+    for (final place in _places(p, _xs, _ys, _m, min, next)) {
+      if (before == null || place.$2 < before.$2) before = place;
+    }
+    if (before == null) return m;
+    final here = _places(p, _xs, _ys, _m, m, m).firstOrNull;
+    return here == null || before.$2 <= here.$2 + _asWell ? before.$1 : m;
+  }
+
+  /// Along the line it may look gone, but it is still at the stop: the line
+  /// turns back there.
+  bool _stillAtStop((double, double) here) {
+    final at = _exact ? _stops[_base].location : null;
+    return at != null && _apart(here, _flat(line.first, at)) <= _asWell;
   }
 
   /// [_run] with one more position on the line.

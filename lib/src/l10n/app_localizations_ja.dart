@@ -2939,4 +2939,121 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get recordBeginsByItself =>
       '記録は自動で始まります。今の時間に別の便の予定があるときは、その便のあとに始まります。';
+
+  @override
+  String get testDrivesTitle => '試走';
+
+  @override
+  String get testDrivesBody =>
+      '好きな道を一度走って、停留所の場所を記録します。そのあと、同じ道を試走したり、自動で再生したりできます。記録はこのスマホの中だけにあり、乗客や事務所には見えません。';
+
+  @override
+  String get testDriveRecord => '走行を記録する';
+
+  @override
+  String get testDriveBackToRecording => '記録に戻る';
+
+  @override
+  String get testDrivesRecorded => '記録した走行';
+
+  @override
+  String testDriveOf(String date) {
+    return '$dateの走行';
+  }
+
+  @override
+  String testDriveKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String testDriveStops(int count) {
+    return '$count 停留所';
+  }
+
+  @override
+  String testDriveMinutes(int count) {
+    return '$count 分';
+  }
+
+  @override
+  String get testDriveNeedsPosition => 'スマホの位置情報が必要です。許可して、オンにしてください。';
+
+  @override
+  String get testDriveRecording => '走行を記録中';
+
+  @override
+  String get testDriveNoticeText => '位置情報はこのスマホの中だけで使います。';
+
+  @override
+  String get testDriveFirstLast => '最初と最後の停留所は、自動で入ります。';
+
+  @override
+  String get testDriveLocating => '位置を確認しています。屋外のほうが早く見つかります。';
+
+  @override
+  String get testDriveStopHere => 'ここが停留所';
+
+  @override
+  String get testDriveWhenStanding => 'バスが止まってから';
+
+  @override
+  String get testDriveStopMarked => '停留所を追加しました。';
+
+  @override
+  String get testDriveStopAlready => 'ここにはもう停留所があります。';
+
+  @override
+  String get testDriveFinish => '記録を終える';
+
+  @override
+  String get testDriveShortTitle => 'まだとても短い走行です';
+
+  @override
+  String get testDriveShortBody => '記録には200 m以上の走行が必要です。今終えると、残りません。';
+
+  @override
+  String get testDriveGoOn => '続ける';
+
+  @override
+  String get testDriveShortEnd => '残さずに終える';
+
+  @override
+  String get testDriveNotSaved => '保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get testDriveAgain => 'この道を試走する';
+
+  @override
+  String get testDriveAgainHint => '最初の停留所を出ると始まります。';
+
+  @override
+  String get testDrivePlay => '再生する';
+
+  @override
+  String get testDrivePlayHint => '走らずに、画面を確かめたり見せたりできます。';
+
+  @override
+  String get testDriveStopNames => '停留所';
+
+  @override
+  String get testDriveRename => 'この走行の名前';
+
+  @override
+  String get testDriveDelete => 'この走行を削除';
+
+  @override
+  String get testDriveDeleteTitle => 'この走行を削除しますか？';
+
+  @override
+  String get testDriveDeleteBody => 'このスマホの中だけにあり、元に戻せません。';
+
+  @override
+  String get testDriveOn => '試走中';
+
+  @override
+  String get testDriveOver => '試走中：終点に着きました';
+
+  @override
+  String get testDriveEnd => '試走を終える';
 }
