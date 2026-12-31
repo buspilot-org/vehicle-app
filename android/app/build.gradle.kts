@@ -110,3 +110,12 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Android Auto (vehicle-app#255).
+    implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.car.app:app-projected:1.7.0")
+    // The car's map uses the library of the phone's map (maplibre_gl): the
+    // same version, so that the app holds it once.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.7.1")
+}

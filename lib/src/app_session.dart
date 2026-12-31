@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 import 'dart:io' show Platform;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'car_auto/car_trip.dart';
 import 'car/car_screen.dart';
 import 'car/car_tracking.dart';
 import 'l10n/l10n.dart' show appL10n;
@@ -49,6 +50,9 @@ class AppSession extends ChangeNotifier {
 
   late final ShiftTracking tracking = carScreen ? CarScreenTracking() : TrackingShiftTracking(trackingController);
   final CarShown _carShown = CarShown();
+
+  /// The trip on the car's screen (Android Auto, vehicle-app#255).
+  late final CarTripShow? _inCar = Platform.isAndroid && !carScreen ? CarTripShow(shown: _carShown) : null;
 
   /// Null while loading.
   AppMode? mode;
@@ -323,6 +327,7 @@ class AppSession extends ChangeNotifier {
     mode = m;
     // Not awaited: the screen shows that the shift is loading.
     if (m == AppMode.shifts || m == AppMode.busScreen) unawaited(trip?.start());
+    _inCar?.follow(trip, loaded: true);
     notifyListeners();
   }
 
@@ -341,6 +346,7 @@ class AppSession extends ChangeNotifier {
   }
 
   void _dropShift() {
+    _inCar?.follow(null, loaded: mode != null);
     trip?.dispose();
     trip = null;
     shift?.dispose();
@@ -392,6 +398,7 @@ class AppSession extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _dropShift();
+    _inCar?.dispose();
     _carShown.dispose();
     testDrives?.dispose();
     update?.dispose();

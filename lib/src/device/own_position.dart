@@ -34,12 +34,20 @@ class OwnFix {
 /// (vehicle-app#249). The engine's place comes only with every trip update.
 ///
 /// Android is asked only while the map wants it ([want]), the app is in
-/// front, and this device is the one that sends the bus's positions
+/// front (or the car's screen shows it, [OwnPosition.inCar]), and this device is the one that sends the bus's positions
 /// ([sending]): another one may lie in the office. Null while unknown.
 class OwnPosition extends ValueNotifier<OwnFix?> with WidgetsBindingObserver {
-  OwnPosition({required this.sending, Stream<Object?> Function()? events}) : _events = events ?? _platformEvents, super(null) {
+  OwnPosition({required this.sending, Stream<Object?> Function()? events}) : _events = events ?? _platformEvents, _needsFront = true, super(null) {
     WidgetsBinding.instance.addObserver(this);
   }
+
+  /// For the car's screen (vehicle-app#255), also with the phone locked.
+  OwnPosition.inCar({required this.sending, Stream<Object?> Function()? events})
+    : _events = events ?? _carEvents, _needsFront = false, super(null) {
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  final bool _needsFront;
 
   final bool Function() sending;
   final Stream<Object?> Function() _events;
@@ -49,6 +57,10 @@ class OwnPosition extends ValueNotifier<OwnFix?> with WidgetsBindingObserver {
 
   static Stream<Object?> _platformEvents() => Platform.isAndroid
       ? const EventChannel('org.buspilot.vehicle/ownPosition').receiveBroadcastStream()
+      : const Stream.empty();
+
+  static Stream<Object?> _carEvents() => Platform.isAndroid
+      ? const EventChannel('org.buspilot.vehicle/carPosition').receiveBroadcastStream()
       : const Stream.empty();
 
   /// Android gave no positions (no permission, no such provider): asked again
@@ -84,7 +96,7 @@ class OwnPosition extends ValueNotifier<OwnFix?> with WidgetsBindingObserver {
 
   void _sync() {
     if (_disposed) return;
-    final on = _wanted && _front && sending();
+    final on = _wanted && (_front || !_needsFront) && sending();
     if (on == (_sub != null)) return;
     if (on) {
       if (_pause != null) return;

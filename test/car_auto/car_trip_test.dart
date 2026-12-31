@@ -1,0 +1,208 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:buspilot_vehicle/src/car_auto/car_trip.dart';
+import 'package:buspilot_vehicle/src/check/system_check.dart' show EngineCheckException;
+import 'package:buspilot_vehicle/src/l10n/l10n.dart';
+import 'package:buspilot_vehicle/src/map/geo_point.dart';
+import 'package:buspilot_vehicle/src/road/road_trip.dart';
+import 'package:buspilot_vehicle/src/setup/setup_store.dart';
+import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
+import 'package:buspilot_vehicle/src/shift/shift_trip.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../helpers/road_fakes.dart';
+import '../helpers/shift_fakes.dart';
+
+/// What the car's screen is told (Android Auto, vehicle-app#255).
+void main() {
+  late FakeShiftApi shiftApi;
+  late FakeRoadApi roadApi;
+  late ValueNotifier<bool> car;
+  late DateTime now;
+  late StreamController<Object?> gps;
+  late List<Map<String, Object?>> sent;
+  late String language;
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    shiftApi = FakeShiftApi();
+    roadApi = FakeRoadApi(tripNow: demoTrip(located: true))..lineNow = demoLine(5);
+    car = ValueNotifier(true);
+    now = DateTime(2026, 11, 30, 7, 43);
+    gps = StreamController<Object?>.broadcast();
+    sent = [];
+    language = 'en';
+  });
+
+  Map<String, Object?> last() => sent.last;
+
+  /// A car shows Crew; with [shift], one is open on this phone.
+  Future<CarTripShow> show(WidgetTester tester, {bool shift = true}) async {
+    final tracking = FakeTracking();
+    final c = ShiftController(api: shiftApi, store: SetupStore(), setup: testSetup, tracking: tracking, clock: () => now);
+    await c.init();
+    if (shift) await c.requestStart(bus2);
+    final t = ShiftTrip(controller: c, roadApi: roadApi, carShown: car);
+    final s = CarTripShow(shown: car, send: (v) async => sent.add(v), positions: () => gps.stream, texts: () => lookupAppLocalizations(Locale(language)));
+    addTearDown(() {
+      s.dispose();
+      t.dispose();
+      c.dispose();
+    });
+    await t.start();
+    s.follow(t, loaded: true);
+    await tester.pump();
+    await tester.pump();
+    return s;
+  }
+
+  Future<void> trip(WidgetTester tester, RoadTrip? t) async {
+    roadApi.tripNow = t;
+    now = now.add(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+  }
+
+  Future<void> fix(WidgetTester tester, GeoPoint p, {double speed = 30}) async {
+    gps.add({'lat': p.lat, 'lon': p.lon, 'accuracy': 5.0, 'bearing': 80.0, 'speedKmh': speed});
+    await tester.pump();
+  }
+
+  testWidgets('no shift: to be started on the phone; nothing is asked of the GPS', (tester) async {
+    await show(tester, shift: false);
+    expect((last()['title'], last()['text']), ('No shift yet', 'Start your shift on the phone.'));
+    expect(last()['guiding'], isNull);
+    expect(gps.hasListener, isFalse);
+  });
+
+  testWidgets('a phone that is not set up says the same, one still reading says so', (tester) async {
+    final s = CarTripShow(shown: car, send: (v) async => sent.add(v), positions: () => gps.stream, texts: () => lookupAppLocalizations(const Locale('en')));
+    addTearDown(s.dispose);
+    expect(last()['title'], 'Getting ready');
+    s.follow(null, loaded: true);
+    expect(last()['text'], 'Start your shift on the phone.');
+  });
+
+  testWidgets('a shift without a trip', (tester) async {
+    roadApi.tripNow = null;
+    await show(tester);
+    expect(last()['title'], 'No trip right now');
+    expect(last()['text'], 'Your trip appears here when it is due.');
+    await fix(tester, demoStopPlace(1));
+    expect(last()['lat'], demoStopPlace(1).lat, reason: 'the map shows where the bus is');
+  });
+
+  testWidgets('on the way: the next stop, its departure time, the way along the line, the map', (tester) async {
+    await show(tester);
+    final v = last();
+    expect(v['title'], 'Sannomiya');
+    expect(v['stop'], 'Sannomiya · departs 07:44');
+    expect(v['guiding'], isTrue);
+    expect(v['metres'], closeTo(380, 25), reason: 'half of a leg of about 760 m');
+    expect(v['lat'], demoStopPlace(1.5).lat);
+    expect(v['bounds'], hasLength(4));
+    expect((jsonDecode(v['line']! as String) as Map)['features'], isNotEmpty);
+    expect((jsonDecode(v['stops']! as String) as Map)['features'], hasLength(5));
+    expect(v['styleLight'], isNot(v['styleDark']));
+  });
+
+  testWidgets('the bus moves with the phone\'s own place, between two answers of the engine', (tester) async {
+    await show(tester);
+    final calls = roadApi.calls.length;
+    await fix(tester, demoStopPlace(1.7));
+    expect(last()['lat'], demoStopPlace(1.7).lat);
+    expect(last()['metres'], closeTo(228, 20));
+    expect(last()['heading'], isNotNull);
+    expect(roadApi.calls.length, calls);
+    // Gone for a while: the engine's place counts again.
+    await tester.pump(const Duration(seconds: 11));
+    expect(last()['lat'], isNot(demoStopPlace(1.7).lat));
+  });
+
+  testWidgets('off the line there is no number', (tester) async {
+    await show(tester);
+    await fix(tester, const GeoPoint(34.70, 135.19));
+    expect(last()['metres'], isNull);
+    expect(last()['title'], 'Sannomiya');
+    expect(last()['text'], 'departs 07:44');
+  });
+
+  testWidgets('waiting at a stop, then the time comes without any other change', (tester) async {
+    now = DateTime(2026, 11, 30, 7, 42, 20);
+    roadApi.tripNow = demoTrip(located: true, reached: 2, standing: true);
+    await show(tester);
+    expect(last()['title'], 'Kitano-zaka');
+    expect(last()['text'], 'departs 07:42');
+    expect(last()['metres'], isNull);
+    now = DateTime(2026, 11, 30, 7, 42, 31);
+    await tester.pump(const Duration(seconds: 5));
+    expect(last()['text'], 'Go when ready');
+  });
+
+  testWidgets('the last stop, then the end', (tester) async {
+    roadApi.tripNow = demoTrip(located: true, reached: 5, standing: true);
+    await show(tester);
+    expect((last()['title'], last()['text']), ('School', 'Last stop'));
+    expect(last()['guiding'], isFalse);
+    await trip(tester, null);
+    expect(last()['title'], 'No trip right now');
+    expect(last()['line'], isNull);
+  });
+
+  testWidgets('before the trip: the first stop and when it leaves', (tester) async {
+    now = DateTime(2026, 11, 30, 7, 35);
+    roadApi.tripNow = demoTrip(located: true, reached: 0, status: 'planned');
+    await show(tester);
+    expect((last()['title'], last()['text']), ('Shin-Kobe', 'First stop · departs 07:40'));
+    expect(last()['guiding'], isFalse);
+  });
+
+  testWidgets('no signal: the trip stays', (tester) async {
+    await show(tester);
+
+    shiftApi.offline = true;
+    roadApi.fail = const EngineCheckException(null);
+    now = now.add(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(last()['trip'], roadTripId);
+    expect(last()['line'], isNotNull);
+  });
+
+  testWidgets('Japanese', (tester) async {
+    language = 'ja';
+    await show(tester);
+    expect(last()['stop'], 'Sannomiya · 07:44 発');
+    expect((last()['labels']! as Map)['goOn'], '続ける');
+  });
+
+  testWidgets('no car: nothing is sent, and the GPS is left alone', (tester) async {
+    car.value = false;
+    await show(tester);
+    expect(sent, isEmpty);
+    expect(gps.hasListener, isFalse);
+    car.value = true;
+    await tester.pump();
+    expect(last()['trip'], roadTripId);
+    expect(gps.hasListener, isTrue);
+    car.value = false;
+    final n = sent.length;
+    await tester.pump(const Duration(seconds: 30));
+    expect(sent.length, n);
+    expect(gps.hasListener, isFalse);
+  });
+
+  testWidgets('with the phone\'s screen off, the place still comes', (tester) async {
+    await show(tester);
+    const states = [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused];
+    states.forEach(tester.binding.handleAppLifecycleStateChanged);
+    addTearDown(() => [...states.reversed.skip(1), AppLifecycleState.resumed].forEach(tester.binding.handleAppLifecycleStateChanged));
+    expect(gps.hasListener, isTrue);
+    await fix(tester, demoStopPlace(1.8));
+    expect(last()['lat'], demoStopPlace(1.8).lat);
+  });
+}

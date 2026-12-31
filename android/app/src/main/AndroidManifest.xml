@@ -32,6 +32,9 @@
          backup); dataExtractionRules covers Android 12 and later, where
          allowBackup="false" does not stop a device transfer. Nothing else in
          the app needs a backup: a phone is set up again with its setup code. -->
+    <!-- Crew on the car's screen (Android Auto, vehicle-app#255). -->
+    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <application
         android:label="Buspilot Crew"
         android:name="${applicationName}"
@@ -132,6 +135,21 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Android Auto (vehicle-app#255). -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="2" />
+        <service
+            android:name=".car.CrewCarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.NAVIGATION" />
+            </intent-filter>
+        </service>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
