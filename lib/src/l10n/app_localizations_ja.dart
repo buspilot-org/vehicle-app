@@ -3082,6 +3082,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carOffRoute => 'いつものルートの外です';
 
   @override
+  String get carTurnLeft => '左折';
+
+  @override
+  String get carTurnRight => '右折';
+
+  @override
+  String get carTurnSharpLeft => '左へ大きく曲がる';
+
+  @override
+  String get carTurnSharpRight => '右へ大きく曲がる';
+
+  @override
+  String get carTurnAround => '折り返す';
+
+  @override
   String get carPaused => '案内を止めています';
 
   @override
