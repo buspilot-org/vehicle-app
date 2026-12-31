@@ -56,8 +56,9 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
 
     fun show(t: CarTrip?) {
         trip = t
+        val wasBack = hold.back
         val say = hold.now(t?.trip, offRoute = t?.offRoute == true, guiding = t?.guiding == true)
-        if (!hold.back) notifications.cancel(ID_BACK)
+        if (wasBack && !hold.back) notifications.cancel(ID_BACK)
         if (t != null && say != CarPause.Say.NOTHING) {
             // Google Maps may be in front, and is not cut off: a notification then.
             if (say == CarPause.Say.BACK || !noteBack(t)) CarToast.makeText(car, t.label("back"), CarToast.LENGTH_LONG).show()

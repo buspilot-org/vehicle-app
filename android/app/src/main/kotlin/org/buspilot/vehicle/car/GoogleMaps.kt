@@ -23,6 +23,9 @@ object GoogleMaps {
 
     /** Android may keep the phone's screen from opening, without a word. */
     private const val STARTS_WITHIN = 5_000L
+
+    /** The phone waits to be unlocked, and nobody does. */
+    private const val UNLOCKED_WITHIN = 60_000L
     private const val ASKED = "asked"
 
     private val main = Handler(Looper.getMainLooper())
@@ -35,7 +38,8 @@ object GoogleMaps {
      * icon there. Never through the car (startCarApp): Android Auto sends that
      * to the navigation app used last, which is Crew itself.
      *
-     * [then] hears once whether it opened: null, or the text that says why not.
+     * [then] hears whether it opened: null, or the text that says why not. After
+     * "not opened" it may still hear that it did, on a slow phone.
      */
     fun open(context: Context, to: String?, then: (Int?) -> Unit = {}) {
         val app = context.applicationContext
@@ -47,8 +51,7 @@ object GoogleMaps {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(ASKED, id)
         if (to != null) open.data = Uri.parse("google.navigation:q=" + Uri.encode(to, ","))
         val phone = if (Build.VERSION.SDK_INT >= 26) ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle() else null
-        main.removeCallbacksAndMessages(null)
-        main.postDelayed({ tell(id, R.string.google_maps_not_opened) }, STARTS_WITHIN)
+        sayLater(STARTS_WITHIN)
         try {
             app.startActivity(open, phone)
         } catch (e: Exception) {
@@ -59,7 +62,13 @@ object GoogleMaps {
 
     /** The phone's screen came up; unlocking it may take a while. */
     internal fun started(activity: Intent) {
-        if (activity.getIntExtra(ASKED, 0) == asked) main.removeCallbacksAndMessages(null)
+        if (activity.getIntExtra(ASKED, 0) == asked) sayLater(UNLOCKED_WITHIN)
+    }
+
+    /** Says that it is not open yet; [done] stays, for when it opens after all. */
+    private fun sayLater(ms: Long) {
+        main.removeCallbacksAndMessages(null)
+        main.postDelayed({ done?.invoke(R.string.google_maps_not_opened) }, ms)
     }
 
     internal fun ended(activity: Intent, why: Int?) = tell(activity.getIntExtra(ASKED, 0), why)
