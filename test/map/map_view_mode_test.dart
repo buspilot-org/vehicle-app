@@ -112,6 +112,60 @@ void main() {
     }
   });
 
+  test('a right direction is never doubted: loops, U-turns, jumps, places far apart', () {
+    double apart(double a, double b) => ((a - b + 540) % 360 - 180).abs();
+    GeoPoint go(GeoPoint from, double degrees, double metres) {
+      final r = degrees * math.pi / 180;
+      return GeoPoint(
+        from.lat + metres * math.cos(r) / 111320,
+        from.lon + metres * math.sin(r) / (111320 * math.cos(from.lat * math.pi / 180)),
+      );
+    }
+
+    // Straight, round by [turn] degrees, straight again; one place a second.
+    for (final turn in [180.0, 270.0]) {
+      for (final radius in [10.0, 13.0, 16.0, 25.0]) {
+        for (var start = 0.0; start < 25; start += 3) {
+          final h = BusHeading();
+          var at = bus, dir = 40.0, gone = -60.0 - start;
+          final length = radius * turn * math.pi / 180;
+          while (gone < length + 60) {
+            at = go(at, dir, 4);
+            gone += 4;
+            if (gone > 0 && gone <= length) dir = (dir + 4 / radius * 180 / math.pi) % 360;
+            if (dir == 0) dir = 0.1;
+            expect(apart(h.update(at, dir, speedKmh: 14.4)!, dir), lessThan(1), reason: '$turn round $radius m, $gone');
+          }
+        }
+      }
+    }
+
+    // An older place behind the bus, then one place far to the side.
+    final h = BusHeading();
+    var at = bus;
+    for (var i = 0; i < 10; i++) {
+      at = go(at, 10, 9);
+      h.update(at, 10, speedKmh: 34);
+    }
+    expect(h.update(go(at, 190, 40), 10, speedKmh: 34), 10);
+    at = go(at, 10, 9);
+    expect(h.update(at, 10, speedKmh: 34), 10);
+    expect(h.update(go(at, 100, 30), 10, speedKmh: 34), 10);
+    for (var i = 0; i < 4; i++) {
+      at = go(at, 10, 9);
+      expect(h.update(at, 10, speedKmh: 34), 10);
+    }
+
+    // A place every 10 s, with corners.
+    final slow = BusHeading();
+    var dir = 20.0;
+    for (var i = 0; i < 20; i++) {
+      if (i % 3 == 2) dir = (dir + 90) % 360;
+      at = go(at, dir, i < 4 ? 30 : 83);
+      expect(slow.update(at, dir), dir, reason: 'place $i');
+    }
+  });
+
   test('between two positions the bus moves evenly and turns the shorter way', () {
     final to = (at: GeoPoint(bus.lat + 0.0001, bus.lon - 0.0002), heading: 10.0 as double?);
     final half = poseBetween((at: bus, heading: 350), to, 0.5);

@@ -102,7 +102,8 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
                     .map { HtmlCompat.fromHtml(it, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim() }
                     .filter { it.isNotEmpty() }.distinct().joinToString("\n")
             }
-            return said.ifEmpty { "© OpenStreetMap contributors\n© OpenMapTiles" }
+            // Not all sources may have loaded; this one is always due.
+            return if ("OpenStreetMap" in said) said else "$said\n© OpenStreetMap contributors\n© OpenMapTiles".trim()
         }
 
     init {
