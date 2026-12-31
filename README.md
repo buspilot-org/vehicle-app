@@ -112,7 +112,7 @@ To test or show Crew anywhere, without a route from the office (vehicle-app#259)
 - Nothing leaves the phone: `TestDrive` (`lib/src/test_drive/test_drive.dart`) answers in place of the engine (`RoadApi`) and works out the stops with the same `TripFollower` as a real trip without signal. Recordings are files in the app's own storage, so they work without signal and stay until someone deletes them there.
 - A shift comes first: starting one ends a test, closes these pages, and finishes and keeps a recording.
 - A recording or a driven test that has not moved for 30 minutes ends by itself; the recording is kept. While one is on, a shared phone does not sign out and the "please update" screen waits.
-- `DriveService` (Kotlin) keeps the positions coming with the screen off, with a notification, only while recording or driving a test.
+- `DriveService` (Kotlin) keeps the positions coming with the screen off, with a notification, only while recording or driving a test. Both ask for the location if it is not allowed yet. They also ask for notifications, but not again after a refusal: they work without them, and Android's second and last question is left for the shift, which needs them.
 
 ### Shifts
 

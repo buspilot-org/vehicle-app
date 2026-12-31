@@ -19,7 +19,8 @@ String driveFacts(AppLocalizations l, {required double metres, required int stop
     [l.testDriveKm((metres / 1000).toStringAsFixed(1)), l.testDriveStops(stops), l.testDriveMinutes(time.inMinutes)].join(' · ');
 
 /// Whether the phone may use its position now; asks for what is missing, and
-/// says so when it stays missing.
+/// says so when it stays missing. Also asks for notifications, which show that
+/// the position is in use (vehicle-app#277): without them it works all the same.
 Future<bool> mayUsePosition(BuildContext context, TrackingPermissions permissions) async {
   var s = await permissions.check();
   if (!s.locationWhileInUse) {
@@ -31,6 +32,13 @@ Future<bool> mayUsePosition(BuildContext context, TrackingPermissions permission
     s = await permissions.check();
   }
   final ok = s.locationWhileInUse && s.locationServiceOn;
+  if (ok && !s.notificationsGranted) {
+    try {
+      await permissions.offerNotifications();
+    } on Exception catch (e) {
+      debugPrint('Notifications not asked for (${e.runtimeType})');
+    }
+  }
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
