@@ -529,20 +529,31 @@ class _CarRoadMapState extends State<CarRoadMap> {
               ),
             ),
             if (style.attribution.isNotEmpty)
-              Positioned(
-                right: 4,
-                bottom: 2,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(4)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    child: Text(style.attribution, style: Theme.of(context).textTheme.labelSmall),
-                  ),
-                ),
-              ),
+              Positioned(left: 4, right: 4, bottom: 2, child: CarMapCredit(style.attribution)),
           ],
         );
       },
     );
   }
+}
+
+/// The map's credit, bottom right. On more lines where the map is narrow: the
+/// licences ask for the whole text.
+@visibleForTesting
+class CarMapCredit extends StatelessWidget {
+  const CarMapCredit(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomRight,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(4)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        child: Text(text, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelSmall),
+      ),
+    ),
+  );
 }
