@@ -48,6 +48,9 @@ class CarTurn(m: Map<*, *>) {
     val metres = (m["metres"] as Number).toDouble()
     val kind = m["kind"] as String
     val text = m["text"] as String
+
+    /** The same with about how far it is, for the notification. */
+    val soon = m["soon"] as String
 }
 
 /** The latest [CarTrip] from the Dart side, for the car's screen. */

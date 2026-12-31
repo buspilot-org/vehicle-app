@@ -147,6 +147,7 @@ void main() {
       expect([for (final t in turns) t['text']], ['Turn right', 'Turn left']);
       expect([for (final t in turns) t['kind']], ['right', 'left']);
       expect(turns.first['metres'], closeTo(183, 15));
+      expect(turns.first['soon'], '200 m · Turn right');
       expect(last()['stop'], 'Sannomiya · departs 07:44', reason: 'the stop stays in view');
     });
 

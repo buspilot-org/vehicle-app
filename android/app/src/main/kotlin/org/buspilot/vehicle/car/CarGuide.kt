@@ -24,7 +24,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import org.buspilot.vehicle.R
 import java.util.TimeZone
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Rounded as a driver reads it: 340 m, 1.2 km. */
@@ -98,7 +97,7 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
     /** The turns told now and the stop, in order, and how far each is. */
     fun steps(t: CarTrip, metres: Double): List<Pair<Step, Double>> {
         val stop = t.stop.ifEmpty { t.title }
-        return t.turns.map { turn ->
+        return t.turns.mapIndexed { i, turn ->
             val (type, icon) = when (turn.kind) {
                 "left" -> Maneuver.TYPE_TURN_NORMAL_LEFT to R.drawable.car_left
                 "sharpLeft" -> Maneuver.TYPE_TURN_SHARP_LEFT to R.drawable.car_sharp_left
@@ -106,8 +105,8 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
                 "sharpRight" -> Maneuver.TYPE_TURN_SHARP_RIGHT to R.drawable.car_sharp_right
                 else -> Maneuver.TYPE_U_TURN_RIGHT to R.drawable.car_around
             }
-            // The stop and its time stay in view.
-            step("${turn.text}\n$stop", type, icon) to turn.metres
+            // The stop and its time stay in view under the first one.
+            step(if (i == 0) "${turn.text}\n$stop" else turn.text, type, icon) to turn.metres
         } + (step(stop, Maneuver.TYPE_DESTINATION, R.drawable.car_stop) to metres)
     }
 
@@ -135,11 +134,8 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
         }
         // Near a turn, it comes first: another app is in front then.
         val turn = t.turns.firstOrNull()?.takeIf { it.metres < NEAR }
-        if (turn == null) note(t.title, t.text) else note(soon(turn), t.stop.ifEmpty { t.title })
+        if (turn == null) note(t.title, t.text) else note(turn.soon, t.stop.ifEmpty { t.title })
     }
-
-    /** With the way to go in steps of 100 m: "turn right" alone would be too early. */
-    private fun soon(turn: CarTurn) = if (turn.metres < 50) turn.text else "${ceil(turn.metres / 100).toInt() * 100} m · ${turn.text}"
 
     private fun note(title: String, text: String) {
         if (noted == title to text || !notifications.areNotificationsEnabled()) return

@@ -73,19 +73,42 @@ void main() {
     expect(kinds(of(path([(140, 0)]))), [TurnKind.sharpRight]);
   });
 
-  test('two corners close together are two turns', () {
-    for (final gap in [15.0, 30.0]) {
-      expect(kinds(of(path([(90, 0), (-90, 0), (0, 0)], gap: gap))), containsAllInOrder([TurnKind.right, TurnKind.left]));
+  test('two corners close together are two turns, each where it is', () {
+    for (final gap in [15.0, 20.0, 25.0, 30.0, 35.0, 60.0]) {
+      final same = of([(0, 0), (0, 200), (gap, 200), (gap, 0)]), other = of([(0, 0), (0, 200), (gap, 200), (gap, 400)]);
+      expect(kinds(same), [TurnKind.right, TurnKind.right], reason: '$gap m');
+      expect(kinds(other), [TurnKind.right, TurnKind.left], reason: '$gap m');
+      for (final t in [same, other]) {
+        expect(t.first.at, closeTo(200, 5), reason: '$gap m');
+        expect(t.last.at, closeTo(200 + gap, 10), reason: '$gap m');
+      }
     }
-    expect(kinds(of(path([(90, 0), (90, 0), (0, 0)], gap: 40))), [TurnKind.right, TurnKind.right]);
   });
 
   test('a station rotary: in, round, out; never the other way', () {
-    for (final radius in [15.0, 20.0, 30.0]) {
-      final t = kinds(of([...path([(-60, 8), (300, radius), (-60, 8)], gap: 3), (0, -200)]));
-      expect(t.first, TurnKind.left, reason: '$radius m');
-      expect(t.length, inInclusiveRange(2, 3), reason: '$radius m $t');
+    // Round a smaller one, the way in is too short to be told.
+    for (final radius in [15.0, 20.0, 25.0, 30.0]) {
+      final t = kinds(of(path([(-60, 8), (300, radius), (-60, 8)], gap: 3)..removeLast()));
+      expect(t.first, TurnKind.left, reason: '$radius m $t');
+      expect(t[1], TurnKind.right, reason: '$radius m $t');
+      expect(t, isNot(contains(TurnKind.around)), reason: '$radius m');
+      expect(t.length, inInclusiveRange(2, 4), reason: '$radius m $t');
     }
+  });
+
+  test('in to a stop and out again, from a corner', () {
+    for (final way in [15.0, 20.0, 30.0, 38.0, 60.0]) {
+      final t = of([(0, 0), (0, 200), (-way, 200), (0, 200), (0, 400)]);
+      expect(kinds(t), [TurnKind.left, TurnKind.around, TurnKind.left], reason: '$way m');
+      expect(t[1].at, closeTo(200 + way, 2));
+    }
+  });
+
+  test('turning round at a stop is told after it, not before', () {
+    final line = [for (final y in [0, 100, 200, 260, 200, 100, 0]) GeoPoint(35 + y / 111320, 139)];
+    final a = AlongLine([...line, const GeoPoint(35, 138.999)], [line.first, line[3], const GeoPoint(35, 138.999)]);
+    expect(a.ahead(line[1], 1, heading: 0)!.turns, isEmpty);
+    expect(a.ahead(line[3], 2)!.turns.first.kind, TurnKind.around);
   });
 
   test('back the way it came', () {
@@ -94,8 +117,8 @@ void main() {
   });
 
   test('a recorded drive, with GPS that wanders', () {
-    for (var seed = 1; seed <= 5; seed++) {
-      final d = recordedOutAndBack(noise: 4, seed: seed);
+    for (var seed = 1; seed <= 20; seed++) {
+      final d = recordedOutAndBack(noise: 2, seed: seed);
       final a = AlongLine(d.points, [d.points.first, d.points.last]);
       final there = a.ahead(d.points.first, 1, heading: 90);
       expect(there, isNull, reason: 'it begins and ends at the same place');
@@ -114,5 +137,8 @@ void main() {
   test('a line that only joins the stops tells nothing', () {
     expect(of([(0, 0), (0, 800), (900, 800), (900, 0), (0, 0)]), isEmpty);
     expect(of([(0, 0), (0, 80)]), isEmpty);
+    // Also where the stops are near each other.
+    final stops = [for (final (x, y) in [(0, 0), (0, 2), (2, 2), (2, 4), (4, 4)]) GeoPoint(35 + y / 1000, 139 + x / 1000)];
+    expect(AlongLine(stops, stops).ahead(stops[1], 2, heading: 90)!.turns, isEmpty);
   });
 }

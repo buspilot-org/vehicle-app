@@ -16,6 +16,9 @@ class AlongLine {
       _at.add(_at.last + _apart(_xy[i - 1], _xy[i]));
     }
     _placeStops(stops);
+    // Drawn from stop to stop, with nothing between: no road to turn on.
+    final places = [for (final s in stops) if (s != null) _flat(s)];
+    _onlyStops = _xy.every((p) => places.any((s) => _apart(p, s) < 5));
   }
 
   final List<GeoPoint> line;
@@ -27,7 +30,8 @@ class AlongLine {
   /// between the stops before and after it. Null: not on it.
   late final List<(double, double)?> _stops;
 
-  late final List<Turn> _turns = turnsOf(_xy, _at);
+  late final bool _onlyStops;
+  late final List<Turn> _turns = _onlyStops ? const [] : turnsOf(_xy, _at);
 
   static const _m = 111320.0;
 
@@ -43,6 +47,9 @@ class AlongLine {
 
   /// A turn stays until the bus is this far past its middle (m).
   static const _behind = 5.0;
+
+  /// Turning round this near before a stop is for after it (m).
+  static const _atStop = 20.0;
 
   /// The bus goes along the line if their directions differ by less (degrees).
   static const _alike = 60.0;
@@ -124,7 +131,7 @@ class AlongLine {
     if (places.any((c) => (c.$1 - best.$1).abs() > _apartBy && c.$2 < best.$2 + _clearly)) return null;
     return (
       metres: to - best.$1,
-      turns: [for (final t in _turns) if (t.at > best.$1 - _behind && t.at < to) (at: math.max(0, t.at - best.$1), kind: t.kind)],
+      turns: [for (final t in _turns) if (t.at > best.$1 - _behind && t.at < (t.kind == TurnKind.around ? to - _atStop : to)) (at: math.max(0, t.at - best.$1), kind: t.kind)],
     );
   }
 

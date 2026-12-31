@@ -3088,10 +3088,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carTurnRight => '右折';
 
   @override
-  String get carTurnSharpLeft => '左へ大きく曲がる';
+  String get carTurnSharpLeft => '左手前へ曲がる';
 
   @override
-  String get carTurnSharpRight => '右へ大きく曲がる';
+  String get carTurnSharpRight => '右手前へ曲がる';
 
   @override
   String get carTurnAround => '折り返す';

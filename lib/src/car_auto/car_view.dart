@@ -119,7 +119,7 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
       // The next turn, and the one after it where it follows at once.
       'turns': [
         for (final (i, t) in ahead.turns.take(2).indexed)
-          if (i == 0 || t.at - ahead.turns.first.at < _atOnce) {'metres': t.at, 'kind': t.kind.name, 'text': _turnText(t.kind, l)},
+          if (i == 0 || t.at - ahead.turns.first.at < _atOnce) {'metres': t.at, 'kind': t.kind.name, 'text': _turnText(t.kind, l), 'soon': _soon(t, l)},
       ],
     },
     'stop': driving ? mark(under) : '',
@@ -135,6 +135,10 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
 /// Closer than this, the driver should know of the second turn before the
 /// first (m).
 const _atOnce = 150.0;
+
+/// "Turn right" alone would come too early. In steps of 100 m: the
+/// notification must not change all the time.
+String _soon(Turn t, AppLocalizations l) => [if (t.at >= 50) '${(t.at / 100).round() * 100} m', _turnText(t.kind, l)].join(' · ');
 
 String _turnText(TurnKind k, AppLocalizations l) => switch (k) {
   TurnKind.left => l.carTurnLeft,
