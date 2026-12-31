@@ -51,7 +51,8 @@ class OnRoadScreen extends StatefulWidget {
 
   final RoadController controller;
 
-  /// A test drive (vehicle-app#259): the screen says nothing about riders.
+  /// A test drive (vehicle-app#259): the screen says nothing about
+  /// riders or the connection.
   final bool test;
 
   /// The trip records a route's line (vehicle-app#228): the screen names the
@@ -668,7 +669,7 @@ class _RoadBodyState extends State<_RoadBody> {
           child: FilledButton(key: const Key('road-finish-recording'), onPressed: widget.onFinishRecording, child: Text(l.recordEnd)),
         ),
     ];
-    final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash, showRiders: recording == null && !widget.test);
+    final dash = StatusDash(status: RoadStatus.of(controller), onTap: onDash, showRiders: recording == null && !widget.test, showConnection: !widget.test);
     final noticeBox = notice == null ? null : Notice(text: notice, tone: NoticeTone.attention, margin: EdgeInsets.only(top: _tall ? 4 : 12, bottom: _tall ? 8 : 0));
     final noticeTop = _tall ? noticeBox : null;
     final noticeEnd = _tall ? null : noticeBox;
@@ -855,7 +856,10 @@ class RoadStatus {
 /// by shape as well as colour. Never red. The words are for screen
 /// readers only. [onTap] (the phone check) is null while the bus moves.
 class StatusDash extends StatelessWidget {
-  const StatusDash({super.key, required this.status, this.onTap, this.showRiders = true});
+  const StatusDash({super.key, required this.status, this.onTap, this.showRiders = true, this.showConnection = true});
+
+  /// False for a test drive, which needs none.
+  final bool showConnection;
 
   /// False for a drive riders never see.
   final bool showRiders;
@@ -875,7 +879,7 @@ class StatusDash extends StatelessWidget {
         null,
         status.location ? l.roadDashLocationOk : l.roadDashLocationWaiting,
       ),
-      (
+      if (showConnection) (
         const Key('dash-connection'),
         status.connection,
         Icons.signal_cellular_alt,

@@ -53,6 +53,7 @@ accept `http://`.
 | `lib/src/shift/` | Staff sign-in, check-in, takeover, checklists, crew mode, end of shift (Supabase RPCs) |
 | `lib/src/messages/` | Messages between the office, the crew and the riders: notices with push, telling riders about a delay, notes to the office |
 | `lib/src/recording/` | Recording a route's line by driving it once |
+| `lib/src/test_drive/` | Test drives: record any drive with its stops, then drive or play it as a test |
 | `packages/buspilot_ble_scanner/` | Native BLE scanner plugin |
 | `packages/buspilot_battery/` | Native battery reader plugin (works in the background service too) |
 
@@ -74,6 +75,16 @@ adb shell cmd deviceidle tempwhitelist -d 600000 org.buspilot.vehicle   # lets a
 adb shell am start-service -n org.buspilot.vehicle/.CarStandInService   # the car shows Crew
 adb shell am stopservice -n org.buspilot.vehicle/.CarStandInService     # no longer
 ```
+
+### Test drives
+
+To test or show Crew anywhere, without a route from the office (vehicle-app#259): menu, **Test drives**, on Android phones while no shift runs.
+
+- **Record:** drive any way once and tap **Stop here** while the bus stands. The first and the last stop come by themselves; names can be given afterwards.
+- **Drive it as a test**, or **let it play** without driving. The screens are those of a real trip, with a yellow "Test drive" bar on top.
+- Nothing leaves the phone: `TestDrive` (`lib/src/test_drive/test_drive.dart`) answers in place of the engine (`RoadApi`) and works out the stops with the same `TripFollower` as a real trip without signal. Recordings are files in the app's own storage, so they work without signal and stay until someone deletes them there.
+- A shift comes first: starting one ends a test, and finishes and keeps a recording.
+- `DriveService` (Kotlin) keeps the positions coming with the screen off, with a notification, only while recording or driving a test.
 
 ### Shifts
 

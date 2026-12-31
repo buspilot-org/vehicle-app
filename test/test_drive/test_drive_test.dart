@@ -96,7 +96,7 @@ void main() {
     bus.stand(5, positions.add);
     final trip = await tripOf(t);
     final started = trip.startedAt!;
-    expect(trip.stops[1].scheduledArrival!.difference(started).inSeconds, inInclusiveRange(20, 60));
+    expect(trip.stops[1].scheduledArrival!.difference(started).inSeconds, inInclusiveRange(20, 35));
     expect(trip.stops[1].arrivedAt!.isAfter(trip.stops[1].scheduledArrival!), isTrue);
     expect(trip.stops[2].eta!.isAfter(trip.stops[2].scheduledArrival!), isTrue);
     expect(trip.stops.every((s) => s.scheduledDeparture == null), isTrue, reason: 'nothing to wait for');

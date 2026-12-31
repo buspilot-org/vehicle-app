@@ -39,6 +39,9 @@ class DriveRecorder extends ChangeNotifier {
   double _stopAt = 0;
   DriveFix? _last;
 
+  /// Since when the bus stands; null while it drives or the speed is unknown.
+  DateTime? _standsSince;
+
   double get metres => _metres;
   int get stopCount => _stops.length;
   Duration get since => _clock().difference(startedAt);
@@ -52,6 +55,8 @@ class DriveRecorder extends ChangeNotifier {
   void add(DriveFix fix) {
     if ((fix.accuracy ?? 0) > worstAccuracy) return;
     _last = fix;
+    final kmh = fix.speedKmh;
+    _standsSince = kmh == null || kmh >= standingKmh ? null : _standsSince ?? fix.time;
     if (_points.isEmpty) {
       _addPoint(fix);
       _stops.add(0);
@@ -63,10 +68,10 @@ class DriveRecorder extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _addPoint(DriveFix fix) {
+  void _addPoint(DriveFix fix, {DateTime? at}) {
     if (_points.isNotEmpty) _metres += metresApart(_points.last, fix.point);
     _points.add(fix.point);
-    final t = fix.time.difference(startedAt);
+    final t = (at ?? fix.time).difference(startedAt);
     // The clock may be set back on the way.
     _times.add(_times.isNotEmpty && t < _times.last ? _times.last : t);
   }
@@ -75,7 +80,10 @@ class DriveRecorder extends ChangeNotifier {
     final last = _last;
     if (last == null || !located || drives) return StopMark.notStanding;
     if (_metres + metresApart(_points.last, last.point) - _stopAt < stopsApart) return StopMark.alreadyMarked;
-    if (metresApart(_points.last, last.point) > 1) _addPoint(last);
+    if (metresApart(_points.last, last.point) > 1) {
+      // The time of the stop is when the bus came, not when it was tapped.
+      _addPoint(last, at: _standsSince);
+    }
     _stops.add(_points.length - 1);
     _stopAt = _metres;
     notifyListeners();

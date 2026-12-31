@@ -118,6 +118,7 @@ void main() {
     expect(findText('Test drive'), findsOneWidget);
     expect(find.byType(OnRoadScreen), findsOneWidget);
     expect(find.byKey(const Key('dash-riders')), findsNothing);
+    expect(find.byKey(const Key('dash-connection')), findsNothing);
 
     bus.x = 0;
     bus.stand(3, send);

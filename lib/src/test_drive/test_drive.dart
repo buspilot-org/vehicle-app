@@ -132,12 +132,13 @@ class TestDrive extends ChangeNotifier implements RoadApi {
   /// moment the bus leaves; there are no departures to wait for.
   List<RoadStop> _stops() {
     final started = _startedAt;
-    final first = _planned(drive.stops.first.index);
+    // The next point is the first one after the wait at the first stop.
+    final first = _planned(1);
     final reached = _followed?.stops;
     var late = Duration.zero;
     final stops = <RoadStop>[];
     for (final (i, s) in drive.stops.indexed) {
-      final plan = started?.add(_planned(s.index) - first);
+      final plan = i == 0 ? started : started?.add(_planned(s.index) - first);
       final known = reached?[i];
       if (known != null && known.reached) {
         final at = known.arrivedAt ?? known.passedAt ?? known.departedAt;
@@ -198,6 +199,8 @@ class TestDrive extends ChangeNotifier implements RoadApi {
       final metres = metresApart(drive.points[i - 1], drive.points[i]);
       final slow = t.inMilliseconds == 0 || metres / (t.inMilliseconds / 1000) * 3.6 < standingKmh;
       if (slow && t > _longestWait) t = _longestWait;
+      // [_waitAtStart] is enough at the first stop.
+      if (i == 1 && slow) t = _step;
       // Marked stops are stood at, also by a drive that hardly did.
       if (stops.contains(i - 1) && t < _longestWait) t = _longestWait;
       out.add(out.last + t);

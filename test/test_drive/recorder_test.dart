@@ -11,6 +11,12 @@ import '../helpers/drive_fakes.dart';
 
 /// Recording a drive with its stops, and keeping it (vehicle-app#259).
 void main() {
+  test('a stop has the time the bus came to it, not that of the tap', () {
+    final d = recordedOutAndBack();
+    // 8 s at the first stop, 30 s of driving, then 20 s standing before the tap.
+    expect(d.times[d.stops[1].index].inSeconds, inInclusiveRange(37, 41));
+  });
+
   test('the first and the last stop come by themselves, the marked ones between', () {
     final d = recordedOutAndBack();
     expect(d.stops, hasLength(4));
