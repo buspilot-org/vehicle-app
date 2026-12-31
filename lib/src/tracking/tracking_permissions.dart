@@ -79,6 +79,15 @@ class TrackingPermissions {
 
   Future<void> requestNotifications() => _request(Permission.notification);
 
+  /// For what works without notifications, too: asks until the first refusal
+  /// and never opens the settings. Android stops asking after the second
+  /// refusal, and a shift needs them: that question is left for the shift.
+  Future<void> offerNotifications() async {
+    const p = Permission.notification;
+    if (await p.isGranted || await p.shouldShowRequestRationale) return;
+    await p.request();
+  }
+
   /// "While using the app" (precise).
   Future<void> requestLocation() => _request(Permission.location);
 

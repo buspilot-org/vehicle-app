@@ -12,11 +12,14 @@ import 'package:buspilot_vehicle/src/test_drive/drive_fix.dart';
 import 'package:buspilot_vehicle/src/test_drive/record_drive_page.dart';
 import 'package:buspilot_vehicle/src/test_drive/test_drives.dart';
 import 'package:buspilot_vehicle/src/test_drive/test_drives_page.dart';
+import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
 import 'package:buspilot_vehicle/src/update/app_version.dart';
 import 'package:buspilot_vehicle/src/update/update_gate.dart';
 import 'package:buspilot_vehicle/src/update/update_required_screen.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart' show PermissionStatus;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -33,6 +36,34 @@ class _TooOld implements AppVersionPolicy {
 
   @override
   void close() {}
+}
+
+/// Location allowed; [notifications] as given, and [answer] when asked.
+class _Notifications extends TrackingPermissions {
+  _Notifications(this.notifications, {this.answer = PermissionStatus.granted, this.fails = false});
+
+  PermissionStatus notifications;
+  final PermissionStatus answer;
+  final bool fails;
+  int asked = 0;
+
+  @override
+  Future<PermissionState> check() async => PermissionState(
+    notifications: notifications,
+    location: PermissionStatus.granted,
+    locationAlways: PermissionStatus.denied,
+    activityRecognition: PermissionStatus.denied,
+    locationServiceOn: true,
+    batteryOptimizationOff: false,
+    bluetooth: PermissionStatus.denied,
+  );
+
+  @override
+  Future<void> offerNotifications() async {
+    asked++;
+    if (fails) throw PlatformException(code: 'busy');
+    notifications = answer;
+  }
 }
 
 /// From the menu: record a drive, name it, drive it as a test
@@ -58,7 +89,7 @@ void main() {
 
   void send(DriveFix f) => positions.add({'lat': f.point.lat, 'lon': f.point.lon, 'accuracy': f.accuracy, 'speedKmh': f.speedKmh});
 
-  Future<void> pumpHome(WidgetTester tester, {Locale locale = const Locale('en'), double textScale = 1, SetupPayload setup = testSetup, CrewMessages? messages}) async {
+  Future<void> pumpHome(WidgetTester tester, {Locale locale = const Locale('en'), double textScale = 1, SetupPayload setup = testSetup, CrewMessages? messages, TrackingPermissions permissions = const GrantedPermissions()}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -74,7 +105,7 @@ void main() {
     });
     await tester.pumpWidget(
       localizedApp(
-        ShiftHome(controller: controller, trip: trip, testDrives: drives, permissions: const GrantedPermissions()),
+        ShiftHome(controller: controller, trip: trip, testDrives: drives, permissions: permissions),
         branded: true,
         locale: locale,
       ),
@@ -91,6 +122,47 @@ void main() {
   }
 
   bool enabled(WidgetTester tester, String key) => tester.widget<ButtonStyleButton>(find.byKey(Key(key))).enabled;
+
+  // vehicle-app#277
+  for (final (name, permissions, asked) in [
+    ('allowed when asked', _Notifications(PermissionStatus.denied), 1),
+    ('refused', _Notifications(PermissionStatus.denied, answer: PermissionStatus.denied), 1),
+    ('failing', _Notifications(PermissionStatus.denied, fails: true), 1),
+    ('allowed before', _Notifications(PermissionStatus.granted), 0),
+  ]) {
+    testWidgets('notifications $name: asked $asked times, and it records', (tester) async {
+      await pumpHome(tester, permissions: permissions);
+      await openPage(tester);
+      expect(permissions.asked, 0, reason: 'not before the start');
+      await tester.tap(find.byKey(const Key('test-drive-record')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(permissions.asked, asked);
+      expect(find.byType(RecordDrivePage), findsOneWidget);
+      expect(drives.recorder, isNotNull);
+    });
+  }
+
+  testWidgets('driving a recording as a test asks for notifications too', (tester) async {
+    final permissions = _Notifications(PermissionStatus.granted);
+    await pumpHome(tester, permissions: permissions);
+    await openPage(tester);
+    await tester.tap(find.byKey(const Key('test-drive-record')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    bus.stand(3, send);
+    bus.driveTo(600, 0, send);
+    bus.stand(3, send);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('test-drive-finish')));
+    await tester.pumpAndSettle();
+
+    permissions.notifications = PermissionStatus.denied;
+    await tester.tap(find.byKey(const Key('test-drive-again')));
+    await tester.pumpAndSettle();
+    expect(permissions.asked, 1);
+    expect(find.byType(OnRoadScreen), findsOneWidget);
+  });
 
   testWidgets('record, mark, finish, name a stop, drive it as a test, end it', (tester) async {
     await pumpHome(tester);
