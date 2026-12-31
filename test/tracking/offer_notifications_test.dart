@@ -2,8 +2,8 @@ import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Android's side of permission_handler: it shows its question until the
-/// second refusal, and says "denied" before the first one and after both.
+/// Android's side of permission_handler: the status is "denied" whenever it is
+/// not allowed; the rationale flag is true only after exactly one refusal.
 class _Android {
   _Android({this.granted = false, this.refusals = 0});
 
