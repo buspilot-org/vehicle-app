@@ -5726,7 +5726,7 @@ abstract class AppLocalizations {
   /// No description provided for @carDemoNotYet.
   ///
   /// In en, this message translates to:
-  /// **'Buspilot is still getting ready. Please try again in a moment.'**
+  /// **'Buspilot is getting ready. The demo drive starts right after.'**
   String get carDemoNotYet;
 }
 

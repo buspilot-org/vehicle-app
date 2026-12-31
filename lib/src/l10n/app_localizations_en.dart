@@ -3350,5 +3350,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get carDemoNotYet =>
-      'Buspilot is still getting ready. Please try again in a moment.';
+      'Buspilot is getting ready. The demo drive starts right after.';
 }

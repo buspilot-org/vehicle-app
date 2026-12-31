@@ -45,27 +45,24 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     private var trip: CarTrip? = null
     private var noted: Pair<String, String>? = null
 
-    /** The car ended the guidance (another app guides now); until the driver goes on, or the trip ends. */
-    var paused = false
-        private set
-
-    /** Google Maps leads back to the route now (vehicle-app#257). */
-    private var withMaps = false
-
-    /** [paused] because the bus is back on the route while Google Maps may still guide. */
-    var back = false
-        private set
+    /** Held back while another app guides. */
+    private val hold = CarPause()
+    val paused get() = hold.paused
+    val back get() = hold.back
 
     init {
         nav.setNavigationManagerCallback(this)
     }
 
     fun show(t: CarTrip?) {
-        val same = t?.trip == trip?.trip
-        if (!same) forgetPause()
-        val wasOff = same && trip?.offRoute == true
         trip = t
-        if (t != null && wasOff && !t.offRoute) comeBack(t)
+        val say = hold.now(t?.trip, offRoute = t?.offRoute == true, guiding = t?.guiding == true)
+        if (!hold.back) notifications.cancel(ID_BACK)
+        if (t != null && say != CarPause.Say.NOTHING) {
+            // Google Maps may be in front, and is not cut off: a notification then.
+            if (say == CarPause.Say.BACK || !noteBack(t)) CarToast.makeText(car, t.label("back"), CarToast.LENGTH_LONG).show()
+            changed()
+        }
         if (t == null || !t.guiding) return stop()
         if (paused) return
         if (!guiding) {
@@ -76,31 +73,10 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
         tell(t)
     }
 
-    /** The driver has asked Google Maps for the way back. */
-    fun leftToMaps() {
-        withMaps = true
-    }
-
-    /** Google Maps is not cut off: the driver says when Crew goes on. */
-    private fun comeBack(t: CarTrip) {
-        val maps = withMaps
-        withMaps = false
-        if (!maps || !noteBack(t)) CarToast.makeText(car, t.label("back"), CarToast.LENGTH_LONG).show()
-        if (!maps) return
-        paused = true
-        back = true
-        changed()
-    }
-
-    private fun forgetPause() {
-        paused = false
-        withMaps = false
-        back = false
-        notifications.cancel(ID_BACK)
-    }
+    fun mapsOpened() = hold.mapsOpened()
 
     fun goOn() {
-        forgetPause()
+        hold.goOn()
         show(trip)
         changed()
     }
@@ -108,7 +84,7 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     override fun onStopNavigation() {
         if (!guiding) return
         guiding = false
-        paused = true
+        hold.otherAppGuides()
         forgetNote()
         changed()
     }
@@ -117,7 +93,7 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     override fun onAutoDriveEnabled() = startDemo()
 
     fun startDemo() = CarTripFeed.startDemo { why ->
-        CarToast.makeText(car, why, CarToast.LENGTH_LONG).show()
+        CarToast.makeText(car, why ?: car.getString(R.string.demo_failed), CarToast.LENGTH_LONG).show()
     }
 
     private fun stop() {
@@ -130,7 +106,7 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     fun close() {
         stop()
         forgetNote()
-        forgetPause()
+        notifications.cancel(ID_BACK)
         nav.clearNavigationManagerCallback()
     }
 

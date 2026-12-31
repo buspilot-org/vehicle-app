@@ -84,19 +84,25 @@ object CarTripFeed {
                 val tell = onChange ?: return@setMethodCallHandler
                 now = CarTrip(call.arguments as Map<*, *>)
                 tell()
+                if (demoWanted) startDemo {}
             } else {
                 result.notImplemented()
             }
         }
     }
 
-    /** Plays the demo drive (vehicle-app#257); [no] says why it cannot. */
-    fun startDemo(no: (String) -> Unit) {
+    /** Asked for before Dart was there. */
+    private var demoWanted = false
+
+    /** Plays the demo drive (vehicle-app#257); [no] says why it cannot, null when nobody knows. */
+    fun startDemo(no: (String?) -> Unit) {
         val unknown = { why: String ->
             Log.w("CrewCar", "demo drive: $why")
-            no(now?.label("demoNot")?.ifEmpty { null } ?: "Buspilot")
+            no(null)
         }
-        val to = channel ?: return unknown("no engine")
+        val to = channel
+        demoWanted = to == null
+        if (to == null) return
         to.invokeMethod(
             "startDemo", null,
             object : MethodChannel.Result {
@@ -117,6 +123,7 @@ object CarTripFeed {
     /** The car or the engine is gone, and with it what was known. */
     fun ended() {
         now = null
+        demoWanted = false
         onChange?.invoke()
     }
 

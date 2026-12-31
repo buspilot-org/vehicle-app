@@ -266,6 +266,13 @@ void main() {
     expect(last()['offRoute'], isFalse);
   });
 
+  testWidgets('a trip that ended off the route: no way back', (tester) async {
+    roadApi.tripNow = demoTrip(located: true, offRoute: true, status: 'completed');
+    await show(tester);
+    expect(last()['wayBack'], isNull);
+    expect(last()['offRoute'], isNot(true));
+  });
+
   testWidgets('off the route towards a stop without a place: no way back', (tester) async {
     roadApi.tripNow = demoTrip(offRoute: true);
     await show(tester);
@@ -394,9 +401,15 @@ void main() {
       expect(ended, isTrue);
     });
 
-    testWidgets('says why it cannot start', (tester) async {
+    testWidgets('asked for too early: starts as soon as it can', (tester) async {
       final s = alone(tester, loaded: false);
-      expect(s.startDemo(), 'Buspilot is still getting ready. Please try again in a moment.');
+      expect(s.startDemo(), 'Buspilot is getting ready. The demo drive starts right after.');
+      s.follow(null, loaded: true);
+      await seconds(tester, 1);
+      expect(last()['demo'], 'end', reason: 'as promised');
+    });
+
+    testWidgets('says why it cannot start during a shift', (tester) async {
       final inShift = await show(tester);
       expect(last()['demo'], isNull);
       expect(inShift.startDemo(), 'The demo drive works only while no shift or test drive is on.');

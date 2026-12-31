@@ -55,6 +55,9 @@ class CarTripShow {
   (TestDrive, RoadController)? _demo;
   Timer? _demoEnds;
 
+  /// Asked for while Crew was still reading the shift.
+  bool _demoWanted = false;
+
   /// The last stop stays in view for this long.
   static const _demoStays = Duration(seconds: 20);
 
@@ -64,7 +67,8 @@ class CarTripShow {
     if (_disposed || !shown.value || _demo != null) return null;
     final l = _texts();
     final c = _trip?.controller;
-    if (!_loaded || c?.phase == ShiftPhase.loading) return l.carDemoNotYet;
+    _demoWanted = !_loaded || c?.phase == ShiftPhase.loading;
+    if (_demoWanted) return l.carDemoNotYet;
     if (_trip?.road != null || c?.phase == ShiftPhase.inShift) return l.carDemoNotNow;
     final drive = TestDrive.played(demoDrive(l.localeName), clock: _now, underWay: true);
     final road = RoadController(
@@ -140,6 +144,7 @@ class CarTripShow {
     if (!shown.value) {
       _own.want(false);
       _dropDemo();
+      _demoWanted = false;
     }
     _show();
   }
@@ -148,6 +153,10 @@ class CarTripShow {
     if (_disposed || !shown.value) return;
     final l = _texts();
     final trip = _trip;
+    if (_demoWanted && _loaded && trip?.controller.phase != ShiftPhase.loading) {
+      startDemo();
+      if (_demo != null) return;
+    }
     // What is real comes first.
     if (trip?.road != null || trip?.controller.phase == ShiftPhase.inShift) _dropDemo();
     final demo = _demo;

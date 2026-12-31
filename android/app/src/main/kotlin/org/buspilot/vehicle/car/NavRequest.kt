@@ -20,7 +20,7 @@ object NavRequest {
     /** "lat,lon", a name or an address for the map app; null when there is nothing to use. */
     fun destination(uri: String?): String? {
         if (uri == null || !isOne(uri)) return null
-        val rest = uri.substringAfter(':').substringBefore('#')
+        val rest = uri.take(4_000).substringAfter(':').substringBefore('#')
         val asked = rest.substringAfter('?', "").split('&').firstOrNull { it.startsWith("q=") }?.substring(2)
         val q = asked?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
             ?.filterNot(Char::isISOControl)?.trim()?.take(200)

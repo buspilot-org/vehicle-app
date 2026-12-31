@@ -21,7 +21,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
     private val map = CarMap(carContext, lifecycle)
     private val icons = CarIcons(carContext)
     private val guide = CarGuide(carContext, icons) { invalidate() }
-    private val other = OtherPlace(carContext)
+    private val other = OtherPlace(carContext, guide::mapsOpened)
     private val main = Handler(Looper.getMainLooper())
 
     /** What the template says, to send a new one only when it changes. */
@@ -59,10 +59,6 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         if (guide.paused) guide.goOn()
     }
 
-    private fun wayBack(to: String) {
-        if (other.openMaps(to)) guide.leftToMaps()
-    }
-
     override fun onDestroy(owner: LifecycleOwner) {
         if (CarTripFeed.onChange === onChange) CarTripFeed.onChange = null
         guide.close()
@@ -85,7 +81,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
             strip.addAction(action(t.label("goOn")) { guide.goOn() })
         }
         val back = t?.wayBack
-        if (back != null && GoogleMaps.allowed(carContext)) strip.addAction(action(t.label("wayBack")) { wayBack(back) })
+        if (back != null && GoogleMaps.allowed(carContext)) strip.addAction(action(t.label("wayBack")) { other.openMaps(back) })
         when (t?.demo) {
             // The car itself says that it works only while parked.
             "start" -> strip.addAction(Action.Builder().setTitle(t.label("demoStart")).setOnClickListener(ParkedOnlyOnClickListener.create(guide::startDemo)).build())

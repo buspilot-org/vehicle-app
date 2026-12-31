@@ -1106,5 +1106,5 @@
   "carDemo": "Demo drive",
   "carDemoEnd": "End demo",
   "carDemoNotNow": "The demo drive works only while no shift or test drive is on.",
-  "carDemoNotYet": "Buspilot is still getting ready. Please try again in a moment."
+  "carDemoNotYet": "Buspilot is getting ready. The demo drive starts right after."
 }

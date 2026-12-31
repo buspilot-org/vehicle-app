@@ -4,5 +4,8 @@
     <string name="other_place_text">ほかの場所へは Google マップが使えます</string>
     <string name="other_place_close">閉じる</string>
     <string name="google_maps">Google マップ</string>
-    <string name="google_maps_on_phone">スマホで Google マップを開いてください</string>
+    <string name="google_maps_for_cars">Google マップは乗用車向けの道を案内します。高さや幅の制限に注意してください。</string>
+    <string name="google_maps_not_opened">Google マップを開けませんでした。停車してから、スマホで開いてください。</string>
+    <string name="google_maps_missing">このスマホには Google マップがありません。</string>
+    <string name="demo_failed">デモ走行を始められませんでした。Buspilot Crewをもう一度開いてください。</string>
 </resources>

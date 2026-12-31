@@ -6,5 +6,8 @@
     <string name="other_place_text">Google Maps can take you to other places</string>
     <string name="other_place_close">Close</string>
     <string name="google_maps">Google Maps</string>
-    <string name="google_maps_on_phone">Open Google Maps on the phone</string>
+    <string name="google_maps_for_cars">Google Maps plans for cars. Watch height and width limits.</string>
+    <string name="google_maps_not_opened">Google Maps did not open. Once you have stopped, open it on the phone.</string>
+    <string name="google_maps_missing">Google Maps is not on this phone.</string>
+    <string name="demo_failed">The demo drive did not start. Please open Buspilot Crew again.</string>
 </resources>

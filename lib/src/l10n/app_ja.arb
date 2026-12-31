@@ -953,11 +953,11 @@
   "carGoOn": "続ける",
   "carAboutMap": "地図について",
   "carChannel": "車の画面の運行案内",
-  "carWayBack": "戻り道",
+  "carWayBack": "ルートへ戻る",
   "carBack": "ルートに戻りました",
   "carBackHint": "タップするとBuspilotの案内を続けます",
   "carDemo": "デモ走行",
   "carDemoEnd": "デモを終える",
   "carDemoNotNow": "勤務中や試走中は、デモ走行を使えません。",
-  "carDemoNotYet": "準備しています。少し待ってから、もう一度押してください。"
+  "carDemoNotYet": "準備しています。このあとデモ走行が始まります。"
 }

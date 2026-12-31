@@ -93,13 +93,14 @@ shift and checklists stay on the phone.
   recorded drive with poor GPS can show one too many.
 - **Off the route** (vehicle-app#257), **Way back** opens Google Maps on the phone, to the stop the bus goes to
   next; Crew does not know the roads. Back on the route Crew says so and waits for a tap, so that it does not
-  cut Google Maps off; without Google Maps it goes on by itself.
+  cut Google Maps off; without Google Maps it goes on by itself. `CarPause.kt` decides this. Google Maps plans for
+  cars, so the car says to watch height and width limits, as the phone does.
 - **Another place asked for** ("navigate to …", by voice or from another app): a message says that Crew only
   guides along the trip, with a button for Google Maps on the phone. The trip goes on. `OtherPlace.kt` has the
   message, `NavRequest.kt` reads the request (test: `cd android && ./gradlew :app:testDebugUnitTest --tests
-  '*NavRequestTest'`; the pull request check does not run it). The few texts Android itself shows are in
+  'org.buspilot.vehicle.car.*'`; the pull request check does not run it). The few texts Android itself shows are in
   `res/values*/strings.xml`.
-- **Demo drive** (vehicle-app#257): on the car's screen while no shift is on, also without a sign-in or signal. It
+- **Demo drive** (vehicle-app#257): on the car's screen before a shift, also without a sign-in or signal. It
   plays the sample trip in `demo_drive.dart`, marked "Demo drive"; a shift ends it. Android Auto lets it start
   only while parked and says so otherwise. Google's own test starts it too:
   `adb shell dumpsys activity service <app ID>/org.buspilot.vehicle.car.CrewCarAppService AUTO_DRIVE`.

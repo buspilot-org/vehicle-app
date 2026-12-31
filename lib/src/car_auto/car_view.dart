@@ -90,7 +90,7 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
       : l.roadPlannedArrival(planTime(comes));
 
   final driving = view.ring == RingMode.driving;
-  final lost = trip.offRoute && view.onTheWay;
+  final lost = trip.offRoute && view.onTheWay && !trip.over;
   final ahead = !driving || lost || bus == null ? null : along?.ahead(bus, index, heading: heading);
   final metres = ahead?.metres;
   // As planned, like the texts; the expected time only where there is no plan.
@@ -172,7 +172,6 @@ Map<String, Object?> _fixed(AppLocalizations l) => {
     'backHint': l.carBackHint,
     'demoStart': l.carDemo,
     'demoEnd': l.carDemoEnd,
-    'demoNot': l.carDemoNotYet,
   },
 };
 

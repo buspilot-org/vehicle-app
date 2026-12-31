@@ -23,7 +23,8 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DeviceChannel.screenOpened(this)
-        if (savedInstanceState == null) askedForAPlace(intent)
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !again) askedForAPlace(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -39,7 +40,7 @@ class MainActivity : FlutterActivity() {
             .setTitle(R.string.other_place_title)
             .setNegativeButton(R.string.other_place_close, null)
         if (GoogleMaps.allowed(this)) {
-            dialog.setMessage(R.string.other_place_text)
+            dialog.setMessage(getString(R.string.other_place_text) + "\n" + getString(R.string.google_maps_for_cars))
                 .setPositiveButton(R.string.google_maps) { _, _ -> GoogleMaps.open(this, to) }
         }
         dialog.show()

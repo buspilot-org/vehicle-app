@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.Display
 import android.widget.Toast
@@ -19,23 +21,55 @@ object GoogleMaps {
     /** Not on a phone that is held in Crew. */
     fun allowed(context: Context) = KioskController.lockTaskState(context) == "none"
 
+    /** Android may keep the phone's screen from opening, without a word. */
+    private const val STARTS_WITHIN = 5_000L
+    private const val ASKED = "asked"
+
+    private val main = Handler(Looper.getMainLooper())
+    private var asked = 0
+    private var done: ((Int?) -> Unit)? = null
+
     /**
      * Starts it on the phone, with [to] ("lat,lon", a name, an address) or,
      * without it, just its map; the car shows its guidance after a tap on its
      * icon there. Never through the car (startCarApp): Android Auto sends that
      * to the navigation app used last, which is Crew itself.
+     *
+     * [then] hears once whether it opened: null, or the text that says why not.
      */
-    fun open(context: Context, to: String?): Boolean {
+    fun open(context: Context, to: String?, then: (Int?) -> Unit = {}) {
         val app = context.applicationContext
-        val open = Intent(app, GoogleMapsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val id = ++asked
+        done = then
+        if (!allowed(app)) return tell(id, R.string.google_maps_not_opened)
+        // A new one, also when an older one still waits for the phone to be unlocked.
+        val open = Intent(app, GoogleMapsActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(ASKED, id)
         if (to != null) open.data = Uri.parse("google.navigation:q=" + Uri.encode(to, ","))
-        return allowed(app) && try {
-            app.startActivity(open, ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle())
-            true
+        val phone = if (Build.VERSION.SDK_INT >= 26) ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle() else null
+        main.removeCallbacksAndMessages(null)
+        main.postDelayed({ tell(id, R.string.google_maps_not_opened) }, STARTS_WITHIN)
+        try {
+            app.startActivity(open, phone)
         } catch (e: Exception) {
             Log.w("CrewCar", "Google Maps not opened", e)
-            false
+            tell(id, R.string.google_maps_not_opened)
         }
+    }
+
+    /** The phone's screen came up; unlocking it may take a while. */
+    internal fun started(activity: Intent) {
+        if (activity.getIntExtra(ASKED, 0) == asked) main.removeCallbacksAndMessages(null)
+    }
+
+    internal fun ended(activity: Intent, why: Int?) = tell(activity.getIntExtra(ASKED, 0), why)
+
+    private fun tell(id: Int, why: Int?) {
+        if (id != asked) return
+        main.removeCallbacksAndMessages(null)
+        val then = done ?: return
+        done = null
+        then(why)
     }
 }
 
@@ -49,6 +83,7 @@ class GoogleMapsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        GoogleMaps.started(intent)
         if (Build.VERSION.SDK_INT >= 27) {
             setTurnScreenOn(true)
             setShowWhenLocked(true)
@@ -65,20 +100,32 @@ class GoogleMapsActivity : Activity() {
             this,
             object : KeyguardManager.KeyguardDismissCallback() {
                 override fun onDismissSucceeded() = go()
-                override fun onDismissCancelled() = finish()
-                override fun onDismissError() = finish()
+                override fun onDismissCancelled() = end(R.string.google_maps_not_opened)
+                override fun onDismissError() = end(R.string.google_maps_not_opened)
             },
         )
     }
 
     private fun go() {
-        try {
+        val why = try {
             startActivity(Intent(Intent.ACTION_VIEW, intent.data ?: Uri.parse("geo:0,0")).setPackage("com.google.android.apps.maps").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            null
         } catch (e: Exception) {
-            // Not on this phone.
             Log.w("CrewCar", "Google Maps not opened", e)
-            Toast.makeText(applicationContext, R.string.google_maps_on_phone, Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, R.string.google_maps_missing, Toast.LENGTH_LONG).show()
+            R.string.google_maps_missing
         }
+        end(why)
+    }
+
+    private fun end(why: Int?) {
+        GoogleMaps.ended(intent, why)
         finish()
+    }
+
+    override fun onDestroy() {
+        // Closed before it was unlocked.
+        if (isFinishing) GoogleMaps.ended(intent, R.string.google_maps_not_opened)
+        super.onDestroy()
     }
 }

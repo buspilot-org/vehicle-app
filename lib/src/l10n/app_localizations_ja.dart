@@ -3109,7 +3109,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carChannel => '車の画面の運行案内';
 
   @override
-  String get carWayBack => '戻り道';
+  String get carWayBack => 'ルートへ戻る';
 
   @override
   String get carBack => 'ルートに戻りました';
@@ -3127,5 +3127,5 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carDemoNotNow => '勤務中や試走中は、デモ走行を使えません。';
 
   @override
-  String get carDemoNotYet => '準備しています。少し待ってから、もう一度押してください。';
+  String get carDemoNotYet => '準備しています。このあとデモ走行が始まります。';
 }

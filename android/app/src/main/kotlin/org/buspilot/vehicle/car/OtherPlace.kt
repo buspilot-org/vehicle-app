@@ -15,7 +15,7 @@ import org.buspilot.vehicle.R
  * (vehicle-app#257): Crew guides along the trip only, and offers Google Maps
  * on the phone. The trip goes on, and nothing is passed on by itself.
  */
-class OtherPlace(private val car: CarContext) {
+class OtherPlace(private val car: CarContext, private val mapsOpened: () -> Unit) {
     private class Asked(val to: String?) {
         val at = SystemClock.elapsedRealtime()
         var said = false
@@ -58,10 +58,10 @@ class OtherPlace(private val car: CarContext) {
         if (narrow) sayShort(request)
     }
 
-    fun openMaps(to: String?): Boolean {
-        if (GoogleMaps.open(car, to)) return true
-        CarToast.makeText(car, R.string.google_maps_on_phone, CarToast.LENGTH_LONG).show()
-        return false
+    /** Its ways are for cars: a large bus may not fit. */
+    fun openMaps(to: String?) = GoogleMaps.open(car, to) { why ->
+        if (why == null) mapsOpened()
+        CarToast.makeText(car, why ?: R.string.google_maps_for_cars, CarToast.LENGTH_LONG).show()
     }
 
     private fun sayShort(request: Asked) {
