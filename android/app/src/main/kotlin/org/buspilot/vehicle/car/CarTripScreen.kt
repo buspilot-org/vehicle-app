@@ -1,5 +1,7 @@
 package org.buspilot.vehicle.car
 
+import android.os.Handler
+import android.os.Looper
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
@@ -19,6 +21,8 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
     private val map = CarMap(carContext, lifecycle)
     private val icons = CarIcons(carContext)
     private val guide = CarGuide(carContext, icons) { invalidate() }
+    private val other = OtherPlace(carContext)
+    private val main = Handler(Looper.getMainLooper())
 
     /** What the template says, to send a new one only when it changes. */
     private var said: List<Any?>? = null
@@ -35,13 +39,29 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         val t = CarTripFeed.now
         map.show(t)
         guide.show(t)
-        val say = t?.run { listOf(title, text, (turns.firstOrNull()?.metres ?: metres)?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, turns.map { it.kind }, stop, guiding) }
+        val say = t?.run { listOf(title, text, (turns.firstOrNull()?.metres ?: metres)?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, turns.map { it.kind }, stop, guiding, wayBack, demo) }
         if (say == said && t != null) return
         said = say
         invalidate()
     }
 
     fun darkChanged() = map.darkChanged()
+
+    /** Another place, asked for by voice or from another app. */
+    fun askedFor(uri: String?) {
+        other.ask(uri)
+        // Only this screen can show the message.
+        screenManager.popToRoot()
+        invalidate()
+    }
+
+    fun goOn() {
+        if (guide.paused) guide.goOn()
+    }
+
+    private fun wayBack(to: String) {
+        if (other.openMaps(to)) guide.leftToMaps()
+    }
 
     override fun onDestroy(owner: LifecycleOwner) {
         if (CarTripFeed.onChange === onChange) CarTripFeed.onChange = null
@@ -50,18 +70,26 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
 
     override fun onGetTemplate(): Template {
         val t = CarTripFeed.now
+        if (other.waiting) main.post { other.tell(guiding = t?.guiding == true) }
         val b = NavigationTemplate.Builder()
         val metres = t?.metres
         val paused = guide.paused && t?.guiding == true
         when {
             t == null -> b.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
-            paused -> b.setNavigationInfo(message(t.label("paused"), t.stop.ifEmpty { t.title }))
+            paused -> b.setNavigationInfo(message(t.label(if (guide.back) "back" else "paused"), t.stop.ifEmpty { t.title }))
             metres != null -> b.setNavigationInfo(routing(t, metres))
             else -> b.setNavigationInfo(message(t.title, t.text))
         }
         val strip = ActionStrip.Builder()
         if (t != null && paused) {
-            strip.addAction(Action.Builder().setTitle(t.label("goOn")).setOnClickListener { guide.goOn() }.build())
+            strip.addAction(action(t.label("goOn")) { guide.goOn() })
+        }
+        val back = t?.wayBack
+        if (back != null && GoogleMaps.allowed(carContext)) strip.addAction(action(t.label("wayBack")) { wayBack(back) })
+        when (t?.demo) {
+            // The car itself says that it works only while parked.
+            "start" -> strip.addAction(Action.Builder().setTitle(t.label("demoStart")).setOnClickListener(ParkedOnlyOnClickListener.create(guide::startDemo)).build())
+            "end" -> strip.addAction(action(t.label("demoEnd"), CarTripFeed::endDemo))
         }
         strip.addAction(
             Action.Builder().setIcon(icon(R.drawable.car_info))
@@ -90,6 +118,8 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
 
     private fun message(title: String, text: String) =
         MessageInfo.Builder(title.ifEmpty { "Buspilot" }).apply { if (text.isNotEmpty()) setText(text) }.build()
+
+    private fun action(title: String, run: () -> Unit) = Action.Builder().setTitle(title).setOnClickListener(run).build()
 
     private fun icon(id: Int) = icons.of(id)
 

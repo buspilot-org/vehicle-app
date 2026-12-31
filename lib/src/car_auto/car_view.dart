@@ -31,7 +31,8 @@ enum CarIdle {
 /// What `CarTrip.kt` reads: the texts and the map of the car's screen
 /// (vehicle-app#255). Calm: planned times, no countdown, no lateness. The car
 /// cuts a title to one short line; the text under it wraps.
-/// [bus] is where this phone is, when it is the one in the bus.
+/// [bus] is where this phone is, when it is the one in the bus. Before a
+/// shift, the demo drive is offered (vehicle-app#257).
 Map<String, Object?> carIdleView(CarIdle why, AppLocalizations l, {GeoPoint? bus}) => {
   ..._fixed(l),
   'title': switch (why) {
@@ -46,6 +47,7 @@ Map<String, Object?> carIdleView(CarIdle why, AppLocalizations l, {GeoPoint? bus
     CarIdle.noTrip => l.carNoTripHint,
     CarIdle.sendsOnly => l.carSendsOnlyHint,
   },
+  if (why == CarIdle.noShift) 'demo': 'start',
   if (bus != null) ...{'lat': bus.lat, 'lon': bus.lon},
 };
 
@@ -66,8 +68,9 @@ class CarLine {
 }
 
 /// [own] is where this phone is, when it is the one in the bus; else the
-/// trip's own place counts.
-Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPoint? own, double? heading, AlongLine? along, CarLine? line, bool test = false}) {
+/// trip's own place counts. [mark] says that no real trip runs; [demo] is the
+/// demo drive.
+Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPoint? own, double? heading, AlongLine? along, CarLine? line, String? mark, bool demo = false}) {
   final view = road.view!;
   final trip = view.trip;
   final lang = l.localeName;
@@ -93,6 +96,10 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
   // As planned, like the texts; the expected time only where there is no plan.
   final arrives = comes ?? stop?.eta;
 
+  // Back to the stop the bus goes to next, with a map app: Crew does not know
+  // the roads.
+  final back = lost ? stop?.location : null;
+
   final (title, text) = switch (view.ring) {
     _ when lost => (l.carOffRoute, name),
     RingMode.toFirstStop => (name, [l.roadToFirstStop, if (view.departsAt != null) l.roadDeparts(planTime(view.departsAt!))].join(' · ')),
@@ -107,12 +114,12 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
   final framed = d.framed;
   final under = [name, if (time.isNotEmpty) time].join(' · ');
   // Whoever looks at the screen must see that no real trip runs.
-  String mark(String s) => test ? [l.testDriveOn, if (s.isNotEmpty) s].join(' · ') : s;
+  String marked(String s) => [?mark, if (s.isNotEmpty) s].join(' · ');
   return {
     ..._fixed(l),
     'trip': trip.id,
     'title': title,
-    'text': mark(text),
+    'text': marked(text),
     if (ahead != null && arrives != null) ...{
       'metres': metres,
       'arrives': arrives.millisecondsSinceEpoch,
@@ -122,10 +129,13 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
           if (i == 0 || t.at - ahead.turns.first.at < _atOnce) {'metres': t.at, 'kind': t.kind.name, 'text': _turnText(t.kind, l), 'soon': _soon(t, l)},
       ],
     },
-    'stop': driving ? mark(under) : '',
+    'stop': driving ? marked(under) : '',
     'stopName': name,
-    'stopUnderTurn': [if (time.isNotEmpty) time, if (test) l.testDriveOn, name].join(' · '),
+    'stopUnderTurn': [if (time.isNotEmpty) time, ?mark, name].join(' · '),
     'guiding': !trip.over && !lost && view.ring != RingMode.toFirstStop && view.ring != RingMode.lastStop,
+    'offRoute': lost,
+    if (back != null) 'wayBack': '${back.lat.toStringAsFixed(6)},${back.lon.toStringAsFixed(6)}',
+    if (demo) 'demo': 'end',
     if (d.line.length >= 2) 'line': (line ?? CarLine()).of(d),
     if (d.stops.isNotEmpty) 'stops': jsonEncode(roadStopsGeoJson(d)),
     if (bus != null) ...{'lat': bus.lat, 'lon': bus.lon, 'heading': ?heading},
@@ -152,7 +162,17 @@ String _turnText(TurnKind k, AppLocalizations l) => switch (k) {
 Map<String, Object?> _fixed(AppLocalizations l) => {
   'styleLight': mapStyleFor(l.localeName, Brightness.light),
   'styleDark': mapStyleFor(l.localeName, Brightness.dark),
-  'labels': {'paused': l.carPaused, 'goOn': l.carGoOn, 'aboutMap': l.carAboutMap, 'channel': l.carChannel},
+  'labels': {
+    'paused': l.carPaused,
+    'goOn': l.carGoOn,
+    'aboutMap': l.carAboutMap,
+    'channel': l.carChannel,
+    'wayBack': l.carWayBack,
+    'back': l.carBack,
+    'backHint': l.carBackHint,
+    'demoStart': l.carDemo,
+    'demoEnd': l.carDemoEnd,
+  },
 };
 
 List<double> _bounds(List<GeoPoint> points) {

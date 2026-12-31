@@ -29,6 +29,13 @@ class CarTrip(private val m: Map<*, *>) {
     val guiding = m["guiding"] == true
     val trip = m["trip"] as? String
 
+    /** Off the usual route; [wayBack] is where a map app should lead ("lat,lon"). */
+    val offRoute = m["offRoute"] == true
+    val wayBack = m["wayBack"] as? String
+
+    /** "start": the demo drive can be started; "end": it is on. */
+    val demo = m["demo"] as? String
+
     val line = m["line"] as? String
     val stops = m["stops"] as? String
     val lat = (m["lat"] as? Number)?.toDouble()
@@ -64,9 +71,12 @@ object CarTripFeed {
     var now: CarTrip? = null
         private set
     var onChange: (() -> Unit)? = null
+    private var channel: MethodChannel? = null
 
     fun register(engine: FlutterEngine) {
-        MethodChannel(engine.dartExecutor.binaryMessenger, NAME).setMethodCallHandler { call, result ->
+        val new = MethodChannel(engine.dartExecutor.binaryMessenger, NAME)
+        channel = new
+        new.setMethodCallHandler { call, result ->
             if (call.method == "show") {
                 result.success(null)
                 // On its way while the car was unplugged: old by the next time.
@@ -79,9 +89,34 @@ object CarTripFeed {
         }
     }
 
+    /** Plays the demo drive (vehicle-app#257); [no] says why it cannot, or null when Crew does not answer. */
+    fun startDemo(no: (String?) -> Unit) {
+        val to = channel ?: return no(null)
+        to.invokeMethod(
+            "startDemo", null,
+            object : MethodChannel.Result {
+                override fun success(result: Any?) {
+                    (result as? String)?.let(no)
+                }
+
+                override fun error(code: String, message: String?, details: Any?) = no(null)
+                override fun notImplemented() = no(null)
+            },
+        )
+    }
+
+    fun endDemo() {
+        channel?.invokeMethod("endDemo", null)
+    }
+
     /** The car or the engine is gone, and with it what was known. */
     fun ended() {
         now = null
         onChange?.invoke()
+    }
+
+    fun engineGone() {
+        channel = null
+        ended()
     }
 }

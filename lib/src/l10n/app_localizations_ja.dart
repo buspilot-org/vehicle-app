@@ -3107,4 +3107,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get carChannel => '車の画面の運行案内';
+
+  @override
+  String get carWayBack => '戻り道';
+
+  @override
+  String get carBack => 'ルートに戻りました';
+
+  @override
+  String get carBackHint => 'タップすると Buspilot の案内を続けます';
+
+  @override
+  String get carDemo => 'デモ走行';
+
+  @override
+  String get carDemoEnd => 'デモを終える';
+
+  @override
+  String get carDemoNotNow => '勤務中や試走中は、デモ走行を使えません。';
+
+  @override
+  String get carDemoNotYet => '準備しています。少し待ってから、もう一度押してください。';
 }

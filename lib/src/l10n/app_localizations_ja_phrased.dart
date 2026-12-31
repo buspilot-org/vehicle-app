@@ -2806,4 +2806,25 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get carChannel => _p(super.carChannel);
+
+  @override
+  String get carWayBack => _p(super.carWayBack);
+
+  @override
+  String get carBack => _p(super.carBack);
+
+  @override
+  String get carBackHint => _p(super.carBackHint);
+
+  @override
+  String get carDemo => _p(super.carDemo);
+
+  @override
+  String get carDemoEnd => _p(super.carDemoEnd);
+
+  @override
+  String get carDemoNotNow => _p(super.carDemoNotNow);
+
+  @override
+  String get carDemoNotYet => _p(super.carDemoNotYet);
 }

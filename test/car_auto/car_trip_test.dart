@@ -257,6 +257,20 @@ void main() {
     expect((last()['title'], last()['text']), ('Off the usual route', 'Sannomiya'));
     expect(last()['metres'], isNull);
     expect(last()['guiding'], isFalse);
+    // The way back leads to the stop the bus goes to next (vehicle-app#257).
+    final stop = demoStopPlace(2);
+    expect(last()['wayBack'], '${stop.lat.toStringAsFixed(6)},${stop.lon.toStringAsFixed(6)}');
+    expect(last()['offRoute'], isTrue);
+    await trip(tester, demoTrip(located: true));
+    expect(last()['wayBack'], isNull);
+    expect(last()['offRoute'], isFalse);
+  });
+
+  testWidgets('off the route towards a stop without a place: no way back', (tester) async {
+    roadApi.tripNow = demoTrip(offRoute: true);
+    await show(tester);
+    expect(last()['title'], 'Off the usual route');
+    expect(last()['wayBack'], isNull);
   });
 
   testWidgets('a trip without stops does not stop the screen', (tester) async {
@@ -325,5 +339,87 @@ void main() {
     shiftTrip.endTest();
     await tester.pump();
     expect(last()['title'], 'No shift yet');
+  });
+
+  group('demo drive (vehicle-app#257)', () {
+    Future<void> seconds(WidgetTester tester, int n) async {
+      for (var i = 0; i < n; i++) {
+        now = now.add(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+    }
+
+    CarTripShow alone(WidgetTester tester, {bool loaded = true}) {
+      final s = CarTripShow(shown: car, send: (v) async => sent.add(v), positions: () => gps.stream, texts: () => lookupAppLocalizations(Locale(language)), clock: () => now);
+      addTearDown(s.dispose);
+      if (loaded) s.follow(null, loaded: true);
+      return s;
+    }
+
+    testWidgets('without a sign-in: moves and guides within 3 seconds, marked as a demo, asks nothing of the GPS', (tester) async {
+      final s = alone(tester);
+      expect(last()['demo'], 'start');
+      expect(s.startDemo(), isNull);
+      await seconds(tester, 1);
+      final first = last();
+      expect(first['demo'], 'end');
+      expect(first['guiding'], isTrue);
+      expect(first['title'], 'Kitano-zaka');
+      expect(first['stop'], contains('Demo drive'));
+      expect(first['metres'], isNotNull);
+      await seconds(tester, 2);
+      expect((last()['lat'], last()['lon']), isNot((first['lat'], first['lon'])));
+      expect(last()['metres'], lessThan(first['metres']! as double));
+      expect(gps.hasListener, isFalse);
+      s.endDemo();
+      expect(last()['title'], 'No shift yet');
+      expect(last()['demo'], 'start');
+    });
+
+    testWidgets('drives past every stop to the last one, never off the route, and ends by itself', (tester) async {
+      language = 'ja';
+      final s = alone(tester);
+      s.startDemo();
+      final titles = <Object?>[];
+      var ended = false;
+      for (var i = 0; i < 1200 && !ended; i++) {
+        await seconds(tester, 1);
+        final v = last();
+        ended = v['demo'] == 'start';
+        if (ended) break;
+        expect(v['offRoute'], isFalse);
+        if (titles.lastOrNull != v['title']) titles.add(v['title']);
+      }
+      expect(titles, ['北野坂', '三宮', '元町', '北野坂', '学校']);
+      expect(ended, isTrue);
+    });
+
+    testWidgets('says why it cannot start', (tester) async {
+      final s = alone(tester, loaded: false);
+      expect(s.startDemo(), 'Buspilot is still getting ready. Please try again in a moment.');
+      final inShift = await show(tester);
+      expect(last()['demo'], isNull);
+      expect(inShift.startDemo(), 'The demo drive works only while no shift or test drive is on.');
+      expect(last()['title'], 'Sannomiya');
+    });
+
+    testWidgets('a shift ends it, and so does unplugging the car', (tester) async {
+      final s = await show(tester, shift: false);
+      s.startDemo();
+      await seconds(tester, 2);
+      expect(last()['trip'], 'test-demo');
+      await shiftTrip.controller.requestStart(bus2);
+      await tester.pump();
+      await tester.pump();
+      expect(last()['trip'], roadTripId);
+      expect(last()['demo'], isNull);
+      s.follow(null, loaded: true);
+      s.startDemo();
+      await seconds(tester, 2);
+      expect(last()['demo'], 'end');
+      car.value = false;
+      car.value = true;
+      expect(last()['demo'], 'start');
+    });
   });
 }

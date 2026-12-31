@@ -130,7 +130,7 @@ object CrewEngine {
         drivePosition = null
         carPosition?.stop()
         carPosition = null
-        CarTripFeed.ended()
+        CarTripFeed.engineGone()
         carEvents = null
         engine = null
     }

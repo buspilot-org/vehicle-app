@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Another place asked for (vehicle-app#257): also said before Flutter
+         runs, so not in the ARB files. -->
+    <string name="other_place_title">Buspilot only guides you along your trip</string>
+    <string name="other_place_text">Google Maps can take you to other places</string>
+    <string name="other_place_close">Close</string>
+    <string name="google_maps">Google Maps</string>
+    <string name="google_maps_on_phone">Open Google Maps on the phone</string>
+</resources>

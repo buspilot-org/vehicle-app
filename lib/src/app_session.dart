@@ -52,7 +52,7 @@ class AppSession extends ChangeNotifier {
   final CarShown _carShown = CarShown();
 
   /// The trip on the car's screen (Android Auto, vehicle-app#255).
-  late final CarTripShow? _inCar = Platform.isAndroid && !carScreen ? CarTripShow(shown: _carShown) : null;
+  late final CarTripShow? _inCar = Platform.isAndroid && !carScreen ? (CarTripShow(shown: _carShown)..listen()) : null;
 
   /// Null while loading.
   AppMode? mode;

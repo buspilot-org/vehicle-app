@@ -118,4 +118,5 @@ dependencies {
     // The car's map uses the library of the phone's map (maplibre_gl): the
     // same version, so that the app holds it once.
     implementation("org.maplibre.gl:android-sdk-opengl:13.7.1")
+    testImplementation("junit:junit:4.13.2")
 }
