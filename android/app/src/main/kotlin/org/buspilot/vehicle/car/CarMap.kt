@@ -287,22 +287,24 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
         framed = null
     }
 
-    /** As the phone's map draws them (lib/src/map/maplibre_road_map.dart), larger. */
+    /** As the phone's map draws them (lib/src/map/maplibre_road_map.dart), larger, in the colours of the light or dark theme. */
     private fun addLayers(s: Style) {
+        val primary = if (car.isDarkMode) PRIMARY_DARK else PRIMARY
+        val passed = if (car.isDarkMode) PASSED_DARK else PASSED
         for (id in listOf(LINE, STOPS, BUS)) s.addSource(GeoJsonSource(id, EMPTY))
         val round = arrayOf(lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND))
         s.addLayer(LineLayer("crew-line-edge", LINE).withProperties(lineColor(EDGE), lineWidth(12f), *round))
-        s.addLayer(LineLayer("crew-line", LINE).withProperties(lineColor(PRIMARY), lineWidth(8f), *round).withFilter(neq(get("straight"), literal(true))))
-        s.addLayer(LineLayer("crew-line-straight", LINE).withProperties(lineColor(PRIMARY), lineWidth(8f), lineDasharray(arrayOf(1.5f, 1.5f))).withFilter(eq(get("straight"), literal(true))))
+        s.addLayer(LineLayer("crew-line", LINE).withProperties(lineColor(primary), lineWidth(8f), *round).withFilter(neq(get("straight"), literal(true))))
+        s.addLayer(LineLayer("crew-line-straight", LINE).withProperties(lineColor(primary), lineWidth(8f), lineDasharray(arrayOf(1.5f, 1.5f))).withFilter(eq(get("straight"), literal(true))))
         s.addLayer(
             CircleLayer("crew-stops", STOPS).withProperties(
                 circleRadius(match(get("kind"), literal(8f), stop("next", 13f), stop("passed", 6f))),
-                circleColor(match(get("kind"), literal(EDGE), stop("next", ACCENT), stop("passed", PASSED))),
-                circleStrokeColor(match(get("kind"), literal(PRIMARY), stop("passed", EDGE))),
+                circleColor(match(get("kind"), literal(EDGE), stop("next", ACCENT), stop("passed", passed))),
+                circleStrokeColor(match(get("kind"), literal(primary), stop("passed", EDGE))),
                 circleStrokeWidth(3f),
             ),
         )
-        s.addLayer(CircleLayer("crew-bus", BUS).withProperties(circleRadius(14f), circleColor(PRIMARY), circleStrokeColor(EDGE), circleStrokeWidth(4f)))
+        s.addLayer(CircleLayer("crew-bus", BUS).withProperties(circleRadius(14f), circleColor(primary), circleStrokeColor(EDGE), circleStrokeWidth(4f)))
     }
 
     // The trip.
@@ -423,9 +425,13 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
         const val STOPS = "crew-stops"
         const val BUS = "crew-bus"
         const val EDGE = "#ffffff"
+
+        // As in lib/src/ui/brand/buspilot_tokens.dart: primary, accent and unknown.
         const val PRIMARY = "#00777f"
+        const val PRIMARY_DARK = "#3fb6bd"
         const val ACCENT = "#f8b500"
         const val PASSED = "#6b7480"
+        const val PASSED_DARK = "#8a96a3"
         const val EMPTY = """{"type":"FeatureCollection","features":[]}"""
     }
 }
