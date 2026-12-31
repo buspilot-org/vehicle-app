@@ -715,7 +715,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introLocationWhy =>
-      'So that riders do not lose the bus when your screen is off. It is used only during the drive.';
+      'So that riders do not lose the bus when your screen is off. They see it only during the drive.';
 
   @override
   String get introLocationOnTitle => 'Switch location on';
@@ -3285,7 +3285,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get carNoShift => 'No shift yet';
 
   @override
-  String get carNoShiftHint => 'Start your shift on the phone.';
+  String get carNoShiftHint => 'Press “Start the drive” on the phone.';
 
   @override
   String get carSendsOnly => 'No trips here';

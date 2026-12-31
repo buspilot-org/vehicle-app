@@ -520,7 +520,10 @@ microphone and the shared storage, which the camera plugin asks for, are taken
 out in the manifest.
 The maintainer answers these in Play Console ("App content"). The reason is
 always the same: the phone shares the bus location only during a drive, also
-with the screen off, so riders see when the bus comes. The home-screen name is
+with the screen off, so riders see when the bus comes. One use is apart from
+that: "Test drives" uses the position while the crew record a drive or drive
+it as a test, also with the screen off and without a shift, with a
+notification. That position is not sent to Buspilot. The home-screen name is
 "Buspilot Crew" (`android:label`), so it is not confused with the rider app
 "Buspilot" on the same phone.
 

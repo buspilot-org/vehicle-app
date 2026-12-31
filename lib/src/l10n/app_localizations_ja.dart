@@ -684,7 +684,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get introLocationTitle => '位置情報を「常に許可」';
 
   @override
-  String get introLocationWhy => '画面を消しても、利用者がバスを見失わないようにします。使うのは運行中だけです。';
+  String get introLocationWhy => '画面を消しても、利用者がバスを見失わないようにします。利用者に見えるのは運行中だけです。';
 
   @override
   String get introLocationOnTitle => '位置情報をオンにする';
@@ -3064,7 +3064,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carNoShift => '勤務の開始前です';
 
   @override
-  String get carNoShiftHint => 'スマホで勤務を始めてください。';
+  String get carNoShiftHint => 'スマホで「運行を始める」を押してください。';
 
   @override
   String get carSendsOnly => '運行は表示されません';

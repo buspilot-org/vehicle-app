@@ -1322,7 +1322,7 @@ abstract class AppLocalizations {
   /// No description provided for @introLocationWhy.
   ///
   /// In en, this message translates to:
-  /// **'So that riders do not lose the bus when your screen is off. It is used only during the drive.'**
+  /// **'So that riders do not lose the bus when your screen is off. They see it only during the drive.'**
   String get introLocationWhy;
 
   /// No description provided for @introLocationOnTitle.
@@ -5600,7 +5600,7 @@ abstract class AppLocalizations {
   /// No description provided for @carNoShiftHint.
   ///
   /// In en, this message translates to:
-  /// **'Start your shift on the phone.'**
+  /// **'Press “Start the drive” on the phone.'**
   String get carNoShiftHint;
 
   /// No description provided for @carSendsOnly.
