@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.car.app.CarContext
-import androidx.car.app.model.CarIcon
 import androidx.car.app.model.DateTimeWithZone
 import androidx.car.app.model.Distance
 import androidx.car.app.navigation.NavigationManager
@@ -21,7 +20,6 @@ import androidx.car.app.notification.CarPendingIntent
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.graphics.drawable.IconCompat
 import org.buspilot.vehicle.R
 import java.util.TimeZone
 import kotlin.math.roundToInt
@@ -36,7 +34,7 @@ fun carDistance(metres: Double): Distance =
  * wheel, and as a notification while another app is on the car's screen.
  * Gives way when another navigation app starts guiding.
  */
-class CarGuide(private val car: CarContext, private val changed: () -> Unit) : NavigationManagerCallback {
+class CarGuide(private val car: CarContext, private val icons: CarIcons, private val changed: () -> Unit) : NavigationManagerCallback {
     private val nav = car.getCarService(NavigationManager::class.java)
     private val notifications = NotificationManagerCompat.from(car)
     private var guiding = false
@@ -111,7 +109,7 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
     }
 
     private fun step(text: String, type: Int, icon: Int) = Step.Builder(text)
-        .setManeuver(Maneuver.Builder(type).setIcon(CarIcon.Builder(IconCompat.createWithResource(car, icon)).build()).build())
+        .setManeuver(Maneuver.Builder(type).setIcon(icons.of(icon)).build())
         .build()
 
     /** The time left is left out on purpose: no countdown. */
