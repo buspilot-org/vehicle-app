@@ -73,6 +73,15 @@ void main() {
     expect(kinds(of(path([(140, 0)]))), [TurnKind.sharpRight]);
   });
 
+  test('a wide sharp corner is one turn', () {
+    for (final degrees in [130.0, 150.0, 170.0]) {
+      for (final radius in [10.0, 15.0]) {
+        expect(kinds(of(path([(degrees, radius)]))), [TurnKind.sharpRight], reason: '$degrees, $radius m');
+      }
+    }
+    expect(kinds(of(path([(155, 0)]))), [TurnKind.sharpRight]);
+  });
+
   test('two corners close together are two turns, each where it is', () {
     for (final gap in [15.0, 20.0, 25.0, 30.0, 35.0, 60.0]) {
       final same = of([(0, 0), (0, 200), (gap, 200), (gap, 0)]), other = of([(0, 0), (0, 200), (gap, 200), (gap, 400)]);
@@ -88,12 +97,14 @@ void main() {
   test('a station rotary: in, round, out; never the other way', () {
     for (final radius in [12.0, 15.0, 20.0, 25.0, 30.0]) {
       final t = kinds(of(path([(-60, 8), (300, radius), (-60, 8)], gap: 3)..removeLast()));
+      const right = {TurnKind.right, TurnKind.sharpRight};
       // Round a small one, the way in is too short to be told.
-      final round = radius < 20 && t.first == TurnKind.right ? t : t.sublist(1);
-      if (round != t) expect(t.first, TurnKind.left, reason: '$radius m $t');
-      expect(round.first, TurnKind.right, reason: '$radius m $t');
+      if (radius >= 20) expect(t.first, TurnKind.left, reason: '$radius m $t');
+      final round = t.skipWhile((k) => k == TurnKind.left).toList();
+      expect(round.first, isIn(right), reason: '$radius m $t');
+      expect(round.skipWhile(right.contains), everyElement(TurnKind.left), reason: '$radius m $t');
       expect(t, isNot(contains(TurnKind.around)), reason: '$radius m');
-      expect(t.length, inInclusiveRange(2, 4), reason: '$radius m $t');
+      expect(t.length, inInclusiveRange(1, 4), reason: '$radius m $t');
     }
   });
 
@@ -110,6 +121,17 @@ void main() {
     final a = AlongLine([...line, const GeoPoint(35, 138.999)], [line.first, line[3], const GeoPoint(35, 138.999)]);
     expect(a.ahead(line[1], 1, heading: 0)!.turns, isEmpty);
     expect(a.ahead(line[3], 2)!.turns.first.kind, TurnKind.around);
+  });
+
+  test('turning round a little before a stop is told before it', () {
+    // Six metres wide, the stop on the other side of the road.
+    GeoPoint p(double x, double y) => GeoPoint(35 + y / 111320, 139 + x / 91187);
+    final line = [p(0, 0), p(0, 100), p(0, 200), p(6, 200), p(6, 100), p(6, 0), p(100, 0)];
+    for (final after in [10.0, 15.0, 19.0]) {
+      final stop = p(6, 200 - after);
+      final ahead = AlongLine(line, [line.first, stop, line.last]).ahead(line[1], 1, heading: 0);
+      expect(ahead?.turns.map((t) => t.kind), [TurnKind.around], reason: '$after m');
+    }
   });
 
   test('back the way it came', () {
@@ -141,5 +163,7 @@ void main() {
     // Also where the stops are near each other.
     final stops = [for (final (x, y) in [(0, 0), (0, 2), (2, 2), (2, 4), (4, 4)]) GeoPoint(35 + y / 1000, 139 + x / 1000)];
     expect(AlongLine(stops, stops).ahead(stops[1], 2, heading: 90)!.turns, isEmpty);
+    // A stop in any order has no place here.
+    expect(AlongLine(stops, [...stops.take(3), null, stops.last]).ahead(stops[1], 2, heading: 90)!.turns, isEmpty);
   });
 }

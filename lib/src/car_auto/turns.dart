@@ -48,7 +48,7 @@ List<Turn> _corners(_Path path) {
     i = end;
     final first = piece.first.$1, last = piece.last.$1;
     Turn turn(double at, {bool sharp = false}) =>
-        (at: at, kind: right ? (sharp ? TurnKind.sharpRight : TurnKind.right) : (sharp ? TurnKind.sharpLeft : TurnKind.left));
+        (at: at.clamp(path.from, path.to), kind: right ? (sharp ? TurnKind.sharpRight : TurnKind.right) : (sharp ? TurnKind.sharpLeft : TurnKind.left));
 
     // How much of it is done where, to tell one corner from two.
     final done = <(double, double)>[(first - _far, 0)];
@@ -61,17 +61,20 @@ List<Turn> _corners(_Path path) {
     final whole = done.last.$2;
     double where(double part) => done.firstWhere((d) => d.$2 >= whole * part).$1;
 
+    final apart = where(0.75) - where(0.25);
+
     if (whole > _round) {
       // Round something, as at a station: it counts from where it begins.
       found.add(turn(where(0.1)));
-    } else if (whole > _sharp && where(0.75) - where(0.25) > _two) {
+    } else if (whole > _enoughForTwo && apart > _two && where(0.6) - where(0.4) > apart * 0.55) {
+      // Straight in the middle: two corners, not one wide one.
       found
         ..add(turn(where(0.25)))
         ..add(turn(where(0.75)));
     } else {
       final most = piece.fold(0.0, (m, c) => math.max(m, c.$2.abs()));
       final top = [for (final c in piece) if (c.$2.abs() > most - 3) c.$1];
-      found.add(turn((top.first + top.last) / 2, sharp: whole > _sharp));
+      found.add(turn((top.first + top.last) / 2, sharp: whole > _sharp && apart < _wide));
     }
   }
   return found;
@@ -96,7 +99,7 @@ bool _sidestep(_Path path, Turn a, Turn b) {
 List<double> _around(_Path path) {
   final found = <double>[];
   // Near for a short way in and out, far for a wide turn.
-  for (final (side, skip, wide) in const [(12.0, 2.0, 6.0), (40.0, 15.0, 15.0)]) {
+  for (final (side, skip, wide) in const [(12.0, 2.0, 3.5), (40.0, 15.0, 15.0)]) {
     double? best;
     var nearest = double.infinity;
     void keep() {
@@ -132,6 +135,9 @@ const _least = 45.0;
 const _still = 30.0;
 const _sharp = 125.0;
 
+/// Half of it over a longer way than this is a loop, not a sharp corner (m).
+const _wide = 25.0;
+
 /// More than this is going round something (degrees).
 const _round = 225.0;
 
@@ -139,8 +145,9 @@ const _round = 225.0;
 const _near = 4.0, _far = 20.0;
 const _step = 2.0;
 
-/// The halves of a large change this far apart are two corners (m).
-const _two = 10.0;
+/// A change this large (degrees), its halves this far apart (m), can be two
+/// corners.
+const _enoughForTwo = 100.0, _two = 10.0;
 
 /// A step to the side of less than this stays on the road (m).
 const _laneWide = 7.0;
