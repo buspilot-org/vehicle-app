@@ -955,7 +955,7 @@
   "carChannel": "車の画面の運行案内",
   "carWayBack": "戻り道",
   "carBack": "ルートに戻りました",
-  "carBackHint": "タップすると Buspilot の案内を続けます",
+  "carBackHint": "タップするとBuspilotの案内を続けます",
   "carDemo": "デモ走行",
   "carDemoEnd": "デモを終える",
   "carDemoNotNow": "勤務中や試走中は、デモ走行を使えません。",

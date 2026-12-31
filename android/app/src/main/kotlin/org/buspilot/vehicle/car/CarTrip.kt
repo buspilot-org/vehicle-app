@@ -1,5 +1,6 @@
 package org.buspilot.vehicle.car
 
+import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -89,9 +90,13 @@ object CarTripFeed {
         }
     }
 
-    /** Plays the demo drive (vehicle-app#257); [no] says why it cannot, or null when Crew does not answer. */
-    fun startDemo(no: (String?) -> Unit) {
-        val to = channel ?: return no(null)
+    /** Plays the demo drive (vehicle-app#257); [no] says why it cannot. */
+    fun startDemo(no: (String) -> Unit) {
+        val unknown = { why: String ->
+            Log.w("CrewCar", "demo drive: $why")
+            no(now?.label("demoNot")?.ifEmpty { null } ?: "Buspilot")
+        }
+        val to = channel ?: return unknown("no engine")
         to.invokeMethod(
             "startDemo", null,
             object : MethodChannel.Result {
@@ -99,8 +104,8 @@ object CarTripFeed {
                     (result as? String)?.let(no)
                 }
 
-                override fun error(code: String, message: String?, details: Any?) = no(null)
-                override fun notImplemented() = no(null)
+                override fun error(code: String, message: String?, details: Any?) = unknown("$code $message")
+                override fun notImplemented() = unknown("not listening")
             },
         )
     }

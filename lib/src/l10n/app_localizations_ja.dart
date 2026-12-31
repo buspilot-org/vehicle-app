@@ -3115,7 +3115,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carBack => 'ルートに戻りました';
 
   @override
-  String get carBackHint => 'タップすると Buspilot の案内を続けます';
+  String get carBackHint => 'タップするとBuspilotの案内を続けます';
 
   @override
   String get carDemo => 'デモ走行';

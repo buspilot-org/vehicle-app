@@ -19,6 +19,9 @@ void main() {
       if (key.startsWith('@') || value is! String || key == 'appTitle') return;
       if (value.contains('バスパイロット') || spaced.hasMatch(value)) wrong.add(key);
     });
+    // The few texts that Android itself shows (vehicle-app#257).
+    final android = File('android/app/src/main/res/values-ja/strings.xml').readAsStringSync();
+    if (android.contains('バスパイロット') || spaced.hasMatch(android)) wrong.add('strings.xml');
     expect(wrong, isEmpty);
     expect(arb['appTitle'], 'バスパイロット クルー');
   });

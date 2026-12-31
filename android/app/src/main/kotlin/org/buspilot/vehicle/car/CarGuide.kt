@@ -117,7 +117,7 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     override fun onAutoDriveEnabled() = startDemo()
 
     fun startDemo() = CarTripFeed.startDemo { why ->
-        if (why != null) CarToast.makeText(car, why, CarToast.LENGTH_LONG).show()
+        CarToast.makeText(car, why, CarToast.LENGTH_LONG).show()
     }
 
     private fun stop() {

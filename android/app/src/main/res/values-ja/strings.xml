@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="other_place_title">Buspilot は運行ルートだけを案内します</string>
+    <string name="other_place_title">Buspilotは運行ルートだけを案内します</string>
     <string name="other_place_text">ほかの場所へは Google マップが使えます</string>
     <string name="other_place_close">閉じる</string>
     <string name="google_maps">Google マップ</string>

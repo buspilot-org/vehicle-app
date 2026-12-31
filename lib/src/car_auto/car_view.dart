@@ -172,6 +172,7 @@ Map<String, Object?> _fixed(AppLocalizations l) => {
     'backHint': l.carBackHint,
     'demoStart': l.carDemo,
     'demoEnd': l.carDemoEnd,
+    'demoNot': l.carDemoNotYet,
   },
 };
 
