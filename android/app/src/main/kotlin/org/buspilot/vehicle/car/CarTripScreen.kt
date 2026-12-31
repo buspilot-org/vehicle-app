@@ -4,14 +4,12 @@ import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
-import androidx.car.app.model.CarIcon
 import androidx.car.app.model.LongMessageTemplate
 import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MessageInfo
 import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.navigation.model.RoutingInfo
-import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import org.buspilot.vehicle.R
@@ -19,7 +17,8 @@ import org.buspilot.vehicle.R
 /** The one screen: the map, the next stop and its departure time. No countdown. */
 class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
     private val map = CarMap(carContext, lifecycle)
-    private val guide = CarGuide(carContext) { invalidate() }
+    private val icons = CarIcons(carContext)
+    private val guide = CarGuide(carContext, icons) { invalidate() }
 
     /** What the template says, to send a new one only when it changes. */
     private var said: List<Any?>? = null
@@ -92,7 +91,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
     private fun message(title: String, text: String) =
         MessageInfo.Builder(title.ifEmpty { "Buspilot" }).apply { if (text.isNotEmpty()) setText(text) }.build()
 
-    private fun icon(id: Int) = CarIcon.Builder(IconCompat.createWithResource(carContext, id)).build()
+    private fun icon(id: Int) = icons.of(id)
 
     private companion object {
         const val AT_ONCE = 150.0
