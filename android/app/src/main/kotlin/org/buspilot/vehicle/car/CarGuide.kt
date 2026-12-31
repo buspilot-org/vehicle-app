@@ -94,9 +94,24 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
         nav.clearNavigationManagerCallback()
     }
 
-    /** The way to the next stop, as a pin: Crew does not know the turns yet (vehicle-app#256). */
-    fun step(t: CarTrip): Step = Step.Builder(t.stop.ifEmpty { t.title })
-        .setManeuver(Maneuver.Builder(Maneuver.TYPE_DESTINATION).setIcon(CarIcon.Builder(IconCompat.createWithResource(car, R.drawable.car_stop)).build()).build())
+    /** The turns told now and the stop, in order, and how far each is. */
+    fun steps(t: CarTrip, metres: Double): List<Pair<Step, Double>> {
+        val stop = t.stop.ifEmpty { t.title }
+        return t.turns.mapIndexed { i, turn ->
+            val (type, icon) = when (turn.kind) {
+                "left" -> Maneuver.TYPE_TURN_NORMAL_LEFT to R.drawable.car_left
+                "sharpLeft" -> Maneuver.TYPE_TURN_SHARP_LEFT to R.drawable.car_sharp_left
+                "right" -> Maneuver.TYPE_TURN_NORMAL_RIGHT to R.drawable.car_right
+                "sharpRight" -> Maneuver.TYPE_TURN_SHARP_RIGHT to R.drawable.car_sharp_right
+                else -> Maneuver.TYPE_U_TURN_RIGHT to R.drawable.car_around
+            }
+            // The stop and its time stay in view under the first one.
+            step(if (i == 0) "${turn.text}\n${t.stopUnderTurn}" else turn.text, type, icon) to turn.metres
+        } + (step(stop, Maneuver.TYPE_DESTINATION, R.drawable.car_stop) to metres)
+    }
+
+    private fun step(text: String, type: Int, icon: Int) = Step.Builder(text)
+        .setManeuver(Maneuver.Builder(type).setIcon(CarIcon.Builder(IconCompat.createWithResource(car, icon)).build()).build())
         .build()
 
     /** The time left is left out on purpose: no countdown. */
@@ -108,20 +123,18 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
         val metres = t.metres
         val arrives = t.arrives
         if (metres != null && arrives != null) {
-            val estimate = estimate(metres, arrives)
-            nav.updateTrip(
-                Trip.Builder()
-                    .addDestination(Destination.Builder().setName(t.stopName.ifEmpty { "–" }).build(), estimate)
-                    .addStep(step(t), estimate)
-                    .build(),
-            )
+            val b = Trip.Builder().addDestination(Destination.Builder().setName(t.stopName.ifEmpty { "–" }).build(), estimate(metres, arrives))
+            for ((step, far) in steps(t, metres)) b.addStep(step, estimate(far, arrives))
+            nav.updateTrip(b.build())
             waiting = false
         } else if (!waiting) {
             // At a stop, or off the line: else the last distance would stay.
             nav.updateTrip(Trip.Builder().setLoading(true).build())
             waiting = true
         }
-        note(t.title, t.text)
+        // Near a turn, it comes first: another app is in front then.
+        val turn = t.turns.firstOrNull()?.takeIf { it.metres < NEAR }
+        if (turn == null) note(t.title, t.text) else note(turn.soon, t.stopUnderTurn)
     }
 
     private fun note(title: String, text: String) {
@@ -154,6 +167,7 @@ class CarGuide(private val car: CarContext, private val changed: () -> Unit) : N
     companion object {
         private const val CHANNEL = "car_trip"
         private const val ID = 0x7AC2
+        private const val NEAR = 300.0
 
         /** The notification of a Crew that was killed. */
         fun clearOld(context: Context) = NotificationManagerCompat.from(context).cancel(ID)

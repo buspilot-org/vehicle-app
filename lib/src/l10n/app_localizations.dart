@@ -5633,6 +5633,36 @@ abstract class AppLocalizations {
   /// **'Off the usual route'**
   String get carOffRoute;
 
+  /// No description provided for @carTurnLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn left'**
+  String get carTurnLeft;
+
+  /// No description provided for @carTurnRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn right'**
+  String get carTurnRight;
+
+  /// No description provided for @carTurnSharpLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp left'**
+  String get carTurnSharpLeft;
+
+  /// No description provided for @carTurnSharpRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp right'**
+  String get carTurnSharpRight;
+
+  /// No description provided for @carTurnAround.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn around'**
+  String get carTurnAround;
+
   /// No description provided for @carPaused.
   ///
   /// In en, this message translates to:

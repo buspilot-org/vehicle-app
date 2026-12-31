@@ -127,6 +127,47 @@ void main() {
     expect(last()['lat'], isNot(demoStopPlace(1.7).lat));
   });
 
+  group('turns (vehicle-app#256)', () {
+    /// On the way to the second stop, round two corners before it.
+    List<GeoPoint> withCorners(double apart) {
+      final a = demoStopPlace(1), b = demoStopPlace(2);
+      final step = apart / 111320;
+      // Dense enough for a line that follows a road.
+      List<GeoPoint> go(GeoPoint p, GeoPoint q) => [for (var i = 0; i < 10; i++) GeoPoint(p.lat + (q.lat - p.lat) * i / 10, p.lon + (q.lon - p.lon) * i / 10)];
+      final c = GeoPoint(a.lat, (a.lon + b.lon) / 2), d = GeoPoint(a.lat - step, c.lon), e = GeoPoint(d.lat, b.lon);
+      return [demoStopPlace(0), ...go(a, c), ...go(c, d), ...go(d, e), ...go(e, b), b, demoStopPlace(3), demoStopPlace(4)];
+    }
+
+    testWidgets('the next one, and the one after it where it follows at once', (tester) async {
+      roadApi.lineNow = withCorners(80);
+      await show(tester);
+      final a = demoStopPlace(1), c = withCorners(80)[11];
+      await fix(tester, GeoPoint(a.lat, a.lon + (c.lon - a.lon) / 2));
+      final turns = (last()['turns']! as List).cast<Map<String, Object?>>();
+      expect([for (final t in turns) t['text']], ['Turn right', 'Turn left']);
+      expect([for (final t in turns) t['kind']], ['right', 'left']);
+      expect(turns.first['metres'], closeTo(183, 15));
+      expect(turns.first['soon'], '200 m · Turn right');
+      expect(last()['stopUnderTurn'], 'departs 07:44 · Sannomiya', reason: 'the stop stays in view; a long name may be cut, the time not');
+    });
+
+    testWidgets('one that comes later waits', (tester) async {
+      roadApi.lineNow = withCorners(300);
+      language = 'ja';
+      await show(tester);
+      final a = demoStopPlace(1), c = withCorners(300)[11];
+      await fix(tester, GeoPoint(a.lat, a.lon + (c.lon - a.lon) / 2));
+      expect([for (final t in last()['turns']! as List) (t as Map)['text']], ['右折']);
+    });
+
+    testWidgets('none on a straight way, nor off the line', (tester) async {
+      await show(tester);
+      expect(last()['turns'], isEmpty);
+      await fix(tester, const GeoPoint(34.70, 135.19));
+      expect(last()['turns'], isNull);
+    });
+  });
+
   testWidgets('off the line there is no number', (tester) async {
     await show(tester);
     await fix(tester, const GeoPoint(34.70, 135.19));

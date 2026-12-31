@@ -15,9 +15,15 @@ class CarTrip(private val m: Map<*, *>) {
     val metres = (m["metres"] as? Number)?.toDouble()
     val arrives = (m["arrives"] as? Number)?.toLong()
 
+    /** The turns before that stop: the next one, and a second one where it follows at once. */
+    val turns = (m["turns"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let(::CarTurn) }
+
     /** The next stop with its departure time. */
     val stop = text("stop")
     val stopName = text("stopName")
+
+    /** The same with the time first: under a turn the car cuts it to one line. */
+    val stopUnderTurn = text("stopUnderTurn")
 
     /** Crew guides now: other navigation apps in the car make way. */
     val guiding = m["guiding"] == true
@@ -39,6 +45,15 @@ class CarTrip(private val m: Map<*, *>) {
     fun label(key: String) = ((m["labels"] as? Map<*, *>)?.get(key) as? String).orEmpty()
 
     private fun text(key: String) = (m[key] as? String).orEmpty()
+}
+
+class CarTurn(m: Map<*, *>) {
+    val metres = (m["metres"] as Number).toDouble()
+    val kind = m["kind"] as String
+    val text = m["text"] as String
+
+    /** The same with about how far it is, for the notification. */
+    val soon = m["soon"] as String
 }
 
 /** The latest [CarTrip] from the Dart side, for the car's screen. */

@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
 import '../map/geo_point.dart';
+import 'turns.dart';
 
-/// How far it is along a trip's line, for "340 m to the next stop" on the
-/// car's screen (vehicle-app#255). A flat projection: fine for a bus route.
+/// How far it is along a trip's line, for "340 m to the next stop" and "right
+/// in 120 m" on the car's screen (vehicle-app#255, #256). A flat projection: fine for a bus route.
 class AlongLine {
   /// [stops] in the order the bus takes them; null: no place known.
   AlongLine(this.line, List<GeoPoint?> stops) {
@@ -15,6 +16,10 @@ class AlongLine {
       _at.add(_at.last + _apart(_xy[i - 1], _xy[i]));
     }
     _placeStops(stops);
+    // Drawn from stop to stop, with nothing between: no road to turn on.
+    final places = [for (final s in stops) if (s != null) _flat(s)];
+    final others = _xy.where((p) => !places.any((s) => _apart(p, s) < 5)).length;
+    _onlyStops = others <= stops.length - places.length;
   }
 
   final List<GeoPoint> line;
@@ -25,6 +30,9 @@ class AlongLine {
   /// Where each stop is on the line: the first and the last place that fit
   /// between the stops before and after it. Null: not on it.
   late final List<(double, double)?> _stops;
+
+  late final bool _onlyStops;
+  late final List<Turn> _turns = _onlyStops ? const [] : turnsOf(_xy, _at);
 
   static const _m = 111320.0;
 
@@ -37,6 +45,10 @@ class AlongLine {
   /// Of two such places, the nearer one counts only if it is nearer by this:
   /// GPS wanders (m).
   static const _clearly = 25.0;
+
+  /// A turn stays until the bus is this far past its middle (m). So turning
+  /// round right at a stop is told after it, not before.
+  static const _behind = 5.0;
 
   /// The bus goes along the line if their directions differ by less (degrees).
   static const _alike = 60.0;
@@ -102,7 +114,10 @@ class AlongLine {
   /// Metres from the bus at [bus], going [heading] degrees, to the stop at
   /// [index], which comes next. Null when it cannot be told for sure: off the
   /// line, or two places on it fit.
-  double? toStop(GeoPoint bus, int index, {double? heading}) {
+  double? toStop(GeoPoint bus, int index, {double? heading}) => ahead(bus, index, heading: heading)?.metres;
+
+  /// The same, with the turns on the way there: how far each is, nearest first.
+  ({double metres, List<Turn> turns})? ahead(GeoPoint bus, int index, {double? heading}) {
     final stop = index < 0 || index >= _stops.length ? null : _stops[index];
     if (stop == null || (stop.$2 - stop.$1).abs() > _apartBy) return null;
     final to = stop.$1;
@@ -113,7 +128,10 @@ class AlongLine {
     if (places.isEmpty) return null;
     final best = places.reduce((a, b) => b.$2 < a.$2 ? b : a);
     if (places.any((c) => (c.$1 - best.$1).abs() > _apartBy && c.$2 < best.$2 + _clearly)) return null;
-    return to - best.$1;
+    return (
+      metres: to - best.$1,
+      turns: [for (final t in _turns) if (t.at > best.$1 - _behind && t.at < (t.kind == TurnKind.around ? to - _behind : to)) (at: math.max(0, t.at - best.$1), kind: t.kind)],
+    );
   }
 
   static double _turn(double a, double b) => ((a - b + 540) % 360 - 180).abs();

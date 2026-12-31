@@ -3303,6 +3303,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get carOffRoute => 'Off the usual route';
 
   @override
+  String get carTurnLeft => 'Turn left';
+
+  @override
+  String get carTurnRight => 'Turn right';
+
+  @override
+  String get carTurnSharpLeft => 'Sharp left';
+
+  @override
+  String get carTurnSharpRight => 'Sharp right';
+
+  @override
+  String get carTurnAround => 'Turn around';
+
+  @override
   String get carPaused => 'Guidance is paused';
 
   @override

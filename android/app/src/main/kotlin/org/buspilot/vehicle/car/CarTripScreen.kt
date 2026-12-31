@@ -36,7 +36,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         val t = CarTripFeed.now
         map.show(t)
         guide.show(t)
-        val say = t?.run { listOf(title, text, metres?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, stop, guiding) }
+        val say = t?.run { listOf(title, text, (turns.firstOrNull()?.metres ?: metres)?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, turns.map { it.kind }, stop, guiding) }
         if (say == said && t != null) return
         said = say
         invalidate()
@@ -57,7 +57,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         when {
             t == null -> b.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
             paused -> b.setNavigationInfo(message(t.label("paused"), t.stop.ifEmpty { t.title }))
-            metres != null -> b.setNavigationInfo(RoutingInfo.Builder().setCurrentStep(guide.step(t), carDistance(metres)).build())
+            metres != null -> b.setNavigationInfo(routing(t, metres))
             else -> b.setNavigationInfo(message(t.title, t.text))
         }
         val strip = ActionStrip.Builder()
@@ -81,10 +81,22 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
             .build()
     }
 
+    /** The next turn or the stop, whichever comes first, and what follows it at once. */
+    private fun routing(t: CarTrip, metres: Double): RoutingInfo {
+        val (first, then) = guide.steps(t, metres).let { it.first() to it.getOrNull(1) }
+        val b = RoutingInfo.Builder().setCurrentStep(first.first, carDistance(first.second))
+        if (then != null && then.second - first.second < AT_ONCE) b.setNextStep(then.first)
+        return b.build()
+    }
+
     private fun message(title: String, text: String) =
         MessageInfo.Builder(title.ifEmpty { "Buspilot" }).apply { if (text.isNotEmpty()) setText(text) }.build()
 
     private fun icon(id: Int) = CarIcon.Builder(IconCompat.createWithResource(carContext, id)).build()
+
+    private companion object {
+        const val AT_ONCE = 150.0
+    }
 }
 
 /** Whose map it is: the car's map has no room for it. */

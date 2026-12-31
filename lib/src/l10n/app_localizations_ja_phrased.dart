@@ -2781,6 +2781,21 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get carOffRoute => _p(super.carOffRoute);
 
   @override
+  String get carTurnLeft => _p(super.carTurnLeft);
+
+  @override
+  String get carTurnRight => _p(super.carTurnRight);
+
+  @override
+  String get carTurnSharpLeft => _p(super.carTurnSharpLeft);
+
+  @override
+  String get carTurnSharpRight => _p(super.carTurnSharpRight);
+
+  @override
+  String get carTurnAround => _p(super.carTurnAround);
+
+  @override
   String get carPaused => _p(super.carPaused);
 
   @override

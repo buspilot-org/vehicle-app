@@ -85,6 +85,12 @@ shift and checklists stay on the phone.
   notification while another app is in front, and pauses when another app starts guiding.
 - The distance follows the trip's line (`along_line.dart`). Off the line, or where the
   line passes the same place twice and it is not clear which time it is, there is none.
+- The next turn comes from the shape of the line alone (`turns.dart`, vehicle-app#256): left, right, sharp
+  or turning round, without street names. Crew does not know the roads, so a bend as tight as a street
+  corner counts as a turn, and keeping left or right at a fork is not told.
+  Round an island of less than about 20 m radius, the short way in may be left out. A line that only joins the
+  stops gives no turns, and a
+  recorded drive with poor GPS can show one too many.
 
 To try it, use Google's [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu) with a
 phone or an emulator that has Android Auto: turn on its developer mode, "Start head unit server", then

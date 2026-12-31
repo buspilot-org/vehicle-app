@@ -11,6 +11,7 @@ import '../road/on_road_screen.dart' show planTime;
 import '../road/road_controller.dart';
 import '../road/road_trip.dart';
 import 'along_line.dart';
+import 'turns.dart';
 
 /// Why the car's screen has no trip to show.
 enum CarIdle {
@@ -87,7 +88,8 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
 
   final driving = view.ring == RingMode.driving;
   final lost = trip.offRoute && view.onTheWay;
-  final metres = !driving || lost || bus == null ? null : along?.toStop(bus, index, heading: heading);
+  final ahead = !driving || lost || bus == null ? null : along?.ahead(bus, index, heading: heading);
+  final metres = ahead?.metres;
   // As planned, like the texts; the expected time only where there is no plan.
   final arrives = comes ?? stop?.eta;
 
@@ -111,9 +113,18 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
     'trip': trip.id,
     'title': title,
     'text': mark(text),
-    if (metres != null && arrives != null) ...{'metres': metres, 'arrives': arrives.millisecondsSinceEpoch},
+    if (ahead != null && arrives != null) ...{
+      'metres': metres,
+      'arrives': arrives.millisecondsSinceEpoch,
+      // The next turn, and the one after it where it follows at once.
+      'turns': [
+        for (final (i, t) in ahead.turns.take(2).indexed)
+          if (i == 0 || t.at - ahead.turns.first.at < _atOnce) {'metres': t.at, 'kind': t.kind.name, 'text': _turnText(t.kind, l), 'soon': _soon(t, l)},
+      ],
+    },
     'stop': driving ? mark(under) : '',
     'stopName': name,
+    'stopUnderTurn': [if (time.isNotEmpty) time, if (test) l.testDriveOn, name].join(' · '),
     'guiding': !trip.over && !lost && view.ring != RingMode.toFirstStop && view.ring != RingMode.lastStop,
     if (d.line.length >= 2) 'line': (line ?? CarLine()).of(d),
     if (d.stops.isNotEmpty) 'stops': jsonEncode(roadStopsGeoJson(d)),
@@ -121,6 +132,22 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
     if (framed.isNotEmpty) 'bounds': _bounds(framed),
   };
 }
+
+/// Closer than this, the driver should know of the second turn before the
+/// first (m).
+const _atOnce = 150.0;
+
+/// "Turn right" alone would come too early. In steps of 100 m: the
+/// notification must not change all the time.
+String _soon(Turn t, AppLocalizations l) => [if (t.at >= 50) '${(t.at / 100).round() * 100} m', _turnText(t.kind, l)].join(' · ');
+
+String _turnText(TurnKind k, AppLocalizations l) => switch (k) {
+  TurnKind.left => l.carTurnLeft,
+  TurnKind.right => l.carTurnRight,
+  TurnKind.sharpLeft => l.carTurnSharpLeft,
+  TurnKind.sharpRight => l.carTurnSharpRight,
+  TurnKind.around => l.carTurnAround,
+};
 
 Map<String, Object?> _fixed(AppLocalizations l) => {
   'styleLight': mapStyleFor(l.localeName, Brightness.light),
