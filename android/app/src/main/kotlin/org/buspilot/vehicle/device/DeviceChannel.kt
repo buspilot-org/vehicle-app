@@ -21,54 +21,71 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Platform channel for lib/src/device/device_channel.dart. Registered on the
- * activity's engine only; the battery reading lives in packages/buspilot_battery
- * so the background service can use it too.
+ * app's engine only ([org.buspilot.vehicle.CrewEngine]); the battery reading
+ * lives in packages/buspilot_battery so the background service can use it too.
+ *
+ * The phone's screen may be gone while the car shows Crew: what needs it does
+ * nothing then.
  */
 object DeviceChannel {
     const val NAME = "org.buspilot.vehicle/device"
 
-    fun register(engine: FlutterEngine, activity: Activity) {
+    private var keepScreenOn = false
+    private var dim = false
+
+    /** A new phone screen gets what the app asked of the last one. */
+    fun screenOpened(activity: Activity) = applyTo(activity)
+
+    private fun applyTo(activity: Activity) {
+        val window = activity.window
+        // The on-the-road screen stays readable on the dashboard.
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (keepScreenOn) window.addFlags(flag) else window.clearFlags(flag)
+        // Only this window; the phone's own brightness setting stays.
+        val attributes = window.attributes
+        attributes.screenBrightness = if (dim) 0.05f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = attributes
+    }
+
+    /** [screen] is the phone's screen, null while there is none. */
+    fun register(engine: FlutterEngine, app: Context, screen: () -> Activity?) {
+        keepScreenOn = false
+        dim = false
         MethodChannel(engine.dartExecutor.binaryMessenger, NAME).setMethodCallHandler { call, result ->
             when (call.method) {
-                "getDeviceState" -> result.success(deviceState(activity))
+                "getDeviceState" -> result.success(deviceState(app))
                 "createNoticeChannel" -> {
                     // Quiet: no sound, nothing pops up. Making it again only
                     // renames it; the person's own settings stay.
                     val id = call.argument<String>("id")
                     val name = call.argument<String>("name")
                     if (id != null && name != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        activity.getSystemService(NotificationManager::class.java)
+                        app.getSystemService(NotificationManager::class.java)
                             .createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW))
                     }
                     result.success(null)
                 }
                 "enterKiosk" -> {
-                    KioskController.enter(activity)
+                    screen()?.let(KioskController::enter)
                     result.success(null)
                 }
                 "exitKiosk" -> {
-                    KioskController.exit(activity)
+                    screen()?.let(KioskController::exit)
                     result.success(null)
                 }
                 "keepScreenOn" -> {
-                    // The on-the-road screen stays readable on the dashboard.
-                    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                    if (call.argument<Boolean>("on") == true) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+                    keepScreenOn = call.argument<Boolean>("on") == true
+                    screen()?.let(::applyTo)
                     result.success(null)
                 }
                 "dimScreen" -> {
-                    // Only this window; the phone's own brightness setting stays.
-                    val attributes = activity.window.attributes
-                    attributes.screenBrightness =
-                        if (call.argument<Boolean>("dim") == true) 0.05f
-                        else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                    activity.window.attributes = attributes
+                    dim = call.argument<Boolean>("dim") == true
+                    screen()?.let(::applyTo)
                     result.success(null)
                 }
                 "waitingPositions" -> {
                     // Off the main thread: the Traccar SDK may be writing.
                     val main = Handler(Looper.getMainLooper())
-                    val app = activity.applicationContext
                     Thread {
                         val n = waitingPositions(app)
                         main.post { result.success(n) }
@@ -77,7 +94,6 @@ object DeviceChannel {
                 "waitingFixes" -> {
                     val after = call.argument<Number>("after")?.toLong() ?: 0L
                     val main = Handler(Looper.getMainLooper())
-                    val app = activity.applicationContext
                     Thread {
                         val fixes = waitingFixes(app, after)
                         main.post { result.success(fixes) }
@@ -85,7 +101,8 @@ object DeviceChannel {
                 }
                 "openBatteryOptimizationSettings" -> {
                     // Lock task mode silently blocks other apps' activities.
-                    if (KioskController.lockTaskState(activity) != "none") {
+                    val activity = screen()
+                    if (activity == null || KioskController.lockTaskState(activity) != "none") {
                         result.success(false)
                         return@setMethodCallHandler
                     }
@@ -100,13 +117,14 @@ object DeviceChannel {
                 "deleteNotificationChannel" -> {
                     val id = call.argument<String>("id")
                     if (id != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        activity.getSystemService(NotificationManager::class.java)
+                        app.getSystemService(NotificationManager::class.java)
                             ?.deleteNotificationChannel(id)
                     }
                     result.success(null)
                 }
                 "openLocationSettings" -> {
-                    if (KioskController.lockTaskState(activity) != "none") {
+                    val activity = screen()
+                    if (activity == null || KioskController.lockTaskState(activity) != "none") {
                         result.success(false)
                         return@setMethodCallHandler
                     }

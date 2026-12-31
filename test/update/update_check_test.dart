@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:buspilot_vehicle/src/app_session.dart';
 import 'package:buspilot_vehicle/src/app_home.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
@@ -539,18 +540,16 @@ void main() {
       SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
       if (mode != null) await SetupStore().setMode(mode);
       final made = <String>[];
-      await tester.pumpWidget(
-        localizedApp(
-          AppHome(
-            trackingController: TrackingController(),
-            updateCheck: (url, key) {
-              made.add(url);
-              return UpdateCheck(policy: FakePolicy(8), buildNumber: () async => 7, platform: 'android');
-            },
-          ),
-          branded: true,
-        ),
+      final session = AppSession(
+        trackingController: TrackingController(),
+        updateCheck: (url, key) {
+          made.add(url);
+          return UpdateCheck(policy: FakePolicy(8), buildNumber: () async => 7, platform: 'android');
+        },
       );
+      addTearDown(session.dispose);
+      unawaited(session.load());
+      await tester.pumpWidget(localizedApp(AppHome(session: session), branded: true));
       for (var i = 0; i < 50 && find.byType(screen).evaluate().isEmpty; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pump();

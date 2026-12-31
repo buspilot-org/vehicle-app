@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:buspilot_vehicle/src/app_session.dart';
 import 'package:buspilot_vehicle/main.dart';
 import 'package:buspilot_vehicle/src/app_home.dart';
 import 'package:buspilot_vehicle/src/onboarding/onboarding.dart';
@@ -74,6 +75,13 @@ Future<ValueNotifier<bool>> _pump(WidgetTester tester, {bool ready = true}) asyn
   await tester.pumpWidget(_Host(ready: notifier));
   await tester.pump();
   return notifier;
+}
+
+AppSession loadedSession() {
+  final session = AppSession(trackingController: TrackingController());
+  addTearDown(session.dispose);
+  unawaited(session.load());
+  return session;
 }
 
 void main() {
@@ -354,8 +362,11 @@ void main() {
   testWidgets('the first load shows the loading symbol, then tells the splash once', (tester) async {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     var loaded = 0;
-    await tester.pumpWidget(localizedApp(AppHome(trackingController: TrackingController(), onLoaded: () => loaded++), branded: true));
+    final session = AppSession(trackingController: TrackingController());
+    addTearDown(session.dispose);
+    await tester.pumpWidget(localizedApp(AppHome(session: session, onLoaded: () => loaded++), branded: true));
     expect(find.byType(LoadingSymbol), findsOneWidget, reason: 'the same symbol as the launch screen');
+    unawaited(session.load());
 
     // A new phone: loading ends on the welcome pages.
     for (var i = 0; i < 50 && find.byType(WelcomeFlow).evaluate().isEmpty; i++) {
@@ -372,7 +383,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final theme = ThemeController();
     await tester.runAsync(theme.load);
-    await tester.pumpWidget(BuspilotVehicleApp(trackingController: TrackingController(), theme: theme, splash: true));
+    await tester.pumpWidget(BuspilotVehicleApp(session: loadedSession(), theme: theme, splash: true));
     // The splash's timers start here, on the test clock (not in runAsync).
     await tester.pump();
     for (var i = 0; i < 50 && find.byType(WelcomeFlow).evaluate().isEmpty; i++) {

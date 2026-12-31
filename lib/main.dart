@@ -1,8 +1,11 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app_home.dart';
+import 'src/app_session.dart';
 import 'src/car/car_screen.dart';
 import 'src/l10n/l10n.dart';
 
@@ -25,13 +28,17 @@ Future<void> main() async {
   });
   // The foreground service exists only on phones (vehicle-app#150).
   if (!carScreen) initTrackingCommunication();
+  // Not from a widget: the car's screen may start the app with the phone's
+  // off (vehicle-app#254).
+  final session = AppSession(trackingController: TrackingController());
+  unawaited(session.load());
   // The splash's wordmark decodes while the theme is read.
   prepareSplash();
   // Read before the first frame, so a chosen theme does not flash and the
   // Japanese texts are there at once.
   final theme = ThemeController();
   await Future.wait([theme.load(), loadJaPhrases()]);
-  runApp(BuspilotVehicleApp(trackingController: TrackingController(), theme: theme, splash: true));
+  runApp(BuspilotVehicleApp(session: session, theme: theme, splash: true));
 }
 
 const _budouxNotice =
@@ -65,9 +72,9 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.''';
 
 class BuspilotVehicleApp extends StatefulWidget {
-  const BuspilotVehicleApp({super.key, required this.trackingController, required this.theme, this.splash = false});
+  const BuspilotVehicleApp({super.key, required this.session, required this.theme, this.splash = false});
 
-  final TrackingController trackingController;
+  final AppSession session;
 
   /// Screen colours chosen in settings: Auto (the phone's), Light or Dark.
   final ThemeController theme;
@@ -109,7 +116,7 @@ class _BuspilotVehicleAppState extends State<BuspilotVehicleApp> {
       builder: (context, child) =>
           SplashFrame(splash: _splash, ready: _loaded, onDone: () => setState(() => _splash = false), child: child),
       home: AppHome(
-        trackingController: widget.trackingController,
+        session: widget.session,
         onLoaded: () {
           if (!_loaded && mounted) setState(() => _loaded = true);
         },
