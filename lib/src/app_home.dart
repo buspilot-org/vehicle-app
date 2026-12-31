@@ -295,6 +295,8 @@ class _AppHomeState extends State<AppHome> {
       // nothing is known yet.
       check: mode == AppMode.none || mode == AppMode.shifts || mode == AppMode.busScreen ? _session.update : null,
       shift: mode == AppMode.shifts || mode == AppMode.busScreen ? _session.shift : null,
+      waits: () => _session.testDrives?.recorder != null || _session.trip?.test != null,
+      waitsFor: [?_session.testDrives, ?_session.trip],
       onShown: widget.onLoaded,
       child: _screen(context),
     );
@@ -366,6 +368,7 @@ class _AppHomeState extends State<AppHome> {
       permissions: carScreen ? const CarScreenPermissions() : const TrackingPermissions(),
       // The on-the-road screen reads the trip from the engine as well.
       trip: _session.trip,
+      testDrives: bus != null ? null : _session.testDrives,
       keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
       dimScreen: carScreen ? null : DeviceChannel().dimScreen,
       charging: carScreen ? null : () async => (await DeviceChannel().readBattery())?.isPlugged ?? false,

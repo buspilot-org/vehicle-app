@@ -276,6 +276,10 @@ class ShiftController extends ChangeNotifier {
   /// How often that happened: the screens opened by that person close then.
   int idleSignOuts = 0;
 
+  /// The phone is in use without a shift (a test drive): a shared one does
+  /// not sign out meanwhile.
+  bool Function()? inUse;
+
   /// A shared phone signs out when no shift starts this long after the
   /// sign-in (vehicle-app#204).
   static const startWithin = Duration(minutes: 15);

@@ -18,8 +18,11 @@ import io.flutter.plugin.common.EventChannel
  * positions, does not hand them to the app. Uses the location permission
  * the app has; without it there are no events.
  */
-class OwnPosition private constructor(private val context: Context) : EventChannel.StreamHandler {
+class OwnPosition internal constructor(private val context: Context) : EventChannel.StreamHandler {
     private var listener: LocationListener? = null
+
+    /** Android gives positions now. */
+    val listening get() = listener != null
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
         stop()

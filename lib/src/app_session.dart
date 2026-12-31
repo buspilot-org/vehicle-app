@@ -32,6 +32,7 @@ import 'tracking/shift_watch.dart';
 import 'tracking/tracking_controller.dart';
 import 'update/app_version.dart';
 import 'shift/shift_trip.dart';
+import 'test_drive/test_drives.dart';
 
 /// How this phone is set up, who is signed in, their shift and its trip.
 /// One for the app's whole run and not a widget: the car's screen needs it
@@ -58,6 +59,10 @@ class AppSession extends ChangeNotifier {
 
   /// The trip of [shift], for every screen that shows it.
   ShiftTrip? trip;
+
+  /// Recorded drives (vehicle-app#259): Android phones only, which alone give
+  /// the app their position without a shift.
+  final TestDrives? testDrives = Platform.isAndroid && !carScreen ? TestDrives() : null;
 
   /// The on-the-road screen's engine calls, made once per setup.
   EngineRoadApi? roadApi;
@@ -350,6 +355,7 @@ class AppSession extends ChangeNotifier {
   Future<void> forgetSetup() async {
     // The loading screen while tearing down: no screen of the old setup stays usable.
     mode = null;
+    unawaited(testDrives?.endNow());
     notifyListeners();
     await store.forgetPhoneSecret();
     final c = shift;
@@ -387,6 +393,7 @@ class AppSession extends ChangeNotifier {
     _disposed = true;
     _dropShift();
     _carShown.dispose();
+    testDrives?.dispose();
     update?.dispose();
     super.dispose();
   }

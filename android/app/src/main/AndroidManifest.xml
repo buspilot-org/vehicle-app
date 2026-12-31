@@ -99,6 +99,13 @@
             android:foregroundServiceType="location"
             android:stopWithTask="false"
             android:exported="false" />
+        <!-- Recording a drive and driving it again as a test
+             (vehicle-app#259): positions also with the screen off. -->
+        <service
+            android:name=".device.DriveService"
+            android:foregroundServiceType="location"
+            android:stopWithTask="true"
+            android:exported="false" />
         <!-- Device health and dedicated-phone support (lib/src/device,
              docs/dedicated-phone.md). -->
         <receiver

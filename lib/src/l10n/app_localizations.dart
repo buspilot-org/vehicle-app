@@ -5368,6 +5368,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The recording begins by itself. If another trip is planned now, it begins after that trip.'**
   String get recordBeginsByItself;
+
+  /// No description provided for @testDrivesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test drives'**
+  String get testDrivesTitle;
+
+  /// No description provided for @testDrivesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive any way once and mark the stops. Then drive it again as a test, or let it play by itself. It stays on this phone: riders and the office don\'t see it.'**
+  String get testDrivesBody;
+
+  /// No description provided for @testDriveRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a drive'**
+  String get testDriveRecord;
+
+  /// No description provided for @testDriveBackToRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the recording'**
+  String get testDriveBackToRecording;
+
+  /// No description provided for @testDrivesRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded drives'**
+  String get testDrivesRecorded;
+
+  /// No description provided for @testDriveOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive on {date}'**
+  String testDriveOf(String date);
+
+  /// No description provided for @testDriveKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String testDriveKm(String km);
+
+  /// No description provided for @testDriveStops.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 stop} other{{count} stops}}'**
+  String testDriveStops(int count);
+
+  /// No description provided for @testDriveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String testDriveMinutes(int count);
+
+  /// No description provided for @testDriveNeedsPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs the phone\'s location. Please allow it and switch it on.'**
+  String get testDriveNeedsPosition;
+
+  /// No description provided for @testDriveRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording a drive'**
+  String get testDriveRecording;
+
+  /// No description provided for @testDriveNoticeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location stays on this phone.'**
+  String get testDriveNoticeText;
+
+  /// No description provided for @testDriveFirstLast.
+  ///
+  /// In en, this message translates to:
+  /// **'The first and the last stop are added by themselves.'**
+  String get testDriveFirstLast;
+
+  /// No description provided for @testDriveLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for your location. It is quicker outdoors.'**
+  String get testDriveLocating;
+
+  /// No description provided for @testDriveStopHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop here'**
+  String get testDriveStopHere;
+
+  /// No description provided for @testDriveWhenStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'When the bus has stopped'**
+  String get testDriveWhenStanding;
+
+  /// No description provided for @testDriveStopMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop added.'**
+  String get testDriveStopMarked;
+
+  /// No description provided for @testDriveStopAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a stop here already.'**
+  String get testDriveStopAlready;
+
+  /// No description provided for @testDriveFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the recording'**
+  String get testDriveFinish;
+
+  /// No description provided for @testDriveShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This drive is still very short'**
+  String get testDriveShortTitle;
+
+  /// No description provided for @testDriveShortBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A drive needs at least 200 m. If you finish now, it is not kept.'**
+  String get testDriveShortBody;
+
+  /// No description provided for @testDriveGoOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on'**
+  String get testDriveGoOn;
+
+  /// No description provided for @testDriveShortEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish without keeping it'**
+  String get testDriveShortEnd;
+
+  /// No description provided for @testDriveNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone could not save this. Please try again.'**
+  String get testDriveNotSaved;
+
+  /// No description provided for @testDriveAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive it as a test'**
+  String get testDriveAgain;
+
+  /// No description provided for @testDriveAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It begins when you leave the first stop.'**
+  String get testDriveAgainHint;
+
+  /// No description provided for @testDrivePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Let it play'**
+  String get testDrivePlay;
+
+  /// No description provided for @testDrivePlayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without driving, to look at it or show it.'**
+  String get testDrivePlayHint;
+
+  /// No description provided for @testDriveStopNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops'**
+  String get testDriveStopNames;
+
+  /// No description provided for @testDriveRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this drive'**
+  String get testDriveRename;
+
+  /// No description provided for @testDriveDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this drive'**
+  String get testDriveDelete;
+
+  /// No description provided for @testDriveDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this drive?'**
+  String get testDriveDeleteTitle;
+
+  /// No description provided for @testDriveDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is only on this phone and can\'t be brought back.'**
+  String get testDriveDeleteBody;
+
+  /// No description provided for @testDriveOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Test drive'**
+  String get testDriveOn;
+
+  /// No description provided for @testDriveOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Test drive: last stop reached'**
+  String get testDriveOver;
+
+  /// No description provided for @testDriveEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End test'**
+  String get testDriveEnd;
 }
 
 class _AppLocalizationsDelegate

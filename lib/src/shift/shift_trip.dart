@@ -13,6 +13,7 @@ import '../road/kept_trip.dart';
 import '../road/road_api.dart';
 import '../road/road_controller.dart';
 import '../road/road_trip.dart' show RingMode;
+import '../test_drive/test_drive.dart';
 import 'shift_controller.dart';
 
 /// The shift and the trip of its bus, for every screen that shows them: the
@@ -49,9 +50,56 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
   /// Whether Android Auto shows Crew; null: never.
   final ValueListenable<bool>? carShown;
 
-  /// The trip of the shift's vehicle; null without a shift.
-  RoadController? get road => _road;
+  /// The trip every screen shows: of the shift's vehicle, or without a shift
+  /// the test drive's; null: none.
+  RoadController? get road => _testRoad ?? _road;
   RoadController? _road;
+
+  /// The test drive that is on (vehicle-app#259). Its trip never comes from
+  /// or goes to the engine, and a shift ends it: the real trip comes first.
+  TestDrive? get test => _test;
+  TestDrive? _test;
+  RoadController? _testRoad;
+
+  /// Shows [t] as the trip and owns it from now on. Not during a shift.
+  void startTest(TestDrive t) {
+    if (_disposed || controller.phase == ShiftPhase.inShift || controller.shift != null) return t.dispose();
+    _dropTest();
+    _test = t..addListener(_testMoved);
+    final road = _testRoad = RoadController(
+      api: t,
+      vehicleId: t.tripId,
+      language: _language,
+      clock: () => controller.now,
+      positionSent: t,
+      connectionBack: const Stream.empty(),
+    )..addListener(notifyListeners);
+    if (!_behind || _inCar) road.start();
+    notifyListeners();
+  }
+
+  /// A forgotten test ends by itself. Not while it is telling its listeners.
+  void _testMoved() {
+    final t = _test;
+    if (t == null || !t.forgotten) return;
+    scheduleMicrotask(() {
+      if (identical(_test, t)) endTest();
+    });
+  }
+
+  void endTest() {
+    if (_test == null) return;
+    _dropTest();
+    notifyListeners();
+  }
+
+  void _dropTest() {
+    _testRoad?.removeListener(notifyListeners);
+    _testRoad?.dispose();
+    _testRoad = null;
+    _test?.dispose();
+    _test = null;
+  }
 
   /// Hands the trip to the driver's screen on a car screen (vehicle-app#152).
   CarRouteHandover? _carRoute;
@@ -63,6 +111,7 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
   set language(String l) {
     _language = l;
     _road?.language = l;
+    _testRoad?.language = l;
   }
 
   bool _started = false;
@@ -115,11 +164,13 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
   void _follow() {
     controller.resume();
     _road?.start();
+    _testRoad?.start();
   }
 
   /// No screen shows the trip.
   void _rest() {
     controller.pause();
+    _testRoad?.pause();
     _recordsBehind ? _followRecording() : _road?.pause();
   }
 
@@ -136,6 +187,7 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _shiftChanged() {
+    if (controller.phase == ShiftPhase.inShift || controller.shift != null) endTest();
     _sync();
     // Its start was answered after the app went behind another one.
     if (_behind && !_inCar && _recordsBehind && !(_road?.polling ?? true)) _followRecording();
@@ -239,6 +291,7 @@ class ShiftTrip extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_carRoute?.dispose());
     _road?.removeListener(_roadChanged);
     _road?.dispose();
+    _dropTest();
     super.dispose();
   }
 }
