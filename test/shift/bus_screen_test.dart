@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:buspilot_vehicle/src/check/system_check_api.dart';
 import 'package:buspilot_vehicle/src/l10n/l10n.dart';
+import 'package:buspilot_vehicle/src/map/map_theme.dart';
 import 'package:buspilot_vehicle/src/setup/setup_payload.dart';
 import 'package:buspilot_vehicle/src/setup/setup_screen.dart';
 import 'package:buspilot_vehicle/src/setup/setup_store.dart';
@@ -468,7 +469,7 @@ void main() {
       expect(find.textContaining('This code does not work'), findsOneWidget);
     });
 
-    Future<(FakeBusServer, BusScreenShiftApi, ShiftController)> pumpBusHome(WidgetTester tester, {FakeBusServer? server}) async {
+    Future<(FakeBusServer, BusScreenShiftApi, ShiftController)> pumpBusHome(WidgetTester tester, {FakeBusServer? server, MapThemeController? mapTheme}) async {
       final s = server ?? FakeBusServer();
       late BusScreenShiftApi api;
       late ShiftController c;
@@ -482,21 +483,36 @@ void main() {
         tracking: FakeTracking(),
         busScreenDeviceId: deviceId,
       );
+      Widget scope(Widget app) => mapTheme == null ? app : MapThemeScope(controller: mapTheme, child: app);
       await tester.pumpWidget(
-        localizedApp(
+        scope(localizedApp(
           ShiftHome(
             controller: c,
             permissions: GrantedPermissions(),
+            roadMap: mapTheme == null ? null : (_, _) => const SizedBox(),
             busCrew: (context, menu, {required notOnList}) =>
                 BusCrewScreen(api: api, controller: c, vehicleName: '2号車', menu: menu, notOnList: notOnList),
           ),
           branded: true,
-        ),
+        )),
       );
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
       return (s, api, c);
     }
+
+    testWidgets('the look of the map is in the menu, since a bus screen has no settings (vehicle-app#266)', (tester) async {
+      final mapTheme = MapThemeController();
+      addTearDown(mapTheme.dispose);
+      await pumpBusHome(tester, mapTheme: mapTheme);
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Map'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quiet'));
+      await tester.pumpAndSettle();
+      expect(mapTheme.value, MapTheme.quiet);
+    });
 
     testWidgets('the bus screen shows its bus and today\'s crew; a name opens that person\'s check-in', (tester) async {
       final (server, api, c) = await pumpBusHome(tester);

@@ -63,6 +63,24 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get themeDark => _p(super.themeDark);
 
   @override
+  String get settingsMapTheme => _p(super.settingsMapTheme);
+
+  @override
+  String get mapThemeStandard => _p(super.mapThemeStandard);
+
+  @override
+  String get mapThemeGoldenHour => _p(super.mapThemeGoldenHour);
+
+  @override
+  String get mapThemeQuiet => _p(super.mapThemeQuiet);
+
+  @override
+  String get mapThemeHint => _p(super.mapThemeHint);
+
+  @override
+  String get mapThemeCarHint => _p(super.mapThemeCarHint);
+
+  @override
   String get themeAutoHint => _p(super.themeAutoHint);
 
   @override

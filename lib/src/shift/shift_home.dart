@@ -6,6 +6,7 @@ import '../car/car_screen.dart';
 import '../check/practice_check_page.dart';
 import '../check/system_check.dart';
 import '../l10n/l10n.dart';
+import '../map/map_theme.dart';
 import '../map/road_map_layer.dart';
 import '../messages/my_shifts_page.dart';
 import '../messages/notices_page.dart';
@@ -138,7 +139,7 @@ class ShiftHome extends StatefulWidget {
   State<ShiftHome> createState() => _ShiftHomeState();
 }
 
-enum _Menu { notices, myShifts, howItWorks, testDrives, whatsNew, settings, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
+enum _Menu { notices, myShifts, howItWorks, testDrives, whatsNew, settings, mapTheme, deviceStatus, shelf, myName, changePin, setUpAgain, signOut, appReview, licences }
 
 class _ShiftHomeState extends State<ShiftHome> {
   ShiftController get _c => widget.controller;
@@ -398,6 +399,9 @@ class _ShiftHomeState extends State<ShiftHome> {
               if (!ok && context.mounted) showError(context, l.whatsNewNotOpened);
             case _Menu.settings:
               widget.onSettings?.call();
+            case _Menu.mapTheme:
+              // A shift may have started while the menu was open.
+              if (!shiftMayBeRunning(_c)) await showMapThemeSheet(context);
             case _Menu.deviceStatus:
               widget.onDeviceStatus?.call();
             case _Menu.shelf:
@@ -454,6 +458,9 @@ class _ShiftHomeState extends State<ShiftHome> {
             // Not during a shift: the settings hold the phone's tracking ID.
             if (widget.onSettings != null && !onShift)
               CrewMenuEntry(value: _Menu.settings, icon: Icons.settings, label: l.settingsTitle),
+            // On a bus's own screen, which has no settings; never while driving.
+            if (widget.onSettings == null && widget.roadMap != null && !shiftMayBeRunning(_c))
+              CrewMenuEntry(value: _Menu.mapTheme, icon: Icons.map_outlined, label: l.settingsMapTheme),
             if (widget.onDeviceStatus != null)
               CrewMenuEntry(value: _Menu.deviceStatus, icon: Icons.battery_std, label: l.deviceStatusTitle),
             // An on/off entry lined up with the others (vehicle-app#80).

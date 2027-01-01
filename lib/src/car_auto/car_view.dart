@@ -1,11 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/widgets.dart' show Brightness;
 
 import '../l10n/l10n.dart';
 import '../map/geo_point.dart';
-import '../map/map_style.dart';
 import '../map/map_view_mode.dart' show MapViewMode;
 import '../map/road_map_data.dart';
 import '../road/on_road_screen.dart' show planTime;
@@ -171,8 +169,6 @@ String _turnText(TurnKind k, AppLocalizations l) => switch (k) {
 };
 
 Map<String, Object?> _fixed(AppLocalizations l) => {
-  'styleLight': mapStyleFor(l.localeName, Brightness.light),
-  'styleDark': mapStyleFor(l.localeName, Brightness.dark),
   'labels': {
     'paused': l.carPaused,
     'goOn': l.carGoOn,

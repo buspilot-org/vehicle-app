@@ -27,6 +27,7 @@ import 'shift/bus_screen_api.dart';
 import 'shift/shift_api.dart';
 import 'shift/shift_controller.dart';
 import 'shift/shift_stream.dart';
+import 'map/map_theme.dart';
 import 'shift/shift_tracking.dart';
 import 'shift/staff_card.dart';
 import 'tracking/shift_watch.dart';
@@ -51,8 +52,11 @@ class AppSession extends ChangeNotifier {
   late final ShiftTracking tracking = carScreen ? CarScreenTracking() : TrackingShiftTracking(trackingController);
   final CarShown _carShown = CarShown();
 
+  /// The look of every map, also the one on the car's screen.
+  final MapThemeController mapTheme = MapThemeController();
+
   /// The trip on the car's screen (Android Auto, vehicle-app#255).
-  late final CarTripShow? _inCar = Platform.isAndroid && !carScreen ? (CarTripShow(shown: _carShown)..listen()) : null;
+  late final CarTripShow? _inCar = Platform.isAndroid && !carScreen ? (CarTripShow(shown: _carShown, theme: mapTheme)..listen()) : null;
 
   /// Null while loading.
   AppMode? mode;

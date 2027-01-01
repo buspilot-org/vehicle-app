@@ -11,6 +11,7 @@ import 'src/l10n/l10n.dart';
 
 import 'src/tracking/tracking_controller.dart';
 import 'src/ui/splash.dart';
+import 'src/map/map_theme.dart';
 import 'src/ui/theme.dart';
 import 'src/ui/theme_choice.dart';
 
@@ -37,7 +38,7 @@ Future<void> main() async {
   // Read before the first frame, so a chosen theme does not flash and the
   // Japanese texts are there at once.
   final theme = ThemeController();
-  await Future.wait([theme.load(), loadJaPhrases()]);
+  await Future.wait([theme.load(), session.mapTheme.load(), loadJaPhrases()]);
   runApp(BuspilotVehicleApp(session: session, theme: theme, splash: true));
 }
 
@@ -97,7 +98,10 @@ class _BuspilotVehicleAppState extends State<BuspilotVehicleApp> {
   Widget build(BuildContext context) {
     return ThemeScope(
       controller: widget.theme,
-      child: ListenableBuilder(listenable: widget.theme, builder: (context, _) => _app()),
+      child: MapThemeScope(
+        controller: widget.session.mapTheme,
+        child: ListenableBuilder(listenable: widget.theme, builder: (context, _) => _app()),
+      ),
     );
   }
 

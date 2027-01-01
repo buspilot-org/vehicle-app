@@ -1,5 +1,6 @@
 import 'package:buspilot_vehicle/src/car/car_road_map.dart';
 import 'package:buspilot_vehicle/src/map/map_style.dart';
+import 'package:buspilot_vehicle/src/map/map_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,14 @@ void main() {
     expect(mapStyleFor('ja', Brightness.dark), '$at/drive-ja-dark.json');
     expect(mapStyleFor('en', Brightness.light), '$at/drive-en.json');
     expect(mapStyleFor('de', Brightness.dark), '$at/drive-en-dark.json');
+  });
+
+  test('golden hour and the quiet map have the same four each (vehicle-app#266)', () {
+    const at = 'https://buspilot.org/maps/styles';
+    expect(mapStyleFor('ja', Brightness.light, MapTheme.goldenHour), '$at/drive-golden-ja.json');
+    expect(mapStyleFor('en', Brightness.dark, MapTheme.goldenHour), '$at/drive-golden-en-dark.json');
+    expect(mapStyleFor('ja', Brightness.dark, MapTheme.quiet), '$at/buspilot-ja-dark.json');
+    expect(mapStyleFor('en', Brightness.light, MapTheme.quiet), '$at/buspilot-en.json');
   });
 
   testWidgets('a long credit stays whole on a narrow map', (tester) async {

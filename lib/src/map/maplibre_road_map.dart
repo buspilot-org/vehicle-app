@@ -9,6 +9,7 @@ import '../device/own_position.dart';
 import '../ui/theme.dart';
 import 'geo_point.dart';
 import 'map_style.dart';
+import 'map_theme.dart';
 import 'map_view_mode.dart';
 import 'road_map_data.dart';
 import 'road_map_layer.dart' show RoadMapBuilder;
@@ -111,7 +112,7 @@ class _MapLibreRoadMapState extends State<MapLibreRoadMap> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _fallback.connection(offline: widget.data.offline);
-    final style = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness);
+    final style = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness, MapThemeScope.of(context));
     if (style == _style) return;
     _style = style;
     if (!_fallback.plain) _ready = false;
