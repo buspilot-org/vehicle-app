@@ -14,12 +14,17 @@ out=dist/ios
 mkdir -p "$out"
 checked="$out/checked" # what the last build that passed every check was
 
-# The version, the commit and the program itself.
-build_id() {
+source_id() { # the version and the commit
   sed -n 's/^version: //p' pubspec.yaml
   git rev-parse HEAD
   git status --porcelain -- lib ios packages assets pubspec.yaml pubspec.lock
-  shasum -a 256 "$archive"/Products/Applications/Runner.app/{Runner,Frameworks/App.framework/App} | cut -d' ' -f1
+}
+program_id() { # the program and its libraries, with their signatures
+  local app="$archive/Products/Applications/Runner.app" f
+  shasum -a 256 "$app/Runner" | cut -d' ' -f1
+  for f in "$app"/Frameworks/*.framework; do
+    shasum -a 256 "$f/$(basename "$f" .framework)" | cut -d' ' -f1
+  done
 }
 team=$(sed -n 's/.*DEVELOPMENT_TEAM = \(.*\);/\1/p' ios/Runner.xcodeproj/project.pbxproj | head -1)
 
@@ -41,7 +46,7 @@ PLIST
 }
 
 if [[ "${1:-}" == --upload ]]; then
-  if [[ ! -f "$checked" ]] || [[ "$(build_id)" != "$(cat "$checked")" ]]; then
+  if [[ ! -f "$checked" ]] || [[ "$(source_id; program_id)" != "$(cat "$checked")" ]]; then
     echo "Not the build that was checked: run tool/build_ios_release.sh first." >&2
     exit 1
   fi
@@ -50,6 +55,7 @@ if [[ "${1:-}" == --upload ]]; then
   exit
 fi
 
+source=$(source_id)
 dart run tool/check_service.dart "$config"
 rm -rf "$archive" "$out"/*.ipa "$checked"
 flutter build ipa --release --no-codesign --dart-define-from-file="$config"
@@ -75,5 +81,5 @@ for f in "$check"/Payload/Runner.app/Frameworks/*.framework "$check"/Payload/Run
     grep -qxF "$line" <<< "$signed" || { echo "$(basename "$f"): expected $line" >&2; exit 1; }
   done
 done
-build_id > "$checked"
+{ echo "$source"; program_id; } > "$checked"
 echo "Signed and checked: $(ls "$out"/*.ipa)"

@@ -269,7 +269,12 @@ class TrackingController extends ChangeNotifier {
     final usable = await _locationUsable();
     if (_disposed || _busy) return;
     if (!usable) {
-      if (_sdkOn) await _guard(_refreshRunning);
+      if (!_sdkOn) return;
+      // Looks twice: behind another app, a stop lasts until the driver opens
+      // Crew again, so one wrong answer must not cause it.
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (_disposed || await _locationUsable()) return;
+      await _guard(_refreshRunning);
     } else if (_waitsForLocation && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       await resumeIfEnabled();
     }

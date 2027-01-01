@@ -147,6 +147,7 @@ void main() {
     final c = TrackingController(store: store, traccar: traccar, shiftWatch: watch, iphoneLocation: () async => location);
     Future<void> tick() async {
       await tester.pump(const Duration(seconds: 15));
+      await tester.pump(const Duration(seconds: 3));
       await tester.pump();
     }
 
@@ -173,6 +174,29 @@ void main() {
     location = _precise;
     await tick();
     expect(traccar.tracking, isFalse);
+    c.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('one wrong answer about the location does not stop tracking', (tester) async {
+    final traccar = _Sdk();
+    final store = ConfigStore();
+    await store.save(config);
+    final answers = <IphoneLocation>[];
+    final c = TrackingController(
+      store: store,
+      traccar: traccar,
+      shiftWatch: _Watch()..next = ShiftWatchResult.open,
+      iphoneLocation: () async => answers.isEmpty ? _precise : answers.removeAt(0),
+    );
+    await c.init();
+    await c.start();
+    answers.add(const IphoneLocation(allowed: false, precise: false));
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(answers, isEmpty);
+    expect((c.running, traccar.tracking), (true, true));
     c.dispose();
     debugDefaultTargetPlatformOverride = null;
   });
