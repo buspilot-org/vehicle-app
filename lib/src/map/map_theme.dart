@@ -92,9 +92,9 @@ class MapThemePicker extends StatelessWidget {
             key: const Key('map-theme-choice'),
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: MapTheme.standard, label: Text(l.mapThemeStandard)),
-              ButtonSegment(value: MapTheme.goldenHour, label: Text(l.mapThemeGoldenHour)),
-              ButtonSegment(value: MapTheme.quiet, label: Text(l.mapThemeQuiet)),
+              ButtonSegment(value: MapTheme.standard, label: Text(l.mapThemeStandard, textAlign: TextAlign.center)),
+              ButtonSegment(value: MapTheme.goldenHour, label: Text(l.mapThemeGoldenHour, textAlign: TextAlign.center)),
+              ButtonSegment(value: MapTheme.quiet, label: Text(l.mapThemeQuiet, textAlign: TextAlign.center)),
             ],
             selected: {controller.value},
             onSelectionChanged: (s) => unawaited(controller.choose(s.single)),
