@@ -208,7 +208,7 @@ class CarTripShow {
         _lineOf = (road, view.trip.id);
         road.wantLine();
       }
-      show = carTripView(road, l, own: own?.at, heading: _headingOf(road.trip, own), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
+      show = carTripView(road, l, own: own?.at, heading: _headingOf(road.trip, own), headingIsOld: _heading.isOld(own?.at ?? road.trip?.bus), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
     }
     final look = theme?.value ?? MapTheme.standard;
     final map = {
