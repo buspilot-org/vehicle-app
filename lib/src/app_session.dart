@@ -52,6 +52,10 @@ class AppSession extends ChangeNotifier {
   late final ShiftTracking tracking = carScreen ? CarScreenTracking() : TrackingShiftTracking(trackingController);
   final CarShown _carShown = CarShown();
 
+  /// The car's screen shows Crew: the phone's shows the stops then
+  /// (vehicle-app#264).
+  final CarShown carInFront = CarShown.inFront();
+
   /// The look of every map, also the one on the car's screen.
   final MapThemeController mapTheme = MapThemeController();
 
@@ -404,6 +408,7 @@ class AppSession extends ChangeNotifier {
     _dropShift();
     _inCar?.dispose();
     _carShown.dispose();
+    carInFront.dispose();
     testDrives?.dispose();
     update?.dispose();
     super.dispose();

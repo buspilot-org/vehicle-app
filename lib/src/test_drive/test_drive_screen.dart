@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -19,6 +20,7 @@ class TestDriveScreen extends StatelessWidget {
     this.dimScreen,
     this.charging,
     this.map,
+    this.carInFront,
   });
 
   final TestDrive test;
@@ -28,6 +30,7 @@ class TestDriveScreen extends StatelessWidget {
   final Future<void> Function(bool dim)? dimScreen;
   final Future<bool> Function()? charging;
   final RoadMapBuilder? map;
+  final ValueListenable<bool>? carInFront;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +79,7 @@ class TestDriveScreen extends StatelessWidget {
               dimScreen: dimScreen,
               charging: charging,
               map: map,
+              carInFront: carInFront,
             ),
           ),
         ),

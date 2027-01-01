@@ -368,6 +368,7 @@ class _AppHomeState extends State<AppHome> {
       permissions: carScreen ? const CarScreenPermissions() : const TrackingPermissions(),
       // The on-the-road screen reads the trip from the engine as well.
       trip: _session.trip,
+      carInFront: _session.carInFront,
       testDrives: bus != null ? null : _session.testDrives,
       keepScreenOn: carScreen ? null : DeviceChannel().keepScreenOn,
       dimScreen: carScreen ? null : DeviceChannel().dimScreen,
