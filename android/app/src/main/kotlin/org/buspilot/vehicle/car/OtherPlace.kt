@@ -38,8 +38,8 @@ class OtherPlace(private val car: CarContext, private val mapsOpened: () -> Unit
         if (SystemClock.elapsedRealtime() - request.at > KEPT) return
         // Alerts came with this version.
         if (car.carAppApiLevel < 5) return sayShort(request)
-        val alert = Alert.Builder(++alerts, CarText.create(car.getString(R.string.other_place_title)), if (guiding && !narrow) 10_000L else 30_000L)
-            .setSubtitle(CarText.create(car.getString(R.string.other_place_text)))
+        val alert = Alert.Builder(++alerts, CarText.create(car.text(R.string.other_place_title)), if (guiding && !narrow) 10_000L else 30_000L)
+            .setSubtitle(CarText.create(car.text(R.string.other_place_text)))
             .setCallback(object : AlertCallback {
                 override fun onCancel(reason: Int) {
                     if (reason != AlertCallback.REASON_NOT_SUPPORTED) return
@@ -51,26 +51,32 @@ class OtherPlace(private val car: CarContext, private val mapsOpened: () -> Unit
                 override fun onDismiss() = Unit
             })
         if (GoogleMaps.allowed(car)) {
-            alert.addAction(Action.Builder().setTitle(car.getString(R.string.google_maps)).setOnClickListener { openMaps(request.to) }.build())
+            alert.addAction(Action.Builder().setTitle(car.text(R.string.google_maps)).setOnClickListener { openMaps(request.to) }.build())
         }
         car.getCarService(AppManager::class.java).showAlert(alert.build())
         // Unseen in the small tile, until the driver opens Crew.
         if (narrow) sayShort(request)
     }
 
-    /** Its ways are for cars: a large bus may not fit. */
+    /**
+     * It is on the phone, so look there only when it is safe (vehicle-app#283).
+     * Its ways are for cars: a large bus may not fit.
+     */
     fun openMaps(to: String?) = GoogleMaps.open(car, to) { why ->
         if (why == null) mapsOpened()
-        CarToast.makeText(car, why ?: R.string.google_maps_for_cars, CarToast.LENGTH_LONG).show()
+        CarToast.makeText(car, car.text(why ?: R.string.google_maps_on_phone), CarToast.LENGTH_LONG).show()
     }
 
     private fun sayShort(request: Asked) {
         if (request.said) return
         request.said = true
-        CarToast.makeText(car, R.string.other_place_title, CarToast.LENGTH_LONG).show()
+        CarToast.makeText(car, car.text(R.string.other_place_title), CarToast.LENGTH_LONG).show()
     }
 
     private companion object {
         const val KEPT = 60_000L
     }
 }
+
+/** In the language set for Crew now: the car keeps the one it connected with. */
+internal fun CarContext.text(id: Int): String = applicationContext.getString(id)

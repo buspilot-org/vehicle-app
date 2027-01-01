@@ -3285,7 +3285,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get carNoShift => 'No shift yet';
 
   @override
-  String get carNoShiftHint => 'Press “Start the drive” on the phone.';
+  String get carNoShiftHint => 'Once stopped, start it on the phone.';
 
   @override
   String get carSendsOnly => 'No trips here';
