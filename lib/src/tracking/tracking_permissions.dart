@@ -54,6 +54,8 @@ class PermissionState {
   bool get locationWhileInUse => location.isGranted;
   bool get locationDeniedForever => location.isPermanentlyDenied;
   bool get locationAlwaysGranted => locationAlways.isGranted;
+  /// Enough to track a shift.
+  bool get locationEnough => locationWhileInUse && (locationAlwaysGranted || !alwaysNeeded);
   bool get activityGranted => activityRecognition.isGranted;
   bool get bluetoothGranted => bluetooth.isGranted;
 
@@ -61,8 +63,7 @@ class PermissionState {
   /// otherwise prompt for when tracking starts).
   bool get requiredGranted =>
       notificationsGranted &&
-      locationWhileInUse &&
-      (locationAlwaysGranted || !alwaysNeeded) &&
+      locationEnough &&
       activityGranted &&
       locationServiceOn &&
       batteryOptimizationOff;
@@ -105,7 +106,7 @@ class TrackingPermissions {
   /// them there.
   static Future<PermissionState> _checkIphone() async => PermissionState(
     notifications: PermissionStatus.granted,
-    location: await _status(Permission.locationWhenInUse),
+    location: await _iphoneLocationStatus(),
     locationAlways: await _status(Permission.locationAlways),
     activityRecognition: PermissionStatus.granted,
     locationServiceOn: await Permission.location.serviceStatus.isEnabled,
@@ -113,6 +114,17 @@ class TrackingPermissions {
     bluetooth: PermissionStatus.granted,
     alwaysNeeded: false,
   );
+
+  /// Without "precise" it counts as refused: only the settings change it.
+  static Future<PermissionStatus> _iphoneLocationStatus() async {
+    final s = await Permission.locationWhenInUse.status;
+    if (!s.isGranted) return s;
+    try {
+      return (await IphoneLocation.read()).precise ? s : PermissionStatus.permanentlyDenied;
+    } on Exception {
+      return s;
+    }
+  }
 
   Future<PermissionState> check() async => onIphone ? _checkIphone() : PermissionState(
     notifications: await _status(Permission.notification),
@@ -137,11 +149,21 @@ class TrackingPermissions {
   }
 
   /// "While using the app" (precise).
-  Future<void> requestLocation() => _request(onIphone ? Permission.locationWhenInUse : Permission.location);
+  Future<void> requestLocation() => onIphone ? _requestIphoneLocation() : _request(Permission.location);
+
+  /// iOS asks once; its first "no" is final, and the button then offers the
+  /// settings. Nobody is sent there on top of an answer.
+  static Future<void> _requestIphoneLocation() async {
+    if ((await _iphoneLocationStatus()).isPermanentlyDenied) {
+      await openAppSettings();
+    } else {
+      await Permission.locationWhenInUse.request();
+    }
+  }
 
   /// "Allow all the time" (Android shows its settings page for that on
   /// Android 11+). Needs [requestLocation] first.
-  Future<void> requestLocationAlways() => _request(Permission.locationAlways);
+  Future<void> requestLocationAlways() => onIphone ? IphoneLocation.askAlways() : _request(Permission.locationAlways);
 
   Future<void> requestActivityRecognition() =>
       _request(Permission.activityRecognition);

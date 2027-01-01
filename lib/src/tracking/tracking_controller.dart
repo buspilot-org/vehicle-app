@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
@@ -51,7 +52,7 @@ const sharedNotificationChannelId = 'tracker';
 /// health. The app itself keeps running while positions come, so it checks
 /// here whether the shift is still open ([ShiftWatch]).
 class TrackingController extends ChangeNotifier {
-  TrackingController({ConfigStore? store, sdk.TraccarClientSdk? traccar, ShiftWatch? shiftWatch})
+  TrackingController({ConfigStore? store, sdk.TraccarClientSdk? traccar, ShiftWatch? shiftWatch, this._iphoneLocation = IphoneLocation.read})
     : store = store ?? ConfigStore(),
       _sdk = traccar ?? sdk.TraccarClientSdk(),
       _shiftWatch = onIphone ? shiftWatch ?? ShiftWatch() : null;
@@ -59,6 +60,16 @@ class TrackingController extends ChangeNotifier {
   /// Only on an iPhone; else the background service has its own.
   final ShiftWatch? _shiftWatch;
   Timer? _shiftTimer;
+
+  final Future<IphoneLocation> Function() _iphoneLocation;
+
+  /// On an iPhone: the SDK is switched on but got no location. It does not
+  /// try again by itself, and still says that it tracks.
+  bool _locationLost = false;
+
+  /// The SDK is switched on, also while it gets no location ([running] is
+  /// false then). It must still be stopped with the shift.
+  bool sdkOn = false;
 
   /// Whether our background service exists on this phone.
   bool get _hasCompanion => _shiftWatch == null;
@@ -191,27 +202,60 @@ class TrackingController extends ChangeNotifier {
 
   Future<void> _refreshRunning() async {
     try {
-      running = await _sdk.isTracking();
+      sdkOn = await _sdk.isTracking();
     } on PlatformException {
-      running = false;
+      sdkOn = false;
     }
+    if (!sdkOn) {
+      _locationLost = false;
+    } else if (!_hasCompanion && !await _locationUsable()) {
+      _locationLost = true;
+    }
+    running = sdkOn && !_locationLost;
     companionRunning = _hasCompanion && await FlutterForegroundTask.isRunningService;
     _watchShift();
     notifyListeners();
+  }
+
+  Future<bool> _locationUsable() async {
+    try {
+      return (await _iphoneLocation()).usable;
+    } on Exception {
+      return true; // unknown: as the SDK says
+    }
   }
 
   /// On an iPhone: looks every 15 s whether a check of the shift is due, as
   /// the background service does on Android.
   void _watchShift() {
     final watch = _shiftWatch;
-    if (watch == null || _disposed || running == (_shiftTimer != null)) return;
+    if (watch == null || _disposed || sdkOn == (_shiftTimer != null)) return;
     _shiftTimer?.cancel();
-    _shiftTimer = running
+    _shiftTimer = sdkOn
         ? Timer.periodic(const Duration(seconds: 15), (_) async {
-            if (_busy || await watch.tick() != ShiftWatchResult.ended || _disposed) return;
-            await stop();
+            if (_busy) return;
+            // As the background service does: nobody looked after the drive
+            // that records a line for hours.
+            if (_recording?.forgotten(DateTime.now()) ?? false) await setRecording(null);
+            if (await watch.tick() == ShiftWatchResult.ended) {
+              if (!_disposed) await stop();
+            } else {
+              await _watchLocation();
+            }
           })
         : null;
+  }
+
+  /// On an iPhone: the location was taken away or given back during a shift.
+  /// Started anew only with the app in front, where iOS allows it.
+  Future<void> _watchLocation() async {
+    final usable = await _locationUsable();
+    if (_disposed || _busy || usable == !_locationLost) return;
+    if (!usable) {
+      await _refreshRunning();
+    } else if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      await resumeIfEnabled();
+    }
   }
 
   bool _disposed = false;
@@ -285,6 +329,8 @@ class TrackingController extends ChangeNotifier {
       // Apply the config even if a tracker exists: it may carry the config
       // an older app version saved (fixed values like wakeLock can change).
       await _sdk.setConfig(c);
+      // The SDK's tracker is new now and asks iOS again.
+      _locationLost = false;
       // Asks for missing permissions itself; the permission screen grants
       // them all beforehand, so normally nothing is shown here.
       await _sdk.start();

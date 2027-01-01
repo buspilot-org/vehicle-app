@@ -94,7 +94,7 @@ class TrackingShiftTracking implements ShiftTracking {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       await controller.stop();
-      if (!controller.running) return;
+      if (!controller.running && !controller.sdkOn) return;
     }
   }
 

@@ -731,16 +731,22 @@ iPhone. What differs from Android (`onIphone`, `lib/src/device/iphone.dart`):
   open (`TrackingController`).
 - GPS does not pause while the bus is parked. In a pause the SDK stops all positions, and iOS suspends the
   app. This costs battery: charge the phone.
-- "While using the app" is enough for a shift started with Crew open. "Always" is recommended, so that iOS
-  can start the app again.
+- "While using the app", with "Precise" on, is enough to start a shift with Crew open. "Always" is
+  recommended, so that iOS can start the app again. Without location, or without "Precise", the shift screen
+  says that the position is not shared.
 - After the app was ended in the simulator, nothing was sent until Crew was opened again. A real iPhone
-  with "always" has to show whether iOS starts it by itself.
+  with "always" has to show whether iOS starts it by itself, and whether the app then also checks that the
+  shift is still open: the SDK alone would go on sending after the end.
+- To try with "while using the app": a new address for the positions while the screen is off (a shift
+  started without signal) restarts the SDK's tracker, and iOS may refuse that in the background.
 - No push, kiosk mode, test drives or car screen.
 
-Try it in the simulator with `flutter run` and `xcrun simctl location`. A release build without signing:
+Try it in the simulator with `flutter run` and `xcrun simctl location`. For TestFlight (Xcode signed in to
+the team, screen unlocked, a new build number in `pubspec.yaml` each time):
 
 ```bash
-flutter build ipa --release --no-codesign --dart-define-from-file=config/service.json
+tool/build_ios_release.sh            # builds, signs and checks dist/ios/*.ipa
+tool/build_ios_release.sh --upload   # sends that same build to App Store Connect
 ```
 
 ## Contributing

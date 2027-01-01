@@ -1,11 +1,13 @@
 import 'package:buspilot_vehicle/src/config/config_store.dart';
 import 'package:buspilot_vehicle/src/config/tracking_config.dart';
+import 'package:buspilot_vehicle/src/device/iphone.dart';
 import 'package:buspilot_vehicle/src/tracking/shift_watch.dart';
 import 'package:buspilot_vehicle/src/tracking/traccar_config.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_controller.dart';
 import 'package:buspilot_vehicle/src/tracking/tracking_permissions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -16,12 +18,13 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 /// background service of our own.
 class _Sdk implements sdk.TraccarClientSdk {
   bool tracking = false;
+  int configs = 0;
 
   @override
   Future<void> init(sdk.Config config) async {}
 
   @override
-  Future<void> setConfig(sdk.Config config) async {}
+  Future<void> setConfig(sdk.Config config) async => configs++;
 
   @override
   Future<void> start() async => tracking = true;
@@ -38,6 +41,8 @@ class _Sdk implements sdk.TraccarClientSdk {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+const _precise = IphoneLocation(allowed: true, precise: true);
 
 class _Watch extends ShiftWatch {
   ShiftWatchResult? next;
@@ -74,7 +79,7 @@ void main() {
     final watch = _Watch();
     final store = ConfigStore();
     await store.save(config);
-    final c = TrackingController(store: store, traccar: traccar, shiftWatch: watch);
+    final c = TrackingController(store: store, traccar: traccar, shiftWatch: watch, iphoneLocation: () async => _precise);
     await c.init();
     await tester.pump(const Duration(minutes: 1));
     expect(watch.ticks, 0, reason: 'nothing to watch before the start');
@@ -102,6 +107,68 @@ void main() {
     c.dispose();
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('location taken away during a shift: seen, still stopped at its end, and back when allowed again', (tester) async {
+    final traccar = _Sdk();
+    final watch = _Watch()..next = ShiftWatchResult.open;
+    final store = ConfigStore();
+    await store.save(config);
+    var location = _precise;
+    final c = TrackingController(store: store, traccar: traccar, shiftWatch: watch, iphoneLocation: () async => location);
+    Future<void> tick() async {
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pump();
+    }
+
+    await c.init();
+    await c.start();
+    location = const IphoneLocation(allowed: true, precise: false);
+    await tick();
+    expect((c.running, c.sdkOn), (false, true));
+
+    location = _precise;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tick();
+    expect(c.running, isFalse, reason: 'iOS may refuse a start in the background');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tick();
+    expect(c.running, isTrue);
+
+    location = const IphoneLocation(allowed: false, precise: true);
+    await tick();
+    expect(c.running, isFalse);
+    watch.next = ShiftWatchResult.ended;
+    await tick();
+    expect((traccar.tracking, c.sdkOn), (false, false), reason: 'the end of the shift counts also without location');
+    c.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  for (final (name, lost) in [
+    ('refused', const IphoneLocation(allowed: false, precise: true)),
+    ('not precise', const IphoneLocation(allowed: true, precise: false)),
+  ]) {
+    test('location $name: does not say it tracks, and starts anew once allowed', () async {
+      final traccar = _Sdk();
+      final store = ConfigStore();
+      await store.save(config);
+      var location = _precise;
+      final c = TrackingController(store: store, traccar: traccar, shiftWatch: _Watch(), iphoneLocation: () async => location);
+      await c.init();
+      await c.start();
+      expect(c.running, isTrue);
+
+      location = lost;
+      await c.resumeIfEnabled();
+      expect((c.running, traccar.tracking), (false, true));
+
+      location = _precise;
+      final before = traccar.configs;
+      await c.resumeIfEnabled();
+      expect((c.running, traccar.configs), (true, before + 1), reason: 'the SDK does not ask iOS again by itself');
+      c.dispose();
+    });
+  }
 
   test('GPS does not pause on an iPhone, but does on Android', () {
     expect(toTraccarConfig(config).location.stopDetection, isFalse);

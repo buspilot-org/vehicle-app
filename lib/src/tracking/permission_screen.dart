@@ -64,7 +64,7 @@ class _PermissionScreenState extends State<PermissionScreen>
     _Step(
       number: 1,
       title: l.stepLocationOnTitle,
-      text: l.stepLocationOnText,
+      text: l.iphoneStepLocationOnText,
       done: s.locationServiceOn,
       action: l.openSettingsButton,
       onPressed: () => _run(p.openLocationSettings),
@@ -84,7 +84,7 @@ class _PermissionScreenState extends State<PermissionScreen>
       done: s.locationAlwaysGranted,
       enabled: s.locationWhileInUse,
       // iOS asks for "always" once; then only the settings can change it.
-      action: _alwaysRequested || s.locationAlways.isPermanentlyDenied ? l.openSettingsButton : l.allowButton,
+      action: _alwaysRequested ? l.openSettingsButton : l.allowButton,
       onPressed: _alwaysRequested
           ? () => _run(p.openSettings)
           : () => _run(() async {

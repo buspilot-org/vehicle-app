@@ -494,6 +494,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Needed to detect the Bluetooth tags on board. Not needed if this bus uses no tags.';
 
   @override
+  String get iphoneStepLocationOnText =>
+      'Open the iPhone\'s Settings › Privacy & Security › Location Services and switch it on.';
+
+  @override
+  String get iphoneFixLocationWhy =>
+      'Without location, riders cannot see where the bus is. Please allow it, with \"Precise\" on.';
+
+  @override
   String get iphoneStepLocationText =>
       'Needed to know where the bus is. Choose \"Allow While Using App\" and keep \"Precise\" on.';
 

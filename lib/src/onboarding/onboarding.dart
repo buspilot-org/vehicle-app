@@ -240,7 +240,7 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
       _needs ??= s == null
           ? const []
           : [
-              if (!s.locationWhileInUse || !s.locationAlwaysGranted || !s.locationServiceOn) _Need.location,
+              if (!s.locationEnough || !s.locationServiceOn) _Need.location,
               if (!s.activityGranted) _Need.motion,
               if (!s.notificationsGranted) _Need.notifications,
               if (!s.batteryOptimizationOff) _Need.background,
@@ -252,7 +252,7 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
     final s = _state;
     if (s == null) return false;
     return switch (n) {
-      _Need.location => s.locationWhileInUse && s.locationAlwaysGranted && s.locationServiceOn,
+      _Need.location => s.locationEnough && s.locationServiceOn,
       _Need.motion => s.activityGranted,
       _Need.notifications => s.notificationsGranted,
       _Need.background => s.batteryOptimizationOff,
@@ -267,7 +267,7 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
       case _Need.location:
         if (!s.locationWhileInUse) {
           await p.requestLocation();
-        } else if (!s.locationAlwaysGranted) {
+        } else if (!s.locationEnough) {
           // Android asks for "all the time" once; after that only its
           // settings page can change it.
           if (_alwaysRequested) {
@@ -328,9 +328,10 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
     final done = _granted(n);
     final s = _state;
     // Allowed, but the phone's location switch is off.
-    final switchOff = n == _Need.location && s != null && s.locationWhileInUse && s.locationAlwaysGranted && !s.locationServiceOn;
+    final switchOff = n == _Need.location && s != null && s.locationEnough && !s.locationServiceOn;
     final (icon, title, why) = switch (n) {
-      _Need.location when switchOff => (Icons.location_off_outlined, l.introLocationOnTitle, l.introLocationOnWhy),
+      _Need.location when switchOff => (Icons.location_off_outlined, l.introLocationOnTitle, s.alwaysNeeded ? l.introLocationOnWhy : l.iphoneStepLocationOnText),
+      _Need.location when !(s?.alwaysNeeded ?? true) => (Icons.location_on_outlined, l.stepLocationTitle, l.iphoneStepLocationText),
       _Need.location => (Icons.location_on_outlined, l.introLocationTitle, l.introLocationWhy),
       _Need.motion => (Icons.directions_walk, l.introMotionTitle, l.introMotionWhy),
       _Need.notifications => (Icons.notifications_none, l.introNotificationsTitle, l.introNotificationsWhy),

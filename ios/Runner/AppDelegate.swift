@@ -1,3 +1,4 @@
+import CoreLocation
 import Flutter
 import UIKit
 
@@ -21,7 +22,15 @@ import UIKit
 /// The part of Android's `DeviceChannel.kt` that Crew needs on an iPhone
 /// (trial, vehicle-app#297). The Dart side copes with what is missing.
 enum DeviceChannel {
+  private static let location = CLLocationManager()
+
   static func register(with registrar: FlutterPluginRegistrar) {
+    UIDevice.current.isBatteryMonitoringEnabled = true
+    FlutterMethodChannel(
+      name: "org.buspilot.vehicle/battery", binaryMessenger: registrar.messenger()
+    ).setMethodCallHandler { call, result in
+      result(call.method == "getBattery" ? battery() : FlutterMethodNotImplemented)
+    }
     let channel = FlutterMethodChannel(
       name: "org.buspilot.vehicle/device", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in
@@ -29,6 +38,20 @@ enum DeviceChannel {
       case "keepScreenOn":
         let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
         UIApplication.shared.isIdleTimerDisabled = on
+        result(nil)
+      case "getDeviceState":
+        result([
+          "ignoringBatteryOptimizations": true,
+          "appVersion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
+        ])
+      case "locationAccess":
+        let status = location.authorizationStatus
+        result([
+          "allowed": status == .authorizedAlways || status == .authorizedWhenInUse,
+          "precise": location.accuracyAuthorization == .fullAccuracy,
+        ])
+      case "askLocationAlways":
+        location.requestAlwaysAuthorization()
         result(nil)
       case "openLocationSettings":
         // iOS lets an app open only its own settings page.
@@ -38,5 +61,23 @@ enum DeviceChannel {
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  /// The keys of Android's `BatteryReader.kt`. iOS does not say how the phone
+  /// is charged, nor its temperature or health.
+  private static func battery() -> [String: Any] {
+    let device = UIDevice.current
+    guard device.batteryLevel >= 0 else { return ["available": false] }
+    let (status, plugged): (String, String) =
+      switch device.batteryState {
+      case .charging: ("charging", "usb")
+      case .full: ("full", "usb")
+      case .unplugged: ("discharging", "none")
+      default: ("unknown", "unknown")
+      }
+    return [
+      "available": true, "level": Int((device.batteryLevel * 100).rounded()),
+      "status": status, "plugged": plugged,
+    ]
   }
 }

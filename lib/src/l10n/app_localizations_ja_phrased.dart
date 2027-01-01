@@ -438,6 +438,12 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get stepNearbyText => _p(super.stepNearbyText);
 
   @override
+  String get iphoneStepLocationOnText => _p(super.iphoneStepLocationOnText);
+
+  @override
+  String get iphoneFixLocationWhy => _p(super.iphoneFixLocationWhy);
+
+  @override
   String get iphoneStepLocationText => _p(super.iphoneStepLocationText);
 
   @override

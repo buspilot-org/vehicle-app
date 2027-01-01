@@ -79,6 +79,10 @@
 	     SDK contains the call, so iOS and Apple want the text. -->
 	<key>NSMotionUsageDescription</key>
 	<string>Buspilot Crew notices when the bus is parked, to save battery.</string>
+	<!-- Not asked for: photos have no sound. The camera library contains the
+	     call, so Apple wants the text. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Buspilot Crew does not record sound.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Buspilot Crew uses the camera to scan QR codes and to take photos for checklists.</string>
 	<!-- location: positions with the screen off. fetch and the identifier:

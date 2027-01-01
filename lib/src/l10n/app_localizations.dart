@@ -947,6 +947,18 @@ abstract class AppLocalizations {
   /// **'Needed to detect the Bluetooth tags on board. Not needed if this bus uses no tags.'**
   String get stepNearbyText;
 
+  /// No description provided for @iphoneStepLocationOnText.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the iPhone\'s Settings › Privacy & Security › Location Services and switch it on.'**
+  String get iphoneStepLocationOnText;
+
+  /// No description provided for @iphoneFixLocationWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Without location, riders cannot see where the bus is. Please allow it, with \"Precise\" on.'**
+  String get iphoneFixLocationWhy;
+
   /// No description provided for @iphoneStepLocationText.
   ///
   /// In en, this message translates to:

@@ -219,16 +219,16 @@ class _DeviceStatusScreenState extends State<DeviceStatusScreen> with WidgetsBin
         label: l.tileLocation,
         value: l.valueOff,
         tone: _Tone.attention,
-        onTap: () => _explain(text: l.fixLocationOffWhy, action: l.openSettingsButton, onAction: _openLocationSettings),
+        onTap: () => _explain(text: p.alwaysNeeded ? l.fixLocationOffWhy : l.iphoneStepLocationOnText, action: l.openSettingsButton, onAction: _openLocationSettings),
       );
     }
-    if (!p.locationWhileInUse || !p.locationAlwaysGranted) {
+    if (!p.locationEnough) {
       return _TileData(
         icon: Icons.location_off_outlined,
         label: l.tileLocation,
         value: l.valueNotAllowed,
         tone: _Tone.attention,
-        onTap: () => _explain(text: l.fixLocationWhy, action: l.allowButton, onAction: _openPermissionSteps),
+        onTap: () => _explain(text: p.alwaysNeeded ? l.fixLocationWhy : l.iphoneFixLocationWhy, action: l.allowButton, onAction: _openPermissionSteps),
       );
     }
     return _TileData(icon: Icons.location_on_outlined, label: l.tileLocation, value: l.valueAllowed, tone: _Tone.ok);

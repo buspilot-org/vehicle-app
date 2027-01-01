@@ -2,3 +2,4 @@
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "乗務中、バスの位置を送ります。画面が消えているときも送り、利用者と事務所がバスの場所を確認できます。";
 "NSMotionUsageDescription" = "バスが停車していることを判断し、バッテリーを節約します。";
 "NSCameraUsageDescription" = "QRコードの読み取りと、点検項目の写真の撮影に使います。";
+"NSMicrophoneUsageDescription" = "Buspilot Crewは音声を録音しません。";
