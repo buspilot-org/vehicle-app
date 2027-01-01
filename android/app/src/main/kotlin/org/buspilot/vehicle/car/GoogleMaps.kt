@@ -51,7 +51,10 @@ object GoogleMaps {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(ASKED, id)
         if (to != null) open.data = Uri.parse("google.navigation:q=" + Uri.encode(to, ","))
         val phone = if (Build.VERSION.SDK_INT >= 26) ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle() else null
-        sayLater(STARTS_WITHIN)
+        // Said at once: Android may hold our screen back until the phone is unlocked.
+        val locked = app.getSystemService(KeyguardManager::class.java).isDeviceLocked
+        if (locked) then(R.string.google_maps_locked)
+        sayLater(if (locked) UNLOCKED_WITHIN else STARTS_WITHIN)
         try {
             app.startActivity(open, phone)
         } catch (e: Exception) {
@@ -63,11 +66,6 @@ object GoogleMaps {
     /** The phone's screen came up; unlocking it may take a while. */
     internal fun started(activity: Intent) {
         if (activity.getIntExtra(ASKED, 0) == asked) sayLater(UNLOCKED_WITHIN)
-    }
-
-    /** The phone asks to be unlocked: the driver should not do that on the move. */
-    internal fun locked(activity: Intent) {
-        if (activity.getIntExtra(ASKED, 0) == asked) done?.invoke(R.string.google_maps_locked)
     }
 
     /** Says that it is not open yet; [done] stays, for when it opens after all. */
@@ -110,7 +108,6 @@ class GoogleMapsActivity : Activity() {
         opened = true
         val lock = getSystemService(KeyguardManager::class.java)
         if (Build.VERSION.SDK_INT < 26 || !lock.isKeyguardLocked) return go()
-        GoogleMaps.locked(intent)
         lock.requestDismissKeyguard(
             this,
             object : KeyguardManager.KeyguardDismissCallback() {
