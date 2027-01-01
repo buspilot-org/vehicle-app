@@ -81,7 +81,7 @@ class CarLine {
 /// [own] is where this phone is, when it is the one in the bus; else the
 /// trip's own place counts. [mark] says that no real trip runs; [demo] is the
 /// demo drive.
-Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPoint? own, double? heading, AlongLine? along, CarLine? line, String? mark, bool demo = false}) {
+Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPoint? own, double? heading, bool headingIsOld = false, AlongLine? along, CarLine? line, String? mark, bool demo = false}) {
   final view = road.view!;
   final trip = view.trip;
   final lang = l.localeName;
@@ -102,7 +102,7 @@ Map<String, Object?> carTripView(RoadController road, AppLocalizations l, {GeoPo
 
   final driving = view.ring == RingMode.driving;
   final lost = trip.offRoute && view.onTheWay && !trip.over;
-  final ahead = !driving || lost || bus == null ? null : along?.ahead(bus, index, heading: heading);
+  final ahead = !driving || lost || bus == null ? null : along?.ahead(bus, index, heading: heading, headingIsOld: headingIsOld);
   final metres = ahead?.metres;
   // As planned, like the texts; the expected time only where there is no plan.
   final arrives = comes ?? stop?.eta;

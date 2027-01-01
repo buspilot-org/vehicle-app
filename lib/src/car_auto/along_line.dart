@@ -50,11 +50,6 @@ class AlongLine {
   /// round right at a stop is told after it, not before.
   static const _behind = 5.0;
 
-  /// A standing bus keeps its last direction. Round a corner, the nearest
-  /// place counts against it when it is nearer by this: more than the lanes of
-  /// a road lie apart (m).
-  static const _oldDirection = 20.0;
-
   /// The bus goes along the line if their directions differ by less (degrees).
   static const _alike = 60.0;
 
@@ -122,7 +117,8 @@ class AlongLine {
   double? toStop(GeoPoint bus, int index, {double? heading}) => ahead(bus, index, heading: heading)?.metres;
 
   /// The same, with the turns on the way there: how far each is, nearest first.
-  ({double metres, List<Turn> turns})? ahead(GeoPoint bus, int index, {double? heading}) {
+  /// [headingIsOld]: the bus went on since, maybe round a corner.
+  ({double metres, List<Turn> turns})? ahead(GeoPoint bus, int index, {double? heading, bool headingIsOld = false}) {
     final stop = index < 0 || index >= _stops.length ? null : _stops[index];
     if (stop == null || (stop.$2 - stop.$1).abs() > _apartBy) return null;
     final to = stop.$1;
@@ -132,12 +128,19 @@ class AlongLine {
     final along = heading == null ? const <(double, double, double)>[] : [for (final c in all) if (_turn(c.$3, heading) < _alike) c];
     var places = along.isEmpty ? all : along;
     var best = _nearest(places);
-    final nearest = _nearest(all);
-    if (nearest.$2 + _oldDirection < best.$2 && (nearest.$1 - best.$1).abs() <= _apartBy) (places, best) = (all, nearest);
+    var unknown = heading == null || (headingIsOld && along.isEmpty);
+    if (headingIsOld && !unknown) {
+      // Round a corner since: the road the bus is on now counts.
+      final nearest = _nearest(all);
+      if (nearest.$2 + _clearly < best.$2 && (nearest.$1 - best.$1).abs() <= _apartBy) {
+        (places, best) = (all, nearest);
+        unknown = true;
+      }
+    }
     if (places.any((c) => (c.$1 - best.$1).abs() > _apartBy && c.$2 < best.$2 + _clearly)) return null;
-    // No direction tells the side of a corner: a turn counts as done only when
-    // the bus is clearly after it.
-    if (along.isEmpty) best = _beforeTurn(_flat(bus), best, math.max(before, best.$1 - _apartBy));
+    // Without a direction, GPS alone cannot tell the two sides of a corner: the
+    // turn counts as done only when the bus is clearly after it.
+    if (unknown) best = _beforeTurn(_flat(bus), best, math.max(before, best.$1 - _apartBy));
     return (
       metres: to - best.$1,
       turns: [for (final t in _turns) if (t.at > best.$1 - _behind && t.at < (t.kind == TurnKind.around ? to - _behind : to)) (at: math.max(0, t.at - best.$1), kind: t.kind)],

@@ -150,6 +150,10 @@ class BusHeading {
     return _degrees;
   }
 
+  /// Whether the bus, now at [bus], went on without a new direction, slowly
+  /// for example: it may have gone round a corner since.
+  bool isOld(GeoPoint? bus) => bus != null && _at != null && metresBetween(_at!, bus) >= moved;
+
   bool _misfits(GeoPoint bus, double? heading, double? speedKmh) {
     final from = _from;
     final way = from == null ? 0.0 : metresBetween(from, bus);
