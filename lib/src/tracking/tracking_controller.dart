@@ -10,10 +10,12 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 import '../config/config_store.dart';
 import '../config/tracking_config.dart';
 import '../device/device_channel.dart';
+import '../device/iphone.dart';
 import '../events/shift_event_sender.dart';
 import '../l10n/l10n.dart';
 import 'companion_status.dart';
 import 'companion_task_handler.dart';
+import 'shift_watch.dart';
 import 'traccar_config.dart';
 
 /// Call once in `main()` before `runApp`.
@@ -44,10 +46,22 @@ const sharedNotificationChannelId = 'tracker';
 ///   runs tag scanning, device health and the vehicle event upload in a
 ///   Flutter engine of its own, so it keeps running without the UI and
 ///   restarts after a reboot (autoRunOnBoot).
+///
+/// On an iPhone only the SDK runs (trial, vehicle-app#297): no tags, no device
+/// health. The app itself keeps running while positions come, so it checks
+/// here whether the shift is still open ([ShiftWatch]).
 class TrackingController extends ChangeNotifier {
-  TrackingController({ConfigStore? store, sdk.TraccarClientSdk? traccar})
+  TrackingController({ConfigStore? store, sdk.TraccarClientSdk? traccar, ShiftWatch? shiftWatch})
     : store = store ?? ConfigStore(),
-      _sdk = traccar ?? sdk.TraccarClientSdk();
+      _sdk = traccar ?? sdk.TraccarClientSdk(),
+      _shiftWatch = onIphone ? shiftWatch ?? ShiftWatch() : null;
+
+  /// Only on an iPhone; else the background service has its own.
+  final ShiftWatch? _shiftWatch;
+  Timer? _shiftTimer;
+
+  /// Whether our background service exists on this phone.
+  bool get _hasCompanion => _shiftWatch == null;
 
   final ConfigStore store;
   final sdk.TraccarClientSdk _sdk;
@@ -93,6 +107,31 @@ class TrackingController extends ChangeNotifier {
   bool get configValid => config?.isValid(allowHttp: allowHttp) ?? false;
 
   Future<void> init() async {
+    if (_hasCompanion) await _initCompanion();
+    config = await store.load();
+    _recording = await store.recording();
+    final kept = _recording;
+    if (kept?.forgotten(DateTime.now()) ?? false) _recording = null;
+    if (configValid) {
+      try {
+        // Installs the SDK's tracker with our settings unless it is already
+        // running in this process (for example started after a reboot).
+        await _sdk.init(_sdkConfig(config!));
+        // That one may have the other pace (the app was closed in between).
+        if (kept != null) await _sdk.setConfig(_sdkConfig(config!));
+        if (kept != null && _recording == null) await store.setRecording(null);
+      } on PlatformException catch (e) {
+        startError = appL10n().errSetupFailed(e.message ?? e.code);
+      }
+    }
+    await _refreshRunning();
+    if (companionRunning) {
+      FlutterForegroundTask.sendDataToTask(statusRequestMessage);
+    }
+    await refreshLogs();
+  }
+
+  Future<void> _initCompanion() async {
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         // The SDK's channel: it exists already (the SDK creates it when the
@@ -126,33 +165,13 @@ class TrackingController extends ChangeNotifier {
       await FlutterForegroundTask.stopService();
     }
     if (await store.serviceVersion() == null) await _removeVersion1Leftovers();
-    config = await store.load();
-    _recording = await store.recording();
-    final kept = _recording;
-    if (kept?.forgotten(DateTime.now()) ?? false) _recording = null;
-    if (configValid) {
-      try {
-        // Installs the SDK's tracker with our settings unless it is already
-        // running in this process (for example started after a reboot).
-        await _sdk.init(_sdkConfig(config!));
-        // That one may have the other pace (the app was closed in between).
-        if (kept != null) await _sdk.setConfig(_sdkConfig(config!));
-        if (kept != null && _recording == null) await store.setRecording(null);
-      } on PlatformException catch (e) {
-        startError = appL10n().errSetupFailed(e.message ?? e.code);
-      }
-    }
-    await _refreshRunning();
-    if (companionRunning) {
-      FlutterForegroundTask.sendDataToTask(statusRequestMessage);
-    }
-    await refreshLogs();
   }
 
   /// Tells the background service that the app is in front and checks the
   /// shift itself, so it skips its own check for a while
   /// ([appWatchesShiftMessage], vehicle-app#135).
   void appWatchesShift() {
+    _shiftWatch?.appWatches();
     if (companionRunning) FlutterForegroundTask.sendDataToTask(appWatchesShiftMessage);
   }
 
@@ -176,9 +195,26 @@ class TrackingController extends ChangeNotifier {
     } on PlatformException {
       running = false;
     }
-    companionRunning = await FlutterForegroundTask.isRunningService;
+    companionRunning = _hasCompanion && await FlutterForegroundTask.isRunningService;
+    _watchShift();
     notifyListeners();
   }
+
+  /// On an iPhone: looks every 15 s whether a check of the shift is due, as
+  /// the background service does on Android.
+  void _watchShift() {
+    final watch = _shiftWatch;
+    if (watch == null || _disposed || running == (_shiftTimer != null)) return;
+    _shiftTimer?.cancel();
+    _shiftTimer = running
+        ? Timer.periodic(const Duration(seconds: 15), (_) async {
+            if (_busy || await watch.tick() != ShiftWatchResult.ended || _disposed) return;
+            await stop();
+          })
+        : null;
+  }
+
+  bool _disposed = false;
 
   /// Starts tracking again if the user had it switched on but a part is not
   /// running (for example after the app was force-stopped).
@@ -186,7 +222,7 @@ class TrackingController extends ChangeNotifier {
     await _refreshRunning();
     final staleService =
         companionRunning && await store.serviceVersion() != serviceVersion;
-    if ((!running || !companionRunning || staleService) &&
+    if ((!running || (_hasCompanion && !companionRunning) || staleService) &&
         configValid &&
         await store.isTrackingEnabled()) {
       await start();
@@ -258,7 +294,7 @@ class TrackingController extends ChangeNotifier {
       return;
     }
     await store.setTrackingEnabled(true);
-    await _startCompanion();
+    if (_hasCompanion) await _startCompanion();
     await _refreshRunning();
   }
 
@@ -289,7 +325,7 @@ class TrackingController extends ChangeNotifier {
   }
 
   Future<void> stop() => _guard(() async {
-    if (await FlutterForegroundTask.isRunningService) {
+    if (_hasCompanion && await FlutterForegroundTask.isRunningService) {
       // Let the service record the tags still on board and send what it can.
       final ended = _tripEnded = Completer<void>();
       FlutterForegroundTask.sendDataToTask(endTripMessage);
@@ -341,7 +377,7 @@ class TrackingController extends ChangeNotifier {
           startError = appL10n().errApplyFailed(e.message ?? e.code);
         }
       }
-      if (!onlyAddress && await FlutterForegroundTask.isRunningService) {
+      if (_hasCompanion && !onlyAddress && await FlutterForegroundTask.isRunningService) {
         await FlutterForegroundTask.stopService();
         if (configValid) await _startCompanion();
       }
@@ -413,6 +449,9 @@ class TrackingController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _shiftTimer?.cancel();
+    _shiftWatch?.close();
     FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
     super.dispose();
   }

@@ -472,6 +472,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stepNearbyText => '車内のBluetoothタグを検出するために必要です。タグを使わないバスでは不要です。';
 
   @override
+  String get iphoneStepLocationText =>
+      'バスの位置を知るために必要です。「アプリの使用中は許可」を選び、「正確な位置情報」はオンのままにしてください。';
+
+  @override
+  String get iphoneStepAlwaysTitle => '位置情報を常に許可（おすすめ）';
+
+  @override
+  String get iphoneStepAlwaysText => 'アプリが自動で終了したときも、位置の共有を続けやすくなります。';
+
+  @override
+  String get iphoneStepsNeeded => '手順1と2が必要です';
+
+  @override
   String get stepsNeeded => '手順1〜6が必要です';
 
   @override

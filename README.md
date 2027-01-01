@@ -12,7 +12,7 @@ What it does (planned):
 - Reports battery level, temperature and health, so the operator is warned before the phone fails.
 - Runs as the only app on a dedicated phone (kiosk mode).
 
-Android only: iOS restricts background Bluetooth scanning, which the boarding check needs.
+Android only for now: iOS restricts background Bluetooth scanning, which the boarding check needs. An iPhone version with trips and tracking is being tried (see [iPhone trial](#iphone-trial)).
 
 ## Development
 
@@ -720,6 +720,28 @@ password; the server refuses passwords for every other account
 - **The account and its password** are set on the server side (server
   README, "Sign-in for app review"). The password is only in the team
   password manager and Play Console.
+
+## iPhone trial
+
+Not released (vehicle-app#297). The question is whether a shift can be tracked reliably on a driver's own
+iPhone. What differs from Android (`onIphone`, `lib/src/device/iphone.dart`):
+
+- Only the Traccar SDK runs, no background service of our own: no tags, no device health events. iOS keeps
+  the whole app running while it receives positions, so the app itself checks whether the shift is still
+  open (`TrackingController`).
+- GPS does not pause while the bus is parked. In a pause the SDK stops all positions, and iOS suspends the
+  app. This costs battery: charge the phone.
+- "While using the app" is enough for a shift started with Crew open. "Always" is recommended, so that iOS
+  can start the app again.
+- After the app was ended in the simulator, nothing was sent until Crew was opened again. A real iPhone
+  with "always" has to show whether iOS starts it by itself.
+- No push, kiosk mode, test drives or car screen.
+
+Try it in the simulator with `flutter run` and `xcrun simctl location`. A release build without signing:
+
+```bash
+flutter build ipa --release --no-codesign --dart-define-from-file=config/service.json
+```
 
 ## Contributing
 

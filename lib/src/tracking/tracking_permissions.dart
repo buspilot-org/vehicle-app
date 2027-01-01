@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../device/device_channel.dart';
+import '../device/iphone.dart';
 
 /// What tracking needs from Android, checked in one go.
 ///
@@ -19,7 +20,12 @@ class PermissionState {
     required this.locationServiceOn,
     required this.batteryOptimizationOff,
     required this.bluetooth,
+    this.alwaysNeeded = true,
   });
+
+  /// On an iPhone a shift started with the app open also tracks with "while
+  /// using the app"; "always" is only better (trial, vehicle-app#297).
+  final bool alwaysNeeded;
 
   /// Notification permission (Android 13+). Without it the foreground
   /// service notification is hidden.
@@ -56,7 +62,7 @@ class PermissionState {
   bool get requiredGranted =>
       notificationsGranted &&
       locationWhileInUse &&
-      locationAlwaysGranted &&
+      (locationAlwaysGranted || !alwaysNeeded) &&
       activityGranted &&
       locationServiceOn &&
       batteryOptimizationOff;
@@ -95,7 +101,20 @@ class TrackingPermissions {
     return s.isDenied && _noQuestion.contains(p) ? PermissionStatus.permanentlyDenied : s;
   }
 
-  Future<PermissionState> check() async => PermissionState(
+  /// An iPhone has no such questions for the others, or Crew does not need
+  /// them there.
+  static Future<PermissionState> _checkIphone() async => PermissionState(
+    notifications: PermissionStatus.granted,
+    location: await _status(Permission.locationWhenInUse),
+    locationAlways: await _status(Permission.locationAlways),
+    activityRecognition: PermissionStatus.granted,
+    locationServiceOn: await Permission.location.serviceStatus.isEnabled,
+    batteryOptimizationOff: true,
+    bluetooth: PermissionStatus.granted,
+    alwaysNeeded: false,
+  );
+
+  Future<PermissionState> check() async => onIphone ? _checkIphone() : PermissionState(
     notifications: await _status(Permission.notification),
     location: await _status(Permission.location),
     locationAlways: await _status(Permission.locationAlways),
@@ -118,7 +137,7 @@ class TrackingPermissions {
   }
 
   /// "While using the app" (precise).
-  Future<void> requestLocation() => _request(Permission.location);
+  Future<void> requestLocation() => _request(onIphone ? Permission.locationWhenInUse : Permission.location);
 
   /// "Allow all the time" (Android shows its settings page for that on
   /// Android 11+). Needs [requestLocation] first.

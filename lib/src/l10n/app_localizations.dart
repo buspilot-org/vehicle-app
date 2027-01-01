@@ -947,6 +947,30 @@ abstract class AppLocalizations {
   /// **'Needed to detect the Bluetooth tags on board. Not needed if this bus uses no tags.'**
   String get stepNearbyText;
 
+  /// No description provided for @iphoneStepLocationText.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to know where the bus is. Choose \"Allow While Using App\" and keep \"Precise\" on.'**
+  String get iphoneStepLocationText;
+
+  /// No description provided for @iphoneStepAlwaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location always (recommended)'**
+  String get iphoneStepAlwaysTitle;
+
+  /// No description provided for @iphoneStepAlwaysText.
+  ///
+  /// In en, this message translates to:
+  /// **'Helps the iPhone go on sharing the location if the app was closed by itself.'**
+  String get iphoneStepAlwaysText;
+
+  /// No description provided for @iphoneStepsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps 1 and 2 needed'**
+  String get iphoneStepsNeeded;
+
   /// No description provided for @stepsNeeded.
   ///
   /// In en, this message translates to:

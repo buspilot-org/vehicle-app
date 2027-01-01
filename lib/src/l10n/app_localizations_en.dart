@@ -494,6 +494,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Needed to detect the Bluetooth tags on board. Not needed if this bus uses no tags.';
 
   @override
+  String get iphoneStepLocationText =>
+      'Needed to know where the bus is. Choose \"Allow While Using App\" and keep \"Precise\" on.';
+
+  @override
+  String get iphoneStepAlwaysTitle => 'Location always (recommended)';
+
+  @override
+  String get iphoneStepAlwaysText =>
+      'Helps the iPhone go on sharing the location if the app was closed by itself.';
+
+  @override
+  String get iphoneStepsNeeded => 'Steps 1 and 2 needed';
+
+  @override
   String get stepsNeeded => 'Steps 1–6 needed';
 
   @override
