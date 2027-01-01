@@ -65,6 +65,9 @@ void main() {
         expect(next(at(x, y)), TurnKind.right, reason: '$x, $y');
       }
       expect(next(at(500, -34)), TurnKind.left, reason: 'clearly after it');
+      // An old one that fits no road near is as good as none.
+      expect(next(at(490, -15), heading: 0, old: true), TurnKind.right);
+      expect(next(at(490, -15), heading: 0), TurnKind.left);
     });
 
     test('an old direction does not put the bus after the corner (#288)', () {
@@ -98,8 +101,23 @@ void main() {
         [for (var y = 0.0; y <= 300; y += 50) at(0, y), for (var y = 300.0; y >= 0; y -= 50) at(30, y), at(300, 0)],
         [at(0, 0), at(300, 0)],
       );
-      expect(b.ahead(at(12, 100), 1, heading: 0, headingIsOld: true)!.metres, closeTo(800, 5));
-      expect(b.ahead(at(12, 100), 1, heading: 180, headingIsOld: true)!.metres, closeTo(370, 5));
+      for (final x in [0.0, 12.0, 30.0]) {
+        expect(b.ahead(at(x, 100), 1, heading: 0, headingIsOld: true)!.metres, closeTo(800, 5), reason: '$x m');
+        expect(b.ahead(at(x, 100), 1, heading: 180, headingIsOld: true)!.metres, closeTo(370, 5), reason: '$x m');
+      }
+    });
+
+    test('round a corner in to a road driven there and back: no number rather than a wrong one', () {
+      final b = AlongLine(
+        [for (var x = 0.0; x <= 500; x += 50) at(x, 0), for (var y = -50.0; y >= -300; y -= 50) at(500, y), for (var y = -250.0; y <= 0; y += 50) at(500, y), for (var x = 550.0; x <= 900; x += 50) at(x, 0)],
+        [at(0, 0), at(900, 0)],
+      );
+      expect(b.ahead(at(500, -55), 1, heading: 90, headingIsOld: true), isNull);
+      expect(b.ahead(at(500, -55), 1, heading: 180)!.metres, closeTo(945, 5));
+    });
+
+    test('within 25 m of a corner GPS does not overrule the direction', () {
+      expect(a.ahead(at(480, 0), 1, heading: 180, headingIsOld: true)!.metres, closeTo(800, 3));
     });
 
     test('a turn before the stop the bus just left is not told again', () {

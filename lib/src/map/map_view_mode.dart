@@ -97,6 +97,9 @@ class BusHeading {
   /// Pieces of way in a row that they did not fit.
   int _odd = 0;
 
+  /// At the last place, by its speed.
+  bool _stands = false;
+
   /// Metres the bus must have moved for a new direction to count, when its
   /// speed is unknown.
   static const moved = 10.0;
@@ -129,6 +132,7 @@ class BusHeading {
   /// the direction until it fits again.
   double? update(GeoPoint? bus, double? heading, {double? speedKmh}) {
     if (bus == null) return _degrees;
+    _stands = speedKmh != null && speedKmh < slowKmh;
     if (_misfits(bus, heading, speedKmh)) heading = null;
     final at = _at;
     if (at == null) {
@@ -150,9 +154,10 @@ class BusHeading {
     return _degrees;
   }
 
-  /// Whether the bus, now at [bus], went on without a new direction, slowly
-  /// for example: it may have gone round a corner since.
-  bool isOld(GeoPoint? bus) => bus != null && _at != null && metresBetween(_at!, bus) >= moved;
+  /// Whether the direction may be one from before: a standing bus has none of
+  /// its own, or the bus, now at [bus], went on without a new one. It may have
+  /// gone round a corner since. Ask after [update], for the same place.
+  bool isOld(GeoPoint? bus) => _stands || (bus != null && _at != null && metresBetween(_at!, bus) >= moved);
 
   bool _misfits(GeoPoint bus, double? heading, double? speedKmh) {
     final from = _from;

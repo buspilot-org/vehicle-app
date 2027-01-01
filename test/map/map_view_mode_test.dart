@@ -231,18 +231,21 @@ void main() {
     });
   });
 
-  test('a direction is old once the bus went on without a new one (vehicle-app#289)', () {
-    GeoPoint north(double m) => GeoPoint(34.69 + m / 111320, 135.19);
+  test('a direction is old while the bus stands, and once it went on without a new one (vehicle-app#289)', () {
     final h = BusHeading();
-    expect(h.isOld(north(0)), isFalse, reason: 'nothing known yet');
-    h.update(north(0), 90, speedKmh: 20);
-    expect(h.isOld(north(0)), isFalse);
-    // Slowly on, round a corner: the direction stays.
-    expect(h.update(north(8), 1, speedKmh: 3), 90);
-    expect(h.isOld(north(8)), isFalse, reason: 'GPS wanders');
-    expect(h.update(north(20), 1, speedKmh: 3), 90);
-    expect(h.isOld(north(20)), isTrue);
-    expect(h.update(north(24), 1, speedKmh: 20), 1);
-    expect(h.isOld(north(24)), isFalse);
+    expect(h.isOld(bus), isFalse, reason: 'nothing known yet');
+    h.update(bus, 90, speedKmh: 20);
+    expect(h.isOld(bus), isFalse);
+    h.update(bus, 90, speedKmh: 0);
+    expect(h.isOld(bus), isTrue, reason: 'it stands');
+    h.update(up(30), 90, speedKmh: 20);
+    expect(h.isOld(up(30)), isFalse, reason: 'it drives');
+    // Without a speed or a direction: by the way since.
+    expect(h.update(up(38), null), 90);
+    expect(h.isOld(up(38)), isFalse, reason: 'GPS wanders');
+    expect(h.update(up(42), null), 90);
+    expect(h.isOld(up(42)), isTrue);
+    h.update(up(56), null);
+    expect(h.isOld(up(56)), isFalse, reason: 'worked out anew');
   });
 }

@@ -72,8 +72,8 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> fix(WidgetTester tester, GeoPoint p, {double speed = 30}) async {
-    gps.add({'lat': p.lat, 'lon': p.lon, 'accuracy': 5.0, 'bearing': 80.0, 'speedKmh': speed});
+  Future<void> fix(WidgetTester tester, GeoPoint p, {double speed = 30, double bearing = 80}) async {
+    gps.add({'lat': p.lat, 'lon': p.lon, 'accuracy': 5.0, 'bearing': bearing, 'speedKmh': speed});
     await tester.pump();
   }
 
@@ -178,6 +178,28 @@ void main() {
       expect(turns.first['metres'], closeTo(183, 15));
       expect(turns.first['soon'], '200 m · Turn right');
       expect(last()['stopUnderTurn'], 'departs 07:44 · Sannomiya', reason: 'the stop stays in view; a long name may be cut, the time not');
+    });
+
+    testWidgets('a bus that stops after a corner has turned, though its phone still gives the old direction (#289)', (tester) async {
+      roadApi.lineNow = withCorners(80);
+      await show(tester);
+      final c = withCorners(80)[11];
+      await fix(tester, GeoPoint(c.lat, c.lon - 3 / 91500), speed: 15);
+      expect(((last()['turns']! as List).first as Map)['kind'], 'right');
+      await fix(tester, GeoPoint(c.lat - 30 / 111320, c.lon), speed: 0);
+      final next = (last()['turns']! as List).first as Map;
+      expect(next['kind'], 'left');
+      expect(next['metres'], closeTo(50, 3));
+    });
+
+    testWidgets('a trip opened at a standstill before a corner, with a wrong direction (#288)', (tester) async {
+      roadApi.lineNow = withCorners(80);
+      await show(tester);
+      final c = withCorners(80)[11];
+      await fix(tester, GeoPoint(c.lat, c.lon - 45 / 91500), speed: 0, bearing: 180);
+      final next = (last()['turns']! as List).first as Map;
+      expect(next['kind'], 'right');
+      expect(next['metres'], closeTo(45, 3));
     });
 
     testWidgets('one that comes later waits', (tester) async {
