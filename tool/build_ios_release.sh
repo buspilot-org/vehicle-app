@@ -3,12 +3,16 @@
 #   tool/build_ios_release.sh            build, sign and check dist/ios/*.ipa
 #   tool/build_ios_release.sh --upload   upload that same archive; refuses one
 #                                        that was not checked or is not this commit
-# SERVICE_CONFIG names another build config than config/service.json.
+# SERVICE_CONFIG and REVIEW_CONFIG name other build configs than
+# config/service.json and config/review.json (README, "Build config").
 set -euo pipefail
 config="${SERVICE_CONFIG:-}"
 [[ -z "$config" || "$config" == /* ]] || config="$PWD/$config"
+review="${REVIEW_CONFIG:-}"
+[[ -z "$review" || "$review" == /* ]] || review="$PWD/$review"
 cd "$(dirname "$0")/.."
 config="${config:-config/service.json}"
+review="${review:-config/review.json}"
 archive=build/ios/archive/Runner.xcarchive
 out=dist/ios
 mkdir -p "$out"
@@ -57,8 +61,18 @@ fi
 
 source=$(source_id)
 dart run tool/check_service.dart "$config"
+defines=(--dart-define-from-file="$config")
+if [[ -f "$review" ]]; then
+  dart run tool/check_review_setup.dart "$review"
+  defines+=(--dart-define-from-file="$review")
+elif [[ -n "${REVIEW_CONFIG:-}" ]]; then
+  echo "No such file: $review" >&2
+  exit 1
+else
+  echo "Note: no $review, so this build has no sign-in for Apple's reviewers." >&2
+fi
 rm -rf "$archive" "$out"/*.ipa "$checked"
-flutter build ipa --release --no-codesign --dart-define-from-file="$config"
+flutter build ipa --release --no-codesign "${defines[@]}"
 
 # The linker leaves a library built from source with a bare signature whose
 # identifier is not its bundle ID. The export keeps that name, and Apple then
