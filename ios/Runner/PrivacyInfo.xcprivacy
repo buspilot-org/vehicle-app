@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- What the app sends to the operator's Buspilot service, under the account
      of the driver or assistant. Keep in step with the privacy answers in App
-     Store Connect. The Traccar SDK also sends the battery level; the engine
+     Store Connect. Health: the alcohol check, and how the driver feels if
+     the office asks for it in its checklist. The Traccar SDK also sends the battery level; the engine
      ignores it, so it is not listed.
      UserDefaults: AppDelegate.swift and flutter_foreground_task. Time since
      the start of the phone: maplibre_gl, between two progress reports. These
@@ -49,6 +50,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeHealth</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
