@@ -117,22 +117,47 @@ class AlongLine {
   double? toStop(GeoPoint bus, int index, {double? heading}) => ahead(bus, index, heading: heading)?.metres;
 
   /// The same, with the turns on the way there: how far each is, nearest first.
-  ({double metres, List<Turn> turns})? ahead(GeoPoint bus, int index, {double? heading}) {
+  /// [headingIsOld]: it may be one from before a corner.
+  ({double metres, List<Turn> turns})? ahead(GeoPoint bus, int index, {double? heading, bool headingIsOld = false}) {
     final stop = index < 0 || index >= _stops.length ? null : _stops[index];
     if (stop == null || (stop.$2 - stop.$1).abs() > _apartBy) return null;
     final to = stop.$1;
     final before = _stops.take(index).nonNulls.lastOrNull?.$1 ?? 0;
     final all = _places(_flat(bus), math.max(0, before - _near), to);
-    final along = heading == null ? all : [for (final c in all) if (_turn(c.$3, heading) < _alike) c];
-    final places = along.isEmpty ? all : along;
-    if (places.isEmpty) return null;
-    final best = places.reduce((a, b) => b.$2 < a.$2 ? b : a);
+    if (all.isEmpty) return null;
+    final along = heading == null ? const <(double, double, double)>[] : [for (final c in all) if (_turn(c.$3, heading) < _alike) c];
+    var places = along.isEmpty ? all : along;
+    var best = _nearest(places);
+    if (headingIsOld && along.isNotEmpty) {
+      // Round a corner since: the road the bus is on now counts.
+      final nearest = _nearest(all);
+      if (nearest.$2 + _clearly < best.$2 && (nearest.$1 - best.$1).abs() <= _apartBy) (places, best) = (all, nearest);
+    }
     if (places.any((c) => (c.$1 - best.$1).abs() > _apartBy && c.$2 < best.$2 + _clearly)) return null;
+    // Without a direction, or with an old one that fits no road here, GPS alone
+    // cannot tell the two sides of a corner: the turn counts as done only when
+    // the bus is clearly after it.
+    if (heading == null || (headingIsOld && along.isEmpty)) best = _beforeTurn(_flat(bus), best, math.max(before, best.$1 - _apartBy));
     return (
       metres: to - best.$1,
       turns: [for (final t in _turns) if (t.at > best.$1 - _behind && t.at < (t.kind == TurnKind.around ? to - _behind : to)) (at: math.max(0, t.at - best.$1), kind: t.kind)],
     );
   }
+
+  /// The place before the first turn between [min] and [best] that the bus may
+  /// not have taken yet; else [best].
+  (double, double, double) _beforeTurn((double, double) bus, (double, double, double) best, double min) {
+    for (final t in _turns) {
+      if (t.at <= min || t.at >= best.$1) continue;
+      final places = _places(bus, min, t.at);
+      if (places.isEmpty) continue;
+      final place = _nearest(places);
+      if (place.$2 < best.$2 + _clearly) return place;
+    }
+    return best;
+  }
+
+  static (double, double, double) _nearest(List<(double, double, double)> places) => places.reduce((a, b) => b.$2 < a.$2 ? b : a);
 
   static double _turn(double a, double b) => ((a - b + 540) % 360 - 180).abs();
 }

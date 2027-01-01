@@ -230,4 +230,22 @@ void main() {
       expect(a.value, MapViewMode.headingUp);
     });
   });
+
+  test('a direction is old while the bus stands, and once it went on without a new one (vehicle-app#289)', () {
+    final h = BusHeading();
+    expect(h.isOld(bus), isFalse, reason: 'nothing known yet');
+    h.update(bus, 90, speedKmh: 20);
+    expect(h.isOld(bus), isFalse);
+    h.update(bus, 90, speedKmh: 0);
+    expect(h.isOld(bus), isTrue, reason: 'it stands');
+    h.update(up(30), 90, speedKmh: 20);
+    expect(h.isOld(up(30)), isFalse, reason: 'it drives');
+    // Without a speed or a direction: by the way since.
+    expect(h.update(up(38), null), 90);
+    expect(h.isOld(up(38)), isFalse, reason: 'GPS wanders');
+    expect(h.update(up(42), null), 90);
+    expect(h.isOld(up(42)), isTrue);
+    h.update(up(56), null);
+    expect(h.isOld(up(56)), isFalse, reason: 'worked out anew');
+  });
 }
