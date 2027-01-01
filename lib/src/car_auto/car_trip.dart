@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import '../map/geo_point.dart';
 import '../map/map_view_mode.dart' show BusHeading, MapViewChoice;
 import '../road/road_controller.dart';
+import '../road/road_trip.dart';
 import '../shift/shift_controller.dart';
 import '../shift/shift_trip.dart';
 import '../test_drive/test_drive.dart';
@@ -62,7 +63,8 @@ class CarTripShow {
   }
 
   /// The car's map goes to the next view; the answer is its name.
-  String nextView() {
+  String? nextView() {
+    if (_disposed) return null;
     unawaited(_view.showNext());
     return carViewName(_view.value, _texts());
   }
@@ -192,6 +194,7 @@ class CarTripShow {
         !_loaded || c?.phase == ShiftPhase.loading ? CarIdle.loading : _sendsOnly ? CarIdle.sendsOnly : c?.phase == ShiftPhase.inShift ? CarIdle.noTrip : CarIdle.noShift,
         l,
         bus: own?.at,
+        heading: own == null ? null : _headingOf(null, own),
       );
     } else {
       // Once for a trip: the controller itself tries again without signal.
@@ -199,19 +202,18 @@ class CarTripShow {
         _lineOf = (road, view.trip.id);
         road.wantLine();
       }
-      show = carTripView(road, l, own: own?.at, heading: _headingOf(road, own), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
+      show = carTripView(road, l, own: own?.at, heading: _headingOf(road.trip, own), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
     }
     unawaited(send({...show, 'view': carMapView(_view.value)}).catchError((Object e) => debugPrint('car screen: $e')));
   }
 
   /// Steadied as on the phone's map: a standing bus does not turn.
-  double? _headingOf(RoadController road, OwnFix? own) {
-    final trip = road.trip!;
-    if (_headingFor != trip.id) {
-      _headingFor = trip.id;
+  double? _headingOf(RoadTrip? trip, OwnFix? own) {
+    if (_headingFor != trip?.id) {
+      _headingFor = trip?.id;
       _heading = BusHeading();
     }
-    return _heading.update(own?.at ?? trip.bus, own == null ? trip.heading : own.heading, speedKmh: own?.speedKmh);
+    return _heading.update(own?.at ?? trip?.bus, own == null ? trip?.heading : own.heading, speedKmh: own?.speedKmh);
   }
 
   /// Worked out once for a line and its stops.

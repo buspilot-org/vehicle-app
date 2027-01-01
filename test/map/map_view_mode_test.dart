@@ -205,6 +205,11 @@ void main() {
       final inCar = MapViewChoice.inCar();
       await inCar.load();
       expect(inCar.value, MapViewMode.headingUp);
+      await inCar.showNext();
+      await inCar.showNext();
+      final phone = MapViewChoice();
+      await phone.load();
+      expect(phone.value, MapViewMode.northUp);
       // A tap before the stored choice was read wins.
       final c = MapViewChoice();
       final loading = c.load();

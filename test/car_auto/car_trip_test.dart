@@ -11,6 +11,7 @@ import 'package:buspilot_vehicle/src/shift/shift_controller.dart';
 import 'package:buspilot_vehicle/src/shift/shift_trip.dart';
 import 'package:buspilot_vehicle/src/test_drive/recorded_drive.dart';
 import 'package:buspilot_vehicle/src/test_drive/test_drive.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -87,6 +88,22 @@ void main() {
     ]);
   });
 
+  testWidgets("the map's view: the one chosen last is back, and the car's button goes on from it", (tester) async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.withData({'ui.car-map-view': 'overview'});
+    final s = await show(tester, shift: false);
+    s.listen();
+    await tester.pumpAndSettle();
+    expect((last()['view']! as Map)['name'], 'overview');
+    Object? answer;
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'org.buspilot.vehicle/carTrip',
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('nextView')),
+      (data) => answer = const StandardMethodCodec().decodeEnvelope(data!),
+    );
+    await tester.pump();
+    expect((answer, (last()['view']! as Map)['name']), ('3D, close', 'close'));
+  });
+
   testWidgets('no shift: to be started on the phone; nothing is asked of the GPS', (tester) async {
     await show(tester, shift: false);
     expect((last()['title'], last()['text']), ('No shift yet', 'Once stopped, start it on the phone.'));
@@ -109,6 +126,7 @@ void main() {
     expect(last()['text'], 'Your trip appears here when it is due.');
     await fix(tester, demoStopPlace(1));
     expect(last()['lat'], demoStopPlace(1).lat, reason: 'the map shows where the bus is');
+    expect(last()['heading'], 80.0, reason: 'and which way it goes');
   });
 
   testWidgets('on the way: the next stop, its departure time, the way along the line, the map', (tester) async {
