@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../setup/service_config.dart';
+import '../map/map_style.dart' show mapsAvailable;
+import '../map/map_theme.dart';
 import '../ui/theme_choice.dart';
 import 'tracking_config.dart';
 
@@ -288,6 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const ThemeChoice(),
+              if (mapsAvailable) const MapThemePicker(),
               if (widget.onOneBus != null) ...[
                 Card(
                   key: const Key('settings-one-bus'),

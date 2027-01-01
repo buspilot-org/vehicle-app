@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../device/own_position.dart';
 import '../l10n/l10n.dart';
 import '../map/geo_point.dart';
+import '../map/map_style.dart';
+import '../map/map_theme.dart';
 import '../map/map_view_mode.dart' show BusHeading, MapViewChoice;
 import '../road/road_controller.dart';
 import '../road/road_trip.dart';
@@ -21,18 +23,22 @@ import 'demo_drive.dart';
 /// its own place. Works without the phone's screen, and does nothing while no
 /// car shows Crew.
 class CarTripShow {
-  CarTripShow({required this.shown, this.send = _toCar, Stream<Object?> Function()? positions, AppLocalizations Function()? texts, DateTime Function()? clock})
+  CarTripShow({required this.shown, this.theme, this.send = _toCar, Stream<Object?> Function()? positions, AppLocalizations Function()? texts, DateTime Function()? clock})
     : _texts = texts ?? appL10n,
       _now = clock {
     _own = OwnPosition.inCar(sending: () => _trip?.controller.trackingRunning ?? false, events: positions);
     shown.addListener(_shownChanged);
     _view.addListener(_show);
+    theme?.addListener(_show);
     _own.addListener(_show);
     _shownChanged();
   }
 
   /// Whether a car shows Crew.
   final ValueListenable<bool> shown;
+
+  /// The look of the map, chosen on the phone.
+  final ValueListenable<MapTheme>? theme;
   final Future<void> Function(Map<String, Object?> view) send;
   final AppLocalizations Function() _texts;
   final DateTime Function()? _now;
@@ -204,7 +210,13 @@ class CarTripShow {
       }
       show = carTripView(road, l, own: own?.at, heading: _headingOf(road.trip, own), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
     }
-    unawaited(send({...show, 'view': carMapView(_view.value)}).catchError((Object e) => debugPrint('car screen: $e')));
+    final look = theme?.value ?? MapTheme.standard;
+    final map = {
+      'view': carMapView(_view.value),
+      'styleLight': mapStyleFor(l.localeName, Brightness.light, look),
+      'styleDark': mapStyleFor(l.localeName, Brightness.dark, look),
+    };
+    unawaited(send({...show, ...map}).catchError((Object e) => debugPrint('car screen: $e')));
   }
 
   /// Steadied as on the phone's map: a standing bus does not turn.
@@ -234,6 +246,7 @@ class CarTripShow {
     _clock?.cancel();
     _dropDemo();
     shown.removeListener(_shownChanged);
+    theme?.removeListener(_show);
     _trip?.removeListener(_show);
     _trip?.controller.removeListener(_show);
     _own.dispose();

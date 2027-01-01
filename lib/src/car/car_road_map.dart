@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../map/geo_point.dart';
 import '../map/map_style.dart';
+import '../map/map_theme.dart';
 import '../map/map_view_mode.dart';
 import '../map/road_map_data.dart';
 import '../map/road_map_layer.dart' show RoadMapBuilder;
@@ -504,7 +505,7 @@ class _CarRoadMapState extends State<CarRoadMap> {
   @override
   Widget build(BuildContext context) {
     final bp = context.brand;
-    final url = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness);
+    final url = mapStyleFor(Localizations.localeOf(context).languageCode, Theme.of(context).brightness, MapThemeScope.of(context));
     _loadStyle(url, (primary: bp.primary, accent: bp.accent, unknown: bp.unknown));
     final style = _style;
     if (style == null) return const SizedBox.expand();

@@ -197,6 +197,42 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
+  /// No description provided for @settingsMapTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get settingsMapTheme;
+
+  /// No description provided for @mapThemeStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get mapThemeStandard;
+
+  /// No description provided for @mapThemeGoldenHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Golden hour'**
+  String get mapThemeGoldenHour;
+
+  /// No description provided for @mapThemeQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get mapThemeQuiet;
+
+  /// No description provided for @mapThemeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet: softer colours, no 3D buildings.'**
+  String get mapThemeHint;
+
+  /// No description provided for @mapThemeCarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also for the map on the car\'s screen (Android Auto).'**
+  String get mapThemeCarHint;
+
   /// No description provided for @themeAutoHint.
   ///
   /// In en, this message translates to:

@@ -104,6 +104,9 @@ shift and checklists stay on the phone.
 - **The view of the map** (vehicle-app#266): a button goes through the four views of the large screens
   (`MapViewMode`): direction of travel up, north up, 3D wide, 3D close. The car says the name of the new view. The
   choice is kept on the phone, apart from the one on a large screen. Without a place of the bus there is no button.
+- **The look of the map** (vehicle-app#266) is chosen in the settings on the phone, for every map of Crew
+  (`map_theme.dart`): standard, golden hour, or the rider app's quiet map. A bus's own screen has no settings and
+  offers it in its menu while no shift runs. The car decides between light and dark.
 - **Demo drive** (vehicle-app#257): on the car's screen before a shift, also without a sign-in or signal. It
   plays the sample trip in `demo_drive.dart`, marked "Demo drive"; a shift ends it. Android Auto lets it start
   only while parked and says so otherwise. Google's own test starts it too:

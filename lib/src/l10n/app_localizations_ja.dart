@@ -61,6 +61,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeDark => 'ダーク';
 
   @override
+  String get settingsMapTheme => '地図の見た目';
+
+  @override
+  String get mapThemeStandard => '標準';
+
+  @override
+  String get mapThemeGoldenHour => '夕暮れ';
+
+  @override
+  String get mapThemeQuiet => 'すっきり';
+
+  @override
+  String get mapThemeHint => '「すっきり」は色がひかえめで、建物は立体になりません。';
+
+  @override
+  String get mapThemeCarHint => '車の画面（Android Auto）の地図にも使われます。';
+
+  @override
   String get themeAutoHint => '自動は端末の設定に合わせます';
 
   @override

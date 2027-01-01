@@ -61,6 +61,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
+  String get settingsMapTheme => 'Map';
+
+  @override
+  String get mapThemeStandard => 'Standard';
+
+  @override
+  String get mapThemeGoldenHour => 'Golden hour';
+
+  @override
+  String get mapThemeQuiet => 'Quiet';
+
+  @override
+  String get mapThemeHint => 'Quiet: softer colours, no 3D buildings.';
+
+  @override
+  String get mapThemeCarHint =>
+      'Also for the map on the car\'s screen (Android Auto).';
+
+  @override
   String get themeAutoHint => 'Auto follows this phone\'s setting';
 
   @override
