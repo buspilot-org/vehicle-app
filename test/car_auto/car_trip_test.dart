@@ -78,7 +78,7 @@ void main() {
 
   testWidgets('no shift: to be started on the phone; nothing is asked of the GPS', (tester) async {
     await show(tester, shift: false);
-    expect((last()['title'], last()['text']), ('No shift yet', 'Once you have stopped, press “Start the drive” on the phone.'));
+    expect((last()['title'], last()['text']), ('No shift yet', 'Once stopped, start on the phone.'));
     expect(last()['guiding'], isNull);
     expect(gps.hasListener, isFalse);
   });
@@ -88,7 +88,7 @@ void main() {
     addTearDown(s.dispose);
     expect(last()['title'], 'Getting ready');
     s.follow(null, loaded: true);
-    expect(last()['text'], 'Once you have stopped, press “Start the drive” on the phone.');
+    expect(last()['text'], 'Once stopped, start on the phone.');
   });
 
   testWidgets('a shift without a trip', (tester) async {

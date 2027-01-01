@@ -938,7 +938,7 @@
   "testDriveEnd": "試走を終える",
   "carLoading": "準備しています",
   "carNoShift": "勤務の開始前です",
-  "carNoShiftHint": "停車してから、スマホで「運行を始める」を押してください。",
+  "carNoShiftHint": "停車してから、スマホで始めてください。",
   "carSendsOnly": "運行は表示されません",
   "carSendsOnlyHint": "このスマホは、バスの位置を送るだけです。",
   "carNoTrip": "いまは運行がありません",
