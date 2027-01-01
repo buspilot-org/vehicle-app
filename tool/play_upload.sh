@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Upload the release bundle to a Google Play testing track (README, "Upload").
 #
-#   tool/play_upload.sh [--track alpha] --notes-ja "…" [--notes-en "…"] [--publish] [bundle.aab]
-#   tool/play_upload.sh [--track alpha] --publish-draft
+#   tool/play_upload.sh [--track alpha] --notes-ja "…" [--notes-en "…"] [--publish [--replace-review]] [bundle.aab]
+#   tool/play_upload.sh [--track alpha] --publish-draft [--replace-review]
 #
 # --track internal (default) is internal testing, --track alpha the default
 # closed testing track.
 # Without --publish the release is saved as a draft. Publish it later with
 # --publish-draft (or in Play Console); uploading the same bundle again cannot,
 # its version code is used. With --publish it goes out to the track's testers
-# at once. The bundle defaults to dist/buspilot-crew-<version>.aab from
+# once Google has reviewed it.
+# While Google reviews earlier changes, nothing is saved: a new change, even a
+# draft, would cancel that review. --replace-review cancels it on purpose.
+# The bundle defaults to dist/buspilot-crew-<version>.aab from
 # tool/build_android_release.sh.
 #
 # No key file: the script asks Google for a short-lived token of the
@@ -31,13 +34,14 @@ track=internal
 api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
 upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
 
-usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
 
-publish=false publish_draft=false upload_args=false notes_ja="" notes_en="" aab=""
+publish=false publish_draft=false replace_review=false upload_args=false notes_ja="" notes_en="" aab=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --publish) publish=true ;;
     --publish-draft) publish_draft=true ;;
+    --replace-review) replace_review=true ;;
     --track) [ $# -ge 2 ] || usage; track="$2"; shift ;;
     --notes-ja) [ $# -ge 2 ] || usage; notes_ja="$2"; upload_args=true; shift ;;
     --notes-en) [ $# -ge 2 ] || usage; notes_en="$2"; upload_args=true; shift ;;
@@ -58,6 +62,11 @@ esac
 # Any upload argument, even an empty one, means an upload was meant.
 if $publish_draft && { $publish || $upload_args; }; then
   echo "--publish-draft takes no bundle, notes or --publish: it publishes the draft already in Play." >&2
+  usage
+fi
+
+if $replace_review && ! $publish && ! $publish_draft; then
+  echo "--replace-review needs --publish or --publish-draft: a draft is no reason to cancel a review." >&2
   usage
 fi
 
@@ -106,6 +115,16 @@ call() { # method url [curl args…]; prints the response, fails with Google's m
   printf '%s' "$out"
 }
 
+commit_edit() {
+  # Google's default cancels a review that is running, also for a draft.
+  local behavior=ERROR_IF_IN_REVIEW
+  if $replace_review; then behavior=CANCEL_IN_REVIEW_AND_SUBMIT; fi
+  call POST "$api/edits/$edit:commit?changesInReviewBehavior=$behavior" -H "Content-Length: 0" >/dev/null || {
+    $replace_review || echo "Nothing was saved. If Google is reviewing earlier changes, wait for its decision (Play Console → Publishing overview)." >&2
+    return 1
+  }
+}
+
 # A short-lived token of the service account, issued for your gcloud account.
 token="$(gcloud auth print-access-token)" || { echo "gcloud is not signed in (README, \"Upload\")." >&2; exit 1; }
 token="$(call POST \
@@ -136,7 +155,7 @@ if $publish_draft; then
   release="$(jq -n --arg track "$track" --argjson draft "$draft" \
     '{track: $track, releases: [$draft[0] | .status = "completed"]}')"
   call PUT "$api/edits/$edit/tracks/$track" -H "Content-Type: application/json" -d "$release" >/dev/null
-  call POST "$api/edits/$edit:commit" -H "Content-Length: 0" >/dev/null
+  commit_edit
   trap - EXIT
   echo "Published the draft ${name:-without a name} (version code $codes) to $track_name."
   exit 0
@@ -157,7 +176,7 @@ release="$(jq -n --arg track "$track" --arg code "$version_code" --arg name "$ve
     releaseNotes: ([{language: "ja-JP", text: $ja}] + (if $en == "" then [] else [{language: "en-US", text: $en}] end))
   }]}')"
 call PUT "$api/edits/$edit/tracks/$track" -H "Content-Type: application/json" -d "$release" >/dev/null
-call POST "$api/edits/$edit:commit" -H "Content-Length: 0" >/dev/null
+commit_edit
 trap - EXIT
 
 if $publish; then
