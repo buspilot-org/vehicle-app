@@ -564,9 +564,13 @@ forms about the location:
 
   | Task in the form | In Crew | The video shows |
   |---|---|---|
-  | User-initiated location sharing | sharing the bus location during a drive | a drive from start to end |
+  | User-initiated location sharing | sharing the bus location: during a shift, or while sharing is on on a phone that stays in one bus | a drive from start to end |
   | Background location updates: Other | test drives: recording a drive, or driving it as a test, without a shift. That position is not sent to Buspilot | start, notification, screen off, end |
-  | Navigation | the next turn on the car's screen during a drive (Android Auto); the service of the shared location keeps the position coming | phone and car side by side: notification, screen off, end |
+  | Navigation | the next turn on the car's screen (Android Auto); the service of the shared location, or of the test drive, keeps the position coming | phone and car side by side: notification, screen off, end |
+
+  Scanning for tags runs in a second service of type location, only while the
+  bus location is shared (see "What runs in the background"). The form has no
+  task of its own for it.
 
   "Navigation" is not in the form yet: it goes in after the review that runs
   since 1 January 2027 (vehicle-app#276).
@@ -574,7 +578,7 @@ forms about the location:
 A new use of the location in the background needs a new answer here and in
 this table. Videos show demo data and simulated GPS only: no real names,
 addresses or riders. Sending a changed form to Google cancels a
-review that is running, as an upload does (see "Upload").
+review that is running, as a new release does (see "Upload").
 
 The home-screen name is "Buspilot Crew" (`android:label`), so it is not
 confused with the rider app "Buspilot" on the same phone.
