@@ -307,7 +307,7 @@ class _StateCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
-            c.running
+            c.active
                 ? OutlinedButton(
                     onPressed: c.busy ? null : c.stop,
                     child: Text(l.stopTracking),

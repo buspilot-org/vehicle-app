@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
 # Builds and signs Crew for TestFlight (iPhone trial, vehicle-app#297).
 #   tool/build_ios_release.sh            build, sign and check dist/ios/*.ipa
-#   tool/build_ios_release.sh --upload   upload the archive built before
+#   tool/build_ios_release.sh --upload   upload that same archive; refuses one
+#                                        that was not checked or is not this commit
 # SERVICE_CONFIG names another build config than config/service.json.
 set -euo pipefail
+config="${SERVICE_CONFIG:-}"
+[[ -z "$config" || "$config" == /* ]] || config="$PWD/$config"
 cd "$(dirname "$0")/.."
+config="${config:-config/service.json}"
 archive=build/ios/archive/Runner.xcarchive
 out=dist/ios
 mkdir -p "$out"
+checked="$out/checked" # what the last build that passed every check was
+
+# The version, the commit and the program itself.
+build_id() {
+  sed -n 's/^version: //p' pubspec.yaml
+  git rev-parse HEAD
+  git status --porcelain -- lib ios packages assets pubspec.yaml pubspec.lock
+  shasum -a 256 "$archive"/Products/Applications/Runner.app/{Runner,Frameworks/App.framework/App} | cut -d' ' -f1
+}
 team=$(sed -n 's/.*DEVELOPMENT_TEAM = \(.*\);/\1/p' ios/Runner.xcodeproj/project.pbxproj | head -1)
 
 export_archive() { # destination
@@ -28,13 +41,17 @@ PLIST
 }
 
 if [[ "${1:-}" == --upload ]]; then
+  if [[ ! -f "$checked" ]] || [[ "$(build_id)" != "$(cat "$checked")" ]]; then
+    echo "Not the build that was checked: run tool/build_ios_release.sh first." >&2
+    exit 1
+  fi
+  echo "Uploading $(head -2 "$checked" | tr '\n' ' ')"
   export_archive upload
   exit
 fi
 
-config="${SERVICE_CONFIG:-config/service.json}"
 dart run tool/check_service.dart "$config"
-rm -rf "$archive" "$out"/*.ipa
+rm -rf "$archive" "$out"/*.ipa "$checked"
 flutter build ipa --release --no-codesign --dart-define-from-file="$config"
 
 # The linker leaves a library built from source with a bare signature whose
@@ -51,5 +68,12 @@ trap 'rm -rf "$check"' EXIT
 unzip -q "$out"/*.ipa -d "$check"
 for f in "$check"/Payload/Runner.app/Frameworks/*.framework "$check"/Payload/Runner.app; do
   codesign --verify --strict "$f"
+  # Valid is not enough for Apple: the name and the team must be right, too.
+  id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$f/Info.plist")
+  signed=$(codesign -dv "$f" 2>&1)
+  for line in "Identifier=$id" "TeamIdentifier=$team"; do
+    grep -qxF "$line" <<< "$signed" || { echo "$(basename "$f"): expected $line" >&2; exit 1; }
+  done
 done
+build_id > "$checked"
 echo "Signed and checked: $(ls "$out"/*.ipa)"

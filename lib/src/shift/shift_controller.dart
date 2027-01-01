@@ -412,7 +412,7 @@ class ShiftController extends ChangeNotifier {
         await _forgetKept();
         // Nor does the phone record on for a drive whose start still waits:
         // there is no screen to end it on.
-        if (tracking.running) await tracking.stop();
+        if (tracking.active) await tracking.stop();
         unawaited(outbox.dropOld());
         unawaited(photos.dropOld());
         phase = ShiftPhase.notStaff;
@@ -598,7 +598,7 @@ class ShiftController extends ChangeNotifier {
       // phone no longer sends positions for it.
       await store.setCurrentShiftId(null);
       _dropShift();
-      if (tracking.running) await tracking.stop();
+      if (tracking.active) await tracking.stop();
     } else if (id != null && await _endQueued(id)) {
       // Ended on this phone, the end still waits to be sent (a kill between
       // the two writes): not entered again.
@@ -638,7 +638,7 @@ class ShiftController extends ChangeNotifier {
     if (_entered != entered) return true;
     // Nothing open: make sure nothing tracks (for example a shift that ended
     // while the phone had no state).
-    if (tracking.running) await tracking.stop();
+    if (tracking.active) await tracking.stop();
     return false;
   }
 
@@ -1008,7 +1008,7 @@ class ShiftController extends ChangeNotifier {
       if (!tracking.running && !await tracking.start(serverUrl: _positionsUrl, deviceId: _deviceId!)) {
         trackingError = tracking.error ?? '';
       }
-    } else if (tracking.running) {
+    } else if (tracking.active) {
       // Another phone tracks this shift, or nobody (installed tracker).
       await tracking.stop();
     }
@@ -1224,7 +1224,7 @@ class ShiftController extends ChangeNotifier {
           if (!await tracking.start(serverUrl: _positionsUrl, deviceId: await deviceId())) {
             trackingError = tracking.error ?? '';
           }
-        } else if (!tracksShift && tracking.running) {
+        } else if (!tracksShift && tracking.active) {
           await tracking.stop();
         }
       }
@@ -1327,7 +1327,7 @@ class ShiftController extends ChangeNotifier {
 
   Future<void> _ended(Shift? s, {required bool byMe}) async {
     stopPolling();
-    if (tracking.running || tracksShift) await tracking.stop();
+    if (tracking.active || tracksShift) await tracking.stop();
     shift = null;
     crewRole = null;
     assistants = const [];

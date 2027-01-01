@@ -9,13 +9,16 @@ bool get onIphone => defaultTargetPlatform == TargetPlatform.iOS;
 
 /// What iOS lets Crew know about the location (`AppDelegate.swift`).
 class IphoneLocation {
-  const IphoneLocation({required this.allowed, required this.precise});
+  const IphoneLocation({required this.allowed, required this.precise, this.alwaysAsked = false});
 
   /// "While using the app" or "always".
   final bool allowed;
 
   /// Off: iOS gives places that can be kilometres away.
   final bool precise;
+
+  /// iOS was asked for "always" before, and asks only once.
+  final bool alwaysAsked;
 
   /// Good enough to show riders where the bus is.
   bool get usable => allowed && precise;
@@ -24,7 +27,7 @@ class IphoneLocation {
 
   static Future<IphoneLocation> read() async {
     final m = await _channel.invokeMapMethod<Object?, Object?>('locationAccess');
-    return IphoneLocation(allowed: m?['allowed'] == true, precise: m?['precise'] == true);
+    return IphoneLocation(allowed: m?['allowed'] == true, precise: m?['precise'] == true, alwaysAsked: m?['alwaysAsked'] == true);
   }
 
   /// Asks for "always". Returns at once: iOS may show nothing (it asks only

@@ -733,7 +733,8 @@ iPhone. What differs from Android (`onIphone`, `lib/src/device/iphone.dart`):
   app. This costs battery: charge the phone.
 - "While using the app", with "Precise" on, is enough to start a shift with Crew open. "Always" is
   recommended, so that iOS can start the app again. Without location, or without "Precise", the shift screen
-  says that the position is not shared.
+  says that the position is not shared, and the SDK is stopped (checked every 15 s). It starts again once the
+  location is back and Crew is in front.
 - After the app was ended in the simulator, nothing was sent until Crew was opened again. A real iPhone
   with "always" has to show whether iOS starts it by itself, and whether the app then also checks that the
   shift is still open: the SDK alone would go on sending after the end.

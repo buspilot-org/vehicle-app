@@ -27,9 +27,14 @@ abstract class ShiftTracking {
   /// line (vehicle-app#228); null: at the usual pace. [stop] ends it too.
   Future<void> setRecording(String? tripId);
 
+  /// Positions are sent now: for what the screen says and for a start.
   bool get running;
 
-  /// Notifies when [running] may have changed.
+  /// [running], or it goes on by itself once the phone gives its location
+  /// again: for every decision to [stop].
+  bool get active;
+
+  /// Notifies when [running] or [active] may have changed.
   Listenable get changes;
 
   /// Why the last start or stop failed, in the phone's language.
@@ -94,7 +99,7 @@ class TrackingShiftTracking implements ShiftTracking {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       await controller.stop();
-      if (!controller.running && !controller.sdkOn) return;
+      if (!controller.active) return;
     }
   }
 
@@ -106,6 +111,9 @@ class TrackingShiftTracking implements ShiftTracking {
 
   @override
   bool get running => controller.running;
+
+  @override
+  bool get active => controller.active;
 
   @override
   Listenable get changes => controller;

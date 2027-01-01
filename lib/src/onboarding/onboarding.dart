@@ -265,7 +265,10 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
     if (s == null) return;
     switch (n) {
       case _Need.location:
-        if (!s.locationWhileInUse) {
+        // An iPhone refuses every app while its main switch is off.
+        if (!s.alwaysNeeded && !s.locationServiceOn) {
+          await p.openLocationSettings();
+        } else if (!s.locationWhileInUse) {
           await p.requestLocation();
         } else if (!s.locationEnough) {
           // Android asks for "all the time" once; after that only its
@@ -328,7 +331,7 @@ class _AfterSignInIntroState extends State<AfterSignInIntro> with WidgetsBinding
     final done = _granted(n);
     final s = _state;
     // Allowed, but the phone's location switch is off.
-    final switchOff = n == _Need.location && s != null && s.locationEnough && !s.locationServiceOn;
+    final switchOff = n == _Need.location && s != null && (s.locationEnough || !s.alwaysNeeded) && !s.locationServiceOn;
     final (icon, title, why) = switch (n) {
       _Need.location when switchOff => (Icons.location_off_outlined, l.introLocationOnTitle, s.alwaysNeeded ? l.introLocationOnWhy : l.iphoneStepLocationOnText),
       _Need.location when !(s?.alwaysNeeded ?? true) => (Icons.location_on_outlined, l.stepLocationTitle, l.iphoneStepLocationText),

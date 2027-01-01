@@ -84,8 +84,8 @@ class _PermissionScreenState extends State<PermissionScreen>
       done: s.locationAlwaysGranted,
       enabled: s.locationWhileInUse,
       // iOS asks for "always" once; then only the settings can change it.
-      action: _alwaysRequested ? l.openSettingsButton : l.allowButton,
-      onPressed: _alwaysRequested
+      action: _alwaysRequested || s.locationAlways.isPermanentlyDenied ? l.openSettingsButton : l.allowButton,
+      onPressed: _alwaysRequested || s.locationAlways.isPermanentlyDenied
           ? () => _run(p.openSettings)
           : () => _run(() async {
               await p.requestLocationAlways();

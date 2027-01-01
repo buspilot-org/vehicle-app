@@ -104,25 +104,34 @@ class TrackingPermissions {
 
   /// An iPhone has no such questions for the others, or Crew does not need
   /// them there.
-  static Future<PermissionState> _checkIphone() async => PermissionState(
-    notifications: PermissionStatus.granted,
-    location: await _iphoneLocationStatus(),
-    locationAlways: await _status(Permission.locationAlways),
-    activityRecognition: PermissionStatus.granted,
-    locationServiceOn: await Permission.location.serviceStatus.isEnabled,
-    batteryOptimizationOff: true,
-    bluetooth: PermissionStatus.granted,
-    alwaysNeeded: false,
-  );
+  static Future<PermissionState> _checkIphone() async {
+    final always = await Permission.locationAlways.status;
+    return PermissionState(
+      notifications: PermissionStatus.granted,
+      location: await _iphoneLocationStatus(),
+      locationAlways: always.isDenied && ((await _iphoneLocation())?.alwaysAsked ?? false) ? PermissionStatus.permanentlyDenied : always,
+      activityRecognition: PermissionStatus.granted,
+      locationServiceOn: await Permission.location.serviceStatus.isEnabled,
+      batteryOptimizationOff: true,
+      bluetooth: PermissionStatus.granted,
+      alwaysNeeded: false,
+    );
+  }
 
-  /// Without "precise" it counts as refused: only the settings change it.
+  /// Without "precise" it counts as refused, as when the phone's owner or
+  /// company locked it: only the settings change it.
   static Future<PermissionStatus> _iphoneLocationStatus() async {
     final s = await Permission.locationWhenInUse.status;
+    if (s.isRestricted) return PermissionStatus.permanentlyDenied;
     if (!s.isGranted) return s;
+    return (await _iphoneLocation())?.precise ?? true ? s : PermissionStatus.permanentlyDenied;
+  }
+
+  static Future<IphoneLocation?> _iphoneLocation() async {
     try {
-      return (await IphoneLocation.read()).precise ? s : PermissionStatus.permanentlyDenied;
+      return await IphoneLocation.read();
     } on Exception {
-      return s;
+      return null;
     }
   }
 

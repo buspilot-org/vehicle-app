@@ -23,9 +23,11 @@ import UIKit
 /// (trial, vehicle-app#297). The Dart side copes with what is missing.
 enum DeviceChannel {
   private static let location = CLLocationManager()
+  private static let alwaysAskedKey = "org.buspilot.vehicle.location_always_asked"
 
   static func register(with registrar: FlutterPluginRegistrar) {
     UIDevice.current.isBatteryMonitoringEnabled = true
+    _ = location  // made now, so that it knows the access when asked
     FlutterMethodChannel(
       name: "org.buspilot.vehicle/battery", binaryMessenger: registrar.messenger()
     ).setMethodCallHandler { call, result in
@@ -49,9 +51,11 @@ enum DeviceChannel {
         result([
           "allowed": status == .authorizedAlways || status == .authorizedWhenInUse,
           "precise": location.accuracyAuthorization == .fullAccuracy,
+          "alwaysAsked": UserDefaults.standard.bool(forKey: alwaysAskedKey),
         ])
       case "askLocationAlways":
         location.requestAlwaysAuthorization()
+        UserDefaults.standard.set(true, forKey: alwaysAskedKey)
         result(nil)
       case "openLocationSettings":
         // iOS lets an app open only its own settings page.

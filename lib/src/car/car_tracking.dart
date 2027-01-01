@@ -152,6 +152,9 @@ class CarScreenTracking implements ShiftTracking {
   bool get running => _timer != null;
 
   @override
+  bool get active => running;
+
+  @override
   Listenable get changes => _changes;
 
   @override
