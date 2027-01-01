@@ -76,7 +76,7 @@ private class CarData(private val car: CarContext) {
         this.run = run
         val level = car.carAppApiLevel
         run.about("Android Auto: interface $level, ${car.hostInfo?.packageName ?: "unknown app"}")
-        run.value("car", "connected")
+        run.carHere()
         if (level < NEEDS) return none(run, "needs interface $NEEDS of Android Auto")
         val hardware = try {
             car.getCarService(CarHardwareManager::class.java)
@@ -85,10 +85,10 @@ private class CarData(private val car: CarContext) {
         }
         listen(run, emptyList(), null) { hardware.carInfo.fetchModel(car.mainExecutor, Once { m: Model -> model(run, m) }) }
         val c = run.comparison
-        if (!allowed(CAR_SPEED)) c.speed.missing(NOT_ALLOWED)
+        if (!allowed(CAR_SPEED)) listOf(c.speed, c.dashboard).forEach { it.missing(NOT_ALLOWED) }
         else {
             val on = OnCarDataAvailableListener<Speed> { if (this.run === run) speed(run, it) }
-            listen(run, listOf(c.speed), { hardware.carInfo.removeSpeedListener(on) }) { hardware.carInfo.addSpeedListener(car.mainExecutor, on) }
+            listen(run, listOf(c.speed, c.dashboard), { hardware.carInfo.removeSpeedListener(on) }) { hardware.carInfo.addSpeedListener(car.mainExecutor, on) }
         }
         val sensors = hardware.carSensors
         if (!allowed(Manifest.permission.ACCESS_FINE_LOCATION)) listOf(c.position, c.direction).forEach { it.missing(NOT_ALLOWED) }
@@ -109,10 +109,7 @@ private class CarData(private val car: CarContext) {
             }
         }
         stops.clear()
-        run?.let {
-            it.comparison.carGone()
-            it.value("car", "gone")
-        }
+        run?.carGone()
         run = null
     }
 
@@ -138,12 +135,16 @@ private class CarData(private val car: CarContext) {
     }
 
     private fun speed(run: Run, s: Speed) {
-        val (raw, shown) = s.rawSpeedMetersPerSecond to s.displaySpeedMetersPerSecond
-        // Some cars may send only what their dashboard shows.
-        val best = if (raw.value != null || shown.value == null) raw else shown
-        val v = best.value
-        if (v == null) run.comparison.speed.missing(why(best)) else run.comparison.carSpeed(SystemClock.elapsedRealtime(), v.toDouble())
-        run.value("car_speed", v?.let { "comes" } ?: why(best), speed = v, ageMs = age(best), note = "dashboard ${shown.value ?: why(shown)}")
+        val now = SystemClock.elapsedRealtime()
+        val c = run.comparison
+        // Dashboards like to show a little more: not the same value.
+        fun one(what: String, v: CarValue<Float>, series: Series, came: (Long, Double) -> Unit) {
+            val x = v.value
+            if (x == null) series.missing(why(v)) else came(now, x.toDouble())
+            run.value(what, if (x == null) why(v) else "comes", speed = x, ageMs = x?.let { age(v) })
+        }
+        one("car_speed", s.rawSpeedMetersPerSecond, c.speed, c::carSpeed)
+        one("car_dashboard", s.displaySpeedMetersPerSecond, c.dashboard, c::carDashboard)
     }
 
     private fun location(run: Run, l: CarHardwareLocation) {
@@ -159,7 +160,7 @@ private class CarData(private val car: CarContext) {
     private fun compass(run: Run, c: Compass) {
         val v = c.orientations.value?.firstOrNull()
         if (v == null) run.comparison.compass.missing(why(c.orientations)) else run.comparison.carCompass(SystemClock.elapsedRealtime(), v.toDouble())
-        run.value("car_compass", v?.let { "comes" } ?: why(c.orientations), bearing = v, ageMs = age(c.orientations))
+        run.value("car_compass", v?.let { "comes" } ?: why(c.orientations), bearing = v, ageMs = v?.let { age(c.orientations) })
     }
 
     /** Android Auto sends the time in nanoseconds, not in milliseconds as the library says. */

@@ -76,10 +76,10 @@ class MainActivity : Activity() {
      * asked for together with location it is left out, without a word.
      */
     private fun begin(asked: Int = 0) {
-        val wanted = listOfNotNull(
-            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU },
-        ).filterNot(::granted)
+        val wanted = mutableListOf<String>()
+        // Both, also when only the approximate one is allowed: Android asks for no upgrade else.
+        if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) wanted += listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !granted(Manifest.permission.POST_NOTIFICATIONS)) wanted += Manifest.permission.POST_NOTIFICATIONS
         when {
             asked < 1 && wanted.isNotEmpty() -> requestPermissions(wanted.toTypedArray(), 1)
             asked < 2 && !granted(CAR_SPEED) -> requestPermissions(arrayOf(CAR_SPEED), 2)

@@ -30,13 +30,21 @@ Everything stays on the phone until it is shared or deleted there. The app has n
 
 ## Reading the summary
 
-- "not offered": the car says that it does not share this. "nothing yet": it said nothing at all.
-- Each value is held against the phone's position at the same moment, in between two fixes. **To the side** is how
-  far the car's position is off the phone's way. **Ahead or behind** is mostly one of the two being late.
-- "Its GPS alone" against "combined position": when the combined one sticks to the car's position and not to the
+- "not offered": the car says that it does not share this. "nothing yet": it said nothing at all. "NOTHING FOR": it
+  came, and then stopped.
+- Each value is held against the phone's combined position, in between two fixes. Holes of over 3 s in the phone's
+  positions are left out, so a tunnel may be missing: look for it in the file.
+- The summary says how far the two are apart, not which one is right. That takes a look at the file on a map.
+- **To the side** is how far the car's position is off the phone's way. **Along the way** is mostly delay: the phone's
+  fixes have the time they were measured at, the car's values only the time they came. A car that is right but half a
+  second late is 5 m behind at 36 km/h. Its direction in bends and its speed while braking are late in the same way.
+- The speed on the dashboard is a value of its own: dashboards often show a little more than the car drives.
+- "Its GPS alone" against the combined position: when the combined one sticks to the car's position and not to the
   phone's GPS, Android uses the car's already.
-- Direction and compass count only from 3 m/s on: a phone that stands does not know where it points.
-- In the file, `age_ms` says how old a value was when it came.
+- Direction and compass count only from 3 m/s on: a phone that stands does not know where it points. A compass that
+  is off by the same few degrees all the way may mean the magnetic north (in Japan 5 to 10 degrees to the west).
+- In the file, `age_ms` is how old the value is by the time Android Auto gave it, which need not be when the car
+  measured it.
 
 ## What is known so far
 
@@ -45,6 +53,8 @@ From the car simulator (Desktop Head Unit 2.0, Android Auto 18.2, January 2027):
 - It can play all four: `location = true`, `speed = true` and `compass = true` under `[sensors]` in its
   configuration, then the commands `location <lat> <lon> <accuracy> <altitude> <speed> <direction>`, `speed <m/s>`
   and `compass <direction>`. Each comes once per command.
+- Android Auto hands the simulator's speed on as the one on the dashboard, and says "not offered" for the raw one. If
+  real cars do the same, Crew has to read the dashboard's.
 - The car's data needs interface 3 of Android Auto (`carAppApiLevel`). An app can ask for less in its manifest and
   look at the level while it runs, so older cars go on working.
 - Android counts the permission for the car's speed as location. Asked for alone, with location allowed, it is given

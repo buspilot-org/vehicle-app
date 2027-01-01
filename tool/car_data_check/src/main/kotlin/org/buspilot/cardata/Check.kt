@@ -24,9 +24,11 @@ object Check {
     }
 
     fun end() {
-        now?.close()
+        val ended = now ?: return
         now = null
+        // The car's side still has to say that it stops.
         onChange?.invoke()
+        ended.close()
     }
 
     fun folder(context: Context) = File(context.filesDir, "checks").apply { mkdirs() }
@@ -68,9 +70,28 @@ class Run(folder: File) {
 
     val summary: String
         get() {
-            val minutes = (SystemClock.elapsedRealtime() - start) / 60000
-            return (listOf("Car data check, $minutes min") + about + "" + comparison.all.map { it.line }).joinToString("\n")
+            val now = SystemClock.elapsedRealtime()
+            val car = withCar + (carSince?.let { now - it } ?: 0)
+            return (listOf("Car data check, ${minutes(now - start)}, with the car ${minutes(car)}") + about + "" + comparison.lines(now)).joinToString("\n")
         }
+
+    private fun minutes(ms: Long) = String.format(Locale.ROOT, "%.1f min", ms / 60000.0)
+
+    private var carSince: Long? = null
+    private var withCar = 0L
+
+    fun carHere() {
+        carSince = SystemClock.elapsedRealtime()
+        value("car", "connected")
+    }
+
+    fun carGone() {
+        val now = SystemClock.elapsedRealtime()
+        comparison.carGone(now)
+        withCar += now - (carSince ?: now)
+        carSince = null
+        value("car", "gone")
+    }
 
     private fun write(line: String) = quietly { out.write(line) }
 
