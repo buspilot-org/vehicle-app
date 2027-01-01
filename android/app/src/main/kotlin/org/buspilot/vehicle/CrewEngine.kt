@@ -26,6 +26,7 @@ import org.buspilot.vehicle.device.OwnPosition
  */
 object CrewEngine {
     private const val CAR_SHOWN = "org.buspilot.vehicle/carShown"
+    private const val CAR_IN_FRONT = "org.buspilot.vehicle/carInFront"
 
     private var engine: FlutterEngine? = null
     private var connectionBack: ConnectionBack? = null
@@ -39,6 +40,10 @@ object CrewEngine {
     /** How many car screens show Crew. */
     private var cars = 0
     private var carEvents: EventChannel.EventSink? = null
+
+    /** How many of them are in front, not behind another app of the car. */
+    private var carsInFront = 0
+    private var frontEvents: EventChannel.EventSink? = null
 
     /** The engine for a phone screen that opens. */
     fun open(activity: FlutterActivity): FlutterEngine {
@@ -86,6 +91,12 @@ object CrewEngine {
         carEvents?.success(cars > 0)
     }
 
+    /** A car screen with Crew comes to the front, or goes behind another app or away. */
+    fun carInFront(front: Boolean) {
+        carsInFront = (carsInFront + if (front) 1 else -1).coerceAtLeast(0)
+        frontEvents?.success(carsInFront > 0)
+    }
+
     private fun start(context: Context, flags: Array<String>? = null): FlutterEngine {
         val app = context.applicationContext
         // Also registers the plugins.
@@ -107,6 +118,18 @@ object CrewEngine {
 
                 override fun onCancel(arguments: Any?) {
                     carEvents = null
+                }
+            },
+        )
+        EventChannel(new.dartExecutor.binaryMessenger, CAR_IN_FRONT).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    frontEvents = events
+                    events.success(carsInFront > 0)
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    frontEvents = null
                 }
             },
         )
@@ -132,6 +155,7 @@ object CrewEngine {
         carPosition = null
         CarTripFeed.engineGone()
         carEvents = null
+        frontEvents = null
         engine = null
     }
 }

@@ -181,6 +181,8 @@ void main() {
       RoadMapBuilder? map,
       Future<bool> Function(Uri uri)? openMaps,
       Future<int?> Function()? countPositions,
+      ValueNotifier<bool>? car,
+      Locale locale = const Locale('en'),
     }) async {
       now = at ?? t0.add(const Duration(minutes: 3));
       api = FakeRoadApi(tripNow: trip, position: position, riders: riders);
@@ -202,7 +204,9 @@ void main() {
             charging: charging,
             holdWhileMoving: holdWhileMoving,
             openMaps: openMaps,
+            carInFront: car,
           ),
+          locale: locale,
           branded: true,
         ),
       );
@@ -584,6 +588,169 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
       expect(page(tester), 0);
+    });
+
+    testWidgets('a fling through the list: the driving view is back after the same while', (tester) async {
+      await pumpRoad(tester, demoTrip(names: [for (var i = 0; i < 25; i++) 'Stop $i'], reached: 6));
+      await swipeToList(tester);
+      await tester.fling(find.byKey(const Key('stop-list')), const Offset(0, -300), 3000);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 220; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      expect(page(tester), 0, reason: 'the list going back to the bus is no scroll by the driver');
+    });
+
+    group('while the car shows the trip on its map (vehicle-app#264)', () {
+      testWidgets('the car changes back before the page has: the page of the last change', (tester) async {
+        for (final last in [false, true]) {
+          final car = ValueNotifier(last);
+          addTearDown(car.dispose);
+          await pumpRoad(tester, demoTrip(), car: car);
+          car.value = !last;
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 20));
+          car.value = last;
+          await tester.pumpAndSettle();
+          expect(page(tester), last ? 1 : 0);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+
+      testWidgets('the car comes while there is no trip: the next one starts with the list', (tester) async {
+        final car = ValueNotifier(false);
+        addTearDown(car.dispose);
+        await pumpRoad(tester, demoTrip(), car: car);
+        api.tripNow = null;
+        await road.refresh();
+        await tester.pump();
+        expect(find.byKey(const Key('road-pages')), findsNothing);
+        car.value = true;
+        await tester.pump();
+        api.tripNow = demoTrip();
+        await road.refresh();
+        await tester.pumpAndSettle();
+        expect(page(tester), 1);
+      });
+
+      List<String> names(int n) => [for (var i = 0; i < n; i++) 'Stop $i'];
+
+      testWidgets('the stop list comes by itself and stays; the driving view is back after the car', (tester) async {
+        final car = ValueNotifier(false);
+        addTearDown(car.dispose);
+        await pumpRoad(tester, demoTrip(), car: car);
+        expect(page(tester), 0);
+        car.value = true;
+        await tester.pumpAndSettle();
+        expect(page(tester), 1);
+        await tester.pump(OnRoadScreen.listShownFor * 2);
+        await tester.pumpAndSettle();
+        expect(page(tester), 1, reason: 'no time limit');
+        api.tripNow = demoTrip(reached: 3, standing: true);
+        await road.refresh();
+        await tester.pumpAndSettle();
+        expect(page(tester), 1, reason: 'the car tells about the stop');
+        car.value = false;
+        await tester.pumpAndSettle();
+        expect(page(tester), 0);
+      });
+
+      testWidgets('opened while the car is there: starts with the list, also from side by side', (tester) async {
+        final car = ValueNotifier(true);
+        addTearDown(car.dispose);
+        await pumpRoad(tester, demoTrip(), car: car);
+        expect(page(tester), 1);
+        tester.view.physicalSize = const Size(800, 1280) * 2.75;
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('road-side')), findsOneWidget);
+        tester.view.physicalSize = const Size(1080, 2400);
+        await tester.pumpAndSettle();
+        expect(page(tester), 1);
+        // The car goes while the pages are not on the screen.
+        tester.view.physicalSize = const Size(800, 1280) * 2.75;
+        await tester.pumpAndSettle();
+        car.value = false;
+        tester.view.physicalSize = const Size(1080, 2400);
+        await tester.pumpAndSettle();
+        expect(page(tester), 0);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('other pages by a swipe, for a while; a stop does not pull them away', (tester) async {
+        final car = ValueNotifier(true);
+        addTearDown(car.dispose);
+        await pumpRoad(tester, demoTrip(), car: car, map: sketchMap);
+        for (final other in [0, 2]) {
+          await tester.tap(find.byKey(Key('road-page-dot-$other')));
+          await tester.pumpAndSettle();
+          expect(page(tester), other);
+          api.tripNow = demoTrip(reached: 3, standing: other == 0);
+          await road.refresh();
+          await tester.pump(const Duration(seconds: 15));
+          expect(page(tester), other);
+          await tester.pump(const Duration(seconds: 6));
+          await tester.pumpAndSettle();
+          expect(page(tester), 1);
+        }
+        // A touch keeps it a while longer.
+        await tester.tap(find.byKey(const Key('road-page-dot-0')));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 15));
+        await tester.tap(find.byType(NextStopRing));
+        await tester.pump(const Duration(seconds: 15));
+        expect(page(tester), 0);
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+        expect(page(tester), 1);
+      });
+
+      for (final language in ['en', 'ja']) {
+        for (final scale in [1.0, 2.0]) {
+          testWidgets('the next stop stays in view, also some time after a scroll ($language, text $scale)', (tester) async {
+            final car = ValueNotifier(true);
+            addTearDown(car.dispose);
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            await pumpRoad(tester, demoTrip(names: names(25), reached: 2), car: car, locale: Locale(language));
+            await tester.pumpAndSettle();
+            final list = tester.getRect(find.byKey(const Key('stop-list')));
+            bool seen(int i) => list.contains(tester.getTopLeft(find.byKey(Key('stop-row-$i'))) + const Offset(1, 1));
+            for (final reached in [9, 16]) {
+              api.tripNow = demoTrip(names: names(25), reached: reached);
+              await road.refresh();
+              await tester.pumpAndSettle();
+              expect(seen(reached), isTrue, reason: 'after $reached stops');
+            }
+            await tester.drag(find.byKey(const Key('stop-list')), const Offset(0, 5000));
+            await tester.pumpAndSettle();
+            expect(seen(0), isTrue);
+            expect(seen(16), isFalse);
+            await tester.pump(const Duration(seconds: 21));
+            await tester.pumpAndSettle();
+            expect(seen(16), isTrue);
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    });
+
+    testWidgets('large text as Android scales it (big sizes less): the times stay on one line', (tester) async {
+      await pumpRoad(tester, demoTrip());
+      await tester.pumpWidget(
+        localizedApp(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const _AndroidScaler()),
+              child: Scaffold(body: StopListView(view: road.view!)),
+            ),
+          ),
+          branded: true,
+        ),
+      );
+      // Room for "08:35" at twice the size (128), then the line.
+      final name = find.descendant(of: find.byKey(const Key('stop-row-0')), matching: find.text(road.trip!.stops[0].label('en')));
+      expect(tester.getTopLeft(name).dx, greaterThan(128 + 40));
     });
 
     testWidgets('arriving at a stop brings the driving view back at once', (tester) async {
@@ -1120,7 +1287,7 @@ void main() {
       roadApi = FakeRoadApi();
     });
 
-    Future<void> startShift(WidgetTester tester, {SystemCheckApi? checkApi, PhoneChecks? phone, DateTime Function()? clock, Future<void> Function(bool dim)? dimScreen}) async {
+    Future<void> startShift(WidgetTester tester, {ValueNotifier<bool>? car, SystemCheckApi? checkApi, PhoneChecks? phone, DateTime Function()? clock, Future<void> Function(bool dim)? dimScreen}) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
@@ -1128,7 +1295,7 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         localizedApp(
-          ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi, checkApi: checkApi, phoneChecks: phone, dimScreen: dimScreen),
+          ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi, checkApi: checkApi, phoneChecks: phone, dimScreen: dimScreen, carInFront: car),
           branded: true,
         ),
       );
@@ -1173,6 +1340,17 @@ void main() {
       await tester.tap(find.byKey(const Key('open-road')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('on-road')), findsOneWidget);
+    });
+
+    testWidgets('with the trip on the car\'s screen it shows the stops (vehicle-app#264)', (tester) async {
+      final car = ValueNotifier(true);
+      addTearDown(car.dispose);
+      roadApi.tripNow = demoTrip();
+      await startShift(tester, car: car);
+      expect(find.byType(StopListView), findsOneWidget);
+      car.value = false;
+      await tester.pumpAndSettle();
+      expect(find.byType(NextStopRing), findsOneWidget);
     });
 
     testWidgets('shift details for one trip; the next trip shows the road screen again', (tester) async {
@@ -1266,4 +1444,15 @@ void main() {
       expect(findText('departs 07:40'), findsOneWidget);
     });
   });
+}
+
+/// Twice the size up to 20, less above, as on Android 14.
+class _AndroidScaler extends TextScaler {
+  const _AndroidScaler();
+
+  @override
+  double scale(double fontSize) => fontSize <= 20 ? fontSize * 2 : fontSize + 20;
+
+  @override
+  double get textScaleFactor => 2;
 }

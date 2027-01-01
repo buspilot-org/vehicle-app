@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../car/car_screen.dart';
@@ -64,6 +65,7 @@ class ShiftHome extends StatefulWidget {
     this.dimScreen,
     this.charging,
     this.roadMap,
+    this.carInFront,
     this.testDrives,
     this.intro = false,
     this.reviewSignIn = false,
@@ -100,6 +102,9 @@ class ShiftHome extends StatefulWidget {
 
   /// Draws the on-the-road map view (vehicle-app#127); null: none.
   final RoadMapBuilder? roadMap;
+
+  /// See [OnRoadScreen.carInFront].
+  final ValueListenable<bool>? carInFront;
   final VoidCallback? onSettings;
   final VoidCallback? onDeviceStatus;
   final VoidCallback? onSetUpAgain;
@@ -562,6 +567,7 @@ class _ShiftHomeState extends State<ShiftHome> {
             dimScreen: widget.dimScreen,
             charging: widget.charging,
             map: widget.roadMap,
+            carInFront: widget.carInFront,
           );
         }
         final menu = _menu(context);
@@ -606,6 +612,7 @@ class _ShiftHomeState extends State<ShiftHome> {
             dimScreen: widget.dimScreen,
             charging: widget.charging,
             map: widget.roadMap,
+            carInFront: widget.carInFront,
             // Directions for a trip where only the destination matters
             // (vehicle-app#182); Crew keeps sending positions meanwhile.
             // Not on a car screen: no Google Maps there, and the route goes

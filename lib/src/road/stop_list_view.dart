@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -89,6 +91,12 @@ class _StopListViewState extends State<StopListView> {
   /// move under their finger or right after.
   DateTime? _touched;
 
+  /// The list moves by itself, to the bus's row: not the driver's scroll.
+  bool _following = false;
+
+  /// Brings the bus's row back after that.
+  Timer? _back;
+
   /// How long a scroll by the driver keeps the list where they left it.
   static const _leftFor = Duration(seconds: 20);
 
@@ -98,8 +106,14 @@ class _StopListViewState extends State<StopListView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _showCurrent());
   }
 
+  @override
+  void dispose() {
+    _back?.cancel();
+    super.dispose();
+  }
+
   /// The list stays on screen beside the other views on a tablet
-  /// (vehicle-app#128): it follows the bus to its next row.
+  /// (vehicle-app#128), and on the phone while the car shows the map: it follows the bus to its next row.
   @override
   void didUpdateWidget(StopListView old) {
     super.didUpdateWidget(old);
@@ -126,7 +140,9 @@ class _StopListViewState extends State<StopListView> {
     final list = Scrollable.maybeOf(c);
     final row = c.findRenderObject();
     if (list != null && row != null) {
-      list.position.ensureVisible(row, alignment: 0.2, duration: animate ? const Duration(milliseconds: 400) : Duration.zero, curve: Curves.easeOut);
+      _following = true;
+      final shown = list.position.ensureVisible(row, alignment: 0.2, duration: animate ? const Duration(milliseconds: 400) : Duration.zero, curve: Curves.easeOut);
+      unawaited(shown.whenComplete(() => _following = false));
     }
   }
 
@@ -148,8 +164,13 @@ class _StopListViewState extends State<StopListView> {
     return NotificationListener<ScrollUpdateNotification>(
       onNotification: (n) {
         // The driver's finger, not the list following the bus.
-        if (n.dragDetails != null) _touched = DateTime.now();
-        widget.onScroll?.call();
+        if (n.dragDetails != null) {
+          _touched = DateTime.now();
+          _following = false;
+          _back?.cancel();
+          _back = Timer(_leftFor, () => _showCurrent(animate: true));
+        }
+        if (!_following) widget.onScroll?.call();
         return false;
       },
       child: Column(
@@ -305,8 +326,9 @@ class _StopRow extends StatelessWidget {
   }
 }
 
-/// The time column: wide enough for "08:35" at the phone's text size.
-double _timeWidthOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(64).clamp(64.0, 160.0);
+/// The time column: wide enough for "08:35" at the phone's text size. From
+/// the size of the times (18): Android enlarges big sizes less than small ones.
+double _timeWidthOf(BuildContext context) => (MediaQuery.textScalerOf(context).scale(18) * 64 / 18).clamp(64.0, 160.0);
 const double _lineWidth = 40;
 
 /// Above the stops the bus takes in any order: says so, once for all.

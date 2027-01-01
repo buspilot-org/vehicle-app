@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
@@ -27,7 +27,9 @@ import 'stop_list_view.dart';
 /// A swipe shows all stops (vehicle-app#126), another one the map
 /// (vehicle-app#127); the driving view comes back by itself after
 /// [listShownFor], and when the bus nears or reaches a stop, so the
-/// next-stop cue is never hidden when it matters.
+/// next-stop cue is never hidden when it matters. While the car's screen
+/// shows the trip on its map, the stop list takes the driving view's place
+/// (vehicle-app#264).
 ///
 /// On tablets the views stand side by side instead (vehicle-app#128, see
 /// [roadColumns]); nothing is swiped there, so nothing comes back.
@@ -39,6 +41,7 @@ class OnRoadScreen extends StatefulWidget {
     this.onPhoneCheck,
     this.keepScreenOn,
     this.dimScreen,
+    this.carInFront,
     this.charging,
     this.holdWhileMoving = true,
     this.map,
@@ -96,6 +99,11 @@ class OnRoadScreen extends StatefulWidget {
   /// null: never dimmed (a car screen, tests).
   final Future<void> Function(bool dim)? dimScreen;
 
+  /// Whether the car's screen shows the trip on its map (Android Auto,
+  /// vehicle-app#264): the phone's starts with the stop list then, and goes
+  /// back to it instead of to the driving view. Null: never.
+  final ValueListenable<bool>? carInFront;
+
   /// While the bus waits, the screen is dim until this long before the
   /// planned departure (vehicle-app#133).
   static const brightBeforeDeparture = Duration(minutes: 5);
@@ -140,12 +148,17 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
   /// while this screen is shown.
   Timer? _tick;
 
-  final PageController _pages = PageController();
+  late PageController _pages = PageController(initialPage: _home);
 
   /// The view shown: 0 driving, 1 the stop list, 2 the map.
-  int _page = 0;
+  late int _page = _home;
 
-  /// Brings the driving view back after a while on the stop list.
+  /// The view to come back to: driving, or the stop list while the car shows
+  /// the trip itself.
+  int get _home => _inCar ? 1 : 0;
+  bool get _inCar => widget.carInFront?.value ?? false;
+
+  /// Brings [_home] back after a while on another view.
   Timer? _back;
 
   /// Which stop the next-stop cue is about and whether the bus stands
@@ -167,8 +180,18 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
       setState(() {});
     });
     widget.controller.addListener(_checkCue);
+    widget.carInFront?.addListener(_goHome);
     _checkCue();
     _readCharging();
+  }
+
+  /// The car's screen came or went.
+  void _goHome() {
+    _back?.cancel();
+    _back = null;
+    // Also when it is still the page shown: one before may be on its way
+    // out, and stays so while the phone is locked.
+    _showPage(_home);
   }
 
   /// Whether this screen keeps the phone's screen on now.
@@ -233,6 +256,8 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
   void _onTouch() {
     _touchedAt = widget.controller.now;
     _setDim(false);
+    // The cue is in the car: another page stays while it is touched.
+    if (_inCar && _page != _home) _onPage(_page);
   }
 
   Future<void> _readCharging() async {
@@ -258,6 +283,10 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
       _cue = null;
       _checkCue();
     }
+    if (old.carInFront != widget.carInFront) {
+      old.carInFront?.removeListener(_goHome);
+      widget.carInFront?.addListener(_goHome);
+    }
   }
 
   @override
@@ -265,6 +294,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
     _tick?.cancel();
     _back?.cancel();
     widget.controller.removeListener(_checkCue);
+    widget.carInFront?.removeListener(_goHome);
     _pages.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _setAwake(false);
@@ -288,8 +318,8 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
     _closeMapsWhenMoving();
     final view = widget.controller.view;
     if (view == null) {
-      // The pages go away; they come back on the driving view.
-      _page = 0;
+      // The pages go away; they come back on the first view.
+      _page = _home;
       _back?.cancel();
       _back = null;
     }
@@ -298,7 +328,18 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
     final changed = (_cue != null && cue != _cue) || (near && !_near);
     _cue = cue;
     _near = near;
-    if (changed && _page != 0) _showPage(0);
+    // With the map in the car, the cue is there.
+    if (changed && !_inCar && _page != 0) _showPage(0);
+  }
+
+  /// Pages that come (back) on the screen start with [_home].
+  void _openPages() {
+    if (_pages.hasClients) return;
+    _page = _home;
+    if (_pages.initialPage == _home) return;
+    final old = _pages;
+    _pages = PageController(initialPage: _home);
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   void _showPage(int page) {
@@ -310,8 +351,8 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
     setState(() => _page = page);
     _back?.cancel();
     // Near a stop, the list stays only a moment: the cue matters now.
-    final shownFor = _near ? OnRoadScreen.listShownNearStop : OnRoadScreen.listShownFor;
-    _back = page == 0 ? null : Timer(shownFor, () => _showPage(0));
+    final shownFor = _near && !_inCar ? OnRoadScreen.listShownNearStop : OnRoadScreen.listShownFor;
+    _back = page == _home ? null : Timer(shownFor, () => _showPage(_home));
   }
 
   /// Scrolling the list: it stays a while longer.
@@ -461,6 +502,7 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
                     if (view == null) return const Center(child: CircularProgressIndicator());
                     final columns = roadColumns(MediaQuery.sizeOf(context), map: widget.map != null);
                     if (columns > 1) return _side(view, columns);
+                    _openPages();
                     return Column(
                       children: [
                         Expanded(

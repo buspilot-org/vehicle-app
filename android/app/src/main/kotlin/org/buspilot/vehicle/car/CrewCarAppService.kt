@@ -29,6 +29,10 @@ private class CrewCarSession : Session() {
         val app = carContext.applicationContext
         CrewEngine.carShows(app)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = CrewEngine.carInFront(true)
+
+            override fun onStop(owner: LifecycleOwner) = CrewEngine.carInFront(false)
+
             override fun onDestroy(owner: LifecycleOwner) = CrewEngine.carGone()
         })
         return CarTripScreen(carContext).also {
