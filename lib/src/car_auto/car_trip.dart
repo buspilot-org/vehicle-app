@@ -10,15 +10,19 @@ import '../map/map_view_mode.dart' show BusHeading;
 import '../road/road_controller.dart';
 import '../shift/shift_controller.dart';
 import '../shift/shift_trip.dart';
+import '../test_drive/test_drive.dart';
 import 'along_line.dart';
 import 'car_view.dart';
+import 'demo_drive.dart';
 
 /// Shows the trip on the car's screen (Android Auto, vehicle-app#255): the
 /// same shift and trip as the phone's screen, and what the phone knows of
 /// its own place. Works without the phone's screen, and does nothing while no
 /// car shows Crew.
 class CarTripShow {
-  CarTripShow({required this.shown, this.send = _toCar, Stream<Object?> Function()? positions, AppLocalizations Function()? texts}) : _texts = texts ?? appL10n {
+  CarTripShow({required this.shown, this.send = _toCar, Stream<Object?> Function()? positions, AppLocalizations Function()? texts, DateTime Function()? clock})
+    : _texts = texts ?? appL10n,
+      _now = clock {
     _own = OwnPosition.inCar(sending: () => _trip?.controller.trackingRunning ?? false, events: positions);
     shown.addListener(_shownChanged);
     _own.addListener(_show);
@@ -29,9 +33,77 @@ class CarTripShow {
   final ValueListenable<bool> shown;
   final Future<void> Function(Map<String, Object?> view) send;
   final AppLocalizations Function() _texts;
+  final DateTime Function()? _now;
   late final OwnPosition _own;
 
-  static Future<void> _toCar(Map<String, Object?> view) => const MethodChannel('org.buspilot.vehicle/carTrip').invokeMethod<void>('show', view);
+  static const _channel = MethodChannel('org.buspilot.vehicle/carTrip');
+  static Future<void> _toCar(Map<String, Object?> view) => _channel.invokeMethod<void>('show', view);
+
+  /// Takes the car's buttons for the demo drive.
+  void listen() => _channel.setMethodCallHandler((call) async {
+    switch (call.method) {
+      case 'startDemo':
+        return startDemo();
+      case 'endDemo':
+        endDemo();
+    }
+    return null;
+  });
+
+  /// The demo drive (vehicle-app#257) with its trip. Only on the car's screen,
+  /// and only while nothing real is on.
+  (TestDrive, RoadController)? _demo;
+  Timer? _demoEnds;
+
+  /// Asked for while Crew was still reading the shift.
+  bool _demoWanted = false;
+
+  /// The last stop stays in view for this long.
+  static const _demoStays = Duration(seconds: 20);
+
+  /// Plays the sample trip. The answer says why not, in the driver's words;
+  /// null: it plays.
+  String? startDemo() {
+    if (_disposed || !shown.value || _demo != null) return null;
+    final l = _texts();
+    final c = _trip?.controller;
+    _demoWanted = !_loaded || c?.phase == ShiftPhase.loading;
+    if (_demoWanted) return l.carDemoNotYet;
+    if (_trip?.road != null || c?.phase == ShiftPhase.inShift) return l.carDemoNotNow;
+    final drive = TestDrive.played(demoDrive(l.localeName), clock: _now, underWay: true);
+    final road = RoadController(
+      api: drive,
+      vehicleId: drive.tripId,
+      language: l.localeName,
+      clock: _now,
+      positionSent: drive,
+      connectionBack: const Stream.empty(),
+    )..addListener(_show);
+    drive.addListener(() {
+      if (drive.finished) _demoEnds ??= Timer(_demoStays, endDemo);
+    });
+    _demo = (drive, road);
+    road.start();
+    _show();
+    return null;
+  }
+
+  void endDemo() {
+    _dropDemo();
+    _show();
+  }
+
+  void _dropDemo() {
+    _demoEnds?.cancel();
+    _demoEnds = null;
+    final demo = _demo;
+    if (demo == null) return;
+    _demo = null;
+    demo.$2
+      ..removeListener(_show)
+      ..dispose();
+    demo.$1.dispose();
+  }
 
   /// Times pass without anything else changing: the wait at a stop ends.
   static const _again = Duration(seconds: 5);
@@ -69,7 +141,11 @@ class CarTripShow {
   void _shownChanged() {
     _clock?.cancel();
     _clock = shown.value ? Timer.periodic(_again, (_) => _show()) : null;
-    if (!shown.value) _own.want(false);
+    if (!shown.value) {
+      _own.want(false);
+      _dropDemo();
+      _demoWanted = false;
+    }
     _show();
   }
 
@@ -77,12 +153,19 @@ class CarTripShow {
     if (_disposed || !shown.value) return;
     final l = _texts();
     final trip = _trip;
-    final road = trip?.road;
+    if (_demoWanted && _loaded && trip?.controller.phase != ShiftPhase.loading) {
+      startDemo();
+      if (_demo != null) return;
+    }
+    // What is real comes first.
+    if (trip?.road != null || trip?.controller.phase == ShiftPhase.inShift) _dropDemo();
+    final demo = _demo;
+    final road = demo?.$2 ?? trip?.road;
     final view = road?.view;
     // This phone's place moves the bus every second; the engine's comes with
     // each answer only. Before a trip, the map shows where the bus is. A test
     // drive brings its own place.
-    final real = trip != null && trip.test == null;
+    final real = demo == null && trip != null && trip.test == null;
     _own.want(real);
     final own = real ? _own.value : null;
     final Map<String, Object?> show;
@@ -99,7 +182,7 @@ class CarTripShow {
         _lineOf = (road, view.trip.id);
         road.wantLine();
       }
-      show = carTripView(road, l, own: own?.at, heading: _headingOf(road, own), along: _alongOf(road), line: _line, test: trip?.test != null);
+      show = carTripView(road, l, own: own?.at, heading: _headingOf(road, own), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
     }
     unawaited(send(show).catchError((Object e) => debugPrint('car screen: $e')));
   }
@@ -130,6 +213,7 @@ class CarTripShow {
   void dispose() {
     _disposed = true;
     _clock?.cancel();
+    _dropDemo();
     shown.removeListener(_shownChanged);
     _trip?.removeListener(_show);
     _trip?.controller.removeListener(_show);

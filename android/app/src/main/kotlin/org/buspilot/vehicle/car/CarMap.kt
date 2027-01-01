@@ -72,6 +72,9 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     private var dpi = 160
     private var free: Rect? = null
 
+    /** Crew is the small tile beside another app: the car shows no messages there. */
+    val narrow get() = free?.let { it.width() < width * 0.45 } ?: false
+
     private var trip: CarTrip? = null
     private var drawnLine: String? = null
     private var drawnStops: String? = null

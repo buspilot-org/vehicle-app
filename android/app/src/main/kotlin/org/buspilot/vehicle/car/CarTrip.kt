@@ -1,5 +1,6 @@
 package org.buspilot.vehicle.car
 
+import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -28,6 +29,13 @@ class CarTrip(private val m: Map<*, *>) {
     /** Crew guides now: other navigation apps in the car make way. */
     val guiding = m["guiding"] == true
     val trip = m["trip"] as? String
+
+    /** Off the usual route; [wayBack] is where a map app should lead ("lat,lon"). */
+    val offRoute = m["offRoute"] == true
+    val wayBack = m["wayBack"] as? String
+
+    /** "start": the demo drive can be started; "end": it is on. */
+    val demo = m["demo"] as? String
 
     val line = m["line"] as? String
     val stops = m["stops"] as? String
@@ -64,24 +72,63 @@ object CarTripFeed {
     var now: CarTrip? = null
         private set
     var onChange: (() -> Unit)? = null
+    private var channel: MethodChannel? = null
 
     fun register(engine: FlutterEngine) {
-        MethodChannel(engine.dartExecutor.binaryMessenger, NAME).setMethodCallHandler { call, result ->
+        val new = MethodChannel(engine.dartExecutor.binaryMessenger, NAME)
+        channel = new
+        new.setMethodCallHandler { call, result ->
             if (call.method == "show") {
                 result.success(null)
                 // On its way while the car was unplugged: old by the next time.
                 val tell = onChange ?: return@setMethodCallHandler
                 now = CarTrip(call.arguments as Map<*, *>)
                 tell()
+                if (demoWanted) startDemo {}
             } else {
                 result.notImplemented()
             }
         }
     }
 
+    /** Asked for before Dart was there. */
+    private var demoWanted = false
+
+    /** Plays the demo drive (vehicle-app#257); [no] says why it cannot, null when nobody knows. */
+    fun startDemo(no: (String?) -> Unit) {
+        val unknown = { why: String ->
+            Log.w("CrewCar", "demo drive: $why")
+            no(null)
+        }
+        val to = channel
+        demoWanted = to == null
+        if (to == null) return
+        to.invokeMethod(
+            "startDemo", null,
+            object : MethodChannel.Result {
+                override fun success(result: Any?) {
+                    (result as? String)?.let(no)
+                }
+
+                override fun error(code: String, message: String?, details: Any?) = unknown("$code $message")
+                override fun notImplemented() = unknown("not listening")
+            },
+        )
+    }
+
+    fun endDemo() {
+        channel?.invokeMethod("endDemo", null)
+    }
+
     /** The car or the engine is gone, and with it what was known. */
     fun ended() {
         now = null
+        demoWanted = false
         onChange?.invoke()
+    }
+
+    fun engineGone() {
+        channel = null
+        ended()
     }
 }

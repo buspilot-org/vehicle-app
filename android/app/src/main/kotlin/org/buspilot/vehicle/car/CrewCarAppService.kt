@@ -31,7 +31,19 @@ private class CrewCarSession : Session() {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) = CrewEngine.carGone()
         })
-        return CarTripScreen(carContext).also { screen = it }
+        return CarTripScreen(carContext).also {
+            screen = it
+            opened(intent)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) = opened(intent)
+
+    private fun opened(intent: Intent) {
+        when {
+            NavRequest.asksIn(intent.action, intent.dataString) -> screen?.askedFor(intent.dataString)
+            intent.action == CarGuide.GO_ON -> screen?.goOn()
+        }
     }
 
     override fun onCarConfigurationChanged(newConfiguration: Configuration) {

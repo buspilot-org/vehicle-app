@@ -952,5 +952,12 @@
   "carPaused": "案内を止めています",
   "carGoOn": "続ける",
   "carAboutMap": "地図について",
-  "carChannel": "車の画面の運行案内"
+  "carChannel": "車の画面の運行案内",
+  "carWayBack": "ルートへ戻る",
+  "carBack": "ルートに戻りました",
+  "carBackHint": "タップするとBuspilotの案内を続けます",
+  "carDemo": "デモ走行",
+  "carDemoEnd": "デモを終える",
+  "carDemoNotNow": "勤務中や試走中は、デモ走行を使えません。",
+  "carDemoNotYet": "準備しています。このあとデモ走行が始まります。"
 }

@@ -90,6 +90,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- "Navigate to X" for a navigation app in the car
+                 (vehicle-app#257). Answered in MainActivity, not by Flutter's
+                 routes. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <intent-filter>
+                <action android:name="androidx.car.app.action.NAVIGATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="geo" />
+            </intent-filter>
         </activity>
         <!-- Our background service (flutter_foreground_task): tag scanning,
              device health and vehicle events, next to the Traccar Client SDK's
@@ -142,6 +151,12 @@
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="2" />
+        <activity
+            android:name=".car.GoogleMapsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service
             android:name=".car.CrewCarAppService"
             android:exported="true">

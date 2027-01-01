@@ -24,8 +24,10 @@ class TestDrive extends ChangeNotifier implements RoadApi {
   }
 
   /// Plays [drive] by itself, at the pace it was driven, without long waits.
-  TestDrive.played(this.drive, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now, plays = true {
-    _add(_playedAt(Duration.zero));
+  /// With [underWay], the bus has just left the first stop.
+  TestDrive.played(this.drive, {DateTime Function()? clock, bool underWay = false}) : _clock = clock ?? DateTime.now, plays = true {
+    _add(_playedAt(Duration.zero, ago: underWay ? _before : Duration.zero));
+    if (underWay) _playToTheStart();
     _timer = Timer.periodic(_step, (_) => _playOn());
   }
 
@@ -240,7 +242,18 @@ class TestDrive extends ChangeNotifier implements RoadApi {
     if (finished) _timer?.cancel();
   }
 
-  DriveFix _playedAt(Duration t) {
+  /// The first metres at once, as if driven in the last [_before].
+  static const _before = Duration(seconds: 50);
+
+  void _playToTheStart() {
+    _played = _waitAtStart;
+    for (var t = _step; _followed?.stops.first.departedAt == null && t < _before; t += _step) {
+      _played += _step;
+      _add(_playedAt(_played - _waitAtStart, ago: _before - t));
+    }
+  }
+
+  DriveFix _playedAt(Duration t, {Duration ago = Duration.zero}) {
     final points = drive.points;
     while (_at < points.length - 2 && _playTimes[_at + 1] <= t) {
       _at++;
@@ -256,7 +269,7 @@ class TestDrive extends ChangeNotifier implements RoadApi {
     final share = drives <= 0 ? (gone >= 0 ? 1.0 : 0.0) : (gone / drives).clamp(0.0, 1.0);
     return DriveFix(
       point: GeoPoint(a.lat + (b.lat - a.lat) * share, a.lon + (b.lon - a.lon) * share),
-      time: _clock(),
+      time: _clock().subtract(ago),
       accuracy: 5,
       bearing: metres < 1 ? _last?.bearing : bearingTo(a, b),
     );

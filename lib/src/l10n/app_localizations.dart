@@ -5686,6 +5686,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trip on the car\'s screen'**
   String get carChannel;
+
+  /// No description provided for @carWayBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Way back'**
+  String get carWayBack;
+
+  /// No description provided for @carBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on the route'**
+  String get carBack;
+
+  /// No description provided for @carBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to go on with Buspilot'**
+  String get carBackHint;
+
+  /// No description provided for @carDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo drive'**
+  String get carDemo;
+
+  /// No description provided for @carDemoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End demo'**
+  String get carDemoEnd;
+
+  /// No description provided for @carDemoNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'The demo drive works only while no shift or test drive is on.'**
+  String get carDemoNotNow;
+
+  /// No description provided for @carDemoNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Buspilot is getting ready. The demo drive starts right after.'**
+  String get carDemoNotYet;
 }
 
 class _AppLocalizationsDelegate

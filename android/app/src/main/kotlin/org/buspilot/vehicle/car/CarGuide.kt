@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.car.app.CarContext
+import androidx.car.app.CarToast
 import androidx.car.app.model.DateTimeWithZone
 import androidx.car.app.model.Distance
 import androidx.car.app.navigation.NavigationManager
@@ -44,17 +45,25 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     private var trip: CarTrip? = null
     private var noted: Pair<String, String>? = null
 
-    /** The car ended the guidance (another app guides now); until the driver goes on, or the trip ends. */
-    var paused = false
-        private set
+    /** Held back while another app guides. */
+    private val hold = CarPause()
+    val paused get() = hold.paused
+    val back get() = hold.back
 
     init {
         nav.setNavigationManagerCallback(this)
     }
 
     fun show(t: CarTrip?) {
-        if (t?.trip != trip?.trip) paused = false
         trip = t
+        val wasBack = hold.back
+        val say = hold.now(t?.trip, offRoute = t?.offRoute == true, guiding = t?.guiding == true)
+        if (wasBack && !hold.back) notifications.cancel(ID_BACK)
+        if (t != null && say != CarPause.Say.NOTHING) {
+            // Google Maps may be in front, and is not cut off: a notification then.
+            if (say == CarPause.Say.BACK || !noteBack(t)) CarToast.makeText(car, t.label("back"), CarToast.LENGTH_LONG).show()
+            changed()
+        }
         if (t == null || !t.guiding) return stop()
         if (paused) return
         if (!guiding) {
@@ -65,8 +74,10 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
         tell(t)
     }
 
+    fun mapsOpened() = hold.mapsOpened()
+
     fun goOn() {
-        paused = false
+        hold.goOn()
         show(trip)
         changed()
     }
@@ -74,9 +85,16 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     override fun onStopNavigation() {
         if (!guiding) return
         guiding = false
-        paused = true
+        hold.otherAppGuides()
         forgetNote()
         changed()
+    }
+
+    /** Google's test of a navigation app: it drives without moving. */
+    override fun onAutoDriveEnabled() = startDemo()
+
+    fun startDemo() = CarTripFeed.startDemo { why ->
+        CarToast.makeText(car, why ?: car.getString(R.string.demo_failed), CarToast.LENGTH_LONG).show()
     }
 
     private fun stop() {
@@ -89,6 +107,7 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
     fun close() {
         stop()
         forgetNote()
+        notifications.cancel(ID_BACK)
         nav.clearNavigationManagerCallback()
     }
 
@@ -141,19 +160,34 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
                 .setName(trip?.label("channel")?.ifEmpty { null } ?: "Android Auto").build(),
         )
-        val open = CarPendingIntent.getCarApp(car, 1, Intent(Intent.ACTION_VIEW).setComponent(ComponentName(car, CrewCarAppService::class.java)), PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = NotificationCompat.Builder(car, CHANNEL)
+        if (post(ID, CHANNEL, title, text, Intent.ACTION_VIEW, NotificationManagerCompat.IMPORTANCE_LOW)) noted = title to text
+    }
+
+    /** Google Maps is on the car's screen then: this one comes up over it, once. */
+    private fun noteBack(t: CarTrip): Boolean {
+        if (!notifications.areNotificationsEnabled()) return false
+        notifications.createNotificationChannel(
+            NotificationChannelCompat.Builder(CHANNEL_BACK, NotificationManagerCompat.IMPORTANCE_HIGH).setName(t.label("back").ifEmpty { "Android Auto" }).build(),
+        )
+        return post(ID_BACK, CHANNEL_BACK, t.label("back"), t.label("backHint"), GO_ON, NotificationManagerCompat.IMPORTANCE_HIGH)
+    }
+
+    /** A tap on it in the car opens Crew with [action]. */
+    private fun post(id: Int, channel: String, title: String, text: String, action: String, importance: Int): Boolean {
+        val open = CarPendingIntent.getCarApp(car, id, Intent(action).setComponent(ComponentName(car, CrewCarAppService::class.java)), PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(car, channel)
             .setSmallIcon(R.drawable.ic_tracker_notification)
             .setContentTitle(title).setContentText(text)
-            .setOnlyAlertOnce(true).setOngoing(true)
+            .setOnlyAlertOnce(true).setOngoing(id == ID)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
-            .extend(CarAppExtender.Builder().setContentTitle(title).setContentText(text).setContentIntent(open).setImportance(NotificationManagerCompat.IMPORTANCE_LOW).build())
+            .extend(CarAppExtender.Builder().setContentTitle(title).setContentText(text).setContentIntent(open).setImportance(importance).build())
             .build()
-        try {
-            notifications.notify(ID, n)
-            noted = title to text
+        return try {
+            notifications.notify(id, n)
+            true
         } catch (e: SecurityException) {
             Log.w("CrewCar", "no notification", e)
+            false
         }
     }
 
@@ -164,10 +198,19 @@ class CarGuide(private val car: CarContext, private val icons: CarIcons, private
 
     companion object {
         private const val CHANNEL = "car_trip"
+        private const val CHANNEL_BACK = "car_back"
         private const val ID = 0x7AC2
+        private const val ID_BACK = 0x7AC3
+
+        /** The driver tapped "back on the route". */
+        const val GO_ON = "org.buspilot.vehicle.car.GO_ON"
+
         private const val NEAR = 300.0
 
-        /** The notification of a Crew that was killed. */
-        fun clearOld(context: Context) = NotificationManagerCompat.from(context).cancel(ID)
+        /** The notifications of a Crew that was killed. */
+        fun clearOld(context: Context) = NotificationManagerCompat.from(context).run {
+            cancel(ID)
+            cancel(ID_BACK)
+        }
     }
 }

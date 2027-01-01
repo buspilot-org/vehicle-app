@@ -1099,5 +1099,12 @@
   "carPaused": "Guidance is paused",
   "carGoOn": "Continue",
   "carAboutMap": "About the map",
-  "carChannel": "Trip on the car's screen"
+  "carChannel": "Trip on the car's screen",
+  "carWayBack": "Way back",
+  "carBack": "Back on the route",
+  "carBackHint": "Tap to go on with Buspilot",
+  "carDemo": "Demo drive",
+  "carDemoEnd": "End demo",
+  "carDemoNotNow": "The demo drive works only while no shift or test drive is on.",
+  "carDemoNotYet": "Buspilot is getting ready. The demo drive starts right after."
 }

@@ -3328,4 +3328,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get carChannel => 'Trip on the car\'s screen';
+
+  @override
+  String get carWayBack => 'Way back';
+
+  @override
+  String get carBack => 'Back on the route';
+
+  @override
+  String get carBackHint => 'Tap to go on with Buspilot';
+
+  @override
+  String get carDemo => 'Demo drive';
+
+  @override
+  String get carDemoEnd => 'End demo';
+
+  @override
+  String get carDemoNotNow =>
+      'The demo drive works only while no shift or test drive is on.';
+
+  @override
+  String get carDemoNotYet =>
+      'Buspilot is getting ready. The demo drive starts right after.';
 }
