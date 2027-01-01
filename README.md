@@ -681,7 +681,7 @@ signed with another key gets no push.
 ### Sign-in for app review
 
 Play's "App access" needs a way for reviewers to sign in, and they cannot
-receive the email code (server#64). The Play build carries the demo operator's
+receive the email code (server#64). The Play build, and an iPhone build for Apple, carry the demo operator's
 setup, and the demo project has one review account that may sign in with a
 password; the server refuses passwords for every other account
 (buspilot-org/server, `20261208100000_app_review_sign_in.sql`).

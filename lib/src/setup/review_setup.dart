@@ -5,7 +5,7 @@ import 'setup_payload.dart';
 /// the demo operator's setup QR code text (README, "Sign-in for app review").
 /// It holds no secrets, like every setup code.
 ///
-/// Without it (all builds but the Play build), the app shows no review entry.
+/// Without it (all builds but those for the app stores), the app shows no review entry.
 const _reviewSetupText = String.fromEnvironment('REVIEW_SETUP');
 
 /// The review setup, or null when the build has none or it is invalid.

@@ -208,7 +208,7 @@ class SetupScreen extends StatelessWidget {
             ),
           ],
           // The app review entry (vehicle-app#81): only in builds with the
-          // review setup, which is the Play build, so every driver sees it.
+          // review setup, which are the store builds, so every driver sees it.
           // Quiet and last, and it says whom it is for.
           if (hasReview) ...[
             const SizedBox(height: 40),

@@ -60,6 +60,7 @@ if [[ "${1:-}" == --upload ]]; then
 fi
 
 source=$(source_id)
+rm -rf "$archive" "$out"/*.ipa "$checked" # a failed build leaves none to upload
 dart run tool/check_service.dart "$config"
 defines=(--dart-define-from-file="$config")
 if [[ -f "$review" ]]; then
@@ -71,7 +72,6 @@ elif [[ -n "${REVIEW_CONFIG:-}" ]]; then
 else
   echo "Note: no $review, so this build has no sign-in for Apple's reviewers." >&2
 fi
-rm -rf "$archive" "$out"/*.ipa "$checked"
 flutter build ipa --release --no-codesign "${defines[@]}"
 
 # The linker leaves a library built from source with a bare signature whose

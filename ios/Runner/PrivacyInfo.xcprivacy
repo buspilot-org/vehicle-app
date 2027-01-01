@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- What the app sends to the operator's Buspilot service, under the account
-     of the driver or assistant. UserDefaults keeps whether "always" was asked
-     for the location (AppDelegate.swift). The libraries bring their own
-     files. Keep in step with the privacy answers in App Store Connect. -->
+     of the driver or assistant. Keep in step with the privacy answers in App
+     Store Connect. The Traccar SDK also sends the battery level; the engine
+     ignores it, so it is not listed.
+     UserDefaults: AppDelegate.swift and flutter_foreground_task. Time since
+     the start of the phone: maplibre_gl, between two progress reports. These
+     two libraries have no file of their own, the others do. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -18,6 +21,14 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
 			</array>
 		</dict>
 	</array>

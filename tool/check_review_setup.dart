@@ -1,4 +1,4 @@
-// Checks config/review.json before a Play build (README, "Sign-in for app
+// Checks config/review.json before a store build (README, "Sign-in for app
 // review"): the app's own parser must accept REVIEW_SETUP, otherwise the
 // bundle would have no review entry and Play's review would fail.
 //
