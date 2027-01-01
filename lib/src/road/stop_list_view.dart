@@ -91,6 +91,9 @@ class _StopListViewState extends State<StopListView> {
   /// move under their finger or right after.
   DateTime? _touched;
 
+  /// The list moves by itself, to the bus's row: not the driver's scroll.
+  bool _following = false;
+
   /// Brings the bus's row back after that.
   Timer? _back;
 
@@ -137,7 +140,9 @@ class _StopListViewState extends State<StopListView> {
     final list = Scrollable.maybeOf(c);
     final row = c.findRenderObject();
     if (list != null && row != null) {
-      list.position.ensureVisible(row, alignment: 0.2, duration: animate ? const Duration(milliseconds: 400) : Duration.zero, curve: Curves.easeOut);
+      _following = true;
+      final shown = list.position.ensureVisible(row, alignment: 0.2, duration: animate ? const Duration(milliseconds: 400) : Duration.zero, curve: Curves.easeOut);
+      unawaited(shown.whenComplete(() => _following = false));
     }
   }
 
@@ -161,10 +166,11 @@ class _StopListViewState extends State<StopListView> {
         // The driver's finger, not the list following the bus.
         if (n.dragDetails != null) {
           _touched = DateTime.now();
+          _following = false;
           _back?.cancel();
           _back = Timer(_leftFor, () => _showCurrent(animate: true));
         }
-        widget.onScroll?.call();
+        if (!_following) widget.onScroll?.call();
         return false;
       },
       child: Column(
@@ -321,8 +327,8 @@ class _StopRow extends StatelessWidget {
 }
 
 /// The time column: wide enough for "08:35" at the phone's text size. From
-/// the size of the times: Android enlarges big sizes less than small ones.
-double _timeWidthOf(BuildContext context) => (MediaQuery.textScalerOf(context).scale(16) * 4).clamp(64.0, 160.0);
+/// the size of the times (18): Android enlarges big sizes less than small ones.
+double _timeWidthOf(BuildContext context) => (MediaQuery.textScalerOf(context).scale(18) * 64 / 18).clamp(64.0, 160.0);
 const double _lineWidth = 40;
 
 /// Above the stops the bus takes in any order: says so, once for all.

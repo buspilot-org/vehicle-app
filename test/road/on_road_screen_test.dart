@@ -590,7 +590,50 @@ void main() {
       expect(page(tester), 0);
     });
 
+    testWidgets('a fling through the list: the driving view is back after the same while', (tester) async {
+      await pumpRoad(tester, demoTrip(names: [for (var i = 0; i < 25; i++) 'Stop $i'], reached: 6));
+      await swipeToList(tester);
+      await tester.fling(find.byKey(const Key('stop-list')), const Offset(0, -300), 3000);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 22; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+      expect(page(tester), 0, reason: 'the list going back to the bus is no scroll by the driver');
+    });
+
     group('while the car shows the trip on its map (vehicle-app#264)', () {
+      testWidgets('the car changes back before the page has: the page of the last change', (tester) async {
+        for (final last in [false, true]) {
+          final car = ValueNotifier(last);
+          addTearDown(car.dispose);
+          await pumpRoad(tester, demoTrip(), car: car);
+          car.value = !last;
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 20));
+          car.value = last;
+          await tester.pumpAndSettle();
+          expect(page(tester), last ? 1 : 0);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+
+      testWidgets('the car comes while there is no trip: the next one starts with the list', (tester) async {
+        final car = ValueNotifier(false);
+        addTearDown(car.dispose);
+        await pumpRoad(tester, demoTrip(), car: car);
+        api.tripNow = null;
+        await road.refresh();
+        await tester.pump();
+        expect(find.byKey(const Key('road-pages')), findsNothing);
+        car.value = true;
+        await tester.pump();
+        api.tripNow = demoTrip();
+        await road.refresh();
+        await tester.pumpAndSettle();
+        expect(page(tester), 1);
+      });
+
       List<String> names(int n) => [for (var i = 0; i < n; i++) 'Stop $i'];
 
       testWidgets('the stop list comes by itself and stays; the driving view is back after the car', (tester) async {
@@ -613,7 +656,7 @@ void main() {
         expect(page(tester), 0);
       });
 
-      testWidgets('opened while the car is there: starts with the list, also after a time without a trip', (tester) async {
+      testWidgets('opened while the car is there: starts with the list, also from side by side', (tester) async {
         final car = ValueNotifier(true);
         addTearDown(car.dispose);
         await pumpRoad(tester, demoTrip(), car: car);
@@ -650,6 +693,16 @@ void main() {
           await tester.pumpAndSettle();
           expect(page(tester), 1);
         }
+        // A touch keeps it a while longer.
+        await tester.tap(find.byKey(const Key('road-page-dot-0')));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 15));
+        await tester.tap(find.byType(NextStopRing));
+        await tester.pump(const Duration(seconds: 15));
+        expect(page(tester), 0);
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+        expect(page(tester), 1);
       });
 
       for (final language in ['en', 'ja']) {
@@ -1234,7 +1287,7 @@ void main() {
       roadApi = FakeRoadApi();
     });
 
-    Future<void> startShift(WidgetTester tester, {SystemCheckApi? checkApi, PhoneChecks? phone, DateTime Function()? clock, Future<void> Function(bool dim)? dimScreen}) async {
+    Future<void> startShift(WidgetTester tester, {ValueNotifier<bool>? car, SystemCheckApi? checkApi, PhoneChecks? phone, DateTime Function()? clock, Future<void> Function(bool dim)? dimScreen}) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
@@ -1242,7 +1295,7 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         localizedApp(
-          ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi, checkApi: checkApi, phoneChecks: phone, dimScreen: dimScreen),
+          ShiftHome(controller: controller, permissions: const GrantedPermissions(), roadApi: roadApi, checkApi: checkApi, phoneChecks: phone, dimScreen: dimScreen, carInFront: car),
           branded: true,
         ),
       );
@@ -1287,6 +1340,17 @@ void main() {
       await tester.tap(find.byKey(const Key('open-road')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('on-road')), findsOneWidget);
+    });
+
+    testWidgets('with the trip on the car\'s screen it shows the stops (vehicle-app#264)', (tester) async {
+      final car = ValueNotifier(true);
+      addTearDown(car.dispose);
+      roadApi.tripNow = demoTrip();
+      await startShift(tester, car: car);
+      expect(find.byType(StopListView), findsOneWidget);
+      car.value = false;
+      await tester.pumpAndSettle();
+      expect(find.byType(NextStopRing), findsOneWidget);
     });
 
     testWidgets('shift details for one trip; the next trip shows the road screen again', (tester) async {

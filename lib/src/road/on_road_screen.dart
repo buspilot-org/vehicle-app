@@ -189,7 +189,9 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
   void _goHome() {
     _back?.cancel();
     _back = null;
-    if (_page != _home) _showPage(_home);
+    // Also when it is still the page shown: one before may be on its way
+    // out, and stays so while the phone is locked.
+    _showPage(_home);
   }
 
   /// Whether this screen keeps the phone's screen on now.
@@ -254,6 +256,8 @@ class _OnRoadScreenState extends State<OnRoadScreen> with WidgetsBindingObserver
   void _onTouch() {
     _touchedAt = widget.controller.now;
     _setDim(false);
+    // The cue is in the car: another page stays while it is touched.
+    if (_inCar && _page != _home) _onPage(_page);
   }
 
   Future<void> _readCharging() async {
