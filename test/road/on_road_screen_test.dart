@@ -595,8 +595,8 @@ void main() {
       await swipeToList(tester);
       await tester.fling(find.byKey(const Key('stop-list')), const Offset(0, -300), 3000);
       await tester.pumpAndSettle();
-      for (var i = 0; i < 22; i++) {
-        await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 220; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
       }
       await tester.pumpAndSettle();
       expect(page(tester), 0, reason: 'the list going back to the bus is no scroll by the driver');
