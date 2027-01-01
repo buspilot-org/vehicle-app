@@ -724,8 +724,9 @@ password; the server refuses passwords for every other account
 ## iPhone trial
 
 Not released (vehicle-app#297). The question is whether a shift can be tracked reliably on a driver's own
-iPhone. Crew also runs on an iPad, over the whole screen. An iPad without mobile data (Wi-Fi only) has no GPS:
-it cannot track a bus reliably, and is good for looking at the screens only.
+iPhone. Crew also runs on an iPad, normally over the whole screen; iPadOS can also show it in a smaller window.
+An iPad model without mobile data (Wi-Fi only) has no GPS, so it cannot track a bus reliably. It is fine for an
+assistant, whose device sends no position. A model with mobile data has GPS also without a SIM.
 
 What differs from Android (`onIphone`, `lib/src/device/iphone.dart`):
 
