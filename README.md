@@ -128,6 +128,9 @@ Auto's developer settings.
 Android Auto takes the car as driving while the phone's own position is moving; for "parked", let the phone
 (or the emulator's position) stand still.
 
+What a car shares itself (speed, position, direction) is not used yet (vehicle-app#267).
+[tool/car_data_check](tool/car_data_check/README.md) is a small app of its own to find that out in a real car.
+
 ### Test drives
 
 To test or show Crew anywhere, without a route from the office (vehicle-app#259): menu, **Test drives**, on Android phones while no shift runs.
