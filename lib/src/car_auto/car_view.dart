@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show Brightness;
 import '../l10n/l10n.dart';
 import '../map/geo_point.dart';
 import '../map/map_style.dart';
+import '../map/map_view_mode.dart' show MapViewMode;
 import '../map/road_map_data.dart';
 import '../road/on_road_screen.dart' show planTime;
 import '../road/road_controller.dart';
@@ -49,6 +50,16 @@ Map<String, Object?> carIdleView(CarIdle why, AppLocalizations l, {GeoPoint? bus
   },
   if (why == CarIdle.noShift) 'demo': 'start',
   if (bus != null) ...{'lat': bus.lat, 'lon': bus.lon},
+};
+
+/// The camera of the car's map, the same as on large screens (vehicle-app#247).
+Map<String, Object?> carMapView(MapViewMode m) => {'name': m.name, 'zoom': m.zoom, 'pitch': m.pitch, 'ahead': m.ahead, 'turns': m.turns};
+
+String carViewName(MapViewMode m, AppLocalizations l) => switch (m) {
+  MapViewMode.headingUp => l.roadMapHeadingUp,
+  MapViewMode.northUp => l.roadMapNorthUp,
+  MapViewMode.overview => l.roadMapOverview,
+  MapViewMode.close => l.roadMapClose,
 };
 
 /// The line as the map takes it, written anew only when it changes: the bus

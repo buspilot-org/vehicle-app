@@ -76,6 +76,17 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets("the map's view: one after the other, sent with its camera (vehicle-app#266)", (tester) async {
+    final s = await show(tester, shift: false);
+    expect(last()['view'], {'name': 'headingUp', 'zoom': 16.0, 'pitch': 0.0, 'ahead': 0.21, 'turns': true});
+    expect([for (var i = 0; i < 4; i++) (s.nextView(), (last()['view']! as Map)['name'])], [
+      ('North up', 'northUp'),
+      ('3D, wide', 'overview'),
+      ('3D, close', 'close'),
+      ('Direction of travel up', 'headingUp'),
+    ]);
+  });
+
   testWidgets('no shift: to be started on the phone; nothing is asked of the GPS', (tester) async {
     await show(tester, shift: false);
     expect((last()['title'], last()['text']), ('No shift yet', 'Once stopped, start it on the phone.'));

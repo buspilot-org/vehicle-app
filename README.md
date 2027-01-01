@@ -101,6 +101,10 @@ shift and checklists stay on the phone.
   message, `NavRequest.kt` reads the request (test: `cd android && ./gradlew :app:testDebugUnitTest --tests
   'org.buspilot.vehicle.car.*'`; the pull request check does not run it). The few texts Android itself shows are in
   `res/values*/strings.xml`.
+- **The view of the map** (vehicle-app#266): a button goes through the four views of the large screens
+  (`MapViewMode`): direction of travel up, north up, 3D wide, 3D close. The car says the name of the new view. The
+  choice is kept on the phone, apart from the one on a large screen. Android Auto takes four buttons there, so it is
+  left out when three others are shown, and while no place of the bus is known.
 - **Demo drive** (vehicle-app#257): on the car's screen before a shift, also without a sign-in or signal. It
   plays the sample trip in `demo_drive.dart`, marked "Demo drive"; a shift ends it. Android Auto lets it start
   only while parked and says so otherwise. Google's own test starts it too:

@@ -3,6 +3,7 @@ package org.buspilot.vehicle.car
 import android.os.Handler
 import android.os.Looper
 import androidx.car.app.CarContext
+import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
@@ -39,7 +40,7 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         val t = CarTripFeed.now
         map.show(t)
         guide.show(t)
-        val say = t?.run { listOf(title, text, (turns.firstOrNull()?.metres ?: metres)?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, turns.map { it.kind }, stop, guiding, wayBack, demo) }
+        val say = t?.run { listOf(title, text, (turns.firstOrNull()?.metres ?: metres)?.let(::carDistance)?.let { it.displayDistance to it.displayUnit }, turns.map { it.kind }, stop, guiding, wayBack, demo, view?.name, lat == null) }
         if (say == said && t != null) return
         said = say
         invalidate()
@@ -76,23 +77,28 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
             metres != null -> b.setNavigationInfo(routing(t, metres))
             else -> b.setNavigationInfo(message(t.title, t.text))
         }
-        val strip = ActionStrip.Builder()
+        val strip = mutableListOf<Action>()
         if (t != null && paused) {
-            strip.addAction(action(t.label("goOn")) { guide.goOn() })
+            strip.add(action(t.label("goOn")) { guide.goOn() })
         }
         val back = t?.wayBack
-        if (back != null && GoogleMaps.allowed(carContext)) strip.addAction(action(t.label("wayBack")) { other.openMaps(back) })
+        if (back != null && GoogleMaps.allowed(carContext)) strip.add(action(t.label("wayBack")) { other.openMaps(back) })
         when (t?.demo) {
             // The car itself says that it works only while parked.
-            "start" -> strip.addAction(Action.Builder().setTitle(t.label("demoStart")).setOnClickListener(ParkedOnlyOnClickListener.create(guide::startDemo)).build())
-            "end" -> strip.addAction(action(t.label("demoEnd"), CarTripFeed::endDemo))
+            "start" -> strip.add(Action.Builder().setTitle(t.label("demoStart")).setOnClickListener(ParkedOnlyOnClickListener.create(guide::startDemo)).build())
+            "end" -> strip.add(action(t.label("demoEnd"), CarTripFeed::endDemo))
         }
-        strip.addAction(
+        // The car takes four; without a bus there is nothing to follow.
+        val view = t?.view
+        if (view != null && t.lat != null && strip.size < 3) {
+            strip.add(Action.Builder().setIcon(icon(viewIcon(view.name))).setOnClickListener { CarTripFeed.nextView(::sayView) }.build())
+        }
+        strip.add(
             Action.Builder().setIcon(icon(R.drawable.car_info))
                 .setOnClickListener(ParkedOnlyOnClickListener.create { screenManager.push(MapCredits(carContext, CarTripFeed.now?.label("aboutMap").orEmpty(), map.credits)) })
                 .build(),
         )
-        return b.setActionStrip(strip.build())
+        return b.setActionStrip(ActionStrip.Builder().apply { strip.forEach(::addAction) }.build())
             .setMapActionStrip(
                 ActionStrip.Builder()
                     .addAction(Action.PAN)
@@ -103,6 +109,16 @@ class CarTripScreen(carContext: CarContext) : Screen(carContext), DefaultLifecyc
             )
             .build()
     }
+
+    /** The button shows the view that is on, as on large screens. */
+    private fun viewIcon(name: String) = when (name) {
+        "northUp" -> R.drawable.car_view_north
+        "overview" -> R.drawable.car_view_wide
+        "close" -> R.drawable.car_view_close
+        else -> R.drawable.car_view_heading
+    }
+
+    private fun sayView(name: String) = CarToast.makeText(carContext, name, CarToast.LENGTH_SHORT).show()
 
     /** The next turn or the stop, whichever comes first, and what follows it at once. */
     private fun routing(t: CarTrip, metres: Double): RoutingInfo {

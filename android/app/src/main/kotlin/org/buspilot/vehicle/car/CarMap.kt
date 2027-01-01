@@ -2,6 +2,11 @@ package org.buspilot.vehicle.car
 
 import android.animation.ValueAnimator
 import android.app.Presentation
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -30,6 +35,7 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
+import org.maplibre.android.style.expressions.Expression.has
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.match
 import org.maplibre.android.style.expressions.Expression.neq
@@ -41,12 +47,19 @@ import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconRotate
+import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
 
 /**
@@ -84,11 +97,13 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     private var at: LatLng? = null
     private var towards: Double? = null
 
-    /** Where the bus is drawn now, on its way to [at]. */
+    /** Where the bus is drawn now, on its way to [at], and the way it points. */
     private var shown: LatLng? = null
+    private var facing: Double? = null
     private var glide: ValueAnimator? = null
     private var follows = true
     private var zoom = FOLLOW_ZOOM
+    private var mode: CarView? = null
 
     /** The style that is shown or on its way; "" for the plain one. */
     private var wanted: String? = null
@@ -115,19 +130,26 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     }
 
     fun show(t: CarTrip?) {
-        val other = t?.trip != trip?.trip
+        val otherTrip = t?.trip != trip?.trip
         val styles = t?.styleLight != trip?.styleLight || t?.styleDark != trip?.styleDark
         trip = t
-        if (other) {
+        if (otherTrip) {
             framed = null
             at = null
             shown = null
             towards = null
+            facing = null
             follows = true
+        }
+        val other = t?.view?.takeIf { it.name != mode?.name }
+        if (other != null) {
+            mode = other
+            zoom = other.zoom
         }
         safely("show") {
             if (styles || wanted == null) load()
             draw()
+            if (other != null) recenter()
         }
     }
 
@@ -307,7 +329,30 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
                 circleStrokeWidth(3f),
             ),
         )
+        s.addImage(ARROW, arrow())
         s.addLayer(CircleLayer("crew-bus", BUS).withProperties(circleRadius(14f), circleColor(primary), circleStrokeColor(EDGE), circleStrokeWidth(4f)))
+        s.addLayer(
+            SymbolLayer("crew-bus-arrow", BUS).withProperties(
+                iconImage(ARROW), iconRotate(get("heading")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                iconAllowOverlap(true), iconIgnorePlacement(true),
+            ).withFilter(has("heading")),
+        )
+    }
+
+    /** Which way the bus goes, as the phone's map has it on large screens. */
+    private fun arrow(): Bitmap {
+        val px = 18 * dpi / 160f
+        val picture = Bitmap.createBitmap(px.toInt(), px.toInt(), Bitmap.Config.ARGB_8888)
+        picture.density = dpi
+        val shape = Path().apply {
+            moveTo(px * .5f, px * .08f)
+            lineTo(px * .84f, px * .86f)
+            lineTo(px * .5f, px * .68f)
+            lineTo(px * .16f, px * .86f)
+            close()
+        }
+        Canvas(picture).drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor(EDGE) })
+        return picture
     }
 
     // The trip.
@@ -331,6 +376,7 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
             glide?.cancel()
             at = null
             shown = null
+            facing = null
             s.getSourceAs<GeoJsonSource>(BUS)?.setGeoJson(EMPTY)
             if (follows) frame()
             return
@@ -348,8 +394,8 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     private fun glideTo(to: LatLng, heading: Double?) {
         glide?.cancel()
         val from = shown
-        val turned = map?.cameraPosition?.bearing ?: 0.0
-        val turn = if (heading == null) 0.0 else ((heading - turned) % 360 + 540) % 360 - 180
+        val turned = facing ?: heading
+        val turn = if (heading == null || turned == null) 0.0 else ((heading - turned) % 360 + 540) % 360 - 180
         if (from == null || from.distanceTo(to) > FAR_METRES) return put(to, heading ?: turned)
         glide = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = STEP_MS
@@ -361,24 +407,28 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
                 if (t < 1 && now - last < FRAME_MS) return@addUpdateListener
                 last = now
                 safely("glide") {
-                    put(LatLng(from.latitude + (to.latitude - from.latitude) * t, from.longitude + (to.longitude - from.longitude) * t), turned + turn * t)
+                    put(LatLng(from.latitude + (to.latitude - from.latitude) * t, from.longitude + (to.longitude - from.longitude) * t), turned?.plus(turn * t))
                 }
             }
             start()
         }
     }
 
-    private fun put(place: LatLng, bearing: Double) {
+    private fun put(place: LatLng, heading: Double?) {
         shown = place
-        style?.getSourceAs<GeoJsonSource>(BUS)?.setGeoJson(Point.fromLngLat(place.longitude, place.latitude))
-        if (follows) moveTo(place, 0, bearing)
+        facing = heading
+        val bus = Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude))
+        heading?.let { bus.addNumberProperty("heading", it) }
+        style?.getSourceAs<GeoJsonSource>(BUS)?.setGeoJson(bus)
+        if (follows) moveTo(place, 0)
     }
 
     /** Behind the bus, which sits low on the screen: what comes next has the room. */
-    private fun moveTo(place: LatLng, ms: Int, bearing: Double? = null) {
+    private fun moveTo(place: LatLng, ms: Int) {
         val m = map ?: return
         pad()
-        val to = CameraPosition.Builder().target(place).zoom(zoom).bearing(bearing ?: towards ?: m.cameraPosition.bearing).tilt(0.0).build()
+        val bearing = if (mode?.turns == false) 0.0 else facing ?: m.cameraPosition.bearing
+        val to = CameraPosition.Builder().target(place).zoom(zoom).bearing(bearing).tilt(mode?.pitch ?: 0.0).build()
         val update = CameraUpdateFactory.newCameraPosition(to)
         if (ms == 0) m.moveCamera(update) else m.easeCamera(update, ms, false)
     }
@@ -401,7 +451,7 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     private fun pad() {
         val m = map ?: return
         val f = free ?: Rect(0, 0, width, height)
-        m.setPadding(f.left, f.top + f.height() * 2 / 5, width - f.right, height - f.bottom)
+        m.setPadding(f.left, f.top + (f.height() * 2 * (mode?.ahead ?: 0.2)).toInt(), width - f.right, height - f.bottom)
     }
 
     private inline fun safely(what: String, run: () -> Unit) {
@@ -427,6 +477,7 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
         const val LINE = "crew-line"
         const val STOPS = "crew-stops"
         const val BUS = "crew-bus"
+        const val ARROW = "crew-arrow"
         const val EDGE = "#ffffff"
 
         // As in lib/src/ui/brand/buspilot_tokens.dart: primary, accent and unknown.
