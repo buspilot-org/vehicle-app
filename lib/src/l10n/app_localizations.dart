@@ -950,7 +950,7 @@ abstract class AppLocalizations {
   /// No description provided for @iphoneStepLocationOnText.
   ///
   /// In en, this message translates to:
-  /// **'Open the iPhone\'s Settings › Privacy & Security › Location Services and switch it on.'**
+  /// **'Open Settings › Privacy & Security › Location Services and switch it on.'**
   String get iphoneStepLocationOnText;
 
   /// No description provided for @iphoneFixLocationWhy.
@@ -974,7 +974,7 @@ abstract class AppLocalizations {
   /// No description provided for @iphoneStepAlwaysText.
   ///
   /// In en, this message translates to:
-  /// **'Helps the iPhone go on sharing the location if the app was closed by itself.'**
+  /// **'Helps to go on sharing the location if the app was closed by itself.'**
   String get iphoneStepAlwaysText;
 
   /// No description provided for @iphoneStepsNeeded.

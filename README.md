@@ -724,7 +724,10 @@ password; the server refuses passwords for every other account
 ## iPhone trial
 
 Not released (vehicle-app#297). The question is whether a shift can be tracked reliably on a driver's own
-iPhone. What differs from Android (`onIphone`, `lib/src/device/iphone.dart`):
+iPhone. Crew also runs on an iPad, over the whole screen. An iPad without mobile data (Wi-Fi only) has no GPS:
+it cannot track a bus reliably, and is good for looking at the screens only.
+
+What differs from Android (`onIphone`, `lib/src/device/iphone.dart`):
 
 - Only the Traccar SDK runs, no background service of our own: no tags, no device health events. iOS keeps
   the whole app running while it receives positions, so the app itself checks whether the shift is still
@@ -741,10 +744,16 @@ iPhone. What differs from Android (`onIphone`, `lib/src/device/iphone.dart`):
 - To try with "while using the app": a new address for the positions while the screen is off (a shift
   started without signal) restarts the SDK's tracker, and iOS may refuse that in the background.
 - No push, kiosk mode, test drives or car screen.
+- An iPad keeps the size of an app's window. One that had Crew up to build 33 (made for the iPhone only) opens
+  it in the old narrow window, also after installing it again. Tap the three dots at the window's top left, then
+  the green one: after that Crew opens over the whole screen.
 
 What the app sends is listed in `ios/Runner/PrivacyInfo.xcprivacy`. Keep it in step with the privacy answers in
 App Store Connect. A build for Apple's review needs `config/review.json`, as for Play
 ([Sign-in for app review](#sign-in-for-app-review)); the script says when it is missing.
+
+`SCREENSHOTS_SIZE=834x1210 SCREENSHOTS_DIR=<folder> flutter test test/screenshots` renders the screens at an
+iPad's size. The scenes 80 to 82 fail there: the stop list has its own column, so there is no page to turn to.
 
 Try it in the simulator with `flutter run` and `xcrun simctl location`. For TestFlight (Xcode signed in to
 the team, screen unlocked, a new build number in `pubspec.yaml` each time):

@@ -473,7 +473,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get iphoneStepLocationOnText =>
-      'iPhoneの「設定」›「プライバシーとセキュリティ」›「位置情報サービス」を開いて、オンにしてください。';
+      '「設定」›「プライバシーとセキュリティ」›「位置情報サービス」を開いて、オンにしてください。';
 
   @override
   String get iphoneFixLocationWhy =>

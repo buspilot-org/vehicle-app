@@ -495,7 +495,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iphoneStepLocationOnText =>
-      'Open the iPhone\'s Settings › Privacy & Security › Location Services and switch it on.';
+      'Open Settings › Privacy & Security › Location Services and switch it on.';
 
   @override
   String get iphoneFixLocationWhy =>
@@ -510,7 +510,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iphoneStepAlwaysText =>
-      'Helps the iPhone go on sharing the location if the app was closed by itself.';
+      'Helps to go on sharing the location if the app was closed by itself.';
 
   @override
   String get iphoneStepsNeeded => 'Steps 1 and 2 needed';

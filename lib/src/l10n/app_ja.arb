@@ -153,7 +153,7 @@
   "stepBatteryText": "省電力のために端末が位置の共有を止めないようにします。",
   "stepNearbyTitle": "付近のデバイス（おすすめ）",
   "stepNearbyText": "車内のBluetoothタグを検出するために必要です。タグを使わないバスでは不要です。",
-  "iphoneStepLocationOnText": "iPhoneの「設定」›「プライバシーとセキュリティ」›「位置情報サービス」を開いて、オンにしてください。",
+  "iphoneStepLocationOnText": "「設定」›「プライバシーとセキュリティ」›「位置情報サービス」を開いて、オンにしてください。",
   "iphoneFixLocationWhy": "位置情報がないと、利用者にバスの位置が見えません。許可して、「正確な位置情報」をオンにしてください。",
   "iphoneStepLocationText": "バスの位置を知るために必要です。「アプリの使用中は許可」を選び、「正確な位置情報」はオンのままにしてください。",
   "iphoneStepAlwaysTitle": "位置情報を常に許可（おすすめ）",

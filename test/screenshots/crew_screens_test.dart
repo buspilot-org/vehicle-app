@@ -74,7 +74,14 @@ final _themeMode = Platform.environment['SCREENSHOTS_THEME'] == 'dark' ? ThemeMo
 const _boundary = Key('screenshot');
 
 /// A phone of 393 × 873 dp (Pixel 7 class), saved at 1.5× to keep the files small.
-const _size = Size(393, 873);
+/// SCREENSHOTS_SIZE=834x1210 renders the scenes at another size, such as an iPad's (vehicle-app#297).
+final _size = _sizeFrom(Platform.environment['SCREENSHOTS_SIZE']) ?? const Size(393, 873);
+
+Size? _sizeFrom(String? text) {
+  final sides = text?.split('x').map(double.parse).toList();
+  return sides == null ? null : Size(sides[0], sides[1]);
+}
+
 const _pixelRatio = 1.5;
 
 Future<void> _loadFonts() async {
@@ -701,7 +708,7 @@ void main() {
         String name,
         RoadTrip trip,
         DateTime at, {
-        Size size = _size,
+        Size? screen,
         bool offline = false,
         int? kept,
         String position = 'received',
@@ -710,6 +717,7 @@ void main() {
         bool map = false,
         double textScale = 1,
       }) async {
+        final size = screen ?? _size;
         final api = FakeRoadApi(tripNow: trip, position: position, riders: riders)..lineNow = demoLine(trip.stops.length);
         final c = RoadController(api: api, vehicleId: 'v2', language: lang, clock: () => at, countPositions: () async => kept);
         addTearDown(c.dispose);
@@ -780,7 +788,7 @@ void main() {
       });
 
       testWidgets('66 on the road, landscape, no connection', skip: skip, (tester) async {
-        await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), size: Size(_size.height, _size.width), offline: true, kept: 124);
+        await road(tester, '66-road-landscape', demoTrip(names: stopNames), t0.add(const Duration(minutes: 3, seconds: 20)), screen: Size(_size.height, _size.width), offline: true, kept: 124);
       });
 
       testWidgets('89 on the road, no connection, positions kept', skip: skip, (tester) async {
@@ -820,7 +828,7 @@ void main() {
           '84-road-large-text-landscape',
           demoTrip(names: stopNames, reached: 3, standing: true),
           t0.add(const Duration(minutes: 4, seconds: 12)),
-          size: Size(_size.height, _size.width),
+          screen: Size(_size.height, _size.width),
           textScale: 2,
         );
       });
@@ -837,7 +845,7 @@ void main() {
 
       // Tablets (vehicle-app#128): the views side by side, nothing to swipe.
       testWidgets('87 on the road, tablet portrait, the map beside', skip: skip, (tester) async {
-        await road(tester, '87-road-tablet-portrait', demoTrip(names: stopNames, located: true), t0.add(const Duration(minutes: 3, seconds: 20)), size: const Size(800, 1280), map: true);
+        await road(tester, '87-road-tablet-portrait', demoTrip(names: stopNames, located: true), t0.add(const Duration(minutes: 3, seconds: 20)), screen: const Size(800, 1280), map: true);
       });
 
       testWidgets('88 on the road, tablet landscape, map and stop list', skip: skip, (tester) async {
@@ -846,7 +854,7 @@ void main() {
           '88-road-tablet-landscape',
           demoTrip(names: stopNames, located: true, reached: 3, standing: true),
           t0.add(const Duration(minutes: 4, seconds: 12)),
-          size: const Size(1280, 800),
+          screen: const Size(1280, 800),
           map: true,
         );
       });
