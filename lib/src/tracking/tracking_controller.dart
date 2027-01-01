@@ -70,6 +70,11 @@ class TrackingController extends ChangeNotifier {
 
   bool _sdkOn = false;
 
+  /// On an iPhone or iPad: positions go out, but the last four looks that
+  /// found a new one found only a rough one, as on an iPad without GPS (vehicle-app#303).
+  bool get roughLocation => running && _roughLooks >= 4;
+  int _roughLooks = 0;
+
   /// Tracks, or will by itself ([running] is false while it waits for the
   /// location). To be stopped with the shift in both cases.
   bool get active => _sdkOn || _waitsForLocation;
@@ -248,6 +253,7 @@ class TrackingController extends ChangeNotifier {
     final watch = _shiftWatch;
     if (watch == null || _disposed || active == (_shiftTimer != null)) return;
     _shiftTimer?.cancel();
+    _roughLooks = 0;
     _shiftTimer = active
         ? Timer.periodic(const Duration(seconds: 15), (_) async {
             if (_busy) return;
@@ -258,6 +264,7 @@ class TrackingController extends ChangeNotifier {
               if (!_disposed) await stop();
             } else {
               await _watchLocation();
+              await _watchAccuracy();
             }
           })
         : null;
@@ -278,6 +285,26 @@ class TrackingController extends ChangeNotifier {
     } else if (_waitsForLocation && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       await resumeIfEnabled();
     }
+  }
+
+  /// A tunnel or a tall building is no reason to say anything: only when four
+  /// looks, 15 s apart, found a new but rough position. One good one ends it;
+  /// without a new one, all stays as it was.
+  Future<void> _watchAccuracy() async {
+    final bool? rough;
+    try {
+      rough = (await _iphoneLocation()).rough;
+    } on Exception {
+      return;
+    }
+    if (_disposed) return;
+    final before = roughLocation;
+    if (!running || rough == false) {
+      _roughLooks = 0;
+    } else if (rough == true) {
+      _roughLooks++;
+    }
+    if (roughLocation != before) notifyListeners();
   }
 
   bool _disposed = false;

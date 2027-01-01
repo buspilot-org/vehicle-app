@@ -141,7 +141,7 @@ void main() {
     const CardException(CardError.waiting, Duration(seconds: 850)): 'Please try again in about 15 minutes. If you are in a hurry, call your office.',
     const CardException(CardError.locked): "This card can't be used right now. Ask your office for a start code.",
     const CardException(CardError.cardNotValid): "This card doesn't work. Please ask your office.",
-    const CardException(CardError.phoneNotRegistered): "Cards don't work on this phone. Please ask your office.",
+    const CardException(CardError.phoneNotRegistered): "Cards don't work on this device. Please ask your office.",
     const CardException(CardError.startCodeNeeded): 'This card has no PIN yet. Sign in with the card and the start code from your office first; you choose a PIN then.',
     // It may have worked: not sent again, nor the old PIN asked for again.
     const CardException(CardError.lost): "We can't tell whether your PIN was changed. Next time, type the new PIN first. If it doesn't match, type the old one.",

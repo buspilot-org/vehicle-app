@@ -124,7 +124,7 @@ void main() {
     expect(find.byKey(const Key('card-sign-in')), findsOneWidget);
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Shared phone'));
+    await tester.tap(find.text('Shared device'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('card-sign-in')), findsNothing);
     expect(find.byType(TextField), findsOneWidget);
@@ -172,7 +172,7 @@ void main() {
     const CardException(CardError.waiting, Duration(seconds: 850)): 'Please try again in about 15 minutes. If you are in a hurry, call your office.',
     const CardException(CardError.locked): "This card can't be used right now. Ask your office for a start code.",
     const CardException(CardError.cardNotValid): "This card doesn't work. Please ask your office.",
-    const CardException(CardError.phoneNotRegistered): "Cards don't work on this phone. Please sign in with email.",
+    const CardException(CardError.phoneNotRegistered): "Cards don't work on this device. Please sign in with email.",
     const CardException(CardError.useEmail): "Your card can't be used right now. You can sign in with email.",
     const CardException(CardError.startCodeEnded): 'This start code no longer works. Ask your office for a new one.',
   };

@@ -71,7 +71,7 @@ void main() {
   Future<void> drive(WidgetTester tester) => tapText(tester, 'Bus 2');
 
   group('the assistant', () {
-    testWidgets('picks the bus and joins, without the driver\'s phone', (tester) async {
+    testWidgets('picks the bus and joins, without the driver\'s device', (tester) async {
       await pumpHome(tester);
       await tapText(tester, 'Join a driver');
       expect(findText('Driver: Tanaka'), findsOneWidget);
@@ -122,7 +122,7 @@ void main() {
       await tapKey(tester, 'join-$shiftId');
       api.failNext = const ShiftApiException(ShiftApiError.notAllowed);
       await tapKey(tester, 'join-confirm');
-      expect(findText('To join this bus, please scan the code on the driver\'s phone.'), findsOneWidget);
+      expect(findText('To join this bus, please scan the code on the driver\'s device.'), findsOneWidget);
     });
 
     testWidgets('no running shift; pulled down, the list is read again', (tester) async {
@@ -160,7 +160,7 @@ void main() {
       expect(findText('Try again'), findsNothing);
     });
 
-    testWidgets('an old code on the driver\'s phone', (tester) async {
+    testWidgets('an old code on the driver\'s device', (tester) async {
       scanned = const JoinCode(shiftId, joinCodeText).encode();
       await pumpHome(tester);
       await tapText(tester, 'Join a driver');

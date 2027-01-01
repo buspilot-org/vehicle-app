@@ -1044,6 +1044,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get cameraUnavailable => _p(super.cameraUnavailable);
 
   @override
+  String get cameraBesideApp => _p(super.cameraBesideApp);
+
+  @override
   String get codePasteHint => _p(super.codePasteHint);
 
   @override
@@ -1333,6 +1336,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get shiftTrackingOn => _p(super.shiftTrackingOn);
+
+  @override
+  String get shiftTrackingRough => _p(super.shiftTrackingRough);
 
   @override
   String get shiftTrackingFailed => _p(super.shiftTrackingFailed);

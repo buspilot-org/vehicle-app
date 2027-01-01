@@ -455,7 +455,7 @@ void main() {
       api.failNext = _offline;
       await pumpHome(tester);
       expect(findText('Bus 2'), findsOneWidget);
-      expect(findText('Last loaded on this phone; it may have changed since.'), findsOneWidget);
+      expect(findText('Last loaded on this device; it may have changed since.'), findsOneWidget);
       expect(findText('Start the drive on Bus 2'), findsNothing);
       expect(findTextContaining('After the trip'), findsNothing);
     });

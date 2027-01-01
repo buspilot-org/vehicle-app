@@ -92,8 +92,16 @@ void main() {
     await tester.tap(findText('Start the drive on Bus 1'));
     await tester.pumpAndSettle();
     expect(findText('Bus 1'), findsOneWidget);
-    expect(findText('This phone shares the bus location.'), findsOneWidget);
+    expect(findText('This device shares the bus location.'), findsOneWidget);
     expect(tracking.running, isTrue);
+
+    // Without GPS (vehicle-app#303): said calmly, nothing to tap.
+    tracking.rough = true;
+    (tracking.changes as ChangeNotifier).notifyListeners();
+    await tester.pump();
+    expect(findText('This device shares the bus location.'), findsNothing);
+    expect(findTextContaining('only rough right now'), findsOneWidget);
+    expect(find.text('Fix'), findsNothing);
   });
 
   group('own name (server#202)', () {
@@ -256,7 +264,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(findText('Bus 2'));
     await tester.pumpAndSettle();
-    expect(findTextContaining('another driver is still using this phone for Bus 1'), findsOneWidget);
+    expect(findTextContaining('another driver is still using this device for Bus 1'), findsOneWidget);
     await tester.tap(findText('Cancel'));
     await tester.pumpAndSettle();
     expect(api.startCalls, hasLength(1));
@@ -343,7 +351,7 @@ void main() {
     api.shifts[shiftId] = testShift(endedAt: DateTime(2026, 11, 30, 17, 40), how: EndedHow.automatic);
     await controller.checkShift();
     await tester.pumpAndSettle();
-    expect(findText('Your drive with Bus 2 ended automatically at 5:40 PM. This phone no longer shares the location.'), findsOneWidget);
+    expect(findText('Your drive with Bus 2 ended automatically at 5:40 PM. This device no longer shares the location.'), findsOneWidget);
     expect(tracking.running, isFalse);
   });
 
@@ -378,7 +386,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.joins, [(shiftId, joinCodeText)]);
     expect(findText('Assistant'), findsOneWidget);
-    expect(findText('The driver\'s phone shares the bus location.'), findsOneWidget);
+    expect(findText('The driver\'s device shares the bus location.'), findsOneWidget);
     expect(findText('Stop riding along'), findsOneWidget);
     expect(tracking.log, isEmpty);
   });
@@ -390,7 +398,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(findText('Add an assistant'));
     await tester.pumpAndSettle();
-    expect(findText('Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'), findsOneWidget);
+    expect(findText('Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their device doesn\'t share the bus location.'), findsOneWidget);
   });
 
   testWidgets('check-in in Japanese', (tester) async {
@@ -434,8 +442,8 @@ void main() {
 
     testWidgets('scan, choose a shared phone, confirm', (tester) async {
       final saved = await pumpSetup(tester, code);
-      expect(findText('This phone will be used for Sakura.'), findsOneWidget);
-      await tester.tap(findText('Shared phone'));
+      expect(findText('This device will be used for Sakura.'), findsOneWidget);
+      await tester.tap(findText('Shared device'));
       await tester.pump();
       await tester.tap(findText('Set up'));
       await tester.pumpAndSettle();
@@ -445,7 +453,7 @@ void main() {
 
     testWidgets('another QR code is refused', (tester) async {
       final saved = await pumpSetup(tester, 'https://example.org');
-      expect(findText('This is not the phone setup code. Please scan the code from your office.'), findsOneWidget);
+      expect(findText('This is not the device setup code. Please scan the code from your office.'), findsOneWidget);
       expect(saved, isEmpty);
     });
   });

@@ -249,7 +249,7 @@ void main() {
       await open(tester, scan: sharedCode);
       await scanAndConfirm(tester);
       expect(codes, [_phoneCode]);
-      expect(find.text('This phone is registered as “Shelf 1”.'), findsOneWidget);
+      expect(find.text('This device is registered as “Shelf 1”.'), findsOneWidget);
       expect(find.byType(ShiftHome), findsOneWidget);
       expect(await store.phoneSecret(), _secret);
       expect((await store.load())!.phone, PhoneKind.shelf);
@@ -294,7 +294,7 @@ void main() {
       expect(codes, hasLength(2));
       await tester.binding.handlePopRoute();
       await _settle(tester);
-      expect(find.text('Registering this phone…'), findsOneWidget);
+      expect(find.text('Registering this device…'), findsOneWidget);
       answer.complete(RegisteredPhone(secret: _secret, name: 'Shelf 1'));
       await _settle(tester);
       expect(await store.phoneSecret(), _secret);
@@ -322,7 +322,7 @@ void main() {
 
     testWidgets('changed to personal before setup: the code is not used', (tester) async {
       await open(tester, scan: sharedCode);
-      await scanAndConfirm(tester, kind: 'Personal phone');
+      await scanAndConfirm(tester, kind: 'Personal device');
       expect(codes, isEmpty);
       expect((await store.load())!.phone, PhoneKind.personal);
       expect(await store.phoneSecret(), isNull);
@@ -335,12 +335,12 @@ void main() {
       Future<void> toggle() async {
         await tester.tap(find.byIcon(Icons.more_vert));
         await _settle(tester);
-        await tester.tap(find.text('Shared phone'));
+        await tester.tap(find.text('Shared device'));
         await _settle(tester);
       }
 
       await toggle();
-      expect(find.text('Change to a personal phone?'), findsOneWidget);
+      expect(find.text('Change to a personal device?'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await _settle(tester);
       expect(await store.phoneSecret(), _secret);

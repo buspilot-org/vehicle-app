@@ -717,6 +717,9 @@ class FakeTracking implements ShiftTracking {
   bool get active => running;
 
   @override
+  bool rough = false;
+
+  @override
   String? error;
 
   @override

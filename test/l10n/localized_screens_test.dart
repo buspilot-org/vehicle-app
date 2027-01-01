@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'https://engine.example.org/v1/positions');
     await tester.pump();
-    expect(findText('Where this phone sends the bus position'), findsOneWidget);
+    expect(findText('Where this device sends the bus position'), findsOneWidget);
     final list = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(findText('Save'), 300, scrollable: list);
     await tester.tap(findText('Save'));

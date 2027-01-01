@@ -758,7 +758,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get introPracticeBody =>
-      '運行の前に、アプリがスマホの準備を確認します。こんな画面です。今は何も事務所に送りません。';
+      '運行の前に、アプリが端末の準備を確認します。こんな画面です。今は何も事務所に送りません。';
 
   @override
   String get introPracticeLater => '運行を始めると、バスの位置が届いているか、利用者からバスが見えるかも確認します。';
@@ -1091,11 +1091,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get setupOperatorId => '事業者番号';
 
   @override
-  String get setupDedicatedTitle => 'バスに置いておくスマートフォン';
+  String get setupDedicatedTitle => 'バスに置いておく端末';
 
   @override
   String get setupDedicatedBody =>
-      'いつも同じバスに置いて、ログインせずに位置を共有するスマートフォン向けです。事務所のコードを読み取って設定します。';
+      'いつも同じバスに置いて、ログインせずに位置を共有する端末向けです。事務所のコードを読み取って設定します。';
 
   @override
   String get setupDedicatedButton => 'ログインせずに使う';
@@ -1163,6 +1163,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cameraUnavailable => '今はカメラを使えません。代わりに手入力で設定できます。';
+
+  @override
+  String get cameraBesideApp =>
+      'ほかのアプリを並べて表示しているあいだは、カメラを使えません。Crewを画面いっぱいに表示してください。';
 
   @override
   String get codePasteHint => 'この画面にはカメラがありません。コードの文字をここに貼り付けるか入力してください。';
@@ -1479,6 +1483,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shiftTrackingOn => 'この端末から車両の位置を共有しています。';
 
   @override
+  String get shiftTrackingRough =>
+      '車両の位置が、今はおおまかにしかわかりません。利用者には、実際と違う場所に見えることがあります。運行はそのまま続けてください。';
+
+  @override
   String get shiftTrackingFailed => 'まだ車両の位置を共有できていません。「設定する」を押して許可してください。';
 
   @override
@@ -1711,7 +1719,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fixedErrShiftCode =>
-      'これはスタッフがログインして使うスマートフォン用のコードです。このバスのコードを読み取ってください。';
+      'これはスタッフがログインして使う端末用のコードです。このバスのコードを読み取ってください。';
 
   @override
   String get fixedScanTitle => 'バスのコード';
@@ -1720,21 +1728,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get fixedScanHint => 'Buspilot Officeに出ている、このバスのコードにカメラを向けてください。';
 
   @override
-  String get fixedShiftCodeTitle => 'これはログインして使うスマートフォン用のコードです';
+  String get fixedShiftCodeTitle => 'これはログインして使う端末用のコードです';
 
   @override
   String get fixedShiftCodeBody =>
-      'バスに置いておくスマートフォンには、Buspilot Officeの「車両」で、そのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
+      'バスに置いておく端末には、Buspilot Officeの「車両」で、そのバスの QR コードのボタンを押してください。出てきたコードを読み取ります。';
 
   @override
   String get fixedShiftCodeUseSignIn => 'ログインして使う設定にする';
 
   @override
-  String get fixedTitle => 'バスに置いておくスマートフォン';
+  String get fixedTitle => 'バスに置いておく端末';
 
   @override
-  String get fixedIntro =>
-      'いつも同じバスに置いておくスマートフォンです。ログインしなくても、このスマートフォンがバスの位置を共有します。';
+  String get fixedIntro => 'いつも同じバスに置いておく端末です。ログインしなくても、この端末がバスの位置を共有します。';
 
   @override
   String get fixedHowTo =>
@@ -1757,18 +1764,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String fixedDoneBody(String vehicle) {
-    return 'このスマートフォンは $vehicle のスマートフォンになりました。';
+    return 'この端末は $vehicle の端末になりました。';
   }
 
   @override
-  String get fixedDoneBodyNoName => 'このスマートフォンはバスのスマートフォンになりました。';
+  String get fixedDoneBodyNoName => 'この端末はバスの端末になりました。';
 
   @override
   String get fixedDoneNext => 'バスに置いて、「送信を開始」を押してください。';
 
   @override
   String fixedThisPhone(String vehicle) {
-    return '$vehicle のスマートフォンです';
+    return '$vehicle の端末です';
   }
 
   @override
@@ -1809,7 +1816,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSaveFailed => '設定を保存できませんでした。もう一度お試しください。';
 
   @override
-  String get checkTitle => 'スマホの確認';
+  String get checkTitle => '端末の確認';
 
   @override
   String get checkLocation => '位置情報';
@@ -1846,7 +1853,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checkFixConnection => '通信できません。電波の届く場所に移動するか、モバイルデータをオンにしてください。';
 
   @override
-  String get checkFixBatteryLow => 'スマホを充電してください。';
+  String get checkFixBatteryLow => '端末を充電してください。';
 
   @override
   String get checkFixBatteryBackground => '画面を閉じてもBuspilotが動き続けるように許可してください。';
@@ -1910,7 +1917,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get checkStateWarn => '確認が必要';
 
   @override
-  String get checkRowTitle => 'スマホの確認';
+  String get checkRowTitle => '端末の確認';
 
   @override
   String get checkRowOk => '問題なし';
@@ -2113,7 +2120,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadDashRidersWaiting => '利用者からはまだ見えていません';
 
   @override
-  String get roadDashOpenCheck => 'スマホの確認を開く';
+  String get roadDashOpenCheck => '端末の確認を開く';
 
   @override
   String get roadDashRidersUnknown => '利用者から見えるか: 確認中';
@@ -2732,7 +2739,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get myShiftCancelledHint => 'この乗務はあなたの予定からなくなりました。';
 
   @override
-  String get pushKindsTitle => 'スマートフォンへの通知';
+  String get pushKindsTitle => '端末への通知';
 
   @override
   String get pushKindReminder => '乗務の前のお知らせ';
@@ -2742,7 +2749,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pushKindsHint =>
-      '事務所からのお知らせはいつも届きます。この設定は、どのスマートフォンでログインしても同じです。事務所には表示されません。';
+      '事務所からのお知らせはいつも届きます。この設定は、どの端末でログインしても同じです。事務所には表示されません。';
 
   @override
   String get noteTitle => '事務所へのメモ';
@@ -2984,7 +2991,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get testDrivesBody =>
-      '好きな道を一度走って、停留所の場所を記録します。そのあと、同じ道を試走したり、自動で再生したりできます。記録はこのスマホの中だけにあり、乗客や事務所には見えません。';
+      '好きな道を一度走って、停留所の場所を記録します。そのあと、同じ道を試走したり、自動で再生したりできます。記録はこの端末の中だけにあり、乗客や事務所には見えません。';
 
   @override
   String get testDriveRecord => '走行を記録する';
@@ -3016,13 +3023,13 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get testDriveNeedsPosition => 'スマホの位置情報が必要です。許可して、オンにしてください。';
+  String get testDriveNeedsPosition => '端末の位置情報が必要です。許可して、オンにしてください。';
 
   @override
   String get testDriveRecording => '走行を記録中';
 
   @override
-  String get testDriveNoticeText => '位置情報はこのスマホの中だけで使います。';
+  String get testDriveNoticeText => '位置情報はこの端末の中だけで使います。';
 
   @override
   String get testDriveFirstLast => '最初と最後の停留所は、自動で入ります。';
@@ -3085,7 +3092,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get testDriveDeleteTitle => 'この走行を削除しますか？';
 
   @override
-  String get testDriveDeleteBody => 'このスマホの中だけにあり、元に戻せません。';
+  String get testDriveDeleteBody => 'この端末の中だけにあり、元に戻せません。';
 
   @override
   String get testDriveOn => '試走中';

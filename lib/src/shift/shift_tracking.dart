@@ -34,7 +34,11 @@ abstract class ShiftTracking {
   /// again: for every decision to [stop].
   bool get active;
 
-  /// Notifies when [running] or [active] may have changed.
+  /// Positions are sent, but only rough ones (an iPad without GPS,
+  /// vehicle-app#303).
+  bool get rough;
+
+  /// Notifies when [running], [active] or [rough] may have changed.
   Listenable get changes;
 
   /// Why the last start or stop failed, in the phone's language.
@@ -114,6 +118,9 @@ class TrackingShiftTracking implements ShiftTracking {
 
   @override
   bool get active => controller.active;
+
+  @override
+  bool get rough => controller.roughLocation;
 
   @override
   Listenable get changes => controller;

@@ -122,7 +122,7 @@ void main() {
       // The QR code is the second way, not a filled button.
       expect(find.widgetWithText(FilledButton, 'Scan QR code'), findsNothing);
       expect(find.byKey(const Key('setup-scan')), findsOneWidget);
-      expect(find.text('A phone for several drivers'), findsOneWidget);
+      expect(find.text('A device for several drivers'), findsOneWidget);
       // The email way comes first on the screen.
       expect(tester.getTopLeft(signIn).dy, lessThan(tester.getTopLeft(find.byKey(const Key('setup-scan'))).dy));
       await tester.tap(signIn);
@@ -162,7 +162,7 @@ void main() {
       expect(find.text('Sign in with email'), findsNothing);
       expect(find.text('Sign in to start'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'Scan QR code'), findsOneWidget);
-      expect(find.text('Connect this phone to your office'), findsOneWidget);
+      expect(find.text('Connect this device to your office'), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const Key('setup-dedicated')), 100);
       expect(find.byKey(const Key('setup-dedicated')), findsOneWidget);
     });

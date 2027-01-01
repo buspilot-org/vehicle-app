@@ -138,6 +138,63 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('only rough positions for a minute: said, tracking goes on; one good one ends it', (tester) async {
+    final traccar = _Sdk();
+    final store = ConfigStore();
+    await store.save(config);
+    IphoneLocation fix(double accuracy, double age) => IphoneLocation(allowed: true, precise: true, accuracy: accuracy, age: age);
+    var location = fix(1400, 5);
+    final c = TrackingController(store: store, traccar: traccar, shiftWatch: _Watch()..next = ShiftWatchResult.open, iphoneLocation: () async => location);
+    await c.init();
+    await c.start();
+    Future<void> looks(int n) async {
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(seconds: 15));
+        await tester.pump();
+      }
+    }
+
+    await looks(3);
+    expect(c.roughLocation, isFalse, reason: 'a tunnel');
+    var told = 0;
+    c.addListener(() => told++);
+    await looks(1);
+    expect((c.roughLocation, c.running, traccar.tracking, told), (true, true, true, 1));
+    await looks(2);
+    expect(told, 1);
+
+    location = fix(12, 3);
+    await looks(1);
+    expect((c.roughLocation, told), (false, 2));
+
+    // One bad position, then none for a while: counted once.
+    location = fix(1400, 5);
+    await looks(1);
+    location = fix(1400, 60);
+    await looks(6);
+    expect(c.roughLocation, isFalse, reason: 'an old position says nothing about now');
+    location = fix(1400, 5);
+    await looks(3);
+    expect(c.roughLocation, isTrue);
+    location = fix(1400, 600);
+    await looks(6);
+    expect(c.roughLocation, isTrue, reason: 'no new position is no better');
+    expect(_precise.rough, isNull);
+
+    // Location taken away: counts from the start after that.
+    location = const IphoneLocation(allowed: false, precise: true, accuracy: 1400, age: 5);
+    await looks(1);
+    await tester.pump(const Duration(seconds: 4));
+    await looks(5);
+    expect((c.running, c.roughLocation), (false, false));
+    location = fix(1400, 600);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await looks(3);
+    expect((c.running, c.roughLocation), (true, false), reason: 'nothing counted from before');
+    c.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('location taken away during a shift: seen, still stopped at its end, and back when allowed again', (tester) async {
     final traccar = _Sdk();
     final watch = _Watch()..next = ShiftWatchResult.open;

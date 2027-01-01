@@ -164,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('fixed-scan')));
       await tester.pumpAndSettle();
-      expect(findText('This code is for phones where staff sign in'), findsOneWidget);
+      expect(findText('This code is for devices where staff sign in'), findsOneWidget);
       await tester.tap(findText('Close'));
       await tester.pumpAndSettle();
       expect(r.fixed, isEmpty);
@@ -223,7 +223,7 @@ void main() {
       );
       await tester.tap(findText('go'));
       await tester.pumpAndSettle();
-      expect(findTextContaining('このスマートフォンは 2号車 のスマートフォンになりました。'), findsOneWidget);
+      expect(findTextContaining('この端末は 2号車 の端末になりました。'), findsOneWidget);
     });
   });
 
