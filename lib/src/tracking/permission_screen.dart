@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../device/iphone.dart';
 import '../l10n/l10n.dart';
 import 'tracking_permissions.dart';
 import '../ui/theme.dart';
@@ -59,6 +60,40 @@ class _PermissionScreenState extends State<PermissionScreen>
     await _refresh();
   }
 
+  List<Widget> _iphoneSteps(PermissionState s, TrackingPermissions p, AppLocalizations l) => [
+    _Step(
+      number: 1,
+      title: l.stepLocationOnTitle,
+      text: l.iphoneStepLocationOnText,
+      done: s.locationServiceOn,
+      action: l.openSettingsButton,
+      onPressed: () => _run(p.openLocationSettings),
+    ),
+    _Step(
+      number: 2,
+      title: l.stepLocationTitle,
+      text: s.locationDeniedForever ? l.stepLocationDeniedText : l.iphoneStepLocationText,
+      done: s.locationWhileInUse,
+      action: s.locationDeniedForever ? l.openSettingsButton : l.allowButton,
+      onPressed: () => _run(p.requestLocation),
+    ),
+    _Step(
+      number: 3,
+      title: l.iphoneStepAlwaysTitle,
+      text: l.iphoneStepAlwaysText,
+      done: s.locationAlwaysGranted,
+      enabled: s.locationWhileInUse,
+      // iOS asks for "always" once; then only the settings can change it.
+      action: _alwaysRequested || s.locationAlways.isPermanentlyDenied ? l.openSettingsButton : l.allowButton,
+      onPressed: _alwaysRequested || s.locationAlways.isPermanentlyDenied
+          ? () => _run(p.openSettings)
+          : () => _run(() async {
+              await p.requestLocationAlways();
+              _alwaysRequested = true;
+            }),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final s = _state;
@@ -77,6 +112,7 @@ class _PermissionScreenState extends State<PermissionScreen>
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   child: Text(l.permissionsIntro, style: Theme.of(context).textTheme.bodyLarge),
                 ),
+                if (onIphone) ..._iphoneSteps(s, p, l) else ...[
                 _Step(
                   number: 1,
                   title: l.stepNotificationsTitle,
@@ -146,13 +182,14 @@ class _PermissionScreenState extends State<PermissionScreen>
                   action: action(s.bluetooth),
                   onPressed: () => _run(p.requestBluetooth),
                 ),
+                ],
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
                   child: FilledButton(
                   onPressed: s.requiredGranted
                       ? () => Navigator.of(context).pop(true)
                       : null,
-                  child: Text(s.requiredGranted ? l.doneButton : l.stepsNeeded),
+                  child: Text(s.requiredGranted ? l.doneButton : onIphone ? l.iphoneStepsNeeded : l.stepsNeeded),
                   ),
                 ),
               ],

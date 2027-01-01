@@ -141,7 +141,7 @@ void main() {
     final tokens = <String?>[];
     await send(tester, (email, {captchaToken}) async => tokens.add(captchaToken));
     expect(tokens, isEmpty);
-    expect(find.text("No connection right now. Please check the phone's signal and try again."), findsOneWidget);
+    expect(find.text("No connection right now. Please check the device's signal and try again."), findsOneWidget);
   });
 
   testWidgets('while the check runs: a progress line, and the keyboard is closed', (tester) async {

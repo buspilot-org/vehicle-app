@@ -45,7 +45,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('Start the drive on Bus 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Phone check'), findsWidgets);
+    expect(find.text('Device check'), findsWidgets);
     expect(find.textContaining('One thing to fix'), findsOneWidget);
     // Saved with the shift for the office.
     expect(checkApi.saved.single.$1, shiftId);
@@ -53,7 +53,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('check-done')));
     await tester.pumpAndSettle();
-    expect(find.text('This phone shares the bus location.'), findsOneWidget);
+    expect(find.text('This device shares the bus location.'), findsOneWidget);
     expect(find.text('Something to fix'), findsOneWidget);
     expect(tracking.running, isTrue, reason: 'warnings never stop the drive');
 

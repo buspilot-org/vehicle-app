@@ -116,11 +116,13 @@ class ShiftScreen extends StatelessWidget {
           final carTracking = c.tracking;
           final carSilent = carTracks && (!c.trackingRunning || (carTracking is CarScreenTracking && carTracking.silent));
           final tracking = c.tracksShift && !carScreen;
+          // Nothing to fix on the way, so no button (vehicle-app#303).
+          final rough = tracking && c.trackingRunning && c.tracking.rough;
           final String trackingText;
           if (carTracks) {
             trackingText = carSilent ? l.shiftTrackingCarSilent : l.shiftTrackingCar;
           } else if (tracking) {
-            trackingText = c.trackingRunning ? l.shiftTrackingOn : l.shiftTrackingFailed;
+            trackingText = !c.trackingRunning ? l.shiftTrackingFailed : rough ? l.shiftTrackingRough : l.shiftTrackingOn;
           } else if (s.trackingDeviceId != null) {
             trackingText = l.shiftTrackedByOtherPhone;
           } else {
@@ -132,6 +134,8 @@ class ShiftScreen extends StatelessWidget {
           final trackingTone = carTracks
               ? (carSilent ? NoticeTone.info : NoticeTone.ok)
               : !tracking
+              ? NoticeTone.info
+              : rough
               ? NoticeTone.info
               : trackingOk
               ? NoticeTone.ok

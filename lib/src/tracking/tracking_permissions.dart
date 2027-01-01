@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../device/device_channel.dart';
+import '../device/iphone.dart';
 
 /// What tracking needs from Android, checked in one go.
 ///
@@ -19,7 +20,12 @@ class PermissionState {
     required this.locationServiceOn,
     required this.batteryOptimizationOff,
     required this.bluetooth,
+    this.alwaysNeeded = true,
   });
+
+  /// On an iPhone a shift started with the app open also tracks with "while
+  /// using the app"; "always" is only better (trial, vehicle-app#297).
+  final bool alwaysNeeded;
 
   /// Notification permission (Android 13+). Without it the foreground
   /// service notification is hidden.
@@ -48,6 +54,8 @@ class PermissionState {
   bool get locationWhileInUse => location.isGranted;
   bool get locationDeniedForever => location.isPermanentlyDenied;
   bool get locationAlwaysGranted => locationAlways.isGranted;
+  /// Enough to track a shift.
+  bool get locationEnough => locationWhileInUse && (locationAlwaysGranted || !alwaysNeeded);
   bool get activityGranted => activityRecognition.isGranted;
   bool get bluetoothGranted => bluetooth.isGranted;
 
@@ -55,8 +63,7 @@ class PermissionState {
   /// otherwise prompt for when tracking starts).
   bool get requiredGranted =>
       notificationsGranted &&
-      locationWhileInUse &&
-      locationAlwaysGranted &&
+      locationEnough &&
       activityGranted &&
       locationServiceOn &&
       batteryOptimizationOff;
@@ -95,7 +102,40 @@ class TrackingPermissions {
     return s.isDenied && _noQuestion.contains(p) ? PermissionStatus.permanentlyDenied : s;
   }
 
-  Future<PermissionState> check() async => PermissionState(
+  /// An iPhone has no such questions for the others, or Crew does not need
+  /// them there.
+  static Future<PermissionState> _checkIphone() async {
+    final always = await Permission.locationAlways.status;
+    return PermissionState(
+      notifications: PermissionStatus.granted,
+      location: await _iphoneLocationStatus(),
+      locationAlways: always.isDenied && ((await _iphoneLocation())?.alwaysAsked ?? false) ? PermissionStatus.permanentlyDenied : always,
+      activityRecognition: PermissionStatus.granted,
+      locationServiceOn: await Permission.location.serviceStatus.isEnabled,
+      batteryOptimizationOff: true,
+      bluetooth: PermissionStatus.granted,
+      alwaysNeeded: false,
+    );
+  }
+
+  /// Without "precise" it counts as refused, as when the phone's owner or
+  /// company locked it: only the settings change it.
+  static Future<PermissionStatus> _iphoneLocationStatus() async {
+    final s = await Permission.locationWhenInUse.status;
+    if (s.isRestricted) return PermissionStatus.permanentlyDenied;
+    if (!s.isGranted) return s;
+    return (await _iphoneLocation())?.precise ?? true ? s : PermissionStatus.permanentlyDenied;
+  }
+
+  static Future<IphoneLocation?> _iphoneLocation() async {
+    try {
+      return await IphoneLocation.read();
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<PermissionState> check() async => onIphone ? _checkIphone() : PermissionState(
     notifications: await _status(Permission.notification),
     location: await _status(Permission.location),
     locationAlways: await _status(Permission.locationAlways),
@@ -118,11 +158,21 @@ class TrackingPermissions {
   }
 
   /// "While using the app" (precise).
-  Future<void> requestLocation() => _request(Permission.location);
+  Future<void> requestLocation() => onIphone ? _requestIphoneLocation() : _request(Permission.location);
+
+  /// iOS asks once; its first "no" is final, and the button then offers the
+  /// settings. Nobody is sent there on top of an answer.
+  static Future<void> _requestIphoneLocation() async {
+    if ((await _iphoneLocationStatus()).isPermanentlyDenied) {
+      await openAppSettings();
+    } else {
+      await Permission.locationWhenInUse.request();
+    }
+  }
 
   /// "Allow all the time" (Android shows its settings page for that on
   /// Android 11+). Needs [requestLocation] first.
-  Future<void> requestLocationAlways() => _request(Permission.locationAlways);
+  Future<void> requestLocationAlways() => onIphone ? IphoneLocation.askAlways() : _request(Permission.locationAlways);
 
   Future<void> requestActivityRecognition() =>
       _request(Permission.activityRecognition);

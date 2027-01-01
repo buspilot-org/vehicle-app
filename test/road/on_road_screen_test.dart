@@ -1306,7 +1306,7 @@ void main() {
 
     testWidgets('no trip: the shift screen, without the on-the-road row', (tester) async {
       await startShift(tester);
-      expect(findText('This phone shares the bus location.'), findsOneWidget);
+      expect(findText('This device shares the bus location.'), findsOneWidget);
       expect(find.byKey(const Key('open-road')), findsNothing);
       expect(roadApi.calls, contains('check v2'));
     });
@@ -1335,7 +1335,7 @@ void main() {
       await tester.tap(find.byKey(const Key('road-shift-details')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('on-road')), findsNothing);
-      expect(findText('This phone shares the bus location.'), findsOneWidget);
+      expect(findText('This device shares the bus location.'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('open-road')));
       await tester.pumpAndSettle();
@@ -1428,7 +1428,7 @@ void main() {
       await tester.pump(const Duration(seconds: 16));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('on-road')), findsNothing);
-      expect(findText('This phone shares the bus location.'), findsOneWidget);
+      expect(findText('This device shares the bus location.'), findsOneWidget);
     });
 
     testWidgets('a due trip is only offered as a row', (tester) async {

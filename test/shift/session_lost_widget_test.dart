@@ -65,7 +65,7 @@ void main() {
   testWidgets('a calm notice; the sign-in opens on a tap and leads back', (tester) async {
     await lost(tester);
     expect(find.textContaining('Please sign in after your drive.', findRichText: true), findsOneWidget);
-    expect(findText('This phone shares the bus location.'), findsOneWidget);
+    expect(findText('This device shares the bus location.'), findsOneWidget);
 
     await tester.tap(findText('Sign in'));
     await tester.pumpAndSettle();

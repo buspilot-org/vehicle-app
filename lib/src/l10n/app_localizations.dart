@@ -236,7 +236,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeAutoHint.
   ///
   /// In en, this message translates to:
-  /// **'Auto follows this phone\'s setting'**
+  /// **'Auto follows this device\'s setting'**
   String get themeAutoHint;
 
   /// No description provided for @licencesTooltip.
@@ -500,7 +500,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverUrlHelper.
   ///
   /// In en, this message translates to:
-  /// **'Where this phone sends the bus position'**
+  /// **'Where this device sends the bus position'**
   String get serverUrlHelper;
 
   /// No description provided for @sectionSending.
@@ -530,7 +530,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsUpdateBody.
   ///
   /// In en, this message translates to:
-  /// **'Please ask the office to check this phone\'s settings. It keeps sharing the location as before.'**
+  /// **'Please ask the office to check this device\'s settings. It keeps sharing the location as before.'**
   String get settingsUpdateBody;
 
   /// No description provided for @setupOldAddress.
@@ -626,7 +626,7 @@ abstract class AppLocalizations {
   /// No description provided for @pauseGpsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Saves battery: GPS stops when the phone has been still for a while and starts again when the bus moves.'**
+  /// **'Saves battery: GPS stops when the device has been still for a while and starts again when the bus moves.'**
   String get pauseGpsSubtitle;
 
   /// No description provided for @parkedAfterLabel.
@@ -668,7 +668,7 @@ abstract class AppLocalizations {
   /// No description provided for @engineUrlHelper.
   ///
   /// In en, this message translates to:
-  /// **'Receives tag and device events. Empty: events are kept on the phone and sent once a URL is set.'**
+  /// **'Receives tag and device events. Empty: events are kept on the device and sent once a URL is set.'**
   String get engineUrlHelper;
 
   /// No description provided for @vehicleTokenLabel.
@@ -716,13 +716,13 @@ abstract class AppLocalizations {
   /// No description provided for @eddystoneHelper.
   ///
   /// In en, this message translates to:
-  /// **'One per line, 20 hex digits. With no UUIDs and no namespaces, the phone does not scan for tags.'**
+  /// **'One per line, 20 hex digits. With no UUIDs and no namespaces, the device does not scan for tags.'**
   String get eddystoneHelper;
 
   /// No description provided for @settingsPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Stored only on this phone. The app sends the bus position, speed, direction and battery level, tag IDs and battery state to Buspilot. No names or other personal data.'**
+  /// **'Stored only on this device. The app sends the bus position, speed, direction and battery level, tag IDs and battery state to Buspilot. No names or other personal data.'**
   String get settingsPrivacyNote;
 
   /// No description provided for @errServerUrlEmpty.
@@ -836,7 +836,7 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsIntro.
   ///
   /// In en, this message translates to:
-  /// **'This phone sends the bus location to Buspilot, also when the screen is off: where the bus is, its speed and direction, and the phone\'s battery level. Please allow the following.'**
+  /// **'This device sends the bus location to Buspilot, also when the screen is off: where the bus is, its speed and direction, and the device\'s battery level. Please allow the following.'**
   String get permissionsIntro;
 
   /// No description provided for @allowButton.
@@ -946,6 +946,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needed to detect the Bluetooth tags on board. Not needed if this bus uses no tags.'**
   String get stepNearbyText;
+
+  /// No description provided for @iphoneStepLocationOnText.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings › Privacy & Security › Location Services and switch it on.'**
+  String get iphoneStepLocationOnText;
+
+  /// No description provided for @iphoneFixLocationWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Without location, riders cannot see where the bus is. Please allow it, with \"Precise\" on.'**
+  String get iphoneFixLocationWhy;
+
+  /// No description provided for @iphoneStepLocationText.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to know where the bus is. Choose \"Allow While Using App\" and keep \"Precise\" on.'**
+  String get iphoneStepLocationText;
+
+  /// No description provided for @iphoneStepAlwaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location always (recommended)'**
+  String get iphoneStepAlwaysTitle;
+
+  /// No description provided for @iphoneStepAlwaysText.
+  ///
+  /// In en, this message translates to:
+  /// **'Helps to go on sharing the location if the app was closed by itself.'**
+  String get iphoneStepAlwaysText;
+
+  /// No description provided for @iphoneStepsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps 1 and 2 needed'**
+  String get iphoneStepsNeeded;
 
   /// No description provided for @stepsNeeded.
   ///
@@ -1136,7 +1172,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneCodeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Phone code for the office'**
+  /// **'Device code for the office'**
   String get phoneCodeLabel;
 
   /// No description provided for @copyTooltip.
@@ -1160,13 +1196,13 @@ abstract class AppLocalizations {
   /// No description provided for @fixLocationOffWhy.
   ///
   /// In en, this message translates to:
-  /// **'Location is switched off on this phone. Please switch it on in the settings.'**
+  /// **'Location is switched off on this device. Please switch it on in the settings.'**
   String get fixLocationOffWhy;
 
   /// No description provided for @fixOfflineWhy.
   ///
   /// In en, this message translates to:
-  /// **'This phone is not connected to the internet right now. Please check mobile data or Wi-Fi. The app sends again by itself once it is connected.'**
+  /// **'This device is not connected to the internet right now. Please check mobile data or Wi-Fi. The app sends again by itself once it is connected.'**
   String get fixOfflineWhy;
 
   /// No description provided for @fixBackgroundWhy.
@@ -1178,7 +1214,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixSendFailedWhy.
   ///
   /// In en, this message translates to:
-  /// **'The last location did not get through. When the phone is online, the app tries again by itself.'**
+  /// **'The last location did not get through. When the device is online, the app tries again by itself.'**
   String get fixSendFailedWhy;
 
   /// No description provided for @allowRunningButton.
@@ -1304,7 +1340,7 @@ abstract class AppLocalizations {
   /// No description provided for @introPrivacyOnlyDrive.
   ///
   /// In en, this message translates to:
-  /// **'Your phone shares the bus location only during today\'s drive.'**
+  /// **'Your device shares the bus location only during today\'s drive.'**
   String get introPrivacyOnlyDrive;
 
   /// No description provided for @introPrivacyNotHome.
@@ -1322,7 +1358,7 @@ abstract class AppLocalizations {
   /// No description provided for @introConnectTitle.
   ///
   /// In en, this message translates to:
-  /// **'Connect this phone to your office'**
+  /// **'Connect this device to your office'**
   String get introConnectTitle;
 
   /// No description provided for @introNoCode.
@@ -1370,7 +1406,7 @@ abstract class AppLocalizations {
   /// No description provided for @introLocationOnWhy.
   ///
   /// In en, this message translates to:
-  /// **'Location is switched off on this phone. Riders can see the bus only when it is on.'**
+  /// **'Location is switched off on this device. Riders can see the bus only when it is on.'**
   String get introLocationOnWhy;
 
   /// No description provided for @introMotionTitle.
@@ -1424,7 +1460,7 @@ abstract class AppLocalizations {
   /// No description provided for @introPracticeBody.
   ///
   /// In en, this message translates to:
-  /// **'Before a drive, the app checks that your phone is ready. It looks like this. Nothing goes to the office now.'**
+  /// **'Before a drive, the app checks that your device is ready. It looks like this. Nothing goes to the office now.'**
   String get introPracticeBody;
 
   /// No description provided for @introPracticeLater.
@@ -1862,7 +1898,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupTitle.
   ///
   /// In en, this message translates to:
-  /// **'Set up this phone'**
+  /// **'Set up this device'**
   String get setupTitle;
 
   /// No description provided for @startTitle.
@@ -1886,13 +1922,13 @@ abstract class AppLocalizations {
   /// No description provided for @startSharedTitle.
   ///
   /// In en, this message translates to:
-  /// **'A phone for several drivers'**
+  /// **'A device for several drivers'**
   String get startSharedTitle;
 
   /// No description provided for @startSharedBody.
   ///
   /// In en, this message translates to:
-  /// **'A phone that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.'**
+  /// **'A device that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.'**
   String get startSharedBody;
 
   /// No description provided for @pickOperatorTitle.
@@ -1904,7 +1940,7 @@ abstract class AppLocalizations {
   /// No description provided for @pickOperatorBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account is registered with more than one operator. Choose the one to use on this phone. You can change it later with “Set up again”.'**
+  /// **'Your account is registered with more than one operator. Choose the one to use on this device. You can change it later with “Set up again”.'**
   String get pickOperatorBody;
 
   /// No description provided for @noOperatorTitle.
@@ -1976,7 +2012,7 @@ abstract class AppLocalizations {
   /// The Supabase publishable key (not secret).
   ///
   /// In en, this message translates to:
-  /// **'Access code for phones'**
+  /// **'Access code for devices'**
   String get setupSupabaseKey;
 
   /// Where the phone sends its positions (the engine), not the sign-in address.
@@ -1994,13 +2030,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupDedicatedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Phone that stays in one bus'**
+  /// **'Device that stays in one bus'**
   String get setupDedicatedTitle;
 
   /// No description provided for @setupDedicatedBody.
   ///
   /// In en, this message translates to:
-  /// **'For a phone that always stays in the same bus and shares its location without sign-in. You set it up with a code from your office.'**
+  /// **'For a device that always stays in the same bus and shares its location without sign-in. You set it up with a code from your office.'**
   String get setupDedicatedBody;
 
   /// No description provided for @setupDedicatedButton.
@@ -2012,25 +2048,25 @@ abstract class AppLocalizations {
   /// No description provided for @setupConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Set up this phone?'**
+  /// **'Set up this device?'**
   String get setupConfirmTitle;
 
   /// No description provided for @setupConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This phone will be used for {operator}.'**
+  /// **'This device will be used for {operator}.'**
   String setupConfirmBody(String operator);
 
   /// No description provided for @setupConfirmBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'This phone will be set up for the operator in the code.'**
+  /// **'This device will be set up for the operator in the code.'**
   String get setupConfirmBodyNoName;
 
   /// No description provided for @setupConfirmAddresses.
   ///
   /// In en, this message translates to:
-  /// **'This code connects to:\n{hosts}\nIf you do not know this address, do not set up the phone; check with your office.'**
+  /// **'This code connects to:\n{hosts}\nIf you do not know this address, do not set up the device; check with your office.'**
   String setupConfirmAddresses(String hosts);
 
   /// No description provided for @setupConfirmButton.
@@ -2042,7 +2078,7 @@ abstract class AppLocalizations {
   /// No description provided for @phonePersonal.
   ///
   /// In en, this message translates to:
-  /// **'Personal phone'**
+  /// **'Personal device'**
   String get phonePersonal;
 
   /// No description provided for @phonePersonalBody.
@@ -2054,7 +2090,7 @@ abstract class AppLocalizations {
   /// A phone kept in the depot that any driver picks up.
   ///
   /// In en, this message translates to:
-  /// **'Shared phone'**
+  /// **'Shared device'**
   String get phoneShelf;
 
   /// No description provided for @phoneShelfBody.
@@ -2066,7 +2102,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupErrNotSetupCode.
   ///
   /// In en, this message translates to:
-  /// **'This is not the phone setup code. Please scan the code from your office.'**
+  /// **'This is not the device setup code. Please scan the code from your office.'**
   String get setupErrNotSetupCode;
 
   /// No description provided for @setupErrNewerVersion.
@@ -2084,13 +2120,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupErrSecretKey.
   ///
   /// In en, this message translates to:
-  /// **'This code is not meant for phones. Please ask your office for the phone setup code.'**
+  /// **'This code is not meant for devices. Please ask your office for the device setup code.'**
   String get setupErrSecretKey;
 
   /// No description provided for @setupErrInsecure.
   ///
   /// In en, this message translates to:
-  /// **'This address cannot be used. Please ask your office for the phone setup code.'**
+  /// **'This address cannot be used. Please ask your office for the device setup code.'**
   String get setupErrInsecure;
 
   /// No description provided for @setupErrOtherService.
@@ -2114,7 +2150,7 @@ abstract class AppLocalizations {
   /// No description provided for @cameraPermissionDenied.
   ///
   /// In en, this message translates to:
-  /// **'Camera access is off. Allow it in the phone\'s settings to scan the code.'**
+  /// **'Camera access is off. Allow it in the device\'s settings to scan the code.'**
   String get cameraPermissionDenied;
 
   /// No description provided for @cameraUnavailable.
@@ -2122,6 +2158,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The camera cannot be used right now. You can enter the values by hand instead.'**
   String get cameraUnavailable;
+
+  /// No description provided for @cameraBesideApp.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera does not work while another app is open beside Crew. Show Crew on the whole screen to use it.'**
+  String get cameraBesideApp;
 
   /// No description provided for @codePasteHint.
   ///
@@ -2372,7 +2414,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinBody.
   ///
   /// In en, this message translates to:
-  /// **'Ride along with a driver as an assistant. This phone does not share the location.'**
+  /// **'Ride along with a driver as an assistant. This device does not share the location.'**
   String get joinBody;
 
   /// No description provided for @joinButton.
@@ -2390,7 +2432,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinScanHint.
   ///
   /// In en, this message translates to:
-  /// **'On the driver\'s phone, open “Add an assistant” and scan the code shown there.'**
+  /// **'On the driver\'s device, open “Add an assistant” and scan the code shown there.'**
   String get joinScanHint;
 
   /// No description provided for @joinNotJoinCode.
@@ -2420,7 +2462,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinMissing.
   ///
   /// In en, this message translates to:
-  /// **'Your bus is not here? Pull down to update the list, or scan the code on the driver\'s phone.'**
+  /// **'Your bus is not here? Pull down to update the list, or scan the code on the driver\'s device.'**
   String get joinMissing;
 
   /// No description provided for @joinConfirmTitle.
@@ -2450,13 +2492,13 @@ abstract class AppLocalizations {
   /// No description provided for @joinNeedsCode.
   ///
   /// In en, this message translates to:
-  /// **'To join this bus, please scan the code on the driver\'s phone.'**
+  /// **'To join this bus, please scan the code on the driver\'s device.'**
   String get joinNeedsCode;
 
   /// No description provided for @permissionsNeededForShift.
   ///
   /// In en, this message translates to:
-  /// **'To start, please allow this phone to use its location.'**
+  /// **'To start, please allow this device to use its location.'**
   String get permissionsNeededForShift;
 
   /// No description provided for @takeoverTitle.
@@ -2474,7 +2516,7 @@ abstract class AppLocalizations {
   /// No description provided for @takeoverPhoneBody.
   ///
   /// In en, this message translates to:
-  /// **'{driver} is still using this phone for {vehicle}, since {time}. End that and start yours?'**
+  /// **'{driver} is still using this device for {vehicle}, since {time}. End that and start yours?'**
   String takeoverPhoneBody(String vehicle, String driver, String time);
 
   /// No description provided for @takeoverButton.
@@ -2612,7 +2654,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoDenied.
   ///
   /// In en, this message translates to:
-  /// **'The app may not use the camera. You can allow it in the phone\'s settings. You can also send the check without a photo.'**
+  /// **'The app may not use the camera. You can allow it in the device\'s settings. You can also send the check without a photo.'**
   String get photoDenied;
 
   /// No description provided for @photoUnavailable.
@@ -2624,7 +2666,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoSettings.
   ///
   /// In en, this message translates to:
-  /// **'Open the phone\'s settings'**
+  /// **'Open the device\'s settings'**
   String get photoSettings;
 
   /// No description provided for @photoBack.
@@ -2702,8 +2744,14 @@ abstract class AppLocalizations {
   /// No description provided for @shiftTrackingOn.
   ///
   /// In en, this message translates to:
-  /// **'This phone shares the bus location.'**
+  /// **'This device shares the bus location.'**
   String get shiftTrackingOn;
+
+  /// No description provided for @shiftTrackingRough.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus location is only rough right now, so riders may not see the bus exactly where it is. The drive goes on as usual.'**
+  String get shiftTrackingRough;
 
   /// No description provided for @shiftTrackingFailed.
   ///
@@ -2726,13 +2774,13 @@ abstract class AppLocalizations {
   /// No description provided for @shiftTrackedByOtherPhone.
   ///
   /// In en, this message translates to:
-  /// **'The driver\'s phone shares the bus location.'**
+  /// **'The driver\'s device shares the bus location.'**
   String get shiftTrackedByOtherPhone;
 
   /// No description provided for @shiftNoTracking.
   ///
   /// In en, this message translates to:
-  /// **'This bus shares its location with its own device. This phone does not.'**
+  /// **'This bus sends its location by itself. This device does not share it.'**
   String get shiftNoTracking;
 
   /// No description provided for @beforeTripButton.
@@ -2768,7 +2816,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinCodeBody.
   ///
   /// In en, this message translates to:
-  /// **'Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.'**
+  /// **'Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their device doesn\'t share the bus location.'**
   String get joinCodeBody;
 
   /// No description provided for @assistantsTitle.
@@ -2840,7 +2888,7 @@ abstract class AppLocalizations {
   /// No description provided for @endShiftConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'The end-of-drive check comes next. Then this phone stops sharing the location.'**
+  /// **'The end-of-drive check comes next. Then this device stops sharing the location.'**
   String get endShiftConfirmBody;
 
   /// No description provided for @leaveShiftConfirmTitle.
@@ -2858,25 +2906,25 @@ abstract class AppLocalizations {
   /// No description provided for @shiftEndedAutomatically.
   ///
   /// In en, this message translates to:
-  /// **'Your drive with {vehicle} ended automatically at {time}. This phone no longer shares the location.'**
+  /// **'Your drive with {vehicle} ended automatically at {time}. This device no longer shares the location.'**
   String shiftEndedAutomatically(String vehicle, String time);
 
   /// No description provided for @shiftEndedTakeover.
   ///
   /// In en, this message translates to:
-  /// **'Your drive with {vehicle} was taken over at {time}. This phone no longer shares the location.'**
+  /// **'Your drive with {vehicle} was taken over at {time}. This device no longer shares the location.'**
   String shiftEndedTakeover(String vehicle, String time);
 
   /// No description provided for @shiftEndedElsewhere.
   ///
   /// In en, this message translates to:
-  /// **'Your drive with {vehicle} was ended at {time}. This phone no longer shares the location.'**
+  /// **'Your drive with {vehicle} was ended at {time}. This device no longer shares the location.'**
   String shiftEndedElsewhere(String vehicle, String time);
 
   /// No description provided for @errNetwork.
   ///
   /// In en, this message translates to:
-  /// **'No connection right now. Please check the phone\'s signal and try again.'**
+  /// **'No connection right now. Please check the device\'s signal and try again.'**
   String get errNetwork;
 
   /// No description provided for @errInvalidCode.
@@ -2936,7 +2984,7 @@ abstract class AppLocalizations {
   /// No description provided for @errDeviceRefused.
   ///
   /// In en, this message translates to:
-  /// **'This phone cannot be used for this vehicle yet. Please ask your office.'**
+  /// **'This device cannot be used for this vehicle yet. Please ask your office.'**
   String get errDeviceRefused;
 
   /// No description provided for @joinCodeOld.
@@ -3110,13 +3158,13 @@ abstract class AppLocalizations {
   /// No description provided for @setUpAgainConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Set up this phone again?'**
+  /// **'Set up this device again?'**
   String get setUpAgainConfirmTitle;
 
   /// No description provided for @setUpAgainConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This phone stops sharing the location until it is set up again.'**
+  /// **'This device stops sharing the location until it is set up again.'**
   String get setUpAgainConfirmBody;
 
   /// No description provided for @notStaffBodyNoName.
@@ -3128,7 +3176,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixedErrShiftCode.
   ///
   /// In en, this message translates to:
-  /// **'This code is for phones where staff sign in. Scan the code of this bus instead.'**
+  /// **'This code is for devices where staff sign in. Scan the code of this bus instead.'**
   String get fixedErrShiftCode;
 
   /// No description provided for @fixedScanTitle.
@@ -3146,13 +3194,13 @@ abstract class AppLocalizations {
   /// No description provided for @fixedShiftCodeTitle.
   ///
   /// In en, this message translates to:
-  /// **'This code is for phones where staff sign in'**
+  /// **'This code is for devices where staff sign in'**
   String get fixedShiftCodeTitle;
 
   /// No description provided for @fixedShiftCodeBody.
   ///
   /// In en, this message translates to:
-  /// **'For a phone that stays in one bus, open Vehicles in Buspilot Office and press the QR code button of that bus. Then scan the code that appears.'**
+  /// **'For a device that stays in one bus, open Vehicles in Buspilot Office and press the QR code button of that bus. Then scan the code that appears.'**
   String get fixedShiftCodeBody;
 
   /// No description provided for @fixedShiftCodeUseSignIn.
@@ -3164,13 +3212,13 @@ abstract class AppLocalizations {
   /// No description provided for @fixedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Phone that stays in one bus'**
+  /// **'Device that stays in one bus'**
   String get fixedTitle;
 
   /// No description provided for @fixedIntro.
   ///
   /// In en, this message translates to:
-  /// **'This phone always stays in the same bus. It shares the bus location without anyone signing in.'**
+  /// **'This device always stays in the same bus. It shares the bus location without anyone signing in.'**
   String get fixedIntro;
 
   /// No description provided for @fixedHowTo.
@@ -3212,13 +3260,13 @@ abstract class AppLocalizations {
   /// No description provided for @fixedDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'This phone is now the phone of {vehicle}.'**
+  /// **'This device is now set up for {vehicle}.'**
   String fixedDoneBody(String vehicle);
 
   /// No description provided for @fixedDoneBodyNoName.
   ///
   /// In en, this message translates to:
-  /// **'This phone is now the phone of the bus.'**
+  /// **'This device is now set up for the bus.'**
   String get fixedDoneBodyNoName;
 
   /// No description provided for @fixedDoneNext.
@@ -3230,7 +3278,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixedThisPhone.
   ///
   /// In en, this message translates to:
-  /// **'This is the phone of {vehicle}'**
+  /// **'This is the device of {vehicle}'**
   String fixedThisPhone(String vehicle);
 
   /// No description provided for @fixedMissingTitle.
@@ -3308,7 +3356,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkTitle.
   ///
   /// In en, this message translates to:
-  /// **'Phone check'**
+  /// **'Device check'**
   String get checkTitle;
 
   /// No description provided for @checkLocation.
@@ -3374,7 +3422,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkFixBatteryLow.
   ///
   /// In en, this message translates to:
-  /// **'Charge the phone.'**
+  /// **'Charge the device.'**
   String get checkFixBatteryLow;
 
   /// No description provided for @checkFixBatteryBackground.
@@ -3488,7 +3536,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkRowTitle.
   ///
   /// In en, this message translates to:
-  /// **'Phone check'**
+  /// **'Device check'**
   String get checkRowTitle;
 
   /// No description provided for @checkRowOk.
@@ -3638,7 +3686,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkInKeptOnly.
   ///
   /// In en, this message translates to:
-  /// **'No connection right now. This is what was last loaded on this phone.'**
+  /// **'No connection right now. This is what was last loaded on this device.'**
   String get checkInKeptOnly;
 
   /// No description provided for @errStartNotSent.
@@ -3650,19 +3698,19 @@ abstract class AppLocalizations {
   /// No description provided for @checkInKept.
   ///
   /// In en, this message translates to:
-  /// **'No connection right now. This is what was last loaded on this phone. You can start driving as usual; it will be sent when there is signal.'**
+  /// **'No connection right now. This is what was last loaded on this device. You can start driving as usual; it will be sent when there is signal.'**
   String get checkInKept;
 
   /// No description provided for @checkInNotLoaded.
   ///
   /// In en, this message translates to:
-  /// **'No connection right now. Your buses are not on this phone yet. They appear here once there is signal.'**
+  /// **'No connection right now. Your buses are not on this device yet. They appear here once there is signal.'**
   String get checkInNotLoaded;
 
   /// No description provided for @startNeedsSignal.
   ///
   /// In en, this message translates to:
-  /// **'No connection right now. The checks for this bus are not on this phone yet. The drive can start once there is signal.'**
+  /// **'No connection right now. The checks for this bus are not on this device yet. The drive can start once there is signal.'**
   String get startNeedsSignal;
 
   /// No description provided for @shiftStartWaiting.
@@ -3674,7 +3722,7 @@ abstract class AppLocalizations {
   /// No description provided for @shiftStartRefused.
   ///
   /// In en, this message translates to:
-  /// **'The office needs to look at the record of one of your drives. It is kept on this phone. Please mention it to the office after the drive.'**
+  /// **'The office needs to look at the record of one of your drives. It is kept on this device. Please mention it to the office after the drive.'**
   String get shiftStartRefused;
 
   /// No description provided for @shiftStartUndelivered.
@@ -3704,7 +3752,7 @@ abstract class AppLocalizations {
   /// No description provided for @checklistFailedQueuedNote.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone. Some answers need a look from the office; they will see them once there is signal.'**
+  /// **'Saved on this device. Some answers need a look from the office; they will see them once there is signal.'**
   String get checklistFailedQueuedNote;
 
   /// No description provided for @positionsKept.
@@ -3746,7 +3794,7 @@ abstract class AppLocalizations {
   /// No description provided for @errOtherPersonsShift.
   ///
   /// In en, this message translates to:
-  /// **'Someone else\'s drive is still open on this phone. Go back to the drive and end it, then you can sign in.'**
+  /// **'Someone else\'s drive is still open on this device. Go back to the drive and end it, then you can sign in.'**
   String get errOtherPersonsShift;
 
   /// No description provided for @signInBackToDrive.
@@ -3764,13 +3812,13 @@ abstract class AppLocalizations {
   /// No description provided for @signInEndWaits.
   ///
   /// In en, this message translates to:
-  /// **'The end of a drive is saved on this phone. It goes to the office when the same person signs in.'**
+  /// **'The end of a drive is saved on this device. It goes to the office when the same person signs in.'**
   String get signInEndWaits;
 
   /// No description provided for @roadOfflineFollowing.
   ///
   /// In en, this message translates to:
-  /// **'No connection. The next stop is shown from this phone\'s location.'**
+  /// **'No connection. The next stop is shown from this device\'s location.'**
   String get roadOfflineFollowing;
 
   /// No description provided for @roadOfflineKept.
@@ -3830,7 +3878,7 @@ abstract class AppLocalizations {
   /// No description provided for @roadDashOpenCheck.
   ///
   /// In en, this message translates to:
-  /// **'Open the phone check'**
+  /// **'Open the device check'**
   String get roadDashOpenCheck;
 
   /// No description provided for @roadDashRidersUnknown.
@@ -4010,7 +4058,7 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsNeededForChange.
   ///
   /// In en, this message translates to:
-  /// **'To share this bus\'s location, the phone needs the location permission. The drive goes on as it was.'**
+  /// **'To share this bus\'s location, the device needs the location permission. The drive goes on as it was.'**
   String get permissionsNeededForChange;
 
   /// No description provided for @changeBlockedBody.
@@ -4094,7 +4142,7 @@ abstract class AppLocalizations {
   /// Shown on a booking card when today's bookings could not be read (for example no connection).
   ///
   /// In en, this message translates to:
-  /// **'Last loaded on this phone; it may have changed since.'**
+  /// **'Last loaded on this device; it may have changed since.'**
   String get bookingKept;
 
   /// The booked vehicle is not one the person may start a drive on.
@@ -4496,7 +4544,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLockedNote.
   ///
   /// In en, this message translates to:
-  /// **'The office sets where this phone sends positions, and its ID. Only the end of the ID is shown; the token is hidden.'**
+  /// **'The office sets where this device sends positions, and its ID. Only the end of the ID is shown; the token is hidden.'**
   String get settingsLockedNote;
 
   /// No description provided for @settingsUnlockLongPress.
@@ -4688,7 +4736,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardPhoneNotRegistered.
   ///
   /// In en, this message translates to:
-  /// **'Cards don\'t work on this phone. Please sign in with email.'**
+  /// **'Cards don\'t work on this device. Please sign in with email.'**
   String get cardPhoneNotRegistered;
 
   /// No description provided for @changePinMenu.
@@ -4718,7 +4766,7 @@ abstract class AppLocalizations {
   /// No description provided for @pinChangeDone.
   ///
   /// In en, this message translates to:
-  /// **'Your PIN is changed. From now on, sign in with the new one. If you were signed in with your card on another phone, you are signed out there.'**
+  /// **'Your PIN is changed. From now on, sign in with the new one. If you were signed in with your card on another device, you are signed out there.'**
   String get pinChangeDone;
 
   /// No description provided for @pinChangeNoSignal.
@@ -4742,7 +4790,7 @@ abstract class AppLocalizations {
   /// No description provided for @pinChangePhoneNotRegistered.
   ///
   /// In en, this message translates to:
-  /// **'Cards don\'t work on this phone. Please ask your office.'**
+  /// **'Cards don\'t work on this device. Please ask your office.'**
   String get pinChangePhoneNotRegistered;
 
   /// No description provided for @signedOutIdle.
@@ -4754,13 +4802,13 @@ abstract class AppLocalizations {
   /// No description provided for @sharedPhoneRegistering.
   ///
   /// In en, this message translates to:
-  /// **'Registering this phone…'**
+  /// **'Registering this device…'**
   String get sharedPhoneRegistering;
 
   /// No description provided for @sharedPhoneRegistered.
   ///
   /// In en, this message translates to:
-  /// **'This phone is registered as “{name}”.'**
+  /// **'This device is registered as “{name}”.'**
   String sharedPhoneRegistered(String name);
 
   /// No description provided for @sharedPhoneCodeEnded.
@@ -4772,13 +4820,13 @@ abstract class AppLocalizations {
   /// No description provided for @sharedPhoneNewCodeNeeded.
   ///
   /// In en, this message translates to:
-  /// **'To use staff cards on this phone after that, you need a new QR code from your office.'**
+  /// **'To use staff cards on this device after that, you need a new QR code from your office.'**
   String get sharedPhoneNewCodeNeeded;
 
   /// No description provided for @personalPhoneConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Change to a personal phone?'**
+  /// **'Change to a personal device?'**
   String get personalPhoneConfirmTitle;
 
   /// No description provided for @personalPhoneConfirmButton.
@@ -4946,7 +4994,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushKindsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Notifications on your phone'**
+  /// **'Notifications on your device'**
   String get pushKindsTitle;
 
   /// No description provided for @pushKindReminder.
@@ -4964,7 +5012,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushKindsHint.
   ///
   /// In en, this message translates to:
-  /// **'Notices from the office always come. This choice is yours, on every phone you sign in on; the office does not see it.'**
+  /// **'Notices from the office always come. This choice is yours, on every device you sign in on; the office does not see it.'**
   String get pushKindsHint;
 
   /// No description provided for @noteTitle.
@@ -5012,7 +5060,7 @@ abstract class AppLocalizations {
   /// No description provided for @noteWaits.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone. It is sent once there is signal.'**
+  /// **'Saved on this device. It is sent once there is signal.'**
   String get noteWaits;
 
   /// No description provided for @noteWaitingTag.
@@ -5024,7 +5072,7 @@ abstract class AppLocalizations {
   /// No description provided for @noteWaitingLater.
   ///
   /// In en, this message translates to:
-  /// **'A note to the office is still on this phone. It is sent once there is signal; there is nothing to do.'**
+  /// **'A note to the office is still on this device. It is sent once there is signal; there is nothing to do.'**
   String get noteWaitingLater;
 
   /// No description provided for @noteUndelivered.
@@ -5180,7 +5228,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInNoteWaits.
   ///
   /// In en, this message translates to:
-  /// **'A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days.'**
+  /// **'A note to the office is saved on this device. It goes to the office when the same person signs in within 7 days.'**
   String get signInNoteWaits;
 
   /// No description provided for @recordRow.
@@ -5258,7 +5306,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordHowSignal.
   ///
   /// In en, this message translates to:
-  /// **'Without signal, this phone keeps the way and sends it later.'**
+  /// **'Without signal, this device keeps the way and sends it later.'**
   String get recordHowSignal;
 
   /// No description provided for @recordStart.

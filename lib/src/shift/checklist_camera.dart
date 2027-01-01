@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../device/ios_window.dart';
+import '../device/iphone.dart';
 import '../l10n/l10n.dart';
 import '../ui/theme.dart';
 import 'checklist_photo.dart';
@@ -61,6 +63,7 @@ class _ChecklistCameraScreenState extends State<ChecklistCameraScreen> with Widg
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _turnAgain?.cancel();
     unawaited(_camera?.dispose());
     super.dispose();
   }
@@ -103,7 +106,9 @@ class _ChecklistCameraScreenState extends State<ChecklistCameraScreen> with Widg
       if (back == null) throw CameraException('none', null);
       c = CameraController(back, ResolutionPreset.veryHigh, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
       await c.initialize();
+      await _turnWithApp(c);
       if (!mounted) return unawaited(c.dispose());
+      _followTurns(c);
       setState(() {
         _camera = c;
         _problem = null;
@@ -120,9 +125,51 @@ class _ChecklistCameraScreenState extends State<ChecklistCameraScreen> with Widg
     }
   }
 
+  /// On an iPhone or iPad the picture follows the app, not the way the device
+  /// is held: lying flat or with rotation locked, these differ
+  /// (vehicle-app#303).
+  Future<void> _turnWithApp(CameraController c) async {
+    final shown = await IosWindow.orientation();
+    if (shown == null || c.value.lockedCaptureOrientation == shown) return;
+    try {
+      await c.lockCaptureOrientation(shown);
+    } on Object catch (e) {
+      // Also when the camera was let go meanwhile.
+      debugPrint('Checklist camera: not turned: $e');
+    }
+  }
+
+  /// From one landscape to the other the screen keeps its size, so
+  /// [didChangeMetrics] may not come; the camera tells that the device turned.
+  void _followTurns(CameraController c) {
+    var held = c.value.deviceOrientation;
+    c.addListener(() {
+      if (c.value.deviceOrientation == held) return;
+      held = c.value.deviceOrientation;
+      didChangeMetrics();
+    });
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!onIphone || !mounted) return;
+    _turnNow();
+    // Once more when the turn is over.
+    _turnAgain?.cancel();
+    _turnAgain = Timer(const Duration(milliseconds: 600), _turnNow);
+  }
+
+  Timer? _turnAgain;
+
+  void _turnNow() {
+    final c = _camera;
+    if (c != null && !_taking) unawaited(_turnWithApp(c));
+  }
+
   Future<void> _take() async {
     final c = _camera;
-    if (c == null || _taking) return;
+    // Taken away by iOS: the screen says why, and no picture would come.
+    if (c == null || _taking || IosWindow.cameraBlocked.value) return;
     setState(() => _taking = true);
     Uint8List? photo;
     try {
@@ -177,7 +224,9 @@ class _ChecklistCameraScreenState extends State<ChecklistCameraScreen> with Widg
         Expanded(
           child: ColoredBox(
             color: Colors.black,
-            child: Center(child: c == null || _taking ? const CircularProgressIndicator() : CameraPreview(c)),
+            child: CameraBlockedNotice(
+              child: Center(child: c == null || _taking ? const CircularProgressIndicator() : CameraPreview(c)),
+            ),
           ),
         ),
         Padding(

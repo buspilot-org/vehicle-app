@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:traccar_client_sdk/traccar_client_sdk.dart' as sdk;
 
 import '../config/tracking_config.dart';
+import '../device/iphone.dart';
 import '../l10n/l10n.dart';
 
 /// Text of the persistent notification. The SDK's service and our own
@@ -42,26 +43,33 @@ const recordingIntervalSeconds = 2;
 /// [recordingIntervalSeconds] (a distance filter would switch it off), and
 /// GPS does not pause while the bus stands: it resumes only 100 m further
 /// on, and the line would have a gap there.
-sdk.Config toTraccarConfig(TrackingConfig c, {bool recording = false}) => sdk.Config(
-  serverUrl: c.serverUrl.trim(),
-  deviceId: c.deviceId,
-  location: sdk.LocationConfig(
-    accuracy: switch (recording ? TrackingAccuracy.high : c.accuracy) {
-      TrackingAccuracy.highest => sdk.Accuracy.highest,
-      TrackingAccuracy.high => sdk.Accuracy.high,
-      TrackingAccuracy.medium => sdk.Accuracy.medium,
-      TrackingAccuracy.low => sdk.Accuracy.low,
-    },
-    distanceMeters: recording ? 0 : c.distanceFilterMeters,
-    intervalSeconds: recording ? math.min(recordingIntervalSeconds, c.intervalSeconds) : c.intervalSeconds,
-    angleDegrees: 0,
-    stopDetection: c.stopDetection && !recording,
-    stopTimeoutSeconds: c.stopTimeoutSeconds,
-    stationaryRadiusMeters: stationaryRadiusMeters,
-    heartbeatIntervalSeconds: c.stopDetection && !recording ? c.heartbeatSeconds : 0,
-  ),
-  wakeLock: true,
-  buffer: true,
-  preferPlatformProviders: false,
-  notification: sdk.NotificationConfig(text: trackingNotificationText),
-);
+///
+/// On an iPhone GPS does not pause either (trial, vehicle-app#297): the SDK
+/// then stops all positions, iOS suspends the app, and only leaving the
+/// circle around the bus wakes it, if location is allowed "always".
+sdk.Config toTraccarConfig(TrackingConfig c, {bool recording = false}) {
+  final pauses = c.stopDetection && !recording && !onIphone;
+  return sdk.Config(
+    serverUrl: c.serverUrl.trim(),
+    deviceId: c.deviceId,
+    location: sdk.LocationConfig(
+      accuracy: switch (recording ? TrackingAccuracy.high : c.accuracy) {
+        TrackingAccuracy.highest => sdk.Accuracy.highest,
+        TrackingAccuracy.high => sdk.Accuracy.high,
+        TrackingAccuracy.medium => sdk.Accuracy.medium,
+        TrackingAccuracy.low => sdk.Accuracy.low,
+      },
+      distanceMeters: recording ? 0 : c.distanceFilterMeters,
+      intervalSeconds: recording ? math.min(recordingIntervalSeconds, c.intervalSeconds) : c.intervalSeconds,
+      angleDegrees: 0,
+      stopDetection: pauses,
+      stopTimeoutSeconds: c.stopTimeoutSeconds,
+      stationaryRadiusMeters: stationaryRadiusMeters,
+      heartbeatIntervalSeconds: pauses ? c.heartbeatSeconds : 0,
+    ),
+    wakeLock: true,
+    buffer: true,
+    preferPlatformProviders: false,
+    notification: sdk.NotificationConfig(text: trackingNotificationText),
+  );
+}

@@ -583,7 +583,7 @@ void main() {
       final c = (await tester.runAsync(offlineAtStop2))!;
       await tester.pumpWidget(localizedApp(OnRoadScreen(controller: c), branded: true));
       await tester.pump();
-      expect(find.textContaining("The next stop is shown from this phone's location"), findsOneWidget);
+      expect(find.textContaining("The next stop is shown from this device's location"), findsOneWidget);
       expect(find.textContaining('Stop 2'), findsWidgets);
     });
   });

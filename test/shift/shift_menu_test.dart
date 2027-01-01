@@ -133,7 +133,7 @@ void main() {
         '—',
         'Settings',
         'Device status',
-        'Shared phone',
+        'Shared device',
         '—',
         'Your name',
         'Sign out',
@@ -170,7 +170,7 @@ void main() {
         '—',
         'Settings',
         'Device status',
-        'Shared phone',
+        'Shared device',
         '—',
         'Sign in for app review',
         'Set up again',
@@ -196,7 +196,7 @@ void main() {
       'Licences': Icons.info_outline,
       'Settings': Icons.settings,
       'Device status': Icons.battery_std,
-      'Shared phone': Icons.people,
+      'Shared device': Icons.people,
       'Your name': Icons.badge_outlined,
       'Sign out': Icons.logout,
       'Set up again': Icons.restart_alt,
@@ -216,7 +216,7 @@ void main() {
     for (final item in items) {
       expect(item.size!.height, greaterThanOrEqualTo(tapTarget));
     }
-    for (final label in ['How it works', 'Shared phone', 'Set up again']) {
+    for (final label in ['How it works', 'Shared device', 'Set up again']) {
       final item = find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is PopupMenuItem));
       expect(tester.getSize(item).height, greaterThanOrEqualTo(tapTarget));
     }
@@ -367,8 +367,8 @@ void main() {
                 .first,
           )
           .dx;
-      expect(iconLeft('Shared phone'), iconLeft('Settings'));
-      expect(tester.getTopLeft(find.text('Shared phone')).dx, tester.getTopLeft(find.text('Settings')).dx);
+      expect(iconLeft('Shared device'), iconLeft('Settings'));
+      expect(tester.getTopLeft(find.text('Shared device')).dx, tester.getTopLeft(find.text('Settings')).dx);
       expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
       expect(find.byIcon(Icons.check_box), findsNothing);
       expect(find.byWidgetPredicate((w) => w is CheckedPopupMenuItem), findsNothing);
@@ -380,9 +380,9 @@ void main() {
       await openMenu(tester);
       expect(find.byIcon(Icons.check_box), findsOneWidget);
       expect(
-        tester.getSemantics(find.text('Shared phone')),
+        tester.getSemantics(find.text('Shared device')),
         matchesSemantics(
-          label: 'Shared phone',
+          label: 'Shared device',
           isButton: true,
           hasCheckedState: true,
           isChecked: true,
@@ -399,12 +399,12 @@ void main() {
     testWidgets('tapping it switches as before', (tester) async {
       await pumpHome(tester);
       await openMenu(tester);
-      await tester.tap(find.text('Shared phone'));
+      await tester.tap(find.text('Shared device'));
       await tester.pumpAndSettle();
       expect(called, ['phone shelf']);
       await openMenu(tester);
       expect(find.byIcon(Icons.check_box), findsOneWidget);
-      await tester.tap(find.text('Shared phone'));
+      await tester.tap(find.text('Shared device'));
       await tester.pumpAndSettle();
       expect(called, ['phone shelf', 'phone personal']);
     });

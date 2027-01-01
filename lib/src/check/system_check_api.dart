@@ -194,7 +194,7 @@ class DevicePhoneChecks implements PhoneChecks {
     final p = await permissions.check();
     final battery = await _device.readBattery().catchError((Object _) => null);
     return PhoneStatus(
-      locationOk: p.locationServiceOn && p.locationWhileInUse && p.locationAlwaysGranted,
+      locationOk: p.locationServiceOn && p.locationEnough,
       backgroundOk: p.batteryOptimizationOff,
       batteryLevel: battery?.level,
       charging: battery?.isPlugged ?? false,

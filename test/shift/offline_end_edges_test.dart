@@ -426,7 +426,7 @@ void main() {
     await tester.tap(findWidgetWithText(FilledButton, 'Send'));
     await tester.pumpAndSettle();
     expect(
-      findText('Saved on this phone. Some answers need a look from the office; they will see them once there is signal.'),
+      findText('Saved on this device. Some answers need a look from the office; they will see them once there is signal.'),
       findsOneWidget,
     );
     await tester.tap(findText('OK'));

@@ -217,7 +217,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.changeCalls.single.deviceId, isNull);
       expect(tracking.running, isFalse);
-      expect(findText('This bus shares its location with its own device. This phone does not.'), findsOneWidget);
+      expect(findText('This bus sends its location by itself. This device does not share it.'), findsOneWidget);
     });
 
     testWidgets('from a bus with its own tracker to one without: this phone starts sharing', (tester) async {

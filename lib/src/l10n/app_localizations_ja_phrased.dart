@@ -438,6 +438,24 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get stepNearbyText => _p(super.stepNearbyText);
 
   @override
+  String get iphoneStepLocationOnText => _p(super.iphoneStepLocationOnText);
+
+  @override
+  String get iphoneFixLocationWhy => _p(super.iphoneFixLocationWhy);
+
+  @override
+  String get iphoneStepLocationText => _p(super.iphoneStepLocationText);
+
+  @override
+  String get iphoneStepAlwaysTitle => _p(super.iphoneStepAlwaysTitle);
+
+  @override
+  String get iphoneStepAlwaysText => _p(super.iphoneStepAlwaysText);
+
+  @override
+  String get iphoneStepsNeeded => _p(super.iphoneStepsNeeded);
+
+  @override
   String get stepsNeeded => _p(super.stepsNeeded);
 
   @override
@@ -1026,6 +1044,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
   String get cameraUnavailable => _p(super.cameraUnavailable);
 
   @override
+  String get cameraBesideApp => _p(super.cameraBesideApp);
+
+  @override
   String get codePasteHint => _p(super.codePasteHint);
 
   @override
@@ -1315,6 +1336,9 @@ class AppLocalizationsJaPhrased extends AppLocalizationsJa {
 
   @override
   String get shiftTrackingOn => _p(super.shiftTrackingOn);
+
+  @override
+  String get shiftTrackingRough => _p(super.shiftTrackingRough);
 
   @override
   String get shiftTrackingFailed => _p(super.shiftTrackingFailed);

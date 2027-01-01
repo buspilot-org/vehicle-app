@@ -54,12 +54,12 @@ void main() {
   testWidgets('opened without signal: check, start, a calm line; it goes away once sent', (tester) async {
     final c = await reopenOffline(tester);
     expect(find.byKey(const Key('check-in-kept')), findsOneWidget);
-    expect(findTextContaining('Please check the phone'), findsNothing, reason: 'nothing for the driver to fix');
+    expect(findTextContaining('Please check the device'), findsNothing, reason: 'nothing for the driver to fix');
     await tap(tester, 'Start the drive on Bus 2');
     await tap(tester, "Yes, that's right");
     expect(find.byKey(const Key('start-waiting')), findsOneWidget);
     expect(findText('Your drive has started. It will be sent when there is signal.'), findsOneWidget);
-    expect(findText('This phone shares the bus location.'), findsOneWidget);
+    expect(findText('This device shares the bus location.'), findsOneWidget);
     expect(find.byIcon(Icons.qr_code), findsNothing, reason: 'nobody can join yet');
     api.offline = false;
     await c.sendWaiting();
@@ -151,7 +151,7 @@ void main() {
   testWidgets('never loaded with signal: says so calmly, nothing to start', (tester) async {
     api.offline = true;
     await pumpHome(tester);
-    expect(findTextContaining('Your buses are not on this phone yet'), findsOneWidget);
+    expect(findTextContaining('Your buses are not on this device yet'), findsOneWidget);
     expect(findText('Start the drive on Bus 2'), findsNothing);
   });
 

@@ -8,7 +8,7 @@ import 'update_required_screen.dart';
 /// screen waits. While the shift state is still loading it may be one, too.
 /// Positions that still go out (a lost session, offline at start) count as a
 /// running shift.
-bool shiftMayBeRunning(ShiftController c) => c.phase == ShiftPhase.loading || c.phase == ShiftPhase.inShift || c.shift != null || c.tracking.running;
+bool shiftMayBeRunning(ShiftController c) => c.phase == ShiftPhase.loading || c.phase == ShiftPhase.inShift || c.shift != null || c.tracking.active;
 
 /// Shows [UpdateRequiredScreen] instead of [child] when this build is below
 /// the server's minimum (vehicle-app#101), but never during a running shift:

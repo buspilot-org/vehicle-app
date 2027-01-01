@@ -50,10 +50,17 @@ class _FakeCamera extends CameraPlatform {
   Stream<CameraClosingEvent> onCameraClosing(int cameraId) => const Stream.empty();
 
   @override
-  Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() => const Stream.empty();
+  Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() => held.stream;
+
+  final held = StreamController<DeviceOrientationChangedEvent>.broadcast();
 
   @override
   Future<void> initializeCamera(int cameraId, {ImageFormatGroup imageFormatGroup = ImageFormatGroup.unknown}) async {}
+
+  final turned = <DeviceOrientation>[];
+
+  @override
+  Future<void> lockCaptureOrientation(int cameraId, DeviceOrientation orientation) async => turned.add(orientation);
 
   @override
   Widget buildPreview(int cameraId) => const SizedBox.expand();
@@ -94,7 +101,7 @@ void main() {
   }
 
   for (final (code, text, button) in [
-    ('CameraAccessDenied', 'may not use the camera', 'Open the phone\'s settings'),
+    ('CameraAccessDenied', 'may not use the camera', 'Open the device\'s settings'),
     ('cameraNotFound', 'cannot be used right now', 'Try again'),
   ]) {
     testWidgets('$code: the check can be sent all the same', (tester) async {
@@ -136,6 +143,66 @@ void main() {
     // Away: the camera is let go, and opened again after it.
     await leaveAndReturn();
     expect((camera.opened, camera.closed), (2, 1));
+  });
+
+  testWidgets('on an iPad the picture is turned as the app is, and a camera taken away is explained', (tester) async {
+    const window = MethodChannel('org.buspilot.vehicle/window');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var shown = 'landscapeRight';
+    messenger.setMockMethodCallHandler(window, (call) async => call.method == 'orientation' ? shown : 0.0);
+    addTearDown(() => messenger.setMockMethodCallHandler(window, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final camera = _FakeCamera();
+    await open(tester, camera);
+    expect(camera.turned, [DeviceOrientation.landscapeRight]);
+
+    shown = 'portraitUp';
+    tester.view.physicalSize = const Size(1600, 2400);
+    addTearDown(tester.view.reset);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(camera.turned, [DeviceOrientation.landscapeRight, DeviceOrientation.portraitUp]);
+
+    // Half a turn: the screen keeps its size.
+    shown = 'landscapeLeft';
+    camera.held.add(const DeviceOrientationChangedEvent(DeviceOrientation.landscapeLeft));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(camera.turned.last, DeviceOrientation.landscapeLeft);
+
+    Future<void> blocked(bool on) async {
+      await messenger.handlePlatformMessage(window.name, window.codec.encodeMethodCall(MethodCall('cameraBlocked', on)), (_) {});
+      await tester.pump();
+    }
+
+    expect(find.byKey(const Key('camera-blocked')), findsNothing);
+    await blocked(true);
+    expect(find.byKey(const Key('camera-blocked')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('photo-shutter')));
+    await tester.pump();
+    expect(find.byKey(const Key('camera-blocked')), findsOneWidget, reason: 'no photo is tried');
+    await blocked(false);
+    expect(find.byKey(const Key('camera-blocked')), findsNothing);
+
+    // Behind another app the camera is closed: iOS never takes that one back.
+    await blocked(true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(camera.opened, 2);
+    expect(find.byKey(const Key('camera-blocked')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('elsewhere the camera turns by itself, as before', (tester) async {
+    final camera = _FakeCamera();
+    await open(tester, camera);
+    expect(camera.opened, 1);
+    expect(camera.turned, isEmpty);
   });
 
   testWidgets('take, take again, use: a small photo comes back, the camera\'s file does not stay', (tester) async {

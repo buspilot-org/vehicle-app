@@ -80,7 +80,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Also for the map on the car\'s screen (Android Auto).';
 
   @override
-  String get themeAutoHint => 'Auto follows this phone\'s setting';
+  String get themeAutoHint => 'Auto follows this device\'s setting';
 
   @override
   String get licencesTooltip => 'Licences';
@@ -232,7 +232,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverUrlLabel => 'Buspilot address';
 
   @override
-  String get serverUrlHelper => 'Where this phone sends the bus position';
+  String get serverUrlHelper => 'Where this device sends the bus position';
 
   @override
   String get sectionSending => 'Sending positions';
@@ -250,7 +250,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsUpdateBody =>
-      'Please ask the office to check this phone\'s settings. It keeps sharing the location as before.';
+      'Please ask the office to check this device\'s settings. It keeps sharing the location as before.';
 
   @override
   String get setupOldAddress =>
@@ -302,7 +302,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pauseGpsSubtitle =>
-      'Saves battery: GPS stops when the phone has been still for a while and starts again when the bus moves.';
+      'Saves battery: GPS stops when the device has been still for a while and starts again when the bus moves.';
 
   @override
   String get parkedAfterLabel => 'Parked after (seconds)';
@@ -325,7 +325,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get engineUrlHelper =>
-      'Receives tag and device events. Empty: events are kept on the phone and sent once a URL is set.';
+      'Receives tag and device events. Empty: events are kept on the device and sent once a URL is set.';
 
   @override
   String get vehicleTokenLabel => 'Vehicle token';
@@ -350,11 +350,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eddystoneHelper =>
-      'One per line, 20 hex digits. With no UUIDs and no namespaces, the phone does not scan for tags.';
+      'One per line, 20 hex digits. With no UUIDs and no namespaces, the device does not scan for tags.';
 
   @override
   String get settingsPrivacyNote =>
-      'Stored only on this phone. The app sends the bus position, speed, direction and battery level, tag IDs and battery state to Buspilot. No names or other personal data.';
+      'Stored only on this device. The app sends the bus position, speed, direction and battery level, tag IDs and battery state to Buspilot. No names or other personal data.';
 
   @override
   String get errServerUrlEmpty => 'Enter the Buspilot address.';
@@ -429,7 +429,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsIntro =>
-      'This phone sends the bus location to Buspilot, also when the screen is off: where the bus is, its speed and direction, and the phone\'s battery level. Please allow the following.';
+      'This device sends the bus location to Buspilot, also when the screen is off: where the bus is, its speed and direction, and the device\'s battery level. Please allow the following.';
 
   @override
   String get allowButton => 'Allow';
@@ -492,6 +492,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stepNearbyText =>
       'Needed to detect the Bluetooth tags on board. Not needed if this bus uses no tags.';
+
+  @override
+  String get iphoneStepLocationOnText =>
+      'Open Settings › Privacy & Security › Location Services and switch it on.';
+
+  @override
+  String get iphoneFixLocationWhy =>
+      'Without location, riders cannot see where the bus is. Please allow it, with \"Precise\" on.';
+
+  @override
+  String get iphoneStepLocationText =>
+      'Needed to know where the bus is. Choose \"Allow While Using App\" and keep \"Precise\" on.';
+
+  @override
+  String get iphoneStepAlwaysTitle => 'Location always (recommended)';
+
+  @override
+  String get iphoneStepAlwaysText =>
+      'Helps to go on sharing the location if the app was closed by itself.';
+
+  @override
+  String get iphoneStepsNeeded => 'Steps 1 and 2 needed';
 
   @override
   String get stepsNeeded => 'Steps 1–6 needed';
@@ -603,7 +625,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get phoneCodeLabel => 'Phone code for the office';
+  String get phoneCodeLabel => 'Device code for the office';
 
   @override
   String get copyTooltip => 'Copy';
@@ -617,11 +639,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fixLocationOffWhy =>
-      'Location is switched off on this phone. Please switch it on in the settings.';
+      'Location is switched off on this device. Please switch it on in the settings.';
 
   @override
   String get fixOfflineWhy =>
-      'This phone is not connected to the internet right now. Please check mobile data or Wi-Fi. The app sends again by itself once it is connected.';
+      'This device is not connected to the internet right now. Please check mobile data or Wi-Fi. The app sends again by itself once it is connected.';
 
   @override
   String get fixBackgroundWhy =>
@@ -629,7 +651,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fixSendFailedWhy =>
-      'The last location did not get through. When the phone is online, the app tries again by itself.';
+      'The last location did not get through. When the device is online, the app tries again by itself.';
 
   @override
   String get allowRunningButton => 'Allow';
@@ -703,7 +725,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introPrivacyOnlyDrive =>
-      'Your phone shares the bus location only during today\'s drive.';
+      'Your device shares the bus location only during today\'s drive.';
 
   @override
   String get introPrivacyNotHome => 'Never at home, and never after work.';
@@ -712,7 +734,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get introPrivacyNotYou => 'It follows the bus, not you as a person.';
 
   @override
-  String get introConnectTitle => 'Connect this phone to your office';
+  String get introConnectTitle => 'Connect this device to your office';
 
   @override
   String get introNoCode => 'I don\'t have a code';
@@ -741,7 +763,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introLocationOnWhy =>
-      'Location is switched off on this phone. Riders can see the bus only when it is on.';
+      'Location is switched off on this device. Riders can see the bus only when it is on.';
 
   @override
   String get introMotionTitle => 'Movement';
@@ -772,7 +794,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introPracticeBody =>
-      'Before a drive, the app checks that your phone is ready. It looks like this. Nothing goes to the office now.';
+      'Before a drive, the app checks that your device is ready. It looks like this. Nothing goes to the office now.';
 
   @override
   String get introPracticeLater =>
@@ -1044,7 +1066,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get someone => 'another driver';
 
   @override
-  String get setupTitle => 'Set up this phone';
+  String get setupTitle => 'Set up this device';
 
   @override
   String get startTitle => 'Sign in to start';
@@ -1057,18 +1079,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startSignInButton => 'Sign in with email';
 
   @override
-  String get startSharedTitle => 'A phone for several drivers';
+  String get startSharedTitle => 'A device for several drivers';
 
   @override
   String get startSharedBody =>
-      'A phone that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.';
+      'A device that stays at the office for several drivers is set up with the QR code from your office. Open Buspilot Office on a computer, go to “Connect a phone”, and scan the QR code shown there.';
 
   @override
   String get pickOperatorTitle => 'Choose your operator';
 
   @override
   String get pickOperatorBody =>
-      'Your account is registered with more than one operator. Choose the one to use on this phone. You can change it later with “Set up again”.';
+      'Your account is registered with more than one operator. Choose the one to use on this device. You can change it later with “Set up again”.';
 
   @override
   String get noOperatorTitle => 'Not registered yet';
@@ -1110,7 +1132,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupSupabaseUrl => 'Address for sign-in';
 
   @override
-  String get setupSupabaseKey => 'Access code for phones';
+  String get setupSupabaseKey => 'Access code for devices';
 
   @override
   String get setupTraccarUrl => 'Address for the bus location';
@@ -1119,50 +1141,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupOperatorId => 'Operator number';
 
   @override
-  String get setupDedicatedTitle => 'Phone that stays in one bus';
+  String get setupDedicatedTitle => 'Device that stays in one bus';
 
   @override
   String get setupDedicatedBody =>
-      'For a phone that always stays in the same bus and shares its location without sign-in. You set it up with a code from your office.';
+      'For a device that always stays in the same bus and shares its location without sign-in. You set it up with a code from your office.';
 
   @override
   String get setupDedicatedButton => 'Use without sign-in';
 
   @override
-  String get setupConfirmTitle => 'Set up this phone?';
+  String get setupConfirmTitle => 'Set up this device?';
 
   @override
   String setupConfirmBody(String operator) {
-    return 'This phone will be used for $operator.';
+    return 'This device will be used for $operator.';
   }
 
   @override
   String get setupConfirmBodyNoName =>
-      'This phone will be set up for the operator in the code.';
+      'This device will be set up for the operator in the code.';
 
   @override
   String setupConfirmAddresses(String hosts) {
-    return 'This code connects to:\n$hosts\nIf you do not know this address, do not set up the phone; check with your office.';
+    return 'This code connects to:\n$hosts\nIf you do not know this address, do not set up the device; check with your office.';
   }
 
   @override
   String get setupConfirmButton => 'Set up';
 
   @override
-  String get phonePersonal => 'Personal phone';
+  String get phonePersonal => 'Personal device';
 
   @override
   String get phonePersonalBody => 'Stays signed in.';
 
   @override
-  String get phoneShelf => 'Shared phone';
+  String get phoneShelf => 'Shared device';
 
   @override
   String get phoneShelfBody => 'Signs out at the end of each drive.';
 
   @override
   String get setupErrNotSetupCode =>
-      'This is not the phone setup code. Please scan the code from your office.';
+      'This is not the device setup code. Please scan the code from your office.';
 
   @override
   String get setupErrNewerVersion =>
@@ -1174,11 +1196,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupErrSecretKey =>
-      'This code is not meant for phones. Please ask your office for the phone setup code.';
+      'This code is not meant for devices. Please ask your office for the device setup code.';
 
   @override
   String get setupErrInsecure =>
-      'This address cannot be used. Please ask your office for the phone setup code.';
+      'This address cannot be used. Please ask your office for the device setup code.';
 
   @override
   String get setupErrOtherService =>
@@ -1193,11 +1215,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cameraPermissionDenied =>
-      'Camera access is off. Allow it in the phone\'s settings to scan the code.';
+      'Camera access is off. Allow it in the device\'s settings to scan the code.';
 
   @override
   String get cameraUnavailable =>
       'The camera cannot be used right now. You can enter the values by hand instead.';
+
+  @override
+  String get cameraBesideApp =>
+      'The camera does not work while another app is open beside Crew. Show Crew on the whole screen to use it.';
 
   @override
   String get codePasteHint =>
@@ -1339,7 +1365,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinBody =>
-      'Ride along with a driver as an assistant. This phone does not share the location.';
+      'Ride along with a driver as an assistant. This device does not share the location.';
 
   @override
   String get joinButton => 'Join a driver';
@@ -1349,7 +1375,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinScanHint =>
-      'On the driver\'s phone, open “Add an assistant” and scan the code shown there.';
+      'On the driver\'s device, open “Add an assistant” and scan the code shown there.';
 
   @override
   String get joinNotJoinCode =>
@@ -1368,7 +1394,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinMissing =>
-      'Your bus is not here? Pull down to update the list, or scan the code on the driver\'s phone.';
+      'Your bus is not here? Pull down to update the list, or scan the code on the driver\'s device.';
 
   @override
   String joinConfirmTitle(String vehicle) {
@@ -1387,11 +1413,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinNeedsCode =>
-      'To join this bus, please scan the code on the driver\'s phone.';
+      'To join this bus, please scan the code on the driver\'s device.';
 
   @override
   String get permissionsNeededForShift =>
-      'To start, please allow this phone to use its location.';
+      'To start, please allow this device to use its location.';
 
   @override
   String get takeoverTitle => 'This vehicle is already on the road';
@@ -1403,7 +1429,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String takeoverPhoneBody(String vehicle, String driver, String time) {
-    return '$driver is still using this phone for $vehicle, since $time. End that and start yours?';
+    return '$driver is still using this device for $vehicle, since $time. End that and start yours?';
   }
 
   @override
@@ -1480,14 +1506,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoDenied =>
-      'The app may not use the camera. You can allow it in the phone\'s settings. You can also send the check without a photo.';
+      'The app may not use the camera. You can allow it in the device\'s settings. You can also send the check without a photo.';
 
   @override
   String get photoUnavailable =>
       'The camera cannot be used right now. You can send the check without a photo.';
 
   @override
-  String get photoSettings => 'Open the phone\'s settings';
+  String get photoSettings => 'Open the device\'s settings';
 
   @override
   String get photoBack => 'Back to the check';
@@ -1532,7 +1558,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shiftTrackingOn => 'This phone shares the bus location.';
+  String get shiftTrackingOn => 'This device shares the bus location.';
+
+  @override
+  String get shiftTrackingRough =>
+      'The bus location is only rough right now, so riders may not see the bus exactly where it is. The drive goes on as usual.';
 
   @override
   String get shiftTrackingFailed =>
@@ -1547,11 +1577,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shiftTrackedByOtherPhone =>
-      'The driver\'s phone shares the bus location.';
+      'The driver\'s device shares the bus location.';
 
   @override
   String get shiftNoTracking =>
-      'This bus shares its location with its own device. This phone does not.';
+      'This bus sends its location by itself. This device does not share it.';
 
   @override
   String get beforeTripButton => 'Check before a trip';
@@ -1571,7 +1601,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinCodeBody =>
-      'Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their phone doesn\'t share the bus location.';
+      'Your assistant opens “Join a driver” in Buspilot Crew and scans this code. Their device doesn\'t share the bus location.';
 
   @override
   String get assistantsTitle => 'Assistants';
@@ -1615,7 +1645,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endShiftConfirmBody =>
-      'The end-of-drive check comes next. Then this phone stops sharing the location.';
+      'The end-of-drive check comes next. Then this device stops sharing the location.';
 
   @override
   String get leaveShiftConfirmTitle => 'Stop riding along?';
@@ -1625,22 +1655,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shiftEndedAutomatically(String vehicle, String time) {
-    return 'Your drive with $vehicle ended automatically at $time. This phone no longer shares the location.';
+    return 'Your drive with $vehicle ended automatically at $time. This device no longer shares the location.';
   }
 
   @override
   String shiftEndedTakeover(String vehicle, String time) {
-    return 'Your drive with $vehicle was taken over at $time. This phone no longer shares the location.';
+    return 'Your drive with $vehicle was taken over at $time. This device no longer shares the location.';
   }
 
   @override
   String shiftEndedElsewhere(String vehicle, String time) {
-    return 'Your drive with $vehicle was ended at $time. This phone no longer shares the location.';
+    return 'Your drive with $vehicle was ended at $time. This device no longer shares the location.';
   }
 
   @override
   String get errNetwork =>
-      'No connection right now. Please check the phone\'s signal and try again.';
+      'No connection right now. Please check the device\'s signal and try again.';
 
   @override
   String get errInvalidCode =>
@@ -1679,7 +1709,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errDeviceRefused =>
-      'This phone cannot be used for this vehicle yet. Please ask your office.';
+      'This device cannot be used for this vehicle yet. Please ask your office.';
 
   @override
   String get joinCodeOld =>
@@ -1784,11 +1814,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get setUpAgainConfirmTitle => 'Set up this phone again?';
+  String get setUpAgainConfirmTitle => 'Set up this device again?';
 
   @override
   String get setUpAgainConfirmBody =>
-      'This phone stops sharing the location until it is set up again.';
+      'This device stops sharing the location until it is set up again.';
 
   @override
   String notStaffBodyNoName(String email) {
@@ -1797,7 +1827,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fixedErrShiftCode =>
-      'This code is for phones where staff sign in. Scan the code of this bus instead.';
+      'This code is for devices where staff sign in. Scan the code of this bus instead.';
 
   @override
   String get fixedScanTitle => 'Code of the bus';
@@ -1808,21 +1838,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fixedShiftCodeTitle =>
-      'This code is for phones where staff sign in';
+      'This code is for devices where staff sign in';
 
   @override
   String get fixedShiftCodeBody =>
-      'For a phone that stays in one bus, open Vehicles in Buspilot Office and press the QR code button of that bus. Then scan the code that appears.';
+      'For a device that stays in one bus, open Vehicles in Buspilot Office and press the QR code button of that bus. Then scan the code that appears.';
 
   @override
   String get fixedShiftCodeUseSignIn => 'Use with sign-in instead';
 
   @override
-  String get fixedTitle => 'Phone that stays in one bus';
+  String get fixedTitle => 'Device that stays in one bus';
 
   @override
   String get fixedIntro =>
-      'This phone always stays in the same bus. It shares the bus location without anyone signing in.';
+      'This device always stays in the same bus. It shares the bus location without anyone signing in.';
 
   @override
   String get fixedHowTo =>
@@ -1846,11 +1876,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fixedDoneBody(String vehicle) {
-    return 'This phone is now the phone of $vehicle.';
+    return 'This device is now set up for $vehicle.';
   }
 
   @override
-  String get fixedDoneBodyNoName => 'This phone is now the phone of the bus.';
+  String get fixedDoneBodyNoName => 'This device is now set up for the bus.';
 
   @override
   String get fixedDoneNext =>
@@ -1858,7 +1888,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fixedThisPhone(String vehicle) {
-    return 'This is the phone of $vehicle';
+    return 'This is the device of $vehicle';
   }
 
   @override
@@ -1904,7 +1934,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The settings could not be saved. Please try again.';
 
   @override
-  String get checkTitle => 'Phone check';
+  String get checkTitle => 'Device check';
 
   @override
   String get checkLocation => 'Location';
@@ -1943,7 +1973,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection. Move to a place with signal, or turn on mobile data.';
 
   @override
-  String get checkFixBatteryLow => 'Charge the phone.';
+  String get checkFixBatteryLow => 'Charge the device.';
 
   @override
   String get checkFixBatteryBackground =>
@@ -2016,7 +2046,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkStateWarn => 'Needs a look';
 
   @override
-  String get checkRowTitle => 'Phone check';
+  String get checkRowTitle => 'Device check';
 
   @override
   String get checkRowOk => 'All set';
@@ -2110,7 +2140,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkInKeptOnly =>
-      'No connection right now. This is what was last loaded on this phone.';
+      'No connection right now. This is what was last loaded on this device.';
 
   @override
   String get errStartNotSent =>
@@ -2118,15 +2148,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkInKept =>
-      'No connection right now. This is what was last loaded on this phone. You can start driving as usual; it will be sent when there is signal.';
+      'No connection right now. This is what was last loaded on this device. You can start driving as usual; it will be sent when there is signal.';
 
   @override
   String get checkInNotLoaded =>
-      'No connection right now. Your buses are not on this phone yet. They appear here once there is signal.';
+      'No connection right now. Your buses are not on this device yet. They appear here once there is signal.';
 
   @override
   String get startNeedsSignal =>
-      'No connection right now. The checks for this bus are not on this phone yet. The drive can start once there is signal.';
+      'No connection right now. The checks for this bus are not on this device yet. The drive can start once there is signal.';
 
   @override
   String get shiftStartWaiting =>
@@ -2134,7 +2164,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shiftStartRefused =>
-      'The office needs to look at the record of one of your drives. It is kept on this phone. Please mention it to the office after the drive.';
+      'The office needs to look at the record of one of your drives. It is kept on this device. Please mention it to the office after the drive.';
 
   @override
   String get shiftStartUndelivered =>
@@ -2154,7 +2184,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checklistFailedQueuedNote =>
-      'Saved on this phone. Some answers need a look from the office; they will see them once there is signal.';
+      'Saved on this device. Some answers need a look from the office; they will see them once there is signal.';
 
   @override
   String positionsKept(int n) {
@@ -2188,7 +2218,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errOtherPersonsShift =>
-      'Someone else\'s drive is still open on this phone. Go back to the drive and end it, then you can sign in.';
+      'Someone else\'s drive is still open on this device. Go back to the drive and end it, then you can sign in.';
 
   @override
   String get signInBackToDrive => 'Back to the drive';
@@ -2199,11 +2229,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInEndWaits =>
-      'The end of a drive is saved on this phone. It goes to the office when the same person signs in.';
+      'The end of a drive is saved on this device. It goes to the office when the same person signs in.';
 
   @override
   String get roadOfflineFollowing =>
-      'No connection. The next stop is shown from this phone\'s location.';
+      'No connection. The next stop is shown from this device\'s location.';
 
   @override
   String roadOfflineKept(String time) {
@@ -2241,7 +2271,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadDashRidersWaiting => 'Riders can\'t see the bus yet';
 
   @override
-  String get roadDashOpenCheck => 'Open the phone check';
+  String get roadDashOpenCheck => 'Open the device check';
 
   @override
   String get roadDashRidersUnknown => 'Riders: checking';
@@ -2353,7 +2383,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsNeededForChange =>
-      'To share this bus\'s location, the phone needs the location permission. The drive goes on as it was.';
+      'To share this bus\'s location, the device needs the location permission. The drive goes on as it was.';
 
   @override
   String get changeBlockedBody =>
@@ -2402,7 +2432,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingKept =>
-      'Last loaded on this phone; it may have changed since.';
+      'Last loaded on this device; it may have changed since.';
 
   @override
   String get bookingNotYourVehicle =>
@@ -2630,7 +2660,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLockedNote =>
-      'The office sets where this phone sends positions, and its ID. Only the end of the ID is shown; the token is hidden.';
+      'The office sets where this device sends positions, and its ID. Only the end of the ID is shown; the token is hidden.';
 
   @override
   String get settingsUnlockLongPress => 'Show and change (press and hold)';
@@ -2749,7 +2779,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardPhoneNotRegistered =>
-      'Cards don\'t work on this phone. Please sign in with email.';
+      'Cards don\'t work on this device. Please sign in with email.';
 
   @override
   String get changePinMenu => 'Change your PIN';
@@ -2766,7 +2796,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinChangeDone =>
-      'Your PIN is changed. From now on, sign in with the new one. If you were signed in with your card on another phone, you are signed out there.';
+      'Your PIN is changed. From now on, sign in with the new one. If you were signed in with your card on another device, you are signed out there.';
 
   @override
   String get pinChangeNoSignal =>
@@ -2782,17 +2812,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinChangePhoneNotRegistered =>
-      'Cards don\'t work on this phone. Please ask your office.';
+      'Cards don\'t work on this device. Please ask your office.';
 
   @override
   String get signedOutIdle => 'Signed out, because no drive had started.';
 
   @override
-  String get sharedPhoneRegistering => 'Registering this phone…';
+  String get sharedPhoneRegistering => 'Registering this device…';
 
   @override
   String sharedPhoneRegistered(String name) {
-    return 'This phone is registered as “$name”.';
+    return 'This device is registered as “$name”.';
   }
 
   @override
@@ -2801,10 +2831,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedPhoneNewCodeNeeded =>
-      'To use staff cards on this phone after that, you need a new QR code from your office.';
+      'To use staff cards on this device after that, you need a new QR code from your office.';
 
   @override
-  String get personalPhoneConfirmTitle => 'Change to a personal phone?';
+  String get personalPhoneConfirmTitle => 'Change to a personal device?';
 
   @override
   String get personalPhoneConfirmButton => 'Change';
@@ -2905,7 +2935,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myShiftCancelledHint => 'This shift is no longer planned for you.';
 
   @override
-  String get pushKindsTitle => 'Notifications on your phone';
+  String get pushKindsTitle => 'Notifications on your device';
 
   @override
   String get pushKindReminder => 'Before a shift';
@@ -2915,7 +2945,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushKindsHint =>
-      'Notices from the office always come. This choice is yours, on every phone you sign in on; the office does not see it.';
+      'Notices from the office always come. This choice is yours, on every device you sign in on; the office does not see it.';
 
   @override
   String get noteTitle => 'Note to the office';
@@ -2941,14 +2971,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteWaits =>
-      'Saved on this phone. It is sent once there is signal.';
+      'Saved on this device. It is sent once there is signal.';
 
   @override
   String get noteWaitingTag => 'Not sent yet';
 
   @override
   String get noteWaitingLater =>
-      'A note to the office is still on this phone. It is sent once there is signal; there is nothing to do.';
+      'A note to the office is still on this device. It is sent once there is signal; there is nothing to do.';
 
   @override
   String get noteUndelivered =>
@@ -3037,7 +3067,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInNoteWaits =>
-      'A note to the office is saved on this phone. It goes to the office when the same person signs in within 7 days.';
+      'A note to the office is saved on this device. It goes to the office when the same person signs in within 7 days.';
 
   @override
   String get recordRow => 'Record a route';
@@ -3085,7 +3115,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordHowSignal =>
-      'Without signal, this phone keeps the way and sends it later.';
+      'Without signal, this device keeps the way and sends it later.';
 
   @override
   String get recordStart => 'Start recording';

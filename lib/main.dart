@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'src/app_home.dart';
 import 'src/app_session.dart';
 import 'src/car/car_screen.dart';
+import 'src/device/ios_window.dart';
 import 'src/l10n/l10n.dart';
 
 import 'src/tracking/tracking_controller.dart';
@@ -118,7 +119,12 @@ class _BuspilotVehicleAppState extends State<BuspilotVehicleApp> {
       // All preferred locales, as appL10n() for the background texts.
       localeListResolutionCallback: (locales, _) => resolveAppLocales(locales),
       builder: (context, child) =>
-          SplashFrame(splash: _splash, ready: _loaded, onDone: () => setState(() => _splash = false), child: child),
+          SplashFrame(
+            splash: _splash,
+            ready: _loaded,
+            onDone: () => setState(() => _splash = false),
+            child: child == null ? null : BelowWindowButtons(child: child),
+          ),
       home: AppHome(
         session: widget.session,
         onLoaded: () {
