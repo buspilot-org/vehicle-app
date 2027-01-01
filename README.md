@@ -561,12 +561,12 @@ By default it saves a draft release that testers don't get yet. Publish it
 with `tool/play_upload.sh --publish-draft` (or in Play Console, Testing →
 Internal testing); uploading the bundle again cannot, because its version code
 is then used. Publishing replaces the release testers have now. With
-`--publish` the upload goes to testers once Google has reviewed it. While
+`--publish` the upload goes to testers, after Google's review where the track
+needs one (closed testing does). While
 Google reviews earlier changes, the script saves nothing and says so: any new
 change, even a draft, would cancel that review. `--replace-review`, together
 with `--publish` or `--publish-draft`, cancels it on purpose. `--notes-ja` is
-required,
-`--notes-en` optional (at most 500 characters each). `--track alpha` sends the
+required, `--notes-en` optional (at most 500 characters each). `--track alpha` sends the
 bundle to the default closed testing track instead (Testing → Closed
 testing); give it to `--publish-draft` as well. A bundle path can be given as
 the last argument; by default the script takes the one in `dist/` for the version in

@@ -8,8 +8,8 @@
 # closed testing track.
 # Without --publish the release is saved as a draft. Publish it later with
 # --publish-draft (or in Play Console); uploading the same bundle again cannot,
-# its version code is used. With --publish it goes out to the track's testers
-# once Google has reviewed it.
+# its version code is used. With --publish it goes out to the track's testers,
+# after Google's review where the track needs one.
 # While Google reviews earlier changes, nothing is saved: a new change, even a
 # draft, would cancel that review. --replace-review cancels it on purpose.
 # The bundle defaults to dist/buspilot-crew-<version>.aab from
@@ -120,7 +120,7 @@ commit_edit() {
   local behavior=ERROR_IF_IN_REVIEW
   if $replace_review; then behavior=CANCEL_IN_REVIEW_AND_SUBMIT; fi
   call POST "$api/edits/$edit:commit?changesInReviewBehavior=$behavior" -H "Content-Length: 0" >/dev/null || {
-    $replace_review || echo "Nothing was saved. If Google is reviewing earlier changes, wait for its decision (Play Console → Publishing overview)." >&2
+    $replace_review || echo "If Google is reviewing earlier changes, this was refused on purpose: wait for its decision. See Play Console → Publishing overview for what is saved." >&2
     return 1
   }
 }
@@ -157,7 +157,7 @@ if $publish_draft; then
   call PUT "$api/edits/$edit/tracks/$track" -H "Content-Type: application/json" -d "$release" >/dev/null
   commit_edit
   trap - EXIT
-  echo "Published the draft ${name:-without a name} (version code $codes) to $track_name."
+  echo "Sent the draft ${name:-without a name} (version code $codes) for $track_name. Google may review it before testers get it (Play Console → Publishing overview)."
   exit 0
 fi
 
@@ -180,7 +180,7 @@ commit_edit
 trap - EXIT
 
 if $publish; then
-  echo "Published $version (version code $version_code) to $track_name."
+  echo "Sent $version (version code $version_code) for $track_name. Google may review it before testers get it (Play Console → Publishing overview)."
 else
   echo "Saved $version (version code $version_code) as a draft on $track_name."
   track_arg=""
