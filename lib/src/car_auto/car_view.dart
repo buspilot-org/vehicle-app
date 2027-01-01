@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show Brightness;
 import '../l10n/l10n.dart';
 import '../map/geo_point.dart';
 import '../map/map_style.dart';
+import '../map/map_view_mode.dart' show MapViewMode;
 import '../map/road_map_data.dart';
 import '../road/on_road_screen.dart' show planTime;
 import '../road/road_controller.dart';
@@ -33,7 +34,7 @@ enum CarIdle {
 /// cuts a title to one short line; the text under it wraps.
 /// [bus] is where this phone is, when it is the one in the bus. Before a
 /// shift, the demo drive is offered (vehicle-app#257).
-Map<String, Object?> carIdleView(CarIdle why, AppLocalizations l, {GeoPoint? bus}) => {
+Map<String, Object?> carIdleView(CarIdle why, AppLocalizations l, {GeoPoint? bus, double? heading}) => {
   ..._fixed(l),
   'title': switch (why) {
     CarIdle.loading => l.carLoading,
@@ -48,7 +49,17 @@ Map<String, Object?> carIdleView(CarIdle why, AppLocalizations l, {GeoPoint? bus
     CarIdle.sendsOnly => l.carSendsOnlyHint,
   },
   if (why == CarIdle.noShift) 'demo': 'start',
-  if (bus != null) ...{'lat': bus.lat, 'lon': bus.lon},
+  if (bus != null) ...{'lat': bus.lat, 'lon': bus.lon, 'heading': ?heading},
+};
+
+/// How the car's map follows the bus: the views of large screens (vehicle-app#247).
+Map<String, Object?> carMapView(MapViewMode m) => {'name': m.name, 'zoom': m.zoom, 'pitch': m.pitch, 'ahead': m.ahead, 'turns': m.turns};
+
+String carViewName(MapViewMode m, AppLocalizations l) => switch (m) {
+  MapViewMode.headingUp => l.roadMapHeadingUp,
+  MapViewMode.northUp => l.roadMapNorthUp,
+  MapViewMode.overview => l.roadMapOverview,
+  MapViewMode.close => l.roadMapClose,
 };
 
 /// The line as the map takes it, written anew only when it changes: the bus

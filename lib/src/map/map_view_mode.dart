@@ -39,9 +39,14 @@ enum MapViewMode {
 
 /// The driver's choice of [MapViewMode], kept on this device only.
 class MapViewChoice extends ValueNotifier<MapViewMode> {
-  MapViewChoice() : super(MapViewMode.headingUp);
+  MapViewChoice() : this._('ui.map-view');
 
-  static const _key = 'ui.map-view';
+  /// The car's screen (Android Auto) has a choice of its own.
+  MapViewChoice.inCar() : this._('ui.car-map-view');
+
+  MapViewChoice._(this._key) : super(MapViewMode.headingUp);
+
+  final String _key;
   bool _chosen = false;
   bool _disposed = false;
 

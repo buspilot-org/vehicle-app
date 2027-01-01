@@ -6,8 +6,9 @@ import 'package:flutter/services.dart';
 import '../device/own_position.dart';
 import '../l10n/l10n.dart';
 import '../map/geo_point.dart';
-import '../map/map_view_mode.dart' show BusHeading;
+import '../map/map_view_mode.dart' show BusHeading, MapViewChoice;
 import '../road/road_controller.dart';
+import '../road/road_trip.dart';
 import '../shift/shift_controller.dart';
 import '../shift/shift_trip.dart';
 import '../test_drive/test_drive.dart';
@@ -25,6 +26,7 @@ class CarTripShow {
       _now = clock {
     _own = OwnPosition.inCar(sending: () => _trip?.controller.trackingRunning ?? false, events: positions);
     shown.addListener(_shownChanged);
+    _view.addListener(_show);
     _own.addListener(_show);
     _shownChanged();
   }
@@ -36,19 +38,36 @@ class CarTripShow {
   final DateTime Function()? _now;
   late final OwnPosition _own;
 
+  /// How the car's map follows the bus (vehicle-app#266).
+  final _view = MapViewChoice.inCar();
+
   static const _channel = MethodChannel('org.buspilot.vehicle/carTrip');
   static Future<void> _toCar(Map<String, Object?> view) => _channel.invokeMethod<void>('show', view);
 
-  /// Takes the car's buttons for the demo drive.
-  void listen() => _channel.setMethodCallHandler((call) async {
+  /// Takes the car's buttons, and the view chosen last.
+  void listen() {
+    _channel.setMethodCallHandler(_asked);
+    unawaited(_view.load());
+  }
+
+  Future<Object?> _asked(MethodCall call) async {
     switch (call.method) {
+      case 'nextView':
+        return nextView();
       case 'startDemo':
         return startDemo();
       case 'endDemo':
         endDemo();
     }
     return null;
-  });
+  }
+
+  /// The car's map goes to the next view; the answer is its name.
+  String? nextView() {
+    if (_disposed) return null;
+    unawaited(_view.showNext());
+    return carViewName(_view.value, _texts());
+  }
 
   /// The demo drive (vehicle-app#257) with its trip. Only on the car's screen,
   /// and only while nothing real is on.
@@ -175,6 +194,7 @@ class CarTripShow {
         !_loaded || c?.phase == ShiftPhase.loading ? CarIdle.loading : _sendsOnly ? CarIdle.sendsOnly : c?.phase == ShiftPhase.inShift ? CarIdle.noTrip : CarIdle.noShift,
         l,
         bus: own?.at,
+        heading: own == null ? null : _headingOf(null, own),
       );
     } else {
       // Once for a trip: the controller itself tries again without signal.
@@ -182,19 +202,18 @@ class CarTripShow {
         _lineOf = (road, view.trip.id);
         road.wantLine();
       }
-      show = carTripView(road, l, own: own?.at, heading: _headingOf(road, own), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
+      show = carTripView(road, l, own: own?.at, heading: _headingOf(road.trip, own), along: _alongOf(road), line: _line, mark: demo != null ? l.carDemo : trip?.test != null ? l.testDriveOn : null, demo: demo != null);
     }
-    unawaited(send(show).catchError((Object e) => debugPrint('car screen: $e')));
+    unawaited(send({...show, 'view': carMapView(_view.value)}).catchError((Object e) => debugPrint('car screen: $e')));
   }
 
   /// Steadied as on the phone's map: a standing bus does not turn.
-  double? _headingOf(RoadController road, OwnFix? own) {
-    final trip = road.trip!;
-    if (_headingFor != trip.id) {
-      _headingFor = trip.id;
+  double? _headingOf(RoadTrip? trip, OwnFix? own) {
+    if (_headingFor != trip?.id) {
+      _headingFor = trip?.id;
       _heading = BusHeading();
     }
-    return _heading.update(own?.at ?? trip.bus, own == null ? trip.heading : own.heading, speedKmh: own?.speedKmh);
+    return _heading.update(own?.at ?? trip?.bus, own == null ? trip?.heading : own.heading, speedKmh: own?.speedKmh);
   }
 
   /// Worked out once for a line and its stops.
@@ -218,5 +237,6 @@ class CarTripShow {
     _trip?.removeListener(_show);
     _trip?.controller.removeListener(_show);
     _own.dispose();
+    _view.dispose();
   }
 }

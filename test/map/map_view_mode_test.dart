@@ -201,6 +201,15 @@ void main() {
       final b = MapViewChoice();
       await b.load();
       expect(b.value, MapViewMode.northUp);
+      // The car's screen has a choice of its own.
+      final inCar = MapViewChoice.inCar();
+      await inCar.load();
+      expect(inCar.value, MapViewMode.headingUp);
+      await inCar.showNext();
+      await inCar.showNext();
+      final phone = MapViewChoice();
+      await phone.load();
+      expect(phone.value, MapViewMode.northUp);
       // A tap before the stored choice was read wins.
       final c = MapViewChoice();
       final loading = c.load();

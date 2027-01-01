@@ -46,6 +46,9 @@ class CarTrip(private val m: Map<*, *>) {
     /** south, west, north, east of the trip. */
     val bounds = (m["bounds"] as? List<*>)?.map { (it as Number).toDouble() }
 
+    /** How the map follows the bus. */
+    val view = (m["view"] as? Map<*, *>)?.let(::CarView)
+
     val styleLight = text("styleLight")
     val styleDark = text("styleDark")
 
@@ -53,6 +56,19 @@ class CarTrip(private val m: Map<*, *>) {
     fun label(key: String) = ((m["labels"] as? Map<*, *>)?.get(key) as? String).orEmpty()
 
     private fun text(key: String) = (m[key] as? String).orEmpty()
+}
+
+/** As `MapViewMode` in lib/src/map/map_view_mode.dart. */
+class CarView(m: Map<*, *>) {
+    val name = m["name"] as String
+    val zoom = (m["zoom"] as Number).toDouble()
+    val pitch = (m["pitch"] as Number).toDouble()
+
+    /** How far below the middle the bus sits, as a part of the map's height. */
+    val ahead = (m["ahead"] as Number).toDouble()
+
+    /** The map turns with the bus. */
+    val turns = m["turns"] == true
 }
 
 class CarTurn(m: Map<*, *>) {
@@ -118,6 +134,24 @@ object CarTripFeed {
 
     fun endDemo() {
         channel?.invokeMethod("endDemo", null)
+    }
+
+    /** The map's next view (vehicle-app#266); [named] gets its name once it is chosen. */
+    fun nextView(named: (String) -> Unit) {
+        channel?.invokeMethod(
+            "nextView", null,
+            object : MethodChannel.Result {
+                override fun success(result: Any?) {
+                    (result as? String)?.let(named)
+                }
+
+                override fun error(code: String, message: String?, details: Any?) {
+                    Log.w("CrewCar", "next view: $code $message")
+                }
+
+                override fun notImplemented() = Unit
+            },
+        )
     }
 
     /** The car or the engine is gone, and with it what was known. */
