@@ -116,7 +116,7 @@ void main() {
       expect(b.ahead(at(500, -55), 1, heading: 180)!.metres, closeTo(945, 5));
     });
 
-    test('within 25 m of a corner GPS does not overrule the direction', () {
+    test('20 m before a corner, GPS does not overrule an old direction', () {
       expect(a.ahead(at(480, 0), 1, heading: 180, headingIsOld: true)!.metres, closeTo(800, 3));
     });
 

@@ -97,7 +97,7 @@ class BusHeading {
   /// Pieces of way in a row that they did not fit.
   int _odd = 0;
 
-  /// At the last place, by its speed.
+  /// At the last place, by its speed: also when it only crawls.
   bool _stands = false;
 
   /// Metres the bus must have moved for a new direction to count, when its

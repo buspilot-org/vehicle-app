@@ -134,8 +134,9 @@ class AlongLine {
       if (nearest.$2 + _clearly < best.$2 && (nearest.$1 - best.$1).abs() <= _apartBy) (places, best) = (all, nearest);
     }
     if (places.any((c) => (c.$1 - best.$1).abs() > _apartBy && c.$2 < best.$2 + _clearly)) return null;
-    // Without a direction, GPS alone cannot tell the two sides of a corner: the
-    // turn counts as done only when the bus is clearly after it.
+    // Without a direction, or with an old one that fits no road here, GPS alone
+    // cannot tell the two sides of a corner: the turn counts as done only when
+    // the bus is clearly after it.
     if (heading == null || (headingIsOld && along.isEmpty)) best = _beforeTurn(_flat(bus), best, math.max(before, best.$1 - _apartBy));
     return (
       metres: to - best.$1,
