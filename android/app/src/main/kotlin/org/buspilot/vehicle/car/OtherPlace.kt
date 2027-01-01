@@ -78,5 +78,5 @@ class OtherPlace(private val car: CarContext, private val mapsOpened: () -> Unit
     }
 }
 
-/** In the language of Crew's other texts: the car keeps the one it connected with. */
+/** In the language set for Crew now: the car keeps the one it connected with. */
 internal fun CarContext.text(id: Int): String = applicationContext.getString(id)

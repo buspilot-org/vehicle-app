@@ -5,7 +5,7 @@
     <string name="other_place_close">閉じる</string>
     <string name="google_maps">Google マップ</string>
     <string name="google_maps_for_cars">高さや幅の制限に注意してください。Google マップは乗用車向けの案内です。</string>
-    <string name="google_maps_on_phone">スマホは安全なときだけ見てください。乗用車向けの道なので、高さと幅に注意してください。</string>
+    <string name="google_maps_on_phone">スマホは安全なときだけ見てください。Google マップは乗用車向けです。高さと幅に注意。</string>
     <string name="google_maps_locked">スマホがロックされています。停車してから解除してください。</string>
     <string name="google_maps_not_opened">Google マップを開けませんでした。停車してから、スマホで開いてください。</string>
     <string name="google_maps_missing">このスマホには Google マップがありません。</string>

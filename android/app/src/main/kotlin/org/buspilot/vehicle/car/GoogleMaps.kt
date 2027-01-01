@@ -23,9 +23,6 @@ object GoogleMaps {
 
     /** Android may keep the phone's screen from opening, without a word. */
     private const val STARTS_WITHIN = 5_000L
-
-    /** The phone waits to be unlocked, and nobody does. */
-    private const val UNLOCKED_WITHIN = 60_000L
     private const val ASKED = "asked"
 
     private val main = Handler(Looper.getMainLooper())
@@ -52,9 +49,14 @@ object GoogleMaps {
         if (to != null) open.data = Uri.parse("google.navigation:q=" + Uri.encode(to, ","))
         val phone = if (Build.VERSION.SDK_INT >= 26) ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle() else null
         // Said at once: Android may hold our screen back until the phone is unlocked.
-        val locked = app.getSystemService(KeyguardManager::class.java).isDeviceLocked
-        if (locked) then(R.string.google_maps_locked)
-        sayLater(if (locked) UNLOCKED_WITHIN else STARTS_WITHIN)
+        main.removeCallbacksAndMessages(null)
+        if (app.getSystemService(KeyguardManager::class.java).isDeviceLocked) {
+            // No "did not open" later: whoever drives on is right to do so.
+            then(R.string.google_maps_locked)
+        } else {
+            // Not open yet; [done] stays, for when it opens after all.
+            main.postDelayed({ done?.invoke(R.string.google_maps_not_opened) }, STARTS_WITHIN)
+        }
         try {
             app.startActivity(open, phone)
         } catch (e: Exception) {
@@ -63,15 +65,9 @@ object GoogleMaps {
         }
     }
 
-    /** The phone's screen came up; unlocking it may take a while. */
+    /** Our screen came up, and says itself how it ends. */
     internal fun started(activity: Intent) {
-        if (activity.getIntExtra(ASKED, 0) == asked) sayLater(UNLOCKED_WITHIN)
-    }
-
-    /** Says that it is not open yet; [done] stays, for when it opens after all. */
-    private fun sayLater(ms: Long) {
-        main.removeCallbacksAndMessages(null)
-        main.postDelayed({ done?.invoke(R.string.google_maps_not_opened) }, ms)
+        if (activity.getIntExtra(ASKED, 0) == asked) main.removeCallbacksAndMessages(null)
     }
 
     internal fun ended(activity: Intent, why: Int?) = tell(activity.getIntExtra(ASKED, 0), why)
