@@ -24,6 +24,15 @@ void main() {
     expect(c.value, MapTheme.standard);
   });
 
+  test('a choice made while the stored one is still being read stays', () async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.withData({'ui.map-theme': 'quiet'});
+    final c = MapThemeController();
+    final reading = c.load();
+    await c.choose(MapTheme.goldenHour);
+    await reading;
+    expect(c.value, MapTheme.goldenHour);
+  });
+
   for (final language in ['en', 'ja']) {
     testWidgets('a tap changes the map at once, also in large letters on a small phone ($language)', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
@@ -81,6 +90,10 @@ void main() {
       texts: () => lookupAppLocalizations(const Locale('en')),
     );
     expect(sent.last['styleLight'], endsWith('/drive-en.json'));
+    // The stored choice may be read only after the car shows Crew.
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.withData({'ui.map-theme': 'quiet'});
+    await theme.load();
+    expect(sent.last['styleLight'], endsWith('/buspilot-en.json'));
     await theme.choose(MapTheme.goldenHour);
     expect(sent.last['styleLight'], endsWith('/drive-golden-en.json'));
     expect(sent.last['styleDark'], endsWith('/drive-golden-en-dark.json'));
