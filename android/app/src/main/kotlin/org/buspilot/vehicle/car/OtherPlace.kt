@@ -58,10 +58,13 @@ class OtherPlace(private val car: CarContext, private val mapsOpened: () -> Unit
         if (narrow) sayShort(request)
     }
 
-    /** Its ways are for cars: a large bus may not fit. */
+    /**
+     * It is on the phone, so look there only when it is safe (vehicle-app#283).
+     * Its ways are for cars: a large bus may not fit.
+     */
     fun openMaps(to: String?) = GoogleMaps.open(car, to) { why ->
         if (why == null) mapsOpened()
-        CarToast.makeText(car, why ?: R.string.google_maps_for_cars, CarToast.LENGTH_LONG).show()
+        CarToast.makeText(car, why ?: R.string.google_maps_on_phone, CarToast.LENGTH_LONG).show()
     }
 
     private fun sayShort(request: Asked) {

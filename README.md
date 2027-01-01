@@ -94,7 +94,8 @@ shift and checklists stay on the phone.
 - **Off the route** (vehicle-app#257), **Way back** opens Google Maps on the phone, to the stop the bus goes to
   next; Crew does not know the roads. Back on the route Crew says so and waits for a tap, so that it does not
   cut Google Maps off; without Google Maps it goes on by itself. `CarPause.kt` decides this. Google Maps plans for
-  cars, so the car says to watch height and width limits, as the phone does.
+  cars, so the car says to watch height and width limits, as the phone does. Wherever the driver has to go to the
+  phone, the car says to do so only when it is safe or once stopped (Google's rule VI-1, vehicle-app#283).
 - **Another place asked for** ("navigate to …", by voice or from another app): a message says that Crew only
   guides along the trip, with a button for Google Maps on the phone. The trip goes on. `OtherPlace.kt` has the
   message, `NavRequest.kt` reads the request (test: `cd android && ./gradlew :app:testDebugUnitTest --tests

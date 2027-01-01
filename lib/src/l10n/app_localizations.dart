@@ -5600,7 +5600,7 @@ abstract class AppLocalizations {
   /// No description provided for @carNoShiftHint.
   ///
   /// In en, this message translates to:
-  /// **'Press “Start the drive” on the phone.'**
+  /// **'Once you have stopped, press “Start the drive” on the phone.'**
   String get carNoShiftHint;
 
   /// No description provided for @carSendsOnly.

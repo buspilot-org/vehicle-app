@@ -1085,7 +1085,7 @@
   "testDriveEnd": "End test",
   "carLoading": "Getting ready",
   "carNoShift": "No shift yet",
-  "carNoShiftHint": "Press “Start the drive” on the phone.",
+  "carNoShiftHint": "Once you have stopped, press “Start the drive” on the phone.",
   "carSendsOnly": "No trips here",
   "carSendsOnlyHint": "This phone only sends the bus's location.",
   "carNoTrip": "No trip right now",

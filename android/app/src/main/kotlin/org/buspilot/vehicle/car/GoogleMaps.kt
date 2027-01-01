@@ -38,8 +38,8 @@ object GoogleMaps {
      * icon there. Never through the car (startCarApp): Android Auto sends that
      * to the navigation app used last, which is Crew itself.
      *
-     * [then] hears whether it opened: null, or the text that says why not. After
-     * "not opened" it may still hear that it did, on a slow phone.
+     * [then] hears whether it opened: null, or the text that says why not (yet).
+     * After such a text it may still hear that it did.
      */
     fun open(context: Context, to: String?, then: (Int?) -> Unit = {}) {
         val app = context.applicationContext
@@ -63,6 +63,11 @@ object GoogleMaps {
     /** The phone's screen came up; unlocking it may take a while. */
     internal fun started(activity: Intent) {
         if (activity.getIntExtra(ASKED, 0) == asked) sayLater(UNLOCKED_WITHIN)
+    }
+
+    /** The phone asks to be unlocked: the driver should not do that on the move. */
+    internal fun locked(activity: Intent) {
+        if (activity.getIntExtra(ASKED, 0) == asked) done?.invoke(R.string.google_maps_locked)
     }
 
     /** Says that it is not open yet; [done] stays, for when it opens after all. */
@@ -105,6 +110,7 @@ class GoogleMapsActivity : Activity() {
         opened = true
         val lock = getSystemService(KeyguardManager::class.java)
         if (Build.VERSION.SDK_INT < 26 || !lock.isKeyguardLocked) return go()
+        GoogleMaps.locked(intent)
         lock.requestDismissKeyguard(
             this,
             object : KeyguardManager.KeyguardDismissCallback() {
