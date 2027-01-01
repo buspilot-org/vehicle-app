@@ -109,6 +109,9 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     /** How far below the middle the bus sits now, on its way to what [mode] says. */
     private var low = 0.2
     private var zoom = FOLLOW_ZOOM
+
+    /** The zoom the camera's way began with. */
+    private var zoomBefore = FOLLOW_ZOOM
     private var mode: CarView? = null
 
     /** The style that is shown or on its way; "" for the plain one. */
@@ -210,6 +213,7 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) = safely("scale") {
         val by = Math.log(scaleFactor.toDouble()) / Math.log(2.0)
         zoom = (zoom + by).coerceIn(10.0, 18.0)
+        zoomBefore += by // else the next step of a glide would take it back
         map?.moveCamera(CameraUpdateFactory.zoomBy(by))
     }
 
@@ -307,6 +311,7 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
         safely("layers") {
             addLayers(s)
             style = s
+            shown = null // a button may have moved it meanwhile, with nothing to draw it on
             draw()
         }
     }
@@ -415,9 +420,9 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
         val pointed = facing ?: heading
         val turn = if (heading == null || pointed == null) 0.0 else turnBetween(pointed, heading)
         val start = camera.target?.takeIf { away } ?: from
-        if (follows) away = false
         val spin = turnBetween(camera.bearing, bearing(heading ?: pointed, camera.bearing))
         val lowBefore = low
+        zoomBefore = camera.zoom
         glide = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = if (from == to) STANDING_MS else STEP_MS
             interpolator = LinearInterpolator()
@@ -431,7 +436,8 @@ class CarMap(private val car: CarContext, lifecycle: Lifecycle) : SurfaceCallbac
                     putBus(between(from, to, t), pointed?.plus(turn * t))
                     if (follows) {
                         low = between(lowBefore, mode?.ahead ?: low, t)
-                        look(between(start, to, t), between(camera.zoom, zoom, t), camera.bearing + spin * t, between(camera.tilt, mode?.pitch ?: 0.0, t))
+                        look(between(start, to, t), between(zoomBefore, zoom, t), camera.bearing + spin * t, between(camera.tilt, mode?.pitch ?: 0.0, t))
+                        if (t >= 1) away = false
                     }
                 }
             }
